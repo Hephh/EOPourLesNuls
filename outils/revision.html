@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Révision · EOPour les nuls</title>
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=16"></script>
+<script src="../reglages.js?v=17"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=16">
+<link rel="stylesheet" href="../style.css?v=17">
 <style>
   /* Révision : « À revoir » (répétition espacée) et « Mes erreurs », toutes sources mélangées */
   .rv-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -81,7 +81,7 @@
 <div id="rv-page"><p class="rv-etat-page">Chargement…</p></div>
 
 <script type="module">
-import * as C from "../compte.js?v=16";
+import * as C from "../compte.js?v=17";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -111,6 +111,16 @@ async function questions(entrees) {
       for (const q of window.CONTENT.qcm || []) {
         res.set(o + "|" + q.id, { q: q.q, opts: q.o.map(([texte, bonne, pourquoi]) => ({ texte, bonne: !!bonne, pourquoi: pourquoi || "" })), ex: q.ex || "",
           ch: q.ch, chNom: chs[q.ch] || "", source: q.src === "an" ? "Annale" + (q.ref ? " · " + q.ref.split(",")[0] : "") : q.src === "va" ? "Variante d'annale" : "Entraînement", outilNom: "Révision M.E." });
+      }
+    } else if (o === "duodenum") {
+      if (!window.DUODENUM) await charger("duodenum/donnees.js?v=1");
+      const D = window.DUODENUM;
+      for (const q of D?.quiz || []) {
+        // o[0] est la bonne réponse : on mélange les propositions
+        const opts = q.o.map((texte, k) => ({ texte, bonne: k === 0, pourquoi: "" }));
+        for (let k = opts.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; }
+        res.set(o + "|" + q.id, { q: q.q, opts, ex: q.e || "",
+          ch: q.ch, chNom: D.chapitres[q.ch] || "", source: q.g === "verif" ? "Point à vérifier" : "Entraînement", outilNom: D.titre });
       }
     } else if (cat.outils?.[o]?.perso) {
       const d = await C.contenu(o);

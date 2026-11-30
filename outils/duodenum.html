@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Duodénum · EOPour les nuls</title>
+<meta name="description" content="Révision du duodénum (P2, viscéral) : fiche illustrée, cartes, quiz, digestion et clinique.">
+<meta name="theme-color" content="#ffffff">
+<script src="../reglages.js?v=17"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../style.css?v=17">
+<link rel="stylesheet" href="duodenum/style.css?v=1">
+</head>
+<body>
+<div class="app" id="duo">
+<nav class="mtabs" aria-label="Sections du module">
+<a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Parcours</span></a>
+<a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Fiche</span></a>
+<a href="#digestion" data-v="digestion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 4.5 9-4.5"/></svg><span>Digestion</span></a>
+<a href="#clinique" data-v="clinique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H5v6a4 4 0 0 0 8 0V3h-1"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/></svg><span>Clinique</span></a>
+<a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
+<a href="#quiz" data-v="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>Quiz</span></a>
+</nav>
+<header class="top">
+<a class="ib" href="../index.html#p2" aria-label="Retour aux matières de P2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="ttl"><h1>Duodénum</h1><nav class="crumb" aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a> › <a href="../index.html#p2">P2</a> › Viscéral</nav></div>
+</header>
+<main id="vue" tabindex="-1">
+
+<!-- ======================= PARCOURS ======================= -->
+<section class="dview" id="v-plan">
+<div class="pband">
+<p class="sur">Viscéral · théorie du duodénum</p>
+<h2>Le duodénum en 30 minutes</h2>
+<div class="pgrid">
+<figure class="route">
+<svg id="route" viewBox="0 0 360 290" aria-labelledby="rt-cap">
+<path id="rt-tube" d="M330,52 L118,52 Q76,52 76,94 L76,192 Q76,234 118,234 L210,234 Q250,234 250,194 L250,150 Q250,126 272,138 L322,170"/>
+<path id="rt-prog" d="M330,52 L118,52 Q76,52 76,94 L76,192 Q76,234 118,234 L210,234 Q250,234 250,194 L250,150 Q250,126 272,138 L322,170" style="stroke-dasharray:0 2000"/>
+<text x="330" y="30" text-anchor="end" class="tm">estomac</text>
+<text x="340" y="204" text-anchor="end" class="tm">jéjunum</text>
+<a href="#fiche" class="stn" data-i="0"><circle cx="205" cy="52" r="10"/><path class="ck" d="M200,52 l4,4 l7,-8"/><text x="205" y="30" text-anchor="middle" class="tb"><tspan class="d">D1 · </tspan>Fiche</text></a>
+<a href="#cartes" class="stn" data-i="1"><circle cx="76" cy="143" r="10"/><path class="ck" d="M71,143 l4,4 l7,-8"/><text x="100" y="148" class="tb"><tspan class="d">D2 · </tspan>Cartes</text></a>
+<a href="#quiz" class="stn" data-i="2"><circle cx="163" cy="234" r="10"/><path class="ck" d="M158,234 l4,4 l7,-8"/><text x="163" y="274" text-anchor="middle" class="tb"><tspan class="d">D3 · </tspan>Quiz</text></a>
+<a href="#cartes" class="stn" data-i="3" data-rev="1"><circle cx="250" cy="172" r="10"/><path class="ck" d="M245,172 l4,4 l7,-8"/><text x="226" y="177" text-anchor="end" class="tb"><tspan class="d">D4 · </tspan>Lendemain</text></a>
+<g id="tok" style="transform:translate(205px,52px)"><circle class="tok-b" r="13"/><circle class="tok-h" cx="-4" cy="-4" r="3.5"/></g>
+</svg>
+<figcaption id="rt-cap">Le parcours suit le duodénum : le bol de chyme avance à chaque étape terminée.</figcaption>
+</figure>
+<div>
+<ol class="sched">
+<li id="row0"><a href="#fiche"><span class="t">12<small>&nbsp;min</small></span><span class="w"><b>Comprendre</b>la fiche en 10 blocs, avec schémas<span class="st" id="st0"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row1"><a href="#cartes"><span class="t">10<small>&nbsp;min</small></span><span class="w"><b>Retenir</b>les cartes, une par une<span class="st" id="st1"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row2"><a href="#quiz"><span class="t">8<small>&nbsp;min</small></span><span class="w"><b>S'évaluer</b>20 questions tirées au sort<span class="st" id="st2"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row3"><a href="#cartes" data-rev="1"><span class="t">5<small>&nbsp;min</small></span><span class="w"><b>Le lendemain</b>seulement les cartes à revoir<span class="st" id="st3"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+</ol>
+<a class="btn btn-primary btn-plein" id="go" href="#fiche">Commencer : la fiche</a>
+<div class="more">
+<a href="#digestion" data-ch="digestion"><b>Pour aller plus loin : digestion des nutriments</b><span>Glucides, lipides, protéines, fibres : où, par quelles enzymes, comment. Carboxylation et lexique.</span></a>
+<a href="#clinique" data-ch="clinique"><b>Clinique : du symptôme à la piste</b><span>Carte de l'abdomen, signes, carences, signes d'alerte.</span></a>
+</div>
+</div>
+</div>
+</div>
+<div class="two">
+<div>
+<h2>L'essentiel en 2 minutes</h2>
+<ul class="ess">
+<li data-ch="mobilite"><b>Mobilité</b> : inspiration = rotation anti-horaire, expiration = rotation horaire.</li>
+<li data-ch="physiologie">Le pylore ne laisse passer qu'environ 3&nbsp;mL de chyme acide à la fois.</li>
+<li data-ch="physiologie"><b>Chyme acide → sécrétine</b> : bicarbonates du pancréas (le pH redevient neutre), un peu de bile.</li>
+<li data-ch="physiologie"><b>Chyme gras → CCK</b> : la vésicule se contracte (bile) et le pancréas libère ses enzymes.</li>
+<li data-ch="alimentation"><b>Repas sans féculent</b> : le foie fabrique son glucose à partir des protéines du repas. Associer protéines et féculents.</li>
+<li data-ch="fructose"><b>Fructose</b> : capté en grande partie par le foie, sans frein → graisse du foie et du sang, insulinorésistance, acide urique. Seuils : 50, 80, 100&nbsp;g par jour.</li>
+</ul>
+</div>
+<div>
+<h2>Points à vérifier</h2>
+<p class="sub petit">Sur ces points, le cours et les ouvrages de référence divergent ou restent imprécis. En cas de doute, la version enseignée en cours fait foi pour l'examen : demandez confirmation à l'enseignant.</p>
+<ul class="ask">
+<li data-ch="physiologie"><b>Activation des protéases.</b> Le cours : entérokinase → chymotrypsine, qui active ensuite la trypsine. Les manuels de physiologie : entérokinase → trypsine, qui active toutes les autres.<span>Définition de l'Académie nationale de médecine.</span></li>
+<li data-ch="fructose"><b>Stéatose.</b> Le cours écrit « gras en dehors des cellules hépatiques ». Il s'agit d'une accumulation de triglycérides à l'intérieur des hépatocytes.<span>Manuel MSD.</span></li>
+<li data-ch="fructose"><b>50 g de fructose = 200 g d'ananas.</b> D'après les tables de composition, il en faut plutôt 900 g à 1 kg.<span>200 g d'ananas contiennent environ 20 g de sucres au total.</span></li>
+<li data-ch="alimentation"><b>Néoglucogenèse.</b> Le cours cite les acides gras et les acides aminés. Chez l'humain, les acides gras ne peuvent pas être convertis en glucose : seul le glycérol des triglycérides le peut.<span>Les acides aminés restent la source principale, ce qui ne change pas le raisonnement du cas clinique.</span></li>
+<li data-ch="mobilite"><b>Sens de rotation.</b> Le cours ne précise pas le point de vue (praticien ou patient) pour « anti-horaire à l'inspiration ».<span>Le sens d'une rotation dépend de l'observateur.</span></li>
+</ul>
+</div>
+</div>
+<button class="lienbtn" id="reset" type="button">Effacer ma progression dans ce module</button>
+</section>
+
+<!-- ======================= FICHE ======================= -->
+<section class="dview" id="v-fiche" hidden>
+<div class="fhead"><h2>La fiche</h2><p><span id="fcount">0/10</span> blocs compris</p></div>
+<div class="meter"><i id="fbar"></i></div>
+<nav class="chips" id="fchips" aria-label="Blocs de la fiche">
+<a href="#anatomie" data-ch="mobilite">Anatomie</a><a href="#mobilite" data-ch="mobilite">Mobilité</a><a href="#chyme" data-ch="physiologie">Chyme</a><a href="#hormones" data-ch="physiologie">Hormones</a><a href="#enzymes" data-ch="physiologie">Enzymes</a><a href="#vesicule" data-ch="alimentation">Vésicule</a><a href="#dissocie" data-ch="alimentation">Repas sans féculent</a><a href="#foie" data-ch="fructose">Foie</a><a href="#fructose" data-ch="fructose">Fructose</a><a href="#chiffres" data-ch="fructose">Chiffres</a>
+</nav>
+
+<article class="dbloc" id="anatomie" data-ch="mobilite">
+<h3>Le duodénum, un C de 25 cm autour de la tête du pancréas</h3>
+<p class="sub">Rappel d'anatomie, hors cours : le cours le considère comme acquis.</p>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 300" role="img" aria-label="Vue de face du duodénum en C autour de la tête du pancréas : D1 au niveau de L1, D2 qui descend avec la papille, D3 qui croise L3 derrière les vaisseaux mésentériques supérieurs, D4 qui remonte à L2 jusqu'à l'angle de Treitz.">
+<g class="gd"><line x1="30" y1="80" x2="272" y2="80"/><line x1="30" y1="142" x2="272" y2="142"/><line x1="30" y1="214" x2="272" y2="214"/></g>
+<text x="6" y="85" class="tm">L1</text><text x="6" y="147" class="tm">L2</text><text x="6" y="219" class="tm">L3</text>
+<path class="sto-o" d="M330,46 C290,46 240,56 190,77"/><path class="sto-i" d="M330,46 C290,46 240,56 190,77"/>
+<path class="panc" d="M108,100 C140,96 170,100 196,104 C240,100 290,88 330,86 C340,90 340,102 330,106 C290,114 240,128 200,134 C197,154 197,174 192,196 C170,200 130,200 110,194 C104,170 104,130 108,100 Z"/>
+<path class="duo-o" d="M176,79 L120,81 Q88,82 88,112 L88,186 Q88,216 118,216 L218,216 Q246,216 246,190 L246,150 Q246,136 260,143 L318,180"/>
+<ellipse class="bulb-o" cx="146" cy="80" rx="26" ry="19"/>
+<path class="duo-i" d="M176,79 L120,81 Q88,82 88,112 L88,186 Q88,216 118,216 L218,216 Q246,216 246,190 L246,150 Q246,136 260,143 L318,180"/>
+<ellipse class="bulb-i" cx="146" cy="80" rx="23.5" ry="16.5"/>
+<line class="art" x1="184" y1="126" x2="184" y2="262"/><line class="vein" x1="194" y1="126" x2="194" y2="262"/>
+<circle class="pap" cx="102" cy="152" r="5"/>
+<text x="132" y="52" text-anchor="middle" class="tb">D1 · bulbe</text>
+<text x="66" y="180" text-anchor="end" class="tb">D2</text>
+<text x="112" y="157" class="tp">papille</text>
+<text x="262" y="113" text-anchor="middle" class="tp">pancréas</text>
+<text x="140" y="250" text-anchor="middle" class="tb">D3</text>
+<text x="226" y="186" text-anchor="end" class="tb">D4</text>
+<line class="lead" x1="296" y1="125" x2="264" y2="129"/>
+<text x="300" y="130" class="tb">Treitz</text>
+<text x="352" y="24" text-anchor="end" class="tm">estomac</text>
+<text x="189" y="284" text-anchor="middle" class="tm">vaisseaux mésentériques sup.</text>
+</svg>
+<figcaption>Vue de face : la droite du patient est à gauche du dessin.</figcaption>
+</figure>
+<div>
+<ul>
+<li><b>D1, le bulbe</b> (niveau L1) : seule portion mobile, siège le plus fréquent des ulcères duodénaux.</li>
+<li><b>D2, portion descendante</b> (à droite de L1 à L3) : la <b>papille</b> y déverse la bile (cholédoque) et le suc pancréatique (canal de Wirsung), sous le contrôle du <b>sphincter d'Oddi</b>.</li>
+<li><b>D3, portion horizontale</b> (L3) : passe entre l'aorte, en arrière, et les vaisseaux mésentériques supérieurs, en avant.</li>
+<li><b>D4, portion ascendante</b> (jusqu'à L2) : se termine à l'<b>angle de Treitz</b>, où commence le jéjunum.</li>
+<li>Plaqué contre la paroi postérieure (rétropéritonéal), sauf le bulbe.</li>
+</ul>
+<p class="tip"><b>Repère</b> : « duodénum » vient de « douze » (douze travers de doigt, environ 25 cm). D1 en L1, D3 en L3, D4 remonte en L2.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="anatomie" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="mobilite" data-ch="mobilite">
+<h3>Mobilité : anti-horaire à l'inspiration, horaire à l'expiration</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 180" role="img" aria-label="À l'inspiration le diaphragme descend et le duodénum tourne dans le sens anti-horaire ; à l'expiration il revient dans le sens horaire.">
+<defs>
+<marker id="mkc" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="mki" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text x="180" y="14" text-anchor="middle" class="tm">diaphragme</text>
+<path class="dome" d="M50,44 Q180,4 310,44"/>
+<g class="cg"><path class="duo-o" style="stroke-width:18" d="M214,74 L162,74 Q142,74 142,94 L142,124 Q142,144 162,144 L196,144 Q214,144 214,126 L214,112"/><path class="duo-i" style="stroke-width:13" d="M214,74 L162,74 Q142,74 142,94 L142,124 Q142,144 162,144 L196,144 Q214,144 214,126 L214,112"/></g>
+<g class="gi"><path class="arc-c" d="M77.6,89 A18,18 0 1 0 71,113.6" marker-end="url(#mkc)"/><text x="62" y="146" text-anchor="middle" class="tc">Inspiration</text><text x="62" y="166" text-anchor="middle" class="tm">anti-horaire</text></g>
+<g class="ge"><path class="arc-i" d="M282.4,89 A18,18 0 1 1 289,113.6" marker-end="url(#mki)"/><text x="298" y="146" text-anchor="middle" class="tb">Expiration</text><text x="298" y="166" text-anchor="middle" class="tm">horaire</text></g>
+</svg>
+<figcaption>Le diaphragme descend à l'inspiration : le C tourne dans le sens anti-horaire, puis revient.</figcaption>
+</figure>
+<div>
+<ul>
+<li><b>Inspiration</b> : rotation <b>anti-horaire</b>.</li>
+<li><b>Expiration</b> : rotation <b>horaire</b> (le retour).</li>
+<li>La <b>mobilité</b> est le mouvement imposé à l'organe par la respiration (le diaphragme). À distinguer de la <b>motilité</b>, le mouvement propre de l'organe.</li>
+</ul>
+<p class="tip"><b>Moyen mnémotechnique</b> : INspiration = INverse des aiguilles d'une montre ; EXpiration = EXactement comme les aiguilles.</p>
+<p class="ecart"><b>À vérifier</b> : le cours ne précise pas de quel point de vue (praticien ou patient) la rotation est décrite.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="mobilite" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="chyme" data-ch="physiologie">
+<h3>Le chyme : ce qui sort de l'estomac, 3 mL à la fois</h3>
+<div class="tdefil"><table class="stack"><thead><tr><th>Nutriment</th><th>À la sortie de l'estomac</th><th>Ensuite, dans le duodénum</th></tr></thead><tbody>
+<tr><td data-l="Nutriment"><b>Protéines</b></td><td data-l="Sortie de l'estomac">Coupées en polypeptides par la pepsine</td><td data-l="Duodénum">Enzymes protéolytiques : peptides + acides aminés</td></tr>
+<tr><td data-l="Nutriment"><b>Lipides</b></td><td data-l="Sortie de l'estomac">Encore des triglycérides (1 glycérol + 3 acides gras)</td><td data-l="Duodénum">Émulsion par la bile, puis lipase : monoglycérides + acides gras</td></tr>
+<tr><td data-l="Nutriment"><b>Glucides</b></td><td data-l="Sortie de l'estomac">Les polysaccharides commencent à être coupés en disaccharides</td><td data-l="Duodénum">Amylase pancréatique : disaccharides</td></tr>
+</tbody></table></div>
+<ul>
+<li>Le chyme qui sort de l'estomac est <b>acido-graisseux</b> : l'acide de l'estomac et les graisses du repas.</li>
+<li>Le système pylorique n'en laisse passer qu'<b>environ 3 mL</b> à la fois : en plus grande quantité, l'acidité léserait la paroi du duodénum, qui ne pourrait plus digérer.</li>
+<li>Chaque petite dose déclenche les hormones qui vont la neutraliser et la digérer : c'est le bloc suivant.</li>
+</ul>
+<p class="tip"><b>Image</b> : le pylore fonctionne comme un sas, qui laisse passer le chyme par petites doses.</p>
+<p class="bonus"><b>Complément</b> : les glandes de Brunner du duodénum sécrètent aussi un mucus alcalin qui protège la paroi.</p>
+<button class="btn compris" type="button" data-b="chyme" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="hormones" data-ch="physiologie">
+<h3>Chyme acide → sécrétine, chyme gras → CCK</h3>
+<p>Deux hormones du duodénum, libérées dans le sang selon la composition du chyme.</p>
+<div class="lanes">
+<div class="lane acid">
+<p class="trig"><span>Chyme <b>acide</b></span><span aria-hidden="true">→</span><span class="h">Sécrétine</span></p>
+<ul><li><b>Pancréas</b> : suc riche en bicarbonates (HCO<sub>3</sub><sup>−</sup>), qui tamponnent l'acidité. Le pH redevient neutre : les enzymes digestives peuvent agir.</li><li><b>Foie et vésicule</b> : petite sécrétion de bile.</li></ul>
+</div>
+<div class="lane fat">
+<p class="trig"><span>Chyme <b>gras</b></span><span aria-hidden="true">→</span><span class="h">CCK</span></p>
+<ul><li><b>Vésicule biliaire</b> : elle se contracte, la bile arrive dans le duodénum et émulsionne les graisses, qui sont ensuite mieux absorbées.</li><li><b>Pancréas</b> : suc riche en enzymes (bloc suivant).</li></ul>
+</div>
+</div>
+<p class="tip"><b>Moyen mnémotechnique</b> : sécrétine, S comme bicarbonate de Soude, elle neutralise l'acide. CCK : cholé (bile) + cysto (vésicule) + kinine (mouvement), elle met la vésicule en mouvement.</p>
+<p class="tip"><b>Image</b> : la bile agit comme un détergent. Elle fragmente les grosses gouttes de graisse en fines gouttelettes, que les enzymes attaquent plus facilement.</p>
+<p class="bonus"><b>Complément</b> : la sécrétine vient des cellules S, la CCK des cellules I de la muqueuse du duodénum. La CCK relâche aussi le sphincter d'Oddi pour laisser passer la bile.</p>
+<button class="btn compris" type="button" data-b="hormones" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="enzymes" data-ch="physiologie">
+<h3>Le suc pancréatique coupe sucres, graisses et protéines</h3>
+<div class="tdefil"><table class="stack"><thead><tr><th>Enzyme</th><th>Coupe</th><th>En</th></tr></thead><tbody>
+<tr><td data-l="Enzyme"><b>Amylase</b> pancréatique</td><td data-l="Coupe">Polysaccharides</td><td data-l="En">Disaccharides</td></tr>
+<tr><td data-l="Enzyme"><b>Lipase</b> pancréatique</td><td data-l="Coupe">Triglycérides (TG)</td><td data-l="En">Monoglycérides (MG) + acides gras (AG)</td></tr>
+<tr><td data-l="Enzyme"><b>Enzymes protéolytiques</b></td><td data-l="Coupe">Protéines</td><td data-l="En">Peptides + acides aminés (AA)</td></tr>
+</tbody></table></div>
+<h4>Les protéases sortent inactives, puis s'activent en cascade dans le duodénum</h4>
+<div class="lanes">
+<div class="lane cours">
+<p class="trig"><span class="h petit">Dans le cours</span></p>
+<div class="casc">
+<div class="cs k"><b>Entérokinase</b> <span class="sub petit">(paroi du duodénum)</span></div>
+<div class="ca2">active</div>
+<div class="cs t">Chymotrypsinogène → <b>chymotrypsine</b></div>
+<div class="ca2">la chymotrypsine active à son tour</div>
+<div class="cs">Procarboxypeptidase → <b>carboxypeptidase</b></div>
+<div class="cs">Trypsinogène → <b>trypsine</b></div>
+</div>
+</div>
+<div class="lane manuels">
+<p class="trig"><span class="h petit">Dans les manuels</span></p>
+<div class="casc">
+<div class="cs k"><b>Entérokinase</b> <span class="sub petit">(paroi du duodénum)</span></div>
+<div class="ca2">active</div>
+<div class="cs t">Trypsinogène → <b>trypsine</b></div>
+<div class="ca2">la trypsine active à son tour</div>
+<div class="cs">Chymotrypsinogène → <b>chymotrypsine</b></div>
+<div class="cs">Procarboxypeptidase → <b>carboxypeptidase</b></div>
+<div class="cs">Trypsinogène → <b>trypsine</b> <span class="sub petit">(auto-activation)</span></div>
+</div>
+</div>
+</div>
+<p class="ecart"><b>À vérifier</b> : le cours et les manuels de physiologie inversent trypsine et chymotrypsine. Dans les manuels (et la définition de l'Académie nationale de médecine), l'entérokinase active le trypsinogène, puis la trypsine active toutes les autres. Pour l'examen, retenir la version du cours sauf indication contraire de l'enseignant.</p>
+<p class="tip"><b>Repère</b> : « -ogène » ou « pro- » = forme inactive, l'enzyme n'est pas encore activée.</p>
+<p class="bonus"><b>Pourquoi inactives ?</b> Activées dès le pancréas, elles le digéreraient : c'est le mécanisme de la pancréatite aiguë.</p>
+<p class="sub petit">Tous les zymogènes et enzymes à connaître : <a href="#lexique">Digestion › Lexique</a>.</p>
+<button class="btn compris" type="button" data-b="enzymes" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="vesicule" data-ch="alimentation">
+<h3>Le matin, la vésicule contient la bile de toute la nuit</h3>
+<ol class="pipe">
+<li><span class="ps">Nuit</span><div class="pc"><p><b>Le foie continue de sécréter la bile</b></p><p>La digestion est au repos, mais la production de bile ne s'arrête pas.</p></div></li>
+<li><span class="ps">Vésicule</span><div class="pc"><p><b>Stockage et concentration</b></p><p>Pour en stocker davantage, la vésicule réabsorbe l'eau de la bile.</p></div></li>
+<li class="key"><span class="ps">Risque</span><div class="pc"><p><b>Une bile très concentrée qui stagne</b></p><p>Elle favorise la formation de calculs biliaires.</p></div></li>
+<li class="abs"><span class="ps">Matin</span><div class="pc"><p><b>Un repas contenant des graisses déclenche la CCK</b></p><p>La vésicule se contracte et se vide dans le duodénum.</p></div></li>
+</ol>
+<p class="tip"><b>Conseil du cours</b> : un petit-déjeuner contenant des graisses, pour vider chaque matin la vésicule.</p>
+<p class="sub petit">Le cours décrit une vésicule qui « se dessèche » : il s'agit de la concentration de la bile par réabsorption d'eau.</p>
+<button class="btn compris" type="button" data-b="vesicule" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="dissocie" data-ch="alimentation">
+<h3>Cas clinique : un repas sans féculent (régime dissocié)</h3>
+<p>Repas type : crudités, poulet, légumes. Il apporte des protéines, mais presque pas de glucides.</p>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 215" role="img" aria-label="Formation de la veine porte : la veine mésentérique inférieure rejoint la veine splénique pour former le tronc spléno-mésaraïque, qui s'unit à la veine mésentérique supérieure pour former la veine porte, qui monte au foie.">
+<defs><marker id="mp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<g class="ar" marker-end="url(#mp)">
+<line x1="85" y1="74" x2="85" y2="44"/><line x1="208" y1="89" x2="154" y2="89"/><line x1="275" y1="150" x2="275" y2="108"/><line x1="85" y1="150" x2="85" y2="108"/>
+</g>
+<g class="bx">
+<g class="hot"><rect x="20" y="10" width="130" height="32" rx="8"/><text class="bt tb" x="85" y="31" text-anchor="middle">Foie</text></g>
+<g class="fr"><rect x="20" y="74" width="130" height="32" rx="8"/><text class="bt tb" x="85" y="95" text-anchor="middle">Veine porte</text></g>
+<g><rect x="210" y="74" width="130" height="32" rx="8"/><text class="bt" x="275" y="95" text-anchor="middle">V. splénique</text></g>
+<g><rect x="210" y="150" width="130" height="32" rx="8"/><text class="bt" x="275" y="164" text-anchor="middle">V. mésentérique</text><text class="bt" x="275" y="178" text-anchor="middle">inférieure</text></g>
+<g><rect x="20" y="150" width="130" height="32" rx="8"/><text class="bt" x="85" y="164" text-anchor="middle">V. mésentérique</text><text class="bt" x="85" y="178" text-anchor="middle">supérieure</text></g>
+</g>
+<text x="181" y="124" text-anchor="middle" class="tm">tronc spléno-</text>
+<text x="181" y="140" text-anchor="middle" class="tm">mésaraïque</text>
+<text x="275" y="64" text-anchor="middle" class="tm">rate</text>
+<text x="85" y="204" text-anchor="middle" class="tm">grêle, côlon droit</text>
+<text x="275" y="204" text-anchor="middle" class="tm">côlon gauche</text>
+</svg>
+<figcaption>Les sucres et acides aminés absorbés arrivent au foie par la veine porte.</figcaption>
+</figure>
+<div>
+<ol class="etapes">
+<li>Les nutriments absorbés rejoignent le <b>foie</b> par la <b>veine porte</b>, formée par la veine mésentérique supérieure et le tronc spléno-mésaraïque (veine splénique + veine mésentérique inférieure).</li>
+<li>Sans glucides, le foie ne dispose pas du glucose qui couvre ses besoins énergétiques : il en fabrique par <b>néoglucogenèse</b>, à partir des acides aminés du repas.</li>
+<li>D'après le cours, <b>au moins 75 % des protéines</b> ingérées servent alors à cette néoglucogenèse. Il n'en reste que <b>25 %</b> pour construire les muscles, le système immunitaire et fixer le calcium sur l'os.</li>
+</ol>
+</div>
+</div>
+<div class="kc">
+<div class="kr"><p><b>Sans féculent</b></p><div class="kb"><i class="neo" style="flex:75" title="Néoglucogenèse : au moins 75 %"></i><i class="cons" style="flex:25" title="Construction : 25 %"></i></div><p class="kv">au moins 75 % → glucose (néoglucogenèse) · 25 % → muscles, immunité, os</p></div>
+<div class="kr"><p><b>Avec un féculent</b></p><div class="kb"><i class="cons" style="flex:100" title="Construction : la totalité"></i></div><p class="kv">l'amidon fournit l'énergie au foie : les protéines restent disponibles</p></div>
+<div class="legend"><span><i class="sw neo"></i>néoglucogenèse</span><span><i class="sw cons"></i>muscles, immunité, os</span></div>
+</div>
+<p class="warn"><b>Risques d'une carence en protéines répétée</b> : fonte musculaire, baisse de l'immunité, ostéoporose, fatigue chronique.</p>
+<p class="tip"><b>Conseil du cours</b> : associer un repas riche en protéines à un aliment riche en <b>amidon</b> (féculent). Le foie utilise l'amidon comme source d'énergie, sans néoglucogenèse : les protéines servent à construire.</p>
+<p class="ecart"><b>À vérifier</b> : le cours cite les acides gras parmi les sources de la néoglucogenèse. Chez l'humain, ils ne peuvent pas être convertis en glucose ; seul le glycérol des triglycérides le peut. Les acides aminés restent la source principale.</p>
+<button class="btn compris" type="button" data-b="dissocie" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="foie" data-ch="fructose">
+<h3>Dans le foie, le fructose arrive après le frein de la glycolyse</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 420" role="img" aria-label="Glycolyse : glucose, G6P, F6P, frein PFK-1, F1,6-diP, G3P, pyruvate, acétyl-CoA, ATP. Le fructose devient F1P en consommant de l'ATP puis rejoint le G3P après le frein ; l'AMP produit donne de l'acide urique ; le surplus d'acétyl-CoA devient des acides gras.">
+<defs>
+<marker id="ma" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="mb" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<g class="ar" marker-end="url(#ma)">
+<line x1="96" y1="43" x2="96" y2="63"/><line x1="96" y1="95" x2="96" y2="115"/><line x1="96" y1="147" x2="96" y2="179"/><line x1="96" y1="211" x2="96" y2="231"/><line x1="96" y1="263" x2="96" y2="283"/><line x1="96" y1="315" x2="96" y2="335"/><line x1="82" y1="367" x2="66" y2="383"/><line x1="116" y1="367" x2="196" y2="383"/>
+</g>
+<g class="arr" marker-end="url(#mb)">
+<line x1="268" y1="95" x2="268" y2="179"/><line x1="226" y1="211" x2="160" y2="244"/><polyline class="dash" points="346,154 346,300 334,300"/>
+</g>
+<line class="frein" x1="62" y1="163" x2="130" y2="163"/>
+<text x="138" y="168" class="tc">frein (PFK-1)</text>
+<text x="278" y="126" class="tc">ATP → ADP</text>
+<text x="278" y="144" class="tc">→ AMP + Pi</text>
+<g class="bx">
+<g><rect x="34" y="13" width="124" height="30" rx="8"/><text class="bt" x="96" y="33" text-anchor="middle">Glucose</text></g>
+<g><rect x="34" y="65" width="124" height="30" rx="8"/><text class="bt" x="96" y="85" text-anchor="middle">G6P</text></g>
+<g><rect x="34" y="117" width="124" height="30" rx="8"/><text class="bt" x="96" y="137" text-anchor="middle">F6P</text></g>
+<g><rect x="34" y="181" width="124" height="30" rx="8"/><text class="bt" x="96" y="201" text-anchor="middle">F1,6-diP</text></g>
+<g><rect x="34" y="233" width="124" height="30" rx="8"/><text class="bt" x="96" y="253" text-anchor="middle">G3P</text></g>
+<g><rect x="34" y="285" width="124" height="30" rx="8"/><text class="bt" x="96" y="305" text-anchor="middle">Pyruvate</text></g>
+<g><rect x="34" y="337" width="124" height="30" rx="8"/><text class="bt" x="96" y="357" text-anchor="middle">Acétyl-CoA</text></g>
+<g class="fr"><rect x="206" y="65" width="124" height="30" rx="8"/><text class="bt tb" x="268" y="85" text-anchor="middle">Fructose</text></g>
+<g class="fr"><rect x="206" y="181" width="124" height="30" rx="8"/><text class="bt" x="268" y="201" text-anchor="middle">F1P</text></g>
+<g class="hot"><rect x="206" y="285" width="124" height="30" rx="8"/><text class="bt tb" x="268" y="305" text-anchor="middle">acide urique</text></g>
+<g><rect x="14" y="385" width="100" height="30" rx="8"/><text class="bt" x="64" y="405" text-anchor="middle">ATP</text></g>
+<g class="hot"><rect x="130" y="385" width="200" height="30" rx="8"/><text class="bt tb" x="230" y="405" text-anchor="middle">surplus → acides gras</text></g>
+</g>
+</svg>
+<figcaption>Le fructose contourne le frein et consomme de l'ATP : d'où la graisse et l'acide urique.</figcaption>
+</figure>
+<div>
+<ul>
+<li><b>Glucose</b> : Glc → G6P → F6P → F1,6-diP → G3P → pyruvate → acétyl-CoA → ATP.</li>
+<li><b>Fructose</b> : Fru → F1P → G3P. Le passage en F1P <b>consomme de l'ATP</b> (ATP → ADP → AMP + Pi).</li>
+<li><b>Le point clé</b> (complément) : le glucose passe par une étape de contrôle, F6P → F1,6-diP (enzyme PFK-1), qui freine quand la cellule a assez d'énergie. Le fructose arrive <b>après</b> ce frein : il afflue sans limite vers l'acétyl-CoA, et le surplus est transformé en graisse.</li>
+<li>L'AMP produit est dégradé en <b>acide urique</b>.</li>
+</ul>
+<p class="sub petit">G6P = glucose-6-phosphate, F6P = fructose-6-phosphate, F1,6-diP = fructose-1,6-diphosphate, G3P = glycéraldéhyde-3-phosphate, F1P = fructose-1-phosphate.</p>
+<p class="tip"><b>Repère</b> : le fructose contourne le point de contrôle de la glycolyse.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="foie" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="fructose" data-ch="fructose">
+<h3>Excès de fructose : les 4 G, plus l'HTA</h3>
+<div class="g4">
+<div><p><span class="gl">G</span>ras du foie</p><p>Dépôts de lipides dans le foie : la stéatose hépatique.</p></div>
+<div><p><span class="gl">G</span>ras du sang</p><p>Le fructose augmente les VLDL, qui exportent les TG fabriqués par le foie : dyslipidémie.</p></div>
+<div><p><span class="gl">G</span>lycémie</p><p>Résistance à l'insuline, surtout due à la dyslipidémie : à long terme, diabète de type 2.</p></div>
+<div><p><span class="gl">G</span>outte</p><p>Hyperuricémie (acide urique en excès) : goutte, calculs rénaux, insuffisance rénale.</p></div>
+</div>
+<p><b>+ HTA</b> : le fructose peut y être associé. Et quelle que soit sa forme, libre ou dans le saccharose, les <b>effets sont identiques</b>.</p>
+<p class="ecart"><b>À vérifier</b> : le cours définit la stéatose comme un « gras en dehors des cellules hépatiques ». Le Manuel MSD la définit comme une accumulation de triglycérides <b>à l'intérieur</b> des cellules du foie.</p>
+<p class="ecart"><b>Précision</b> : le cours présente l'acide urique comme « précurseur » des acides gras. La brique des acides gras est l'<b>acétyl-CoA</b> ; l'acide urique, lui, <b>déclenche</b> leur fabrication : il crée un stress oxydatif dans les mitochondries, le citrate s'accumule, passe dans le cytoplasme et sert à produire des acides gras (Lanaspa et al., 2012).</p>
+<p class="tip"><b>Moyen mnémotechnique</b> : les 4 G, Gras du foie, Gras du sang, Glycémie, Goutte.</p>
+<button class="btn compris" type="button" data-b="fructose" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="chiffres" data-ch="fructose">
+<h3>Les chiffres à connaître</h3>
+<div class="bgrid">
+<div>
+<h4>Pouvoir sucrant : le fructose est le plus sucrant</h4>
+<div class="ps">
+<div class="pr"><span>Glucose</span><span class="pb"><i style="width:53.8%" title="Glucose : 0,7"></i></span><span class="pv">0,7</span></div>
+<div class="pr"><span>Saccharose</span><span class="pb"><i style="width:76.9%" title="Saccharose : 1"></i></span><span class="pv">1</span></div>
+<div class="pr hi"><span><b>Fructose</b></span><span class="pb"><i style="width:100%" title="Fructose : 1,3"></i></span><span class="pv">1,3</span></div>
+</div>
+<p class="sub petit">Référence : saccharose = 1. Le saccharose est formé de glucose + fructose.</p>
+<p class="tip"><b>Moyen mnémotechnique</b> : Glucose Gentil 0,7, Saccharose Standard 1, Fructose Fort 1,3.</p>
+<h4>Seuils de fructose par jour</h4>
+<ul class="seuils">
+<li><span class="sn">&gt;&nbsp;50&nbsp;g</span><span>TG sanguins en hausse</span></li>
+<li><span class="sn">&gt;&nbsp;80&nbsp;g</span><span>sensibilité à l'insuline en baisse</span></li>
+<li><span class="sn">&gt;&nbsp;100&nbsp;g</span><span>TG en hausse même à jeun</span></li>
+</ul>
+<p class="tip"><b>Moyen mnémotechnique</b> : 50, 80, 100 : le sang graisse, l'insuline faiblit, même à jeun.</p>
+</div>
+<div>
+<h4>Pour +200 kcal, le foie capte 60 à 80 % du fructose, contre 10 à 20 % du glucose</h4>
+<p class="sub petit">Même énergie : 22 g de lipides × 9 kcal ≈ 50 g de sucre × 4 kcal ≈ 200 kcal.</p>
+<div class="legend"><span><i class="sw liv"></i>foie</span><span><i class="sw rng"></i>fourchette</span><span><i class="sw oth"></i>ailleurs</span></div>
+<div class="kc">
+<div class="kr"><p><b>Lipides</b> 22 g</p><div class="kb"><i class="oth" style="flex:100" title="Tissu adipeux : la totalité"></i></div><p class="kv">par les chylomicrons → tissu adipeux (environ 10 kg)</p></div>
+<div class="kr"><p><b>Glucose</b> 50 g</p><div class="kb"><i class="liv" style="flex:10" title="Foie : au moins 5 g"></i><i class="rng" style="flex:10" title="Foie : jusqu'à 10 g"></i><i class="oth" style="flex:80" title="Muscles : le reste"></i></div><p class="kv">foie 5 à 10 g, le reste aux muscles (environ 30 kg)</p></div>
+<div class="kr"><p><b>Fructose</b> 50 g</p><div class="kb"><i class="liv" style="flex:60" title="Foie : au moins 30 g"></i><i class="rng" style="flex:20" title="Foie : jusqu'à 40 g"></i><i class="oth" style="flex:20" title="Effets systémiques : 10 à 20 g"></i></div><p class="kv">foie 30 à 40 g, 10 à 20 g d'effets systémiques</p></div>
+</div>
+<p>Le glucose se répartit dans environ 30 kg de muscles ; le fructose charge un seul organe d'environ 1,5 kg, le foie.</p>
+<h4>50 g de fructose, c'est…</h4>
+<ul class="eq">
+<li><b>100 g</b> de sucre blanc <span class="sub">(moitié fructose)</span></li>
+<li><b>1 L</b> de coca</li>
+<li><b>600 mL</b> de jus de raisin</li>
+<li><b>80 g</b> de sirop d'agave</li>
+<li><b>1,5 kg</b> d'oranges</li>
+<li class="flag"><b>200 g</b> d'ananas, d'après le cours<span>Valeur à vérifier : l'ananas contient environ 2 g de fructose et 6 g de saccharose pour 100 g, soit environ 5 g de fructose en comptant la moitié du saccharose. Pour 50 g, il en faut donc 900 g à 1 kg selon les tables.</span></li>
+</ul>
+<p>Il faut 1,5 kg d'oranges, mais 1 L de coca suffit : les sucres ajoutés et les boissons sucrées sont la principale source d'excès.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="chiffres" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+<div class="fin" id="fin"><p>Fiche terminée ? Les cartes servent à la retenir.</p><a class="btn btn-primary" href="#cartes">Passer aux cartes</a></div>
+</section>
+
+<!-- ======================= DIGESTION ======================= -->
+<section class="dview" id="v-digestion" hidden data-ch="digestion">
+<div class="pband">
+<p class="sur">Complément · hors cours</p>
+<h2>Le duodénum est le carrefour : 3 familles de nutriments sur 4 y sont coupées</h2>
+<p class="sub">Où chaque famille de nutriments est dégradée, le long du tube digestif. Plus la case est foncée, plus l'étape est importante.</p>
+<div class="dmap">
+<span></span><span class="ch">Glucides</span><span class="ch">Lipides</span><span class="ch">Protéines</span><span class="ch">Fibres</span>
+<span class="rh"><b>Bouche</b>mastication, amylase</span><i class="cell l1" role="img" aria-label="Glucides, bouche : un peu, amylase salivaire" title="Amylase salivaire : un peu"></i><i class="cell l1" role="img" aria-label="Lipides, bouche : minime, lipase linguale" title="Lipase linguale : minime"></i><i class="cell l0" role="img" aria-label="Protéines, bouche : rien" title="Rien"></i><i class="cell l0" role="img" aria-label="Fibres, bouche : seulement mâchées" title="Seulement mâchées"></i>
+<span class="rh"><b>Estomac</b>acide, pepsine</span><i class="cell l0" role="img" aria-label="Glucides, estomac : rien, l'acide inactive l'amylase" title="L'acide inactive l'amylase"></i><i class="cell l1" role="img" aria-label="Lipides, estomac : un peu, lipase gastrique" title="Lipase gastrique : un peu"></i><i class="cell l2" role="img" aria-label="Protéines, estomac : beaucoup, pepsine" title="Pepsine : beaucoup"></i><i class="cell l0" role="img" aria-label="Fibres, estomac : rien" title="Rien"></i>
+<span class="rh key"><b>Duodénum</b>bile + suc pancréatique</span><i class="cell l3" role="img" aria-label="Glucides, duodénum : l'essentiel, amylase pancréatique" title="Amylase pancréatique"></i><i class="cell l3" role="img" aria-label="Lipides, duodénum : l'essentiel, bile et lipase pancréatique" title="Bile + lipase pancréatique"></i><i class="cell l3" role="img" aria-label="Protéines, duodénum : l'essentiel, protéases pancréatiques" title="Protéases pancréatiques"></i><i class="cell l0" role="img" aria-label="Fibres, duodénum : rien" title="Rien"></i>
+<span class="rh"><b>Grêle</b>finition, absorption</span><i class="cell l3" role="img" aria-label="Glucides, grêle : l'essentiel, bordure en brosse puis absorption" title="Bordure en brosse + absorption"></i><i class="cell l3" role="img" aria-label="Lipides, grêle : l'essentiel, micelles et absorption" title="Micelles + absorption"></i><i class="cell l3" role="img" aria-label="Protéines, grêle : l'essentiel, peptidases et absorption" title="Peptidases + absorption"></i><i class="cell l0" role="img" aria-label="Fibres, grêle : rien" title="Rien"></i>
+<span class="rh"><b>Côlon</b>bactéries, eau</span><i class="cell l1" role="img" aria-label="Glucides, côlon : un peu, les restes sont fermentés" title="Les restes sont fermentés"></i><i class="cell l0" role="img" aria-label="Lipides, côlon : rien" title="Rien"></i><i class="cell l1" role="img" aria-label="Protéines, côlon : un peu, les restes sont fermentés" title="Les restes sont fermentés"></i><i class="cell l3" role="img" aria-label="Fibres, côlon : l'essentiel, fermentées par les bactéries" title="Fermentées par le microbiote"></i>
+</div>
+<div class="legend"><span><i class="sw l0"></i>rien</span><span><i class="sw l1"></i>un peu</span><span><i class="sw l2"></i>beaucoup</span><span><i class="sw l3"></i>l'essentiel</span></div>
+</div>
+<nav class="chips" aria-label="Sections de Digestion">
+<a href="#glucides">Glucides</a><a href="#lipides">Lipides</a><a href="#proteines">Protéines</a><a href="#fibres">Fibres</a><a href="#carboxylation">Carboxylation</a><a href="#lexique">Lexique</a>
+</nav>
+
+<article class="dbloc" id="glucides">
+<h3>Glucides : coupés jusqu'aux sucres simples, les seuls absorbés</h3>
+<ol class="pipe">
+<li><span class="ps">Bouche</span><div class="pc"><p><b>Amylase salivaire</b> <span class="sub">(glandes salivaires)</span></p><p>Amidon → maltose et petits fragments (dextrines). Action brève et limitée.</p></div></li>
+<li><span class="ps">Estomac</span><div class="pc"><p><b>Aucune enzyme pour les sucres</b></p><p>L'acidité inactive l'amylase salivaire.</p></div></li>
+<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><b>Amylase pancréatique</b> <span class="sub">(pancréas, par la papille)</span></p><p>Amidon restant → disaccharides (maltose) et petits fragments.</p></div></li>
+<li><span class="ps">Grêle</span><div class="pc"><p><b>Bordure en brosse</b> : maltase, saccharase, lactase</p><p>Maltose → glucose + glucose · saccharose → glucose + fructose · lactose → glucose + galactose.</p></div></li>
+<li class="abs"><span class="ps">Vers le sang</span><div class="pc"><p>Glucose et galactose entrent avec le sodium (transporteur SGLT1), le fructose par GLUT5 ; tous ressortent par GLUT2, puis veine porte → <b>foie</b>.</p></div></li>
+</ol>
+<p class="tip"><b>Pourquoi</b> : seuls les monosaccharides (sucres simples) traversent la paroi de l'intestin.</p>
+<h4>Pathologies associées</h4>
+<div class="pat">
+<div><p class="pn">Intolérance au lactose</p><p>Lactase insuffisante : le lactose arrive intact au côlon. Les bactéries le fermentent (gaz, ballonnements) et il attire l'eau (diarrhée), quelques heures après la prise de laitages.</p></div>
+<div><p class="pn">Intolérance héréditaire au fructose</p><p>Déficit en aldolase B : le F1P du cours s'accumule dans le foie. Hypoglycémie, vomissements, douleurs abdominales dès les premiers fruits chez le nourrisson.</p></div>
+</div>
+</article>
+
+<article class="dbloc" id="lipides">
+<h3>Lipides : il faut d'abord les fragmenter en gouttelettes</h3>
+<ol class="pipe">
+<li><span class="ps">Bouche</span><div class="pc"><p><b>Lipase linguale</b></p><p>Rôle minime chez l'adulte.</p></div></li>
+<li><span class="ps">Estomac</span><div class="pc"><p><b>Lipase gastrique</b> <span class="sub">(cellules principales)</span></p><p>Commence à couper les triglycérides ; le brassage réalise une première émulsion.</p></div></li>
+<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><b>Bile</b> <span class="sub">(produite par le foie, stockée dans la vésicule, libérée sous l'effet de la CCK)</span> : émulsionne, les grosses gouttes deviennent de fines gouttelettes.</p><p><b>Lipase pancréatique + colipase</b> : TG → 2-monoglycéride + 2 acides gras. Aussi phospholipase A2 et cholestérol estérase.</p></div></li>
+<li><span class="ps">Jéjunum</span><div class="pc"><p><b>Micelles</b> : les sels biliaires transportent les produits de digestion jusqu'à l'entérocyte.</p><p>Dans l'entérocyte, les TG sont reconstruits puis intégrés aux <b>chylomicrons</b>.</p></div></li>
+<li><span class="ps">Iléon</span><div class="pc"><p>Les <b>sels biliaires</b> sont réabsorbés et retournent au foie (cycle entéro-hépatique).</p></div></li>
+<li class="abs"><span class="ps">Vers le sang</span><div class="pc"><p>Chylomicrons → lymphe (chylifère) → canal thoracique → sang : ils ne passent pas d'abord par le foie. Les acides gras à chaîne courte, eux, rejoignent directement la veine porte.</p></div></li>
+</ol>
+<p class="tip"><b>Pourquoi</b> : les graisses ne se mélangent pas à l'eau. Sans bile pour les émulsionner ni micelles pour les transporter, la lipase n'a presque pas de prise.</p>
+<h4>Pathologies associées</h4>
+<div class="pat">
+<div><p class="pn">Insuffisance pancréatique</p><p>Pancréatite chronique, mucoviscidose : lipase insuffisante → selles grasses (stéatorrhée), amaigrissement, carences en vitamines A, D, E, K.</p></div>
+<div><p class="pn">Calculs biliaires</p><p>Après un repas gras, la vésicule se contracte contre un calcul : douleur sous les côtes à droite, irradiant vers l'épaule droite.</p></div>
+<div><p class="pn">Obstruction biliaire</p><p>Calcul ou tumeur qui obstrue le cholédoque : ictère, selles décolorées, urines foncées, graisses mal digérées.</p></div>
+<div><p class="pn">Atteinte de l'iléon</p><p>Maladie de Crohn, résection chirurgicale : les sels biliaires sont perdus → diarrhée, graisses mal absorbées, carence en vitamine B12.</p></div>
+</div>
+</article>
+
+<article class="dbloc" id="proteines">
+<h3>Protéines : des enzymes gardées inactives jusqu'au duodénum</h3>
+<ol class="pipe">
+<li><span class="ps">Bouche</span><div class="pc"><p>Aucune action chimique, seulement la mastication.</p></div></li>
+<li><span class="ps">Estomac</span><div class="pc"><p><b>HCl</b> <span class="sub">(cellules pariétales)</span> : déplie (dénature) les protéines et active le pepsinogène.</p><p><b>Pepsine</b> <span class="sub">(pepsinogène des cellules principales)</span> : protéines → polypeptides.</p></div></li>
+<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><b>Entérokinase → trypsine</b>, qui active chymotrypsine, élastase et carboxypeptidases <span class="sub">(version des manuels ; voir la fiche pour celle du cours)</span>.</p><p>Polypeptides → petits peptides + acides aminés.</p></div></li>
+<li><span class="ps">Grêle</span><div class="pc"><p><b>Bordure en brosse</b> : aminopeptidases, dipeptidases → acides aminés, di- et tripeptides.</p></div></li>
+<li class="abs"><span class="ps">Vers le sang</span><div class="pc"><p>Acides aminés (transporteurs couplés au sodium) et di/tripeptides (transporteur PepT1) → veine porte → <b>foie</b>.</p></div></li>
+</ol>
+<p class="tip"><b>Pourquoi</b> : seuls les acides aminés et les di/tripeptides sont absorbés. Et les enzymes sortent inactives pour ne pas digérer le pancréas.</p>
+<h4>Pathologies associées</h4>
+<div class="pat">
+<div><p class="pn">Pancréatite aiguë</p><p>Les protéases s'activent trop tôt, dans le pancréas : il s'autodigère. Douleur brutale, transfixiante vers le dos.</p></div>
+<div><p class="pn">Ulcère gastroduodénal</p><p>L'acide et la pepsine creusent la paroi quand ses défenses diminuent (Helicobacter pylori, anti-inflammatoires).</p></div>
+<div><p class="pn">Maladie cœliaque</p><p>Le gluten, une protéine du blé, déclenche une réaction qui aplatit les villosités du duodénum : fer, folates et calcium mal absorbés.</p></div>
+<div><p class="pn">Déficit en entérokinase</p><p>Très rare : la cascade ne démarre pas, les protéines sont mal digérées (diarrhée, retard de croissance).</p></div>
+</div>
+</article>
+
+<article class="dbloc" id="fibres">
+<h3>Fibres : aucune enzyme humaine, ce sont les bactéries qui s'en chargent</h3>
+<ol class="pipe">
+<li><span class="ps">Bouche → grêle</span><div class="pc"><p>Aucune enzyme humaine ne sait les couper : elles traversent intactes.</p></div></li>
+<li class="key"><span class="ps">Côlon</span><div class="pc"><p><b>Fibres solubles</b> (pectines, inuline…) : fermentées par le microbiote → <b>acides gras à chaîne courte</b> (acétate, propionate, butyrate) + gaz.</p><p><b>Fibres insolubles</b> (cellulose…) : retiennent l'eau, augmentent le volume des selles et accélèrent le transit.</p></div></li>
+<li class="abs"><span class="ps">Ensuite</span><div class="pc"><p>Le butyrate nourrit les cellules du côlon ; les autres acides gras à chaîne courte passent dans le sang.</p></div></li>
+</ol>
+<p class="tip"><b>Intérêt</b> : transit régulier, satiété, sucres absorbés plus lentement, cholestérol LDL plus bas (fibres solubles), microbiote nourri.</p>
+<h4>Pathologies associées</h4>
+<div class="pat">
+<div><p class="pn">Constipation</p><p>Apport insuffisant en fibres ou en eau : selles petites et dures, transit lent.</p></div>
+<div><p class="pn">Diverticulite</p><p>Petites hernies de la paroi du côlon (sigmoïde) qui s'infectent : douleur en fosse iliaque gauche et fièvre. Un régime pauvre en fibres est associé aux diverticules.</p></div>
+<div><p class="pn">Ballonnements</p><p>Beaucoup de fibres fermentescibles en une fois → beaucoup de gaz, surtout si l'intestin est sensible (syndrome de l'intestin irritable).</p></div>
+</div>
+</article>
+
+<article class="dbloc" id="carboxylation">
+<h3>Carboxylation : ajouter un COOH, sans rapport avec la carboxypeptidase</h3>
+<div class="carb">
+<div><span class="cbig">+ COOH</span><p><b>Carboxylation</b> : on <b>ajoute</b> un groupe carboxyle (–COOH) à une molécule, à partir du CO<sub>2</sub> ou du bicarbonate.</p></div>
+<div><span class="cbig">− CO<sub>2</sub></span><p><b>Décarboxylation</b> : on <b>retire</b> un CO<sub>2</sub>. Exemple du cours : pyruvate → acétyl-CoA libère un CO<sub>2</sub>.</p></div>
+<div><span class="cbig">coupe</span><p><b>Carboxypeptidase</b> : enzyme qui <b>coupe</b> le dernier acide aminé du côté COOH d'une protéine. C'est une coupure (hydrolyse), pas une carboxylation.</p></div>
+</div>
+<h4>3 carboxylations à connaître</h4>
+<ul>
+<li><b>Acétyl-CoA carboxylase</b> : acétyl-CoA + HCO<sub>3</sub><sup>−</sup> → malonyl-CoA. Première étape de la fabrication des acides gras, activée par le citrate. Le citrate qui s'accumule sous l'effet du fructose et de l'acide urique (bloc Fructose de la fiche) passe par là.</li>
+<li><b>Pyruvate carboxylase</b> : pyruvate + CO<sub>2</sub> → oxaloacétate. Sert à refaire du glucose (néoglucogenèse) et à alimenter le cycle de Krebs.</li>
+<li><b>γ-carboxylation par la vitamine K</b> : active les facteurs de coagulation II, VII, IX, X (et les protéines C et S) en leur permettant de fixer le calcium. Sans vitamine K : saignements. Les anticoagulants AVK bloquent cette étape.</li>
+</ul>
+<p class="tip"><b>Repère</b> : carboxyl-ATION = on AJOUTE, DÉ-carboxylation = on RETIRE, carboxy-PEPTIDASE = on COUPE au bout COOH.</p>
+<p class="sub petit">Les deux premières ont besoin de la biotine (vitamine B8). La vitamine K est liposoluble : elle s'absorbe avec les graisses, si bien que des selles grasses peuvent aboutir à des saignements.</p>
+</article>
+
+<article class="dbloc" id="lexique">
+<h3>Lexique : les termes du système digestif à connaître</h3>
+<div class="lexbar">
+<input type="search" id="lx-q" placeholder="Chercher un terme (trypsine, CCK, micelle…)" aria-label="Chercher dans le lexique" autocomplete="off">
+<div class="lchips" id="lx-c" role="group" aria-label="Catégories du lexique"></div>
+</div>
+<p class="sub petit" id="lx-n" aria-live="polite"></p>
+<dl class="lex" id="lx-l"></dl>
+<p class="vide-d" id="lx-e" hidden>Aucun terme trouvé. Essayez un autre mot ou une autre catégorie.</p>
+</article>
+</section>
+
+<!-- ======================= CLINIQUE ======================= -->
+<section class="dview" id="v-clinique" hidden data-ch="clinique">
+<div class="pband">
+<p class="sur">Complément · hors cours</p>
+<h2>Du symptôme à la piste</h2>
+<p class="sub">Sélectionnez une zone de l'abdomen et des signes : seules les pathologies compatibles restent affichées, avec leur mécanisme.</p>
+<div class="cgrid">
+<figure class="fig corps">
+<svg id="bmap" viewBox="0 0 360 392" aria-label="Les 9 régions de l'abdomen, vue de face, à sélectionner pour filtrer">
+<defs><clipPath id="tclip"><path d="M58,20 C120,4 240,4 302,20 C318,90 322,160 312,232 C320,292 332,342 340,386 L20,386 C28,342 40,292 48,232 C38,160 42,90 58,20 Z"/></clipPath></defs>
+<path class="torso" d="M58,20 C120,4 240,4 302,20 C318,90 322,160 312,232 C320,292 332,342 340,386 L20,386 C28,342 40,292 48,232 C38,160 42,90 58,20 Z"/>
+<g class="gline" clip-path="url(#tclip)"><line x1="132" y1="44" x2="132" y2="390"/><line x1="228" y1="44" x2="228" y2="390"/><line x1="10" y1="44" x2="350" y2="44"/><line x1="10" y1="152" x2="350" y2="152"/><line x1="10" y1="262" x2="350" y2="262"/></g>
+<circle class="navel" cx="180" cy="198" r="4"/>
+<g id="zones"></g>
+</svg>
+<figcaption>Vue de face : la droite du patient est à gauche. Le chiffre indique le nombre de pistes.</figcaption>
+</figure>
+<div>
+<h4 class="sxh">En dehors de l'abdomen</h4>
+<div class="sx" id="zx" role="group" aria-label="Autres zones"></div>
+<h4 class="sxh">Signes</h4>
+<div class="sx" id="sx" role="group" aria-label="Signes"></div>
+<p class="clr"><span id="cl-n" aria-live="polite"></span><button class="lienbtn" id="cl-reset" type="button">Tout effacer</button></p>
+</div>
+</div>
+</div>
+<div class="pats" id="pats"></div>
+<p class="vide-d" id="pats-e" hidden>Aucune pathologie de cette page ne correspond à tous les critères. Retirez un signe ou changez de zone.</p>
+
+<article class="dbloc" id="raisonner">
+<h3>Raisonner devant une douleur abdominale</h3>
+<div class="bgrid">
+<div>
+<h4>1. Où ? La douleur viscérale suit l'origine embryonnaire</h4>
+<ul>
+<li><b>Intestin antérieur</b> (estomac, duodénum jusqu'à la papille, foie, vésicule, pancréas) → <b>épigastre</b>.</li>
+<li><b>Intestin moyen</b> (suite du duodénum, grêle, appendice, côlon proximal) → <b>région ombilicale</b>.</li>
+<li><b>Intestin postérieur</b> (côlon distal, rectum) → <b>hypogastre</b>.</li>
+</ul>
+<p>Douleur viscérale : sourde, mal localisée, sur la ligne médiane. Douleur <b>pariétale</b>, quand le péritoine est irrité : vive, précise, aggravée par les mouvements. L'appendicite passe de l'une à l'autre : d'abord péri-ombilicale, puis en fosse iliaque droite.</p>
+</div>
+<div>
+<h4>2. Projetée ? La douleur peut se ressentir hors de l'abdomen</h4>
+<ul>
+<li>Vésicule, diaphragme irrité → <b>épaule droite</b> (le diaphragme est innervé par le nerf phrénique, C3-C5).</li>
+<li>Pancréas, ulcère de la face postérieure du duodénum → <b>dos</b>.</li>
+</ul>
+<p>Les afférences du viscère et celles de la peau ou des muscles arrivent au même étage de la moelle : le cerveau attribue la douleur à la mauvaise région. C'est pourquoi une douleur du dos ou de l'épaule peut avoir une origine viscérale.</p>
+<h4>3. Quand ?</h4>
+<ul>
+<li>La nuit ou à jeun, calmée par le repas → ulcère duodénal.</li>
+<li>Après un repas gras → vésicule.</li>
+<li>Après chaque repas, avec amaigrissement → syndromes de Dunbar ou de Wilkie.</li>
+<li>Après des produits laitiers → intolérance au lactose.</li>
+</ul>
+</div>
+</div>
+</article>
+
+<article class="dbloc" id="carences">
+<h3>Carences : chaque nutriment a son lieu d'absorption</h3>
+<p>Si un segment est atteint (maladie cœliaque dans le duodénum, maladie de Crohn dans l'iléon, chirurgie…), ce qu'il absorbe vient à manquer.</p>
+<div class="tdefil"><table class="stack"><thead><tr><th>Nutriment</th><th>Absorbé</th><th>Nécessite aussi</th><th>En cas de carence</th></tr></thead><tbody>
+<tr><td data-l="Nutriment"><b>Fer</b></td><td data-l="Absorbé">duodénum</td><td data-l="Nécessite aussi">l'acidité de l'estomac</td><td data-l="Carence">anémie : fatigue, pâleur, essoufflement, céphalées, ongles cassants</td></tr>
+<tr><td data-l="Nutriment"><b>Calcium</b></td><td data-l="Absorbé">surtout duodénum</td><td data-l="Nécessite aussi">vitamine D</td><td data-l="Carence">fragilité osseuse, crampes</td></tr>
+<tr><td data-l="Nutriment"><b>Folates (B9)</b></td><td data-l="Absorbé">jéjunum</td><td data-l="Nécessite aussi">–</td><td data-l="Carence">anémie macrocytaire, fatigue</td></tr>
+<tr><td data-l="Nutriment"><b>Vitamine B12</b></td><td data-l="Absorbé">iléon terminal</td><td data-l="Nécessite aussi">le facteur intrinsèque de l'estomac</td><td data-l="Carence">anémie, paresthésies, troubles de l'équilibre ou de la mémoire</td></tr>
+<tr><td data-l="Nutriment"><b>Vitamines A, D, E, K</b></td><td data-l="Absorbé">jéjunum, avec les graisses</td><td data-l="Nécessite aussi">bile + lipase</td><td data-l="Carence">A : vision nocturne · D : os · E : nerfs · K : saignements</td></tr>
+<tr><td data-l="Nutriment"><b>Sels biliaires</b></td><td data-l="Absorbé">iléon terminal</td><td data-l="Nécessite aussi">–</td><td data-l="Carence">graisses mal absorbées, diarrhée</td></tr>
+</tbody></table></div>
+<p class="tip"><b>Exemple</b> : fatigue, céphalées et ballonnements. Une anémie par carence en fer peut venir d'un duodénum atteint (maladie cœliaque), pas seulement d'un saignement.</p>
+</article>
+
+<article class="dbloc" id="drapeaux">
+<h3>Signes d'alerte : orientation médicale ou urgences, pas de séance</h3>
+<ul class="flags">
+<li>Douleur brutale et très intense, ventre dur « de bois ».</li>
+<li>Fièvre associée à la douleur, ou ictère.</li>
+<li>Sang : vomissements rouges ou noirâtres, selles noires ou rouges.</li>
+<li>Vomissements répétés, abdomen distendu.</li>
+<li>Amaigrissement inexpliqué, anémie.</li>
+<li>Douleur ou vomissements après un choc abdominal, même plusieurs heures après.</li>
+<li>Douleur qui réveille la nuit, modification du transit après 50 ans.</li>
+</ul>
+<p class="sub petit">Cette page sert à apprendre à raisonner, pas à poser un diagnostic : au moindre doute, orienter vers un médecin.</p>
+</article>
+</section>
+
+<!-- ======================= CARTES ======================= -->
+<section class="dview etroit" id="v-cartes" hidden>
+<div class="deckbar">
+<div class="seg" role="group" aria-label="Paquet">
+<button id="dk-all" type="button" aria-pressed="true">Toutes <span id="n-all"></span></button>
+<button id="dk-rev" type="button" aria-pressed="false">À revoir <span id="n-rev"></span></button>
+</div>
+<p class="prog" aria-live="polite"><span id="c-pos"></span>/<span id="c-tot"></span></p>
+</div>
+<div class="meter"><i id="cbar"></i></div>
+<button class="carte-d" id="card" type="button">
+<span class="ctag" id="c-tag" hidden></span>
+<span class="cq" id="c-q"></span>
+<span class="ca" id="c-a" hidden></span>
+<span class="chint" id="c-hint">Touchez la carte pour afficher la réponse</span>
+</button>
+<div class="judge" id="judge" hidden>
+<button class="btn rev" id="b-rev" type="button">À revoir</button>
+<button class="btn kn" id="b-ok" type="button">Je savais</button>
+</div>
+<div class="cdone" id="cdone" hidden tabindex="-1">
+<h3 id="cd-t">Paquet terminé</h3>
+<p id="cd-p"></p>
+<div class="btns"><button class="btn btn-primary" id="cd-rev" type="button"></button><button class="btn" id="cd-all" type="button">Recommencer dans l'ordre</button><button class="btn" id="cd-shuf" type="button">Recommencer dans le désordre</button></div>
+</div>
+<p class="sub petit kbd">Au clavier : Espace pour retourner la carte, flèche gauche = à revoir, flèche droite = je savais.</p>
+</section>
+
+<!-- ======================= QUIZ ======================= -->
+<section class="dview etroit" id="v-quiz" hidden>
+<div class="deckbar"><p class="prog">Question <span id="q-pos"></span>/<span id="q-tot"></span></p><p class="prog">Score : <span id="q-score">0</span></p></div>
+<div class="meter"><i id="qbar"></i></div>
+<div id="qbox">
+<p class="ctag" id="q-tag" hidden></p>
+<h3 id="q-text"></h3>
+<div class="opts" id="q-opts"></div>
+<p class="fb" id="q-fb" hidden></p>
+<button class="btn btn-primary btn-plein" id="q-next" type="button" hidden>Question suivante</button>
+</div>
+<div class="qend" id="q-end" hidden tabindex="-1">
+<p class="big" id="qe-score"></p>
+<p id="qe-msg"></p>
+<div class="btns"><button class="btn btn-primary" id="qe-redo" type="button"></button><button class="btn" id="qe-all" type="button">Refaire tout le quiz</button></div>
+<p class="sub petit">Les questions manquées reviennent aussi dans « Mes erreurs » et « À revoir », depuis l'accueil.</p>
+<h4 id="qe-wh">La bonne réponse aux questions manquées</h4>
+<ul class="qlist" id="qe-list"></ul>
+</div>
+</section>
+
+<footer class="foot">
+<p>Fiche rédigée à partir des notes du cours de théorie du duodénum (P2, viscéral). Les rappels hors cours, les compléments et les écarts avec les ouvrages de référence sont signalés. La progression dans ce module est enregistrée sur cet appareil ; les résultats du quiz suivent votre compte.</p>
+<p><b>Sources</b></p>
+<ul class="src">
+<li><a href="https://vitrinelinguistique.oqlf.gouv.qc.ca/fiche-gdt/fiche/26554035/enterokinase">Entérokinase, définition de l'Académie nationale de médecine</a></li>
+<li><a href="https://taylorandfrancis.com/knowledge/Medicine_and_healthcare/Physiology/Enteropeptidase">Activation des enzymes pancréatiques (Taylor &amp; Francis)</a></li>
+<li><a href="https://www.msdmanuals.com/fr/accueil/troubles-du-foie-et-de-la-v%C3%A9sicule-biliaire/manifestations-cliniques-des-maladies-du-foie/st%C3%A9atose-h%C3%A9patique">Stéatose hépatique (Manuel MSD)</a></li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC3504786">Acide urique et stéatose, Lanaspa et al. 2012</a></li>
+<li><a href="https://foodstruct.com/food/pineapple">Composition de l'ananas</a></li>
+<li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC5439141">Syndrome du ligament arqué médian (Dunbar)</a></li>
+<li><a href="https://www.larevuedupraticien.fr/article/syndrome-de-la-pince-aortomesenterique">Syndrome de la pince aorto-mésentérique (La Revue du Praticien)</a></li>
+<li><a href="https://wikem.org/wiki/Duodenal_hematoma/fr">Hématome duodénal (WikEM)</a> et <a href="https://www.chuv.ch/fileadmin/sites/dfme/documents/dmcp-traumatismes-guidons-velo.pdf">traumatismes par guidon de vélo (CHUV)</a></li>
+<li><a href="https://www.msdmanuals.com/fr/professional/troubles-gastro-intestinaux/syndromes-de-malabsorption/maladie-c%C5%93liaque">Maladie cœliaque (Manuel MSD)</a> et <a href="https://www.has-sante.fr/upload/docs/application/pdf/2024-10/diagnostic_et_prise_en_charge_de_la_maladie_coeliaque_chez_lenfant_et_ladulte_-_note_de_cadrage.pdf">note de la HAS</a></li>
+<li><a href="https://www.msdmanuals.com/fr/professional/troubles-gastro-intestinaux/gastrite-et-ulc%C3%A8re-gastroduod%C3%A9nal/ulc%C3%A8re-gastroduod%C3%A9nal">Ulcère gastroduodénal (Manuel MSD)</a></li>
+<li><a href="https://www.msdmanuals.com/fr/professional/troubles-gastro-intestinaux/abdomen-aigu-et-chirurgie-digestive/douleurs-abdominales-aiguës">Douleurs abdominales aiguës (Manuel MSD)</a></li>
+<li><a href="https://archives.uness.fr/sites/campus-unf3s-2014/hepato-gastro-enterologie/enseignement/item268/site/html/cours.pdf">Pancréatite aiguë</a> et <a href="https://archives.uness.fr/sites/campus-unf3s-2014/hepato-gastro-enterologie/enseignement/item258/site/html/cours.pdf">lithiase biliaire</a> (cours UNF3S)</li>
+<li><a href="https://www.msdmanuals.com/fr/professional/p%C3%A9diatrie/maladies-h%C3%A9r%C3%A9ditaires-du-m%C3%A9tabolisme/troubles-du-m%C3%A9tabolisme-du-fructose">Intolérance héréditaire au fructose (Manuel MSD)</a></li>
+<li><a href="https://www.vidal.fr/substances/5865/warfarine/">Vitamine K, carboxylation et AVK (Vidal)</a></li>
+<li><a href="https://www.larousse.fr/encyclopedie/medical/absorption_intestinale/10867">Absorption intestinale (Larousse médical)</a> et <a href="https://step1.medbullets.com/gastrointestinal/110029/vitamin-and-mineral-absorption">sites d'absorption des vitamines</a></li>
+<li><a href="https://www.vidal.fr/actualites/31011-fibres-alimentaires-en-gastro-enterologie-ou-en-est-on.html">Fibres alimentaires (Vidal)</a></li>
+</ul>
+</footer>
+</main>
+</div>
+<div class="mtoast" id="toast" role="status" aria-live="polite"></div>
+<script src="duodenum/donnees.js?v=1"></script>
+<script src="duodenum/app.js?v=1"></script>
+<script type="module">
+// Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
+import * as Compte from "../compte.js?v=17";
+window.Compte = Compte;
+// Catégories masquées par l'admin (Admin ▸ Organisation)
+Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
+</script>
+</body>
+</html>

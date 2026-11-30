@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=16"></script>
+<script src="reglages.js?v=17"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=16";
-import * as C from "./compte.js?v=16";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=17";
+import * as C from "./compte.js?v=17";
 
 const R = window.Reglages;
 
@@ -175,7 +175,10 @@ function appliquerCatalogue(c) {
   catPublie = !!c;
   for (let k = OUTILS.length - 1; k >= 0; k--) if (!ID_BASE.has(OUTILS[k].id)) OUTILS.splice(k, 1);
   const base = catalogueDeBase();
-  CAT = c ? { annees: c.annees, matieres: c.matieres, outils: { ...base.outils, ...c.outils }, masques: c.masques || {}, annonce: c.annonce || null, images: c.images || {} } : base;
+  // Outil ajouté dans outils.js après la dernière publication : sa matière apparaît aussi si l'admin ne l'a pas encore créée
+  const nouvelles = c ? base.matieres.filter((m) => !c.matieres.some((x) => x.id === m.id || (x.annee === m.annee && x.nom === m.nom))
+    && Object.entries(base.outils).some(([id, p]) => !(c.outils && c.outils[id]) && p.matiere === m.id)) : [];
+  CAT = c ? { annees: c.annees, matieres: c.matieres.concat(nouvelles), outils: { ...base.outils, ...c.outils }, masques: c.masques || {}, annonce: c.annonce || null, images: c.images || {} } : base;
   for (const o of OUTILS) {
     const p = CAT.outils[o.id] || {}, d = ORIG.get(o.id);
     o.titre = (typeof p.titre === "string" && p.titre) || d.titre;
@@ -316,6 +319,18 @@ function chargerLexique() {
     s.src = "outils/me-revision/content.js?v=5";
     s.onload = () => { LEXIQUE = (window.CONTENT && window.CONTENT.terms) || []; ok(LEXIQUE); };
     s.onerror = () => ok([]);
+    document.head.append(s);
+  });
+}
+/* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
+let LEXIQUE_DUO = null;
+function chargerLexiqueDuo() {
+  if (LEXIQUE_DUO) return Promise.resolve(LEXIQUE_DUO);
+  return new Promise((ok) => {
+    const s = document.createElement("script");
+    s.src = "outils/duodenum/donnees.js?v=1";
+    s.onload = () => { LEXIQUE_DUO = (window.DUODENUM && window.DUODENUM.lexique) || []; ok(LEXIQUE_DUO); };
+    s.onerror = () => { LEXIQUE_DUO = []; ok(LEXIQUE_DUO); };
     document.head.append(s);
   });
 }
@@ -507,7 +522,8 @@ function ouvrirPalette() {
       ...CAT.annees.filter((a) => !a.verrou).map((a) => ({ titre: `${a.nom}${a.sous ? " · " + a.sous : ""}`, sous: "Année", href: "#" + a.id, ico: ICONES.calendrier })),
       ...outilsVisibles().flatMap((o) => (o.categories || []).filter(([id]) => !(CAT.masques[o.id] || []).includes(id))
         .map(([, nom]) => ({ titre: nom, sous: `Catégorie · ${o.titre}`, href: o.fichier, ico: esc(o.emoji || "📝"), outil: o.id }))),
-      ...(LEXIQUE || []).map((t) => ({ titre: t.t, sous: "Lexique · " + String(t.d || "").slice(0, 70), href: "outils/me-revision.html#lexique", ico: "Aa", outil: "me-revision" })),
+      ...(LEXIQUE || []).map((t) => ({ titre: t.t, sous: "Lexique M.E. · " + String(t.d || "").slice(0, 70), href: "outils/me-revision.html#lexique", ico: "Aa", outil: "me-revision" })),
+      ...((CAT.masques.duodenum || []).includes("digestion") ? [] : LEXIQUE_DUO || []).map(([t, , d]) => ({ titre: t, sous: "Lexique duodénum · " + String(d || "").slice(0, 70), href: "outils/duodenum.html#lexique", ico: "Aa", outil: "duodenum" })),
       { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
@@ -543,10 +559,14 @@ function ouvrirPalette() {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirPaletteAvecLexique(); }
 });
-/** Le lexique de M.E. est chargé à la première ouverture, puis la recherche s'ouvre. */
+/** Les lexiques (M.E., duodénum) sont chargés à la première ouverture, puis la recherche s'ouvre. */
 function ouvrirPaletteAvecLexique() {
-  if (LEXIQUE || !outilsVisibles().some((o) => o.id === "me-revision")) return ouvrirPalette();
-  chargerLexique().then(ouvrirPalette);
+  const vis = (id) => outilsVisibles().some((o) => o.id === id);
+  const attentes = [];
+  if (!LEXIQUE && vis("me-revision")) attentes.push(chargerLexique());
+  if (!LEXIQUE_DUO && vis("duodenum")) attentes.push(chargerLexiqueDuo());
+  if (!attentes.length) return ouvrirPalette();
+  Promise.all(attentes).then(ouvrirPalette);
 }
 
 /* ---------- Barre latérale : compteurs et arbre « Mes cours » ---------- */
@@ -1111,7 +1131,7 @@ function vueReglages() {
     <div class="groupe">
       <a class="ligne" href="#a-propos"><span class="ligne-ico" aria-hidden="true">${ICONES.info}</span>${texte("À propos du site", "Fonctionnement, contenus, données et confidentialité")}<span class="chevron" aria-hidden="true">›</span></a>
       <div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span>${texte("Vos données", "Sans compte, tout reste sur cet appareil. Avec un compte, la progression est enregistrée dans une base hébergée à Paris et seul l'administrateur du site voit la liste des membres. Tout peut être effacé depuis cette page.")}</div>
-      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><span class="marque-eo marque-eo-mini">EO</span></span>${texte("EOPour les nuls", "Version 16 · plateforme de révision entre étudiants")}</div>
+      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><span class="marque-eo marque-eo-mini">EO</span></span>${texte("EOPour les nuls", "Version 17 · plateforme de révision entre étudiants")}</div>
     </div>
     <p class="note">Les réglages sont enregistrés sur cet appareil.</p>
   </div></div></div>`;
@@ -1161,7 +1181,7 @@ function vueAPropos() {
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
-    <p class="note ap-version">EOPour les nuls · version 16</p>
+    <p class="note ap-version">EOPour les nuls · version 17</p>
   </div></div>`;
 }
 

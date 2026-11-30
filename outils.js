@@ -29,6 +29,17 @@ export const OUTILS = [
     emoji: "🦴",
     categories: [["coude", "Coude"], ["epaule", "Épaule"], ["poignet", "Poignet-main"], ["thorax", "Rachis thoracique"], ["cotes", "Côtes"], ["bases", "Bases d'arthrologie"]]
   },
+  {
+    id: "duodenum",
+    titre: "Duodénum",
+    annee: "P2",
+    matiere: "Viscéral",
+    type: "Fiche, cartes, quiz",
+    description: "Mobilité, chyme, sécrétine et CCK, enzymes, repas sans féculent, fructose : fiche illustrée, cartes et quiz, avec digestion et clinique en complément.",
+    fichier: "outils/duodenum.html",
+    emoji: "🍽️",
+    categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]]
+  },
 ];
 
 /* Années affichées sur l'accueil, dans l'ordre. verrou : true = bulle grisée avec un cadenas.

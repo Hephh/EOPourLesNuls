@@ -9,11 +9,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui : maîtrise par catégorie, cours, colonne de droite),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexique M.E.).
+  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E. et duodénum).
   Nouveau visiteur (rien de commencé) : présentation du site en tête d'Aujourd'hui (`carteBienvenue`). Pied de page
   commun (À propos, Réglages). Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
-  (M.E. : `me-revision/content.js` + `qcm.js` ; outils créés dans l'admin : `contenus/{id}`, clé = `cleQ(énoncé)`).
+  (M.E. : `me-revision/content.js` + `qcm.js` ; duodénum : `duodenum/donnees.js` ; outils créés dans l'admin :
+  `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon.
 - `outils.js` — **liste des outils** (`OUTILS`, avec leur `annee`), années (`ANNEES`), emoji des matières (`MATIERES`),
   nom complet et enseignant d'une matière (`INFOS_MATIERES`). Seul endroit à modifier pour qu'un outil apparaisse.
 - `style.css` — thème partagé (clair/sombre via `data-theme`, dégradé de la marque, composants). À réutiliser partout.
@@ -39,6 +40,15 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `anim.js` schémas animés, `notions.js` mots-clés → lexique pour les notions cliquables, `essentiel.js`, `app.js`, `style.css`).
   Progression détaillée sur l'appareil (localStorage `me-revision`) ; score des séries et activité via `compte.js`.
   Pas d'image tirée des PDF de la fac (site public) : seulement des schémas redessinés.
+- `outils/duodenum.html` + dossier `outils/duodenum/` — duodénum (P2, Viscéral), **disposition préférée du propriétaire
+  pour réviser** (ne pas la remplacer par le moteur de M.E.) : Parcours (tracé du duodénum D1→D4, 4 étapes, l'essentiel
+  en 2 minutes, points à vérifier), Fiche en 10 blocs (schéma à côté du texte, « J'ai compris »), Digestion et Clinique
+  (compléments hors cours), Cartes, Quiz. Texte de la fiche dans la page ; `donnees.js` = cartes, quiz, lexique,
+  pathologies (`window.DUODENUM`, aussi lu par `revision.html` et par Ctrl K) ; `app.js` ; `style.css`. Les `id` des cartes
+  et des questions ne changent jamais (clés de progression). Chaque réponse du quiz → `noterReponse("duodenum", id, juste,
+  { ch })`. Catégories (`ch`, masquables par l'admin) : mobilite, physiologie, alimentation, fructose, digestion, clinique.
+  Écarts entre les notes de cours et les manuels (activation des protéases, stéatose, ananas, néoglucogenèse) : signalés
+  en « À vérifier », jamais corrigés en silence ; la version du cours reste celle qu'on fait apprendre pour l'examen.
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).
 
 ## Ajouter un outil
@@ -93,6 +103,8 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   (`{ annees, matieres, outils, masques, majLe }`, lu par tous, écrit par l'admin seul) via `chargerCatalogue()` /
   `enregistrerCatalogue()` de `compte.js`. Tant que rien n'est publié, l'accueil suit `ANNEES` et `OUTILS` de `outils.js`.
   Un nouvel outil (nouvelle page) s'ajoute toujours dans `outils.js` ; l'admin choisit ensuite où il s'affiche.
+  Si sa matière n'existe pas encore dans l'organisation publiée, `appliquerCatalogue()` la crée à l'affichage (tant que
+  l'admin n'a pas placé l'outil) ; elle est enregistrée à la publication suivante de l'admin.
 - Social (membres connectés seulement, tout passe par `compte.js`) :
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour
     par `synchroniser()`, `changerNom()`, `majAvatar()`, effacé avec le compte.
