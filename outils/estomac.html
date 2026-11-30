@@ -12,15 +12,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=18">
-<link rel="stylesheet" href="viscere/style.css?v=3">
+<link rel="stylesheet" href="viscere/style.css?v=4">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
 <defs>
-<radialGradient id="g-sto" cx=".42" cy=".32" r=".78"><stop offset="0" style="stop-color:var(--sto-c)"/><stop offset="1" style="stop-color:var(--sto-f)"/></radialGradient>
-<radialGradient id="g-foie" cx=".32" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--foie-c)"/><stop offset="1" style="stop-color:var(--foie-f)"/></radialGradient>
+<radialGradient id="g-sto" cx=".42" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--sto-c)"/><stop offset="1" style="stop-color:var(--sto-f)"/></radialGradient>
+<radialGradient id="g-foie" cx=".3" cy=".25" r=".9"><stop offset="0" style="stop-color:var(--foie-c)"/><stop offset="1" style="stop-color:var(--foie-f)"/></radialGradient>
 <radialGradient id="g-rate" cx=".35" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--rate-c)"/><stop offset="1" style="stop-color:var(--rate-f)"/></radialGradient>
-<pattern id="p-panc" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" style="fill:var(--panc)"/><circle cx="4.5" cy="4.5" r="3.1" style="fill:var(--panc-o);opacity:.3"/></pattern>
+<radialGradient id="g-rein" cx=".35" cy=".35" r=".8"><stop offset="0" style="stop-color:var(--rein-c)"/><stop offset="1" style="stop-color:var(--rein-f)"/></radialGradient>
+<radialGradient id="g-vb" cx=".35" cy=".35" r=".8"><stop offset="0" style="stop-color:var(--vb-c)"/><stop offset="1" style="stop-color:var(--vb-f)"/></radialGradient>
+<linearGradient id="g-oeso" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--oeso-f)"/><stop offset=".45" style="stop-color:var(--oeso-c)"/><stop offset="1" style="stop-color:var(--oeso-f)"/></linearGradient>
+<linearGradient id="g-ombre-d" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+<linearGradient id="g-ombre-b" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+<filter id="f-flou" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+<pattern id="p-panc" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" style="fill:var(--panc)"/><circle cx="3.5" cy="3.5" r="3" style="fill:var(--panc-o);opacity:.28"/><circle cx="9.5" cy="8.5" r="2.6" style="fill:var(--panc-o);opacity:.22"/><circle cx="9" cy="2" r="1.6" style="fill:#fff;opacity:.25"/></pattern>
+<pattern id="p-graisse" width="16" height="14" patternUnits="userSpaceOnUse"><rect width="16" height="14" style="fill:var(--graisse)"/><ellipse cx="4" cy="4" rx="3.6" ry="3" style="fill:#fff;opacity:.35"/><ellipse cx="12" cy="10" rx="3.2" ry="2.7" style="fill:#fff;opacity:.3"/><ellipse cx="12" cy="3" rx="1.8" ry="1.5" style="fill:var(--graisse-l);opacity:.5"/></pattern>
+<pattern id="p-diaph" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(70)"><rect width="8" height="8" style="fill:var(--diaph)"/><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--diaph-l);stroke-width:2;opacity:.6"/></pattern>
 </defs>
 </svg>
 <div class="app" id="duo">
@@ -46,10 +54,15 @@
 <div class="pgrid">
 <figure class="route">
 <svg id="route" viewBox="0 0 380 290" aria-labelledby="rt-cap">
-<g class="fond"><path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
-<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
-<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
-<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/></g>
+<g class="fond"><path class="duo-ombre" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-corps" style="stroke-width:20" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-reflet" style="stroke-width:5" transform="translate(-2,-3)" d="M112,209 L74,209 Q56,210 54,230"/>
+<path class="vg-v" d="M184,68 C190,106 196,150 190,172 C182,183 160,185 128,185"/><path class="vg-a" d="M189,66 C195,104 201,150 195,174 C187,188 162,190 128,190"/>
+<path class="vg-v" d="M127,241 C155,263 204,279 252,267 C313,253 335,184 329,124"/><path class="vg-a" d="M124,234 C152,256 202,272 250,260 C308,246 328,182 322,126"/>
+<path class="vg-a" d="M330,64 L304,60 M324,46 L292,42 M310,28 L274,32"/>
+<path class="oeso" d="M190,0 L207,0 L211,62 L196,64 Z"/><path class="fibres" d="M194,2 L198,60 M198.5,2 L202,60 M203,2 L206,60"/>
+<path class="sto-g" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/><path class="ombre-o" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/>
+<ellipse class="reflet" cx="262" cy="104" rx="20" ry="44" transform="rotate(-16 262 104)"/>
+<path class="vg-b" d="M193,92 L205,97 M197,120 L209,124 M199,150 L209,152 M189,181 L198,187 M168,190 L170,196 M146,190 L147,196 M150,248 L153,240 M180,260 L182,252 M210,266 L210,257 M240,262 L240,253 M270,253 L267,246 M296,236 L291,230 M314,206 L307,203 M323,178 L314,176 M324,152 L315,152 M318,120 L310,121"/>
+<path class="pylo" d="M113,196 L123,196 L123,223 L113,223 Z"/><path class="v-mayo" d="M118,192 L118,227"/></g>
 <path id="rt-tube" d="M206,4 L206,62 Q240,76 254,120 Q264,170 236,212 Q206,236 160,224 L116,209 L66,210"/>
 <path id="rt-prog" d="M206,4 L206,62 Q240,76 254,120 Q264,170 236,212 Q206,236 160,224 L116,209 L66,210" style="stroke-dasharray:0 2000"/>
 <text x="222" y="16" class="tm">œsophage</text>
@@ -123,12 +136,18 @@
 <marker id="emc" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker>
 <marker id="emi" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker>
 </defs>
+<path class="diaph" d="M0,0 L360,0 L360,50 Q262,12 176,36 Q90,4 0,44 Z"/><path class="tendon" d="M140,26 Q176,40 214,24 Q178,14 140,26 Z"/>
 <text x="180" y="14" text-anchor="middle" class="tm">diaphragme</text>
-<path class="dome" d="M20,62 Q96,8 176,40 Q256,18 340,64"/>
-<g class="cg-e"><g transform="translate(92,34) scale(0.56)"><path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
-<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
-<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
-<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/></g></g>
+<g class="fond"><path class="foie" transform="translate(-10,30) scale(0.42)" d="M10,40 C30,12 120,4 210,14 C260,20 300,30 318,44 C322,52 310,58 290,58 C250,60 214,64 190,74 C170,82 150,92 120,100 C80,110 40,108 20,96 C8,86 6,60 10,40 Z"/></g>
+<g class="cg-e"><g transform="translate(92,34) scale(0.56)"><path class="duo-ombre" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-corps" style="stroke-width:20" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-reflet" style="stroke-width:5" transform="translate(-2,-3)" d="M112,209 L74,209 Q56,210 54,230"/>
+<path class="vg-v" d="M184,68 C190,106 196,150 190,172 C182,183 160,185 128,185"/><path class="vg-a" d="M189,66 C195,104 201,150 195,174 C187,188 162,190 128,190"/>
+<path class="vg-v" d="M127,241 C155,263 204,279 252,267 C313,253 335,184 329,124"/><path class="vg-a" d="M124,234 C152,256 202,272 250,260 C308,246 328,182 322,126"/>
+<path class="vg-a" d="M330,64 L304,60 M324,46 L292,42 M310,28 L274,32"/>
+<path class="oeso" d="M190,0 L207,0 L211,62 L196,64 Z"/><path class="fibres" d="M194,2 L198,60 M198.5,2 L202,60 M203,2 L206,60"/>
+<path class="sto-g" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/><path class="ombre-o" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/>
+<ellipse class="reflet" cx="262" cy="104" rx="20" ry="44" transform="rotate(-16 262 104)"/>
+<path class="vg-b" d="M193,92 L205,97 M197,120 L209,124 M199,150 L209,152 M189,181 L198,187 M168,190 L170,196 M146,190 L147,196 M150,248 L153,240 M180,260 L182,252 M210,266 L210,257 M240,262 L240,253 M270,253 L267,246 M296,236 L291,230 M314,206 L307,203 M323,178 L314,176 M324,152 L315,152 M318,120 L310,121"/>
+<path class="pylo" d="M113,196 L123,196 L123,223 L113,223 Z"/><path class="v-mayo" d="M118,192 L118,227"/></g></g>
 <g class="gi"><path class="arc-c" d="M62.4,89 A18,18 0 1 1 69,113.6" marker-end="url(#emc)"/><text x="78" y="146" text-anchor="middle" class="tc">Inspiration</text><text x="78" y="166" text-anchor="middle" class="tm">abaissement</text><text x="78" y="184" text-anchor="middle" class="tm">+ horaire</text></g>
 <g class="ge"><path class="arc-i" d="M297.6,89 A18,18 0 1 0 291,113.6" marker-end="url(#emi)"/><text x="296" y="146" text-anchor="middle" class="tb">Expiration</text><text x="296" y="166" text-anchor="middle" class="tm">élévation</text><text x="296" y="184" text-anchor="middle" class="tm">+ antihoraire</text></g>
 </svg>
@@ -185,29 +204,33 @@
 <p class="sub">Patient en décubitus, jambes fléchies, tête relevée · praticien debout, à droite.</p>
 <div class="bgrid">
 <figure class="fig">
-<svg viewBox="0 0 380 300" role="img" aria-label="Projection de l'estomac, vue de face : fundus sous la coupole gauche au 5e espace intercostal, cardia derrière le 7e cartilage costal gauche sous le lobe gauche du foie, espace de Traube sous le rebord costal gauche, pylore 4 cm au-dessus de l'ombilic.">
-<g class="fond"><path class="cote-f" d="M188,4 Q262,0 350,48"/><path class="cote-f" d="M172,4 Q98,0 10,48"/><path class="cote-f" d="M188,26 Q262,22 350,70"/><path class="cote-f" d="M172,26 Q98,22 10,70"/><path class="cote-f" d="M188,48 Q262,44 350,92"/><path class="cote-f" d="M172,48 Q98,44 10,92"/><path class="cote-f" d="M188,70 Q262,66 350,114"/><path class="cote-f" d="M172,70 Q98,66 10,114"/><rect class="os" x="172" y="0" width="16" height="86" rx="5"/><path class="os" d="M174,86 L186,86 L180,102 Z"/>
-<path class="foie" style="opacity:.55" d="M10,86 C60,74 140,80 196,100 C206,106 204,116 192,122 C150,140 80,160 30,168 C12,160 6,120 10,86 Z"/></g>
-<g class="gd"><line x1="180" y1="30" x2="180" y2="292"/><line x1="214" y1="36" x2="376" y2="36"/></g>
-<text x="376" y="30" text-anchor="end" class="tm">5e EIC gauche</text>
-<path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
-<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
-<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
-<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/>
-<path class="cote" d="M180,100 Q120,140 44,214"/><path class="cote" d="M180,100 Q244,140 330,214"/>
+<svg viewBox="0 0 380 300" role="img" aria-label="Projection de l'estomac sur la paroi, vue de face : fundus sous la coupole gauche au 5e espace intercostal, cardia derrière le 7e cartilage costal gauche sous le lobe gauche du foie, rate en arrière des côtes 9 à 11, espace de Traube sous le rebord costal gauche, pylore sur le plan transpylorique 4 cm au-dessus de l'ombilic.">
+<path class="peau" d="M30,0 L350,0 C358,90 360,190 354,300 L26,300 C20,190 22,90 30,0 Z"/>
+<path class="rate" style="opacity:.55" d="M346,150 C366,146 380,168 378,200 C376,226 362,238 350,234 C338,230 336,210 338,190 C340,170 334,154 346,150 Z"/>
+<path class="duo-ombre" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-corps" style="stroke-width:20" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-reflet" style="stroke-width:5" transform="translate(-2,-3)" d="M112,209 L74,209 Q56,210 54,230"/>
+<path class="vg-v" d="M184,68 C190,106 196,150 190,172 C182,183 160,185 128,185"/><path class="vg-a" d="M189,66 C195,104 201,150 195,174 C187,188 162,190 128,190"/>
+<path class="vg-v" d="M127,241 C155,263 204,279 252,267 C313,253 335,184 329,124"/><path class="vg-a" d="M124,234 C152,256 202,272 250,260 C308,246 328,182 322,126"/>
+<path class="vg-a" d="M330,64 L304,60 M324,46 L292,42 M310,28 L274,32"/>
+<path class="oeso" d="M190,0 L207,0 L211,62 L196,64 Z"/><path class="fibres" d="M194,2 L198,60 M198.5,2 L202,60 M203,2 L206,60"/>
+<path class="sto-g" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/><path class="ombre-o" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/>
+<ellipse class="reflet" cx="262" cy="104" rx="20" ry="44" transform="rotate(-16 262 104)"/>
+<path class="vg-b" d="M193,92 L205,97 M197,120 L209,124 M199,150 L209,152 M189,181 L198,187 M168,190 L170,196 M146,190 L147,196 M150,248 L153,240 M180,260 L182,252 M210,266 L210,257 M240,262 L240,253 M270,253 L267,246 M296,236 L291,230 M314,206 L307,203 M323,178 L314,176 M324,152 L315,152 M318,120 L310,121"/>
+<path class="pylo" d="M113,196 L123,196 L123,223 L113,223 Z"/><path class="v-mayo" d="M118,192 L118,227"/>
+<path class="foie" style="opacity:.5" d="M8,70 C60,56 150,60 230,80 C250,86 250,98 236,104 C200,118 140,140 60,170 C30,176 8,160 8,120 Z"/>
+<path class="colon-o" style="opacity:.4;stroke-width:22" d="M20,282 Q110,262 190,280 Q280,296 380,266"/><path class="colon-i" style="opacity:.4;stroke-width:18" d="M20,282 Q110,262 190,280 Q280,296 380,266"/>
+<g class="cotes"><path class="cote-bord" d="M374,40 Q322,18 262,14"/><path class="cote-os" d="M374,40 Q322,18 262,14"/><path class="cartilage" d="M262,14 Q226,12 188,10"/><path class="cote-bord" d="M-14,40 Q38,18 98,14"/><path class="cote-os" d="M-14,40 Q38,18 98,14"/><path class="cartilage" d="M98,14 Q134,12 172,10"/><path class="cote-bord" d="M374,70 Q322,46 268,40"/><path class="cote-os" d="M374,70 Q322,46 268,40"/><path class="cartilage" d="M268,40 Q228,40 188,36"/><path class="cote-bord" d="M-14,70 Q38,46 92,40"/><path class="cote-os" d="M-14,70 Q38,46 92,40"/><path class="cartilage" d="M92,40 Q132,40 172,36"/><path class="cote-bord" d="M374,100 Q326,76 274,70"/><path class="cote-os" d="M374,100 Q326,76 274,70"/><path class="cartilage" d="M274,70 Q230,72 188,64"/><path class="cote-bord" d="M-14,100 Q34,76 86,70"/><path class="cote-os" d="M-14,100 Q34,76 86,70"/><path class="cartilage" d="M86,70 Q130,72 172,64"/><path class="cote-bord" d="M374,130 Q332,108 286,104"/><path class="cote-os" d="M374,130 Q332,108 286,104"/><path class="cartilage" d="M286,104 Q244,98 196,84"/><path class="cote-bord" d="M-14,130 Q28,108 74,104"/><path class="cote-os" d="M-14,130 Q28,108 74,104"/><path class="cartilage" d="M74,104 Q116,98 164,84"/><path class="cote-bord" d="M374,160 Q342,142 306,140"/><path class="cote-os" d="M374,160 Q342,142 306,140"/><path class="cartilage" d="M306,140 Q262,128 214,96"/><path class="cote-bord" d="M-14,160 Q18,142 54,140"/><path class="cote-os" d="M-14,160 Q18,142 54,140"/><path class="cartilage" d="M54,140 Q98,128 146,96"/><path class="cote-bord" d="M374,190 Q352,178 326,178"/><path class="cote-os" d="M374,190 Q352,178 326,178"/><path class="cartilage" d="M326,178 Q292,160 250,122"/><path class="cote-bord" d="M-14,190 Q8,178 34,178"/><path class="cote-os" d="M-14,190 Q8,178 34,178"/><path class="cartilage" d="M34,178 Q68,160 110,122"/><rect class="os" x="172" y="0" width="16" height="88" rx="5"/><path class="os" d="M174,88 L186,88 L180,104 Z"/></g>
+<g class="gd"><line x1="180" y1="0" x2="180" y2="300"/><line x1="40" y1="209" x2="340" y2="209"/></g>
 <path class="traube" d="M286,146 Q322,166 332,212 Q300,200 286,146 Z"/>
-<circle class="pt" cx="200" cy="72" r="5"/><circle class="pt" cx="116" cy="209" r="5"/>
+<circle class="pt" cx="203" cy="66" r="5"/><circle class="pt" cx="118" cy="209" r="5"/>
 <circle class="navel" cx="180" cy="262" r="5"/>
-<line class="lead" x1="196" y1="70" x2="152" y2="50"/>
-<text x="148" y="42" text-anchor="end" class="tb">cardia</text>
-<text x="148" y="58" text-anchor="end" class="tm" style="font-size:12px">7e cartilage costal G</text>
-<text x="62" y="128" class="tm">foie</text>
-<text x="104" y="184" text-anchor="end" class="tb">pylore</text>
-<text x="104" y="199" text-anchor="end" class="tm" style="font-size:12px">4 cm au-dessus</text>
-<text x="104" y="213" text-anchor="end" class="tm" style="font-size:12px">de l'ombilic</text>
-<text x="322" y="234" text-anchor="middle" class="tc">Traube</text>
-<text x="192" y="282" class="tm">ombilic</text>
-<text x="24" y="246" class="tm">rebord costal</text>
+<line class="lead" x1="198" y1="64" x2="150" y2="44"/><text x="146" y="38" text-anchor="end" class="tb">cardia</text><text x="146" y="53" text-anchor="end" class="tm" style="font-size:11px">7e cartilage costal G</text>
+<line class="lead" x1="300" y1="32" x2="270" y2="36"/><text x="376" y="28" text-anchor="end" class="tm" style="font-size:12px">5e EIC gauche</text>
+<text x="66" y="128" class="tw" style="font-size:12px">foie</text>
+<text x="104" y="190" text-anchor="end" class="tb">pylore</text><text x="104" y="203" text-anchor="end" class="tm" style="font-size:11px">4 cm au-dessus de</text><text x="104" y="216" text-anchor="end" class="tm" style="font-size:11px">l'ombilic (plan L1)</text>
+<text x="324" y="234" text-anchor="middle" class="tc">Traube</text>
+<text x="364" y="252" text-anchor="end" class="tm" style="font-size:11px">rate</text>
+<text x="192" y="258" class="tm">ombilic</text>
+<text x="40" y="276" class="tm" style="font-size:11px">côlon transverse</text>
 </svg>
 <figcaption>Vue de face : la gauche du patient est à droite du dessin. Schéma de repérage, proportions simplifiées.</figcaption>
 </figure>
@@ -276,29 +299,38 @@
 <h3>Les 4 moyens d'union : chacun tire l'estomac dans un sens</h3>
 <div class="bgrid">
 <figure class="fig">
-<svg viewBox="0 0 380 300" role="img" aria-label="Les 4 moyens d'union de l'estomac : le ligament gastro-phrénique tire vers le haut (diaphragme), le petit épiploon vers la droite du patient (foie), le ligament gastro-colique vers le bas (côlon transverse), l'épiploon gastro-splénique vers la gauche du patient (rate).">
+<svg viewBox="0 0 380 310" role="img" aria-label="Estomac en place, foie relevé : le ligament gastro-phrénique tire vers le haut (diaphragme), le petit épiploon vers la droite du patient (foie), le ligament gastro-colique, partie haute du grand épiploon, vers le bas (côlon transverse), l'épiploon gastro-splénique vers la gauche du patient (rate).">
 <defs><marker id="ml" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-<path class="dome" d="M14,48 Q96,0 186,34 Q276,8 366,50"/>
-<text x="372" y="16" text-anchor="end" class="tm">diaphragme</text>
-<path class="rate" d="M326,92 C346,84 366,100 366,130 C366,162 350,180 334,176 C320,172 324,152 318,132 C312,112 310,98 326,92 Z"/>
-<path class="foie" d="M8,50 C44,30 130,28 214,50 C228,56 228,68 214,74 C182,90 128,104 76,118 C42,126 12,112 8,82 Z"/>
-<path class="colon-o" d="M18,276 Q120,262 200,272 Q290,282 372,256"/><path class="colon-i" d="M18,276 Q120,262 200,272 Q290,282 372,256"/><path class="haustre" d="M18,276 Q120,262 200,272 Q290,282 372,256"/>
-<g transform="translate(40,32) scale(0.82)"><path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
-<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
-<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
-<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/></g>
+<path class="diaph" d="M0,0 L380,0 L380,52 Q282,8 190,36 Q98,4 0,46 Z"/><path class="tendon" d="M150,26 Q188,40 228,24 Q190,14 150,26 Z"/>
+<text x="374" y="16" text-anchor="end" class="tm">diaphragme</text>
+<path class="rate" d="M318,72 C342,62 368,80 370,110 C372,140 358,162 336,164 C324,164 322,154 326,146 C318,144 314,136 320,130 C312,124 312,114 320,108 C312,100 308,82 318,72 Z" transform="translate(-4,10)"/><path class="ombre-o" transform="translate(-4,10)" d="M318,72 C342,62 368,80 370,110 C372,140 358,162 336,164 C324,164 322,154 326,146 C318,144 314,136 320,130 C312,124 312,114 320,108 C312,100 308,82 318,72 Z"/>
+<path class="colon-o" d="M10,276 Q120,262 200,272 Q290,282 380,256"/><path class="colon-i" d="M10,276 Q120,262 200,272 Q290,282 380,256"/><path class="haustre" d="M10,276 Q120,262 200,272 Q290,282 380,256"/><path class="tenia" d="M10,276 Q120,262 200,272 Q290,282 380,256"/>
+<path class="foie" d="M0,48 C40,30 140,30 220,52 C232,58 230,70 216,76 C184,90 130,102 76,114 C40,120 8,110 0,90 Z"/><path class="ombre-o" d="M0,48 C40,30 140,30 220,52 C232,58 230,70 216,76 C184,90 130,102 76,114 C40,120 8,110 0,90 Z"/>
+<path class="vb" d="M60,108 C62,126 80,132 88,120 C92,112 88,102 78,100 Z"/>
+<path class="epiploon" d="M150,104 C180,96 206,84 214,78 L204,88 C208,120 212,150 207,178 C200,186 170,192 142,193 C140,160 146,124 150,104 Z"/>
+<path class="epiploon" d="M280,70 C298,80 310,96 316,110 L318,152 C310,152 300,148 294,142 C298,112 292,88 280,70 Z"/>
+<g transform="translate(40,32) scale(0.82)"><path class="duo-ombre" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-corps" style="stroke-width:20" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-reflet" style="stroke-width:5" transform="translate(-2,-3)" d="M112,209 L74,209 Q56,210 54,230"/>
+<path class="vg-v" d="M184,68 C190,106 196,150 190,172 C182,183 160,185 128,185"/><path class="vg-a" d="M189,66 C195,104 201,150 195,174 C187,188 162,190 128,190"/>
+<path class="vg-v" d="M127,241 C155,263 204,279 252,267 C313,253 335,184 329,124"/><path class="vg-a" d="M124,234 C152,256 202,272 250,260 C308,246 328,182 322,126"/>
+<path class="vg-a" d="M330,64 L304,60 M324,46 L292,42 M310,28 L274,32"/>
+<path class="oeso" d="M190,0 L207,0 L211,62 L196,64 Z"/><path class="fibres" d="M194,2 L198,60 M198.5,2 L202,60 M203,2 L206,60"/>
+<path class="sto-g" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/><path class="ombre-o" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/>
+<ellipse class="reflet" cx="262" cy="104" rx="20" ry="44" transform="rotate(-16 262 104)"/>
+<path class="vg-b" d="M193,92 L205,97 M197,120 L209,124 M199,150 L209,152 M189,181 L198,187 M168,190 L170,196 M146,190 L147,196 M150,248 L153,240 M180,260 L182,252 M210,266 L210,257 M240,262 L240,253 M270,253 L267,246 M296,236 L291,230 M314,206 L307,203 M323,178 L314,176 M324,152 L315,152 M318,120 L310,121"/>
+<path class="pylo" d="M113,196 L123,196 L123,223 L113,223 Z"/><path class="v-mayo" d="M118,192 L118,227"/></g>
+<path class="grand-epiploon" d="M140,218 C170,240 210,248 243,240 C276,232 292,204 298,156 C312,196 326,244 330,310 L118,310 C120,276 126,244 140,218 Z"/>
 <g class="arr" marker-end="url(#ml)">
-<line x1="252" y1="58" x2="252" y2="30"/><line x1="204" y1="150" x2="150" y2="106"/><line x1="220" y1="243" x2="220" y2="260"/><line x1="298" y1="138" x2="320" y2="136"/>
+<line x1="252" y1="58" x2="252" y2="28"/><line x1="182" y1="140" x2="140" y2="102"/><line x1="214" y1="246" x2="214" y2="268"/><line x1="298" y1="128" x2="322" y2="124"/>
 </g>
-<text x="86" y="74" text-anchor="middle" class="tw">foie</text>
-<text x="342" y="138" text-anchor="middle" class="tw">rate</text>
-<text x="92" y="281" class="tp">côlon transverse</text>
-<text x="240" y="150" text-anchor="middle" class="tp">estomac</text>
-<text x="260" y="46" class="tc">gastro-phrénique</text>
-<text x="108" y="142" class="tc">petit épiploon</text>
-<text x="230" y="256" class="tc">gastro-colique</text>
-<text x="306" y="196" class="tc" style="font-size:12px">gastro-</text>
-<text x="306" y="210" class="tc" style="font-size:12px">splénique</text>
+<text x="96" y="70" text-anchor="middle" class="tw">foie</text>
+<text x="342" y="128" text-anchor="middle" class="tw">rate</text>
+<text x="226" y="150" text-anchor="middle" class="tp">estomac</text>
+<text x="26" y="300" class="tm" style="font-size:12px">côlon transverse</text>
+<text x="224" y="300" text-anchor="middle" class="tp" style="font-size:11px">grand épiploon</text>
+<text x="260" y="44" class="tc">gastro-phrénique</text>
+<text x="40" y="146" class="tc">petit épiploon</text>
+<text x="222" y="262" class="tc">gastro-colique</text>
+<text x="376" y="186" text-anchor="end" class="tc" style="font-size:12px">gastro-</text><text x="376" y="200" text-anchor="end" class="tc" style="font-size:12px">splénique</text>
 </svg>
 <figcaption>Vue de face : la droite du patient (foie) est à gauche du dessin.</figcaption>
 </figure>

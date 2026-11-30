@@ -377,30 +377,71 @@ dl.pos dd{margin:0}
 @keyframes rot-e{50%{transform:translateY(10px) rotate(9deg)}}
 @media(prefers-reduced-motion:no-preference){.cg-e{transform-box:view-box;transform-origin:200px 110px;animation:rot-e 5s ease-in-out infinite}}
 
-/* ---------- schémas anatomiques : organes (dégradés et texture dans <svg class="defs-anat">) ---------- */
-:root{--sto-c:#fbe8e3;--sto-f:#e9b2a6;--sto-l:#b9766a;--foie-c:#c98069;--foie-f:#97493a;--rate-c:#a96786;--rate-f:#743d58;
-  --colon:#f1dcb8;--colon-l:#bd955c;--os:#efe7d6;--os-l:#b1a487;--bile:#4c8a37}
-:root[data-theme="dark"]{--sto-c:#7a4840;--sto-f:#4f2924;--sto-l:#d39a8f;--foie-c:#94503f;--foie-f:#5a281e;--rate-c:#80496a;--rate-f:#4a2439;
-  --colon:#5d4b2e;--colon-l:#b18f5d;--os:#3b3a35;--os-l:#85816f;--bile:#86c86a}
+/* ---------- schémas anatomiques, style atlas (dégradés, textures et flous dans <svg class="defs-anat">) ---------- */
+:root{--sto-c:#fbe6df;--sto-f:#e4a596;--sto-l:#b56d60;--foie-c:#c9806a;--foie-f:#8a3f30;--rate-c:#a86a8c;--rate-f:#6b3452;
+  --rein-c:#c98a78;--rein-f:#8f4c3e;--vb-c:#a9cf7a;--vb-f:#5a8a32;--oeso-c:#eaa79a;--oeso-f:#b45c4e;
+  --graisse:#f5dc8f;--graisse-l:#d9b24e;--diaph:#c46a5a;--diaph-l:#e7a091;--tendon:#ece6dc;--epiploon:#e9eef2;
+  --colon:#f1d6c2;--colon-l:#bf8f6e;--os:#efe7d6;--os-l:#a9997a;--cartilage:#dce8ee;--peau:#f6e3d6;--bile:#4c8a37}
+:root[data-theme="dark"]{--sto-c:#8a5047;--sto-f:#4f2721;--sto-l:#d9a094;--foie-c:#94503f;--foie-f:#4f2219;--rate-c:#87507a;--rate-f:#42213a;
+  --rein-c:#8b5145;--rein-f:#4c2a22;--vb-c:#6f9c48;--vb-f:#3a5c22;--oeso-c:#9a5246;--oeso-f:#5a2a22;
+  --graisse:#8c7434;--graisse-l:#b8963c;--diaph:#8d4438;--diaph-l:#b46a5c;--tendon:#5b5750;--epiploon:#4a5560;
+  --colon:#6d5446;--colon-l:#b08668;--os:#4a4740;--os-l:#8f8a78;--cartilage:#46555c;--peau:#3a2f2a;--bile:#86c86a}
 .defs-anat{overflow:hidden}
-.sto-g{fill:url(#g-sto);stroke:var(--sto-l);stroke-width:2;stroke-linejoin:round}
-.pli{fill:none;stroke:var(--sto-l);stroke-width:1.4;stroke-linecap:round;opacity:.45}
-.pylo{fill:var(--sto-l)}
-.foie{fill:url(#g-foie);stroke:var(--foie-f);stroke-width:1.5}
-.rate{fill:url(#g-rate);stroke:var(--rate-f);stroke-width:1.5}
-.panc-g{fill:url(#p-panc);stroke:var(--panc-o);stroke-width:1.5}
-.plis-d{fill:none;stroke:var(--muq-o);stroke-width:19;stroke-dasharray:1.6 5.4;opacity:.3}
+.sto-g{fill:url(#g-sto);stroke:var(--sto-l);stroke-width:1.8;stroke-linejoin:round}
+.ombre-o{fill:url(#g-ombre-d);pointer-events:none}
+.reflet{fill:#fff;opacity:.3;filter:url(#f-flou)}
+.reflet-v{fill:none;stroke:#fff;stroke-width:2;opacity:.35}
+.oeso{fill:url(#g-oeso);stroke:var(--oeso-f);stroke-width:1.2}
+.fibres{fill:none;stroke:var(--oeso-f);stroke-width:.8;opacity:.5}
+.pylo{fill:var(--sto-l);opacity:.85}
+.v-mayo{fill:none;stroke:var(--vein);stroke-width:1.6}
+.vg-a{fill:none;stroke:var(--art);stroke-width:2;stroke-linecap:round}
+.vg-v{fill:none;stroke:var(--vein);stroke-width:2.6;stroke-linecap:round;opacity:.9}
+.vg-b{fill:none;stroke:var(--art);stroke-width:1.1;stroke-linecap:round;opacity:.85}
+.duo-ombre{fill:none;stroke:var(--muq-o);stroke-linecap:round;stroke-linejoin:round}
+.duo-corps{fill:none;stroke:var(--muq);stroke-linecap:round;stroke-linejoin:round}
+.duo-sombre{fill:none;stroke:var(--muq-o);stroke-linecap:round;stroke-linejoin:round;opacity:.22}
+.duo-reflet{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;opacity:.4;filter:url(#f-flou)}
+.bulbe-o{fill:var(--muq-o)}
+.bulbe-i{fill:var(--muq)}
+.fenetre{fill:var(--muq-o);opacity:.9}
+.fenetre-bord{fill:none;stroke:#fff;stroke-width:2;opacity:.75}
+.plis-c{fill:none;stroke:var(--muq);stroke-width:2.2;stroke-linecap:round}
+.pli-long{fill:none;stroke:var(--muq);stroke-width:2;stroke-linecap:round}
+.papille{fill:var(--muq);stroke:var(--muq-o);stroke-width:.8}
+.orifice{fill:#3a1410}
+.foie{fill:url(#g-foie);stroke:var(--foie-f);stroke-width:1.4}
+.rate{fill:url(#g-rate);stroke:var(--rate-f);stroke-width:1.4}
+.rein{fill:url(#g-rein);stroke:var(--rein-f);stroke-width:1.2}
+.vb{fill:url(#g-vb);stroke:var(--vb-f);stroke-width:1.2}
+.panc-g{fill:url(#p-panc);stroke:var(--panc-o);stroke-width:1.4;stroke-linejoin:round}
+.panc-g.transp{opacity:.55}
+.ligne-f{fill:none;stroke:var(--foie-f);stroke-width:1.2;opacity:.7}
+.vx-v-int{fill:none;stroke:var(--vein);stroke-width:4;stroke-dasharray:6 4;opacity:.75}
+.diaph{fill:url(#p-diaph);stroke:var(--diaph-l);stroke-width:1}
+.tendon{fill:var(--tendon);opacity:.9}
+.epiploon{fill:var(--epiploon);opacity:.55;stroke:var(--muted);stroke-width:1;stroke-dasharray:3 3}
+.grand-epiploon{fill:url(#p-graisse);opacity:.62;stroke:var(--graisse-l);stroke-width:1}
 .colon-o{fill:none;stroke:var(--colon-l);stroke-width:26;stroke-linecap:round}
 .colon-i{fill:none;stroke:var(--colon);stroke-width:22;stroke-linecap:round}
 .haustre{fill:none;stroke:var(--colon-l);stroke-width:22;stroke-dasharray:1.5 14;opacity:.55}
+.tenia{fill:none;stroke:var(--colon-l);stroke-width:2.5;opacity:.7}
+.anses{fill:var(--muq);opacity:.35;stroke:var(--muq-o);stroke-width:1.2}
+.vessie{fill:var(--graisse);opacity:.35;stroke:var(--graisse-l)}
 .os{fill:var(--os);stroke:var(--os-l);stroke-width:1.2}
+.cote-bord{fill:none;stroke:var(--os-l);stroke-width:9;stroke-linecap:round}
+.cote-os{fill:none;stroke:var(--os);stroke-width:6.5;stroke-linecap:round}
+.cartilage{fill:none;stroke:var(--cartilage);stroke-width:5;stroke-linecap:round;stroke-dasharray:2 1.4}
+.cotes{opacity:.82}
 .cote-f{fill:none;stroke:var(--os-l);stroke-width:1.6;stroke-linecap:round;opacity:.75}
-.vci{fill:var(--vein);opacity:.75}
-.aorte{fill:var(--art);opacity:.8}
+.peau{fill:var(--peau);opacity:.35}
+.vci{fill:var(--vein);opacity:.8}
+.aorte{fill:var(--art);opacity:.85}
 .vx-v{fill:none;stroke:var(--vein);stroke-linecap:round}
 .vx-a{fill:none;stroke:var(--art);stroke-linecap:round}
 .bile{fill:none;stroke:var(--bile);stroke-width:3;stroke-linecap:round}
 .wirsung{fill:none;stroke:var(--panc-o);stroke-width:2;stroke-dasharray:4 3}
+.anat-abdo{opacity:.85}
 .fond{opacity:.5}
 #duo svg .tw{fill:#fff;stroke:none;font-weight:700}
 :root[data-theme="dark"] #duo svg .tp{fill:#fbeee9}
