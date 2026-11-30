@@ -516,3 +516,29 @@ dl.pos dd{margin:0}
 .ap-maitrise{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:4px 12px;margin:12px 0}
 .ap-maitrise .meter{grid-column:1/-1;margin:2px 0 0}
 .ap-maitrise b{font:700 1.2rem/1 var(--titre)}
+/* séances d'examen (veille, matin, examen blanc), points faibles, antisèche */
+.ap-examen button{position:relative}
+.ap-examen button.conseille{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.ap-examen em{font-style:normal;font-size:.72rem;font-weight:700;color:var(--accent-ink)}
+.ap-faibles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.ap-faibles span{padding:6px 10px;border-radius:999px;background:var(--ko-soft);font-size:.85rem;font-weight:600}
+.ap-cats{margin-top:10px}
+.ap-anti-d .anti{margin:8px 0 12px}
+.anti h4{margin:14px 0 6px}
+.anti ul{margin:0;padding-left:1.2em}
+.anti li{margin-bottom:6px}
+.anti-mn .sub{font-size:.85rem}
+.ap-liste{padding-left:1.2em}
+.ap-exam{display:grid;gap:8px;margin-bottom:12px}
+.ap-exam button,.ap-corr-l{display:grid;grid-template-columns:2em minmax(0,1fr);gap:10px;align-items:start;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;text-align:left}
+.ap-exam button{cursor:pointer}
+.ap-exam button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft)}
+.ap-exam .k,.ap-corr-l .k{display:inline-grid;place-items:center;width:1.9em;height:1.9em;border-radius:50%;background:var(--bg-2);font-size:.85rem;font-weight:700}
+.ex-q{display:block;font-size:.82rem;color:var(--muted)}
+.ap-corr{margin:12px 0}
+.ap-corr-l{margin-bottom:6px}
+.ap-corr-l small{display:block;margin-top:2px;font-size:.8rem;color:var(--muted)}
+.ap-corr-l.juste{border-color:var(--ok);background:var(--ok-soft)}
+.ap-corr-l.oubliee{border-color:var(--ok);border-style:dashed}
+.ap-corr-l.fausse{border-color:var(--ko);background:var(--ko-soft)}
+.big small{font-size:.4em}

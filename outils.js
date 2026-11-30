@@ -38,6 +38,7 @@ export const OUTILS = [
     description: "Mobilité, chyme, sécrétine et CCK, enzymes, repas sans féculent, fructose : fiche illustrée, cartes et quiz, avec digestion et clinique en complément.",
     fichier: "outils/duodenum.html",
     emoji: "🍽️",
+    apprendre: true,
     categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]]
   },
   {
@@ -49,6 +50,7 @@ export const OUTILS = [
     description: "Mobilité, indications, repérage et palpation, tests, moyens d'union et les 7 techniques, avec la place du praticien.",
     fichier: "outils/estomac.html",
     emoji: "🫃",
+    apprendre: true,
     categories: [["mobilite", "Mobilité"], ["indications", "Indications et contre-indications"], ["reperage", "Repérage et palpation"], ["tests", "Tests"], ["ligaments", "Moyens d'union"], ["techniques", "Techniques"]]
   },
 ];

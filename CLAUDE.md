@@ -61,7 +61,14 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   (cibles : [nom, x, y, rayon] dans le viewBox du premier schéma du bloc). Retour après 3 jours ou plus : remise à niveau de
   5 min (une erreur fait repasser le bloc « à réapprendre »), cartes les plus en retard d'abord et plafonnées. Bilan : maîtrise
   avant/après (ou blocs retenus après une remise), rappel .ics pour l'agenda ; série de bonnes réponses en mode ludique seulement.
-  Progression : `S.ap = { appris, c, duree, derniere }` dans le localStorage du module. Ton sobre, pas de « Bravo ».
+  Séances d'examen (profil : révise la veille ou le matin même) : « Veille » 45 min (diagnostic express d'une question par bloc,
+  puis seulement les blocs manqués, mini examen blanc, conseil de dormir), « Matin » 15 min (échauffement sur les points faibles,
+  antisèche à lire ou écouter via speechSynthesis), « Examen blanc » (5 propositions énoncé → réponse, plusieurs justes, comme au
+  CC), « Points faibles » (catégories < 70 % dans `Compte.maitrise`). Lien direct `?seance=veille|matin|examen#apprendre`
+  (encadré « Un examen demain ? » de l'accueil, modules marqués `apprendre: true` dans outils.js).
+  Progression : `S.ap = { appris, c, duree, derniere, faibles }` ; tout l'état du module (clé = id, champ t) est synchronisé avec
+  le compte : `enregistrerModule()` de compte.js → `users/{uid}.modules.<id>`, fusion « le plus récent gagne » dans synchroniser()
+  (règles : champ `modules`). La maîtrise est publiée dans localStorage `maitrise:<id>` pour l'accueil et les lignes d'outils. Ton sobre, pas de « Bravo ».
   - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen),
     Cartes, Quiz ; catégories mobilite, physiologie, alimentation, fructose, digestion, clinique.
   - `estomac` (TD pratique) : Parcours, Fiche (7 blocs), Techniques (7 fiches techniques), Cartes, Quiz ; catégories

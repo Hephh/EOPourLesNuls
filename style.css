@@ -1348,3 +1348,12 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 .acces-ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
 .acces-ico svg { width: 22px; height: 22px; }
 .acces-mdp .btn { align-self: flex-start; margin-top: 4px; }
+
+/* Version 19 : révision d'examen sur l'accueil (modules avec mode apprentissage) */
+.exam-mods { display: grid; gap: 10px; }
+.exam-mod { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px 12px; padding: 14px; }
+.exam-nom { display: grid; }
+.exam-nom small { color: var(--muted); }
+.exam-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+.exam-btns .btn { flex: 1 1 auto; }
+@media (min-width: 900px) { .exam-mod { grid-template-columns: auto minmax(0, 1fr) auto; } .exam-btns { grid-column: auto; } .exam-btns .btn { flex: none; } }

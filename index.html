@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=18"></script>
+<script src="reglages.js?v=19"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=18";
-import * as C from "./compte.js?v=18";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=19";
+import * as C from "./compte.js?v=19";
 
 const R = window.Reglages;
 
@@ -250,6 +250,24 @@ function carteBienvenue() {
   </section>`;
 }
 
+/** Révision d'examen (veille au soir, matin même) : accès direct aux séances guidées des modules qui en ont une. */
+function carteExamen() {
+  const mods = outilsVisibles().filter((o) => o.apprendre);
+  if (!mods.length) return "";
+  const h = new Date().getHours(), soir = h >= 17 || h < 4, matin = h >= 4 && h < 12;
+  const titre = soir ? "Un examen demain ?" : matin ? "Un examen ce matin ?" : "Un examen bientôt ?";
+  const sous = soir ? "Ce soir : un diagnostic express, puis seulement ce qui n'est pas su, et un examen blanc. Ensuite, dormez : le sommeil consolide."
+    : matin ? "Ce matin : rien de nouveau. Un échauffement de 15 minutes sur vos points faibles, puis l'antisèche."
+    : "Diagnostic express, points faibles, examen blanc au format du CC : chaque module a sa séance prête.";
+  return `<section class="bloc" aria-labelledby="t-exam"><div class="bloc-tete"><h2 id="t-exam">${titre}</h2></div><p class="sub">${sous}</p>
+    <div class="exam-mods">${mods.map((o) => {
+      const m = maitriseModule(o.id);
+      return `<div class="carte exam-mod"><span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
+        <span class="exam-nom"><b>${esc(o.titre)}</b><small>${m != null ? "maîtrise " + m + " %" : "pas encore commencé"}</small></span>
+        <span class="exam-btns"><a class="btn btn-sm${soir ? " btn-primary" : ""}" href="${esc(o.fichier)}?seance=veille#apprendre" data-outil="${esc(o.id)}">Veille · 45 min</a><a class="btn btn-sm${matin ? " btn-primary" : ""}" href="${esc(o.fichier)}?seance=matin#apprendre" data-outil="${esc(o.id)}">Matin · 15 min</a><a class="btn btn-sm" href="${esc(o.fichier)}?seance=examen#apprendre" data-outil="${esc(o.id)}">Examen blanc</a></span></div>`;
+    }).join("")}</div></section>`;
+}
+
 function carteAnnonce() {
   const a = CAT.annonce;
   if (!a || !a.texte) return "";
@@ -377,6 +395,7 @@ function vueAccueil() {
     <div class="page-corps">
       <header class="page-tete"><span class="page-sur">${dateDuJour()}</span><h1>${prenom ? "Bonjour, " + esc(prenom) : "Bonjour"}</h1></header>
       ${carteAnnonce()}${carteBienvenue()}
+      ${carteExamen()}
       ${blocMaitrise()}
       <section class="bloc" aria-labelledby="t-cours"><div class="bloc-tete"><h2 id="t-cours">Mes cours</h2><a class="lien" href="#cours">Tout voir</a></div>${cartesAnnees()}</section>
     </div>
@@ -587,15 +606,18 @@ function majBarreLaterale(actif) {
 }
 
 /* Un outil = une ligne : emoji, titre, type, meilleur score, favori. */
+/** Maîtrise d'un module de révision (calculée et gardée par le module lui-même), ou null. */
+function maitriseModule(id) { try { const m = localStorage.getItem("maitrise:" + id); return m == null ? null : Math.max(0, Math.min(100, Number(m) || 0)); } catch { return null; } }
 function ligneOutil(o) {
   const s = C.scoreLocal(o.id);
+  const mm = maitriseModule(o.id);
   const fav = C.favorisLocaux().has(o.id);
   return `<div class="ligne-outil" data-id="${esc(o.id)}">
     <a class="lo-lien" href="${esc(o.fichier)}">
       <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}</b><small>${esc(o.type || "Outil")}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
+      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
         <span class="lo-desc">${esc(o.description)}</span>
-        ${s ? `<span class="jauge"><i style="width:${Math.round((s.best / s.total) * 100)}%"></i></span>` : ""}</span>
+        ${mm != null ? `<span class="jauge"><i style="width:${mm}%"></i></span>` : s ? `<span class="jauge"><i style="width:${Math.round((s.best / s.total) * 100)}%"></i></span>` : ""}</span>
     </a>
     <span class="lo-actions">
       <button class="action com" type="button" data-com="${esc(o.id)}" aria-label="Commentaires sur ${esc(o.titre)}">${ICONE_BULLE}<span class="com-n"></span></button>
@@ -1131,7 +1153,7 @@ function vueReglages() {
     <div class="groupe">
       <a class="ligne" href="#a-propos"><span class="ligne-ico" aria-hidden="true">${ICONES.info}</span>${texte("À propos du site", "Fonctionnement, contenus, données et confidentialité")}<span class="chevron" aria-hidden="true">›</span></a>
       <div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span>${texte("Vos données", "Sans compte, tout reste sur cet appareil. Avec un compte, la progression est enregistrée dans une base hébergée à Paris et seul l'administrateur du site voit la liste des membres. Tout peut être effacé depuis cette page.")}</div>
-      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><span class="marque-eo marque-eo-mini">EO</span></span>${texte("EOPour les nuls", "Version 18 · plateforme de révision entre étudiants")}</div>
+      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><span class="marque-eo marque-eo-mini">EO</span></span>${texte("EOPour les nuls", "Version 19 · plateforme de révision entre étudiants")}</div>
     </div>
     <p class="note">Les réglages sont enregistrés sur cet appareil.</p>
   </div></div></div>`;
@@ -1181,7 +1203,7 @@ function vueAPropos() {
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
-    <p class="note ap-version">EOPour les nuls · version 18</p>
+    <p class="note ap-version">EOPour les nuls · version 19</p>
   </div></div>`;
 }
 

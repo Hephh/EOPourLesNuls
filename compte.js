@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=18";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=19";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -171,6 +171,17 @@ async function synchroniser() {
   }
   ecrire("revisions", revisions);
 
+  // Modules de révision (duodénum, estomac…) : l'état le plus récent (champ t) de chaque module gagne
+  const modules = {};
+  const dm = distant.modules && typeof distant.modules === "object" ? distant.modules : {};
+  for (const id of new Set([...Object.keys(dm), ...listeModules()])) {
+    if (!idModuleValide(id)) continue;
+    const l = etatModule(id), d = dm[id] && typeof dm[id] === "object" ? dm[id] : null;
+    const e = !d ? l : !l ? d : ((Number(l.t) || 0) >= (Number(d.t) || 0) ? l : d);
+    if (e) { modules[id] = e; ecrire(id, e); }
+  }
+  ecrire("modules", Object.keys(modules));
+
   if (nomEnAttente) { u.nom = nomEnAttente; nomEnAttente = null; }
   else if (distant.nom) u.nom = String(distant.nom).slice(0, 40);
   u.avatar = avatarSur(distant.avatar);
@@ -186,6 +197,7 @@ async function synchroniser() {
     scores,
     activite: act,
     revisions,
+    modules,
     creeLe: distant.creeLe || F.serverTimestamp(),
     vuLe: F.serverTimestamp(),
   });
@@ -263,18 +275,47 @@ export function basculerFavori(id, forcer) {
 export async function reinitialiserProgression() {
   try {
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/")) localStorage.removeItem(cle);
+      if (cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/") || cle.startsWith("maitrise:")) localStorage.removeItem(cle);
     }
+    for (const id of listeModules()) localStorage.removeItem(id);
+    localStorage.removeItem("modules");
   } catch {}
   await pret;
   if (!fb || !courant) return true;
   try {
-    await fb.F.updateDoc(fb.F.doc(fb.db, "users", courant.uid), { scores: {}, activite: {}, revisions: {} });
+    await fb.F.updateDoc(fb.F.doc(fb.db, "users", courant.uid), { scores: {}, activite: {}, revisions: {}, modules: {} });
     return true;
   } catch (e) {
     console.warn("Réinitialisation non synchronisée :", e.code || e.message);
     return false;
   }
+}
+
+/* ---------- Modules de révision (duodénum, estomac…) ----------
+   L'état complet d'un module (blocs compris, cartes, mode apprentissage) est gardé sur l'appareil sous la clé = id du
+   module, avec t = date de dernière modification ; la liste des modules est dans « modules ». Connecté, il est aussi
+   enregistré dans users/{uid}.modules.<id> (le plus récent gagne à la synchronisation) : on reprend sur un autre appareil. */
+const CLES_RESERVEES = new Set(["modules", "revisions", "activite", "favoris", "catalogue", "reglages"]);
+const idModuleValide = (id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id) && !CLES_RESERVEES.has(id);
+function listeModules() { const l = lire("modules", []); return Array.isArray(l) ? l.filter(idModuleValide) : []; }
+function etatModule(id) { const e = lire(id, null); return e && typeof e === "object" && !Array.isArray(e) ? e : null; }
+let lotModules = {}, minuteurModules = null;
+/** À appeler à chaque sauvegarde d'un module (l'état doit contenir t, date en ms). */
+export function enregistrerModule(id, etat) {
+  if (!idModuleValide(id) || !etat || typeof etat !== "object") return;
+  const l = listeModules();
+  if (!l.includes(id)) { l.push(id); ecrire("modules", l); }
+  if (!fb || !courant) return;
+  lotModules[id] = JSON.parse(JSON.stringify(etat));
+  clearTimeout(minuteurModules);
+  minuteurModules = setTimeout(async () => {
+    const lot = lotModules;
+    lotModules = {};
+    const maj = {};
+    for (const [k, v] of Object.entries(lot)) maj["modules." + k] = v;
+    try { await fb.F.updateDoc(fb.F.doc(fb.db, "users", courant.uid), maj); }
+    catch (err) { console.warn("Modules non synchronisés :", err.code || err.message); }
+  }, 2000);
 }
 
 /* ---------- Répétition espacée (« À revoir ») et « Mes erreurs » ----------
