@@ -471,3 +471,15 @@ dl.pos dd{margin:0}
 .ap-texte:focus{border-color:var(--accent);outline:none}
 .ap-rep{padding:12px 0}
 .ap-juge{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ap-durees{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@container duo (max-width:560px){.ap-durees{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ap-durees button{display:grid;gap:2px;min-height:64px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-align:left;cursor:pointer}
+.ap-durees button b{font:700 1.2rem/1.1 var(--titre)}
+.ap-durees button span{font-size:.78rem;color:var(--muted)}
+.ap-durees button[aria-pressed=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft)}
+.ap-go svg{width:18px;height:18px}
+.ap-chrono{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums}
+.ap-pause{text-align:center;padding:8px 0}
+.ap-pause .big{margin:4px 0 8px;font-variant-numeric:tabular-nums}
+.ap-pause-fin{margin:14px 0;padding:14px;border-radius:14px;background:var(--surface)}
+.ap-pause-fin .big{font-size:clamp(2.4rem,10vw,3.4rem)}

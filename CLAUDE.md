@@ -54,7 +54,9 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   repris de la fiche), rappel actif avec niveau de certitude, « Pourquoi ? » avec réponse modèle, erreurs reprises en fin
   de séance, questions d'autres thèmes mélangées, cartes À revoir / Difficile / Facile en révisions espacées (1, 2, 4, 8,
   16, 32 jours). Données : chaque question porte `b` (bloc de la fiche) ; `pourquoi: { <bloc>: [question, réponse] }`.
-  Progression : `S.ap = { appris, c }` dans le localStorage du module. Ton sobre, pas de « Bravo ».
+  Durée au choix (2, 10, 30 min, 1 h, `FORMATS` dans moteur.js), toujours en rythme pomodoro : travail chronométré
+  puis pause (2 min + 30 s, 10 + 2, 25 + 5, 2 × (25 + 5)) ; la pause arrive à la fin de l'étape en cours ; contenu dosé selon la durée.
+  Progression : `S.ap = { appris, c, duree }` dans le localStorage du module. Ton sobre, pas de « Bravo ».
   - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen),
     Cartes, Quiz ; catégories mobilite, physiologie, alimentation, fructose, digestion, clinique.
   - `estomac` (TD pratique) : Parcours, Fiche (7 blocs), Techniques (7 fiches techniques), Cartes, Quiz ; catégories
