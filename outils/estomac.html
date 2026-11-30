@@ -12,9 +12,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=18">
-<link rel="stylesheet" href="viscere/style.css?v=1">
+<link rel="stylesheet" href="viscere/style.css?v=2">
 </head>
 <body>
+<svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
+<defs>
+<radialGradient id="g-sto" cx=".42" cy=".32" r=".78"><stop offset="0" style="stop-color:var(--sto-c)"/><stop offset="1" style="stop-color:var(--sto-f)"/></radialGradient>
+<radialGradient id="g-foie" cx=".32" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--foie-c)"/><stop offset="1" style="stop-color:var(--foie-f)"/></radialGradient>
+<radialGradient id="g-rate" cx=".35" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--rate-c)"/><stop offset="1" style="stop-color:var(--rate-f)"/></radialGradient>
+<pattern id="p-panc" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" style="fill:var(--panc)"/><circle cx="4.5" cy="4.5" r="3.1" style="fill:var(--panc-o);opacity:.3"/></pattern>
+</defs>
+</svg>
 <div class="app" id="duo">
 <nav class="mtabs" aria-label="Sections du module">
 <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Parcours</span></a>
@@ -36,18 +44,20 @@
 <h2>L'estomac en 30 minutes</h2>
 <div class="pgrid">
 <figure class="route">
-<svg id="route" viewBox="0 0 360 290" aria-labelledby="rt-cap">
-<g transform="translate(-34 0)">
-<path id="rt-tube" d="M175,14 L175,64 Q175,104 145,140 Q112,180 128,222 Q146,264 205,262 Q262,258 290,214 L304,192 L330,178"/>
-<path id="rt-prog" d="M175,14 L175,64 Q175,104 145,140 Q112,180 128,222 Q146,264 205,262 Q262,258 290,214 L304,192 L330,178" style="stroke-dasharray:0 2000"/>
-<text x="194" y="24" class="tm">œsophage</text>
-<text x="356" y="160" text-anchor="end" class="tm">duodénum</text>
-<a href="#fiche" class="stn" data-i="0"><circle cx="175" cy="64" r="10"/><path class="ck" d="M170,64 l4,4 l7,-8"/><text x="194" y="69" class="tb"><tspan class="d">Cardia · </tspan>Fiche</text></a>
-<a href="#cartes" class="stn" data-i="1"><circle cx="145" cy="140" r="10"/><path class="ck" d="M140,140 l4,4 l7,-8"/><text x="166" y="145" class="tb"><tspan class="d">Corps · </tspan>Cartes</text></a>
-<a href="#quiz" class="stn" data-i="2"><circle cx="205" cy="262" r="10"/><path class="ck" d="M200,262 l4,4 l7,-8"/><text x="205" y="286" text-anchor="middle" class="tb"><tspan class="d">Antre · </tspan>Quiz</text></a>
-<a href="#cartes" class="stn" data-i="3" data-rev="1"><circle cx="304" cy="192" r="10"/><path class="ck" d="M299,192 l4,4 l7,-8"/><text x="288" y="176" text-anchor="end" class="tb"><tspan class="d">Pylore · </tspan>Lendemain</text></a>
-<g id="tok" style="transform:translate(175px,64px)"><circle class="tok-b" r="13"/><circle class="tok-h" cx="-4" cy="-4" r="3.5"/></g>
-</g>
+<svg id="route" viewBox="0 0 380 290" aria-labelledby="rt-cap">
+<g class="fond"><path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
+<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
+<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
+<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/></g>
+<path id="rt-tube" d="M206,4 L206,62 Q240,76 254,120 Q264,170 236,212 Q206,236 160,224 L116,209 L66,210"/>
+<path id="rt-prog" d="M206,4 L206,62 Q240,76 254,120 Q264,170 236,212 Q206,236 160,224 L116,209 L66,210" style="stroke-dasharray:0 2000"/>
+<text x="222" y="16" class="tm">œsophage</text>
+<text x="60" y="244" text-anchor="middle" class="tm">duodénum</text>
+<a href="#fiche" class="stn" data-i="0"><circle cx="206" cy="62" r="10"/><path class="ck" d="M201,62 l4,4 l7,-8"/><text x="224" y="58" class="tb"><tspan class="d">Cardia · </tspan>Fiche</text></a>
+<a href="#cartes" class="stn" data-i="1"><circle cx="254" cy="120" r="10"/><path class="ck" d="M249,120 l4,4 l7,-8"/><text x="272" y="124" class="tb"><tspan class="d">Corps · </tspan>Cartes</text></a>
+<a href="#quiz" class="stn" data-i="2"><circle cx="160" cy="224" r="10"/><path class="ck" d="M155,224 l4,4 l7,-8"/><text x="170" y="262" text-anchor="middle" class="tb"><tspan class="d">Antre · </tspan>Quiz</text></a>
+<a href="#cartes" class="stn" data-i="3" data-rev="1"><circle cx="116" cy="209" r="10"/><path class="ck" d="M111,209 l4,4 l7,-8"/><text x="10" y="182" class="tb"><tspan class="d">Pylore · </tspan>Lendemain</text></a>
+<g id="tok" style="transform:translate(206px,62px)"><circle class="tok-b" r="13"/><circle class="tok-h" cx="-4" cy="-4" r="3.5"/></g>
 </svg>
 <figcaption id="rt-cap">Le parcours suit l'estomac, du cardia au pylore : le bol alimentaire avance à chaque étape terminée.</figcaption>
 </figure>
@@ -109,8 +119,11 @@
 <marker id="emi" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker>
 </defs>
 <text x="180" y="14" text-anchor="middle" class="tm">diaphragme</text>
-<path class="dome" d="M50,44 Q180,4 310,44"/>
-<g class="cg-e"><path class="duo-o" style="stroke-width:24" d="M200,40 L200,62 Q200,92 178,112 Q156,134 166,156 Q178,178 214,176 Q246,174 262,150 L272,134"/><path class="duo-i" style="stroke-width:19" d="M200,40 L200,62 Q200,92 178,112 Q156,134 166,156 Q178,178 214,176 Q246,174 262,150 L272,134"/></g>
+<path class="dome" d="M20,62 Q96,8 176,40 Q256,18 340,64"/>
+<g class="cg-e"><g transform="translate(92,34) scale(0.56)"><path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
+<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
+<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
+<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/></g></g>
 <g class="gi"><path class="arc-c" d="M62.4,89 A18,18 0 1 1 69,113.6" marker-end="url(#emc)"/><text x="78" y="146" text-anchor="middle" class="tc">Inspiration</text><text x="78" y="166" text-anchor="middle" class="tm">abaissement</text><text x="78" y="184" text-anchor="middle" class="tm">+ horaire</text></g>
 <g class="ge"><path class="arc-i" d="M297.6,89 A18,18 0 1 0 291,113.6" marker-end="url(#emi)"/><text x="296" y="146" text-anchor="middle" class="tb">Expiration</text><text x="296" y="166" text-anchor="middle" class="tm">élévation</text><text x="296" y="184" text-anchor="middle" class="tm">+ antihoraire</text></g>
 </svg>
@@ -167,23 +180,29 @@
 <p class="sub">Patient en décubitus, jambes fléchies, tête relevée · praticien debout, à droite.</p>
 <div class="bgrid">
 <figure class="fig">
-<svg viewBox="0 0 380 300" role="img" aria-label="Projection de l'estomac, vue de face : fundus sous la coupole gauche au 5e espace intercostal, cardia derrière le 7e cartilage costal gauche, espace de Traube sous le rebord costal gauche, pylore 4 cm au-dessus de l'ombilic.">
-<g class="gd"><line x1="180" y1="30" x2="180" y2="292"/><line x1="210" y1="48" x2="376" y2="48"/></g>
-<text x="376" y="42" text-anchor="end" class="tm">5e EIC gauche</text>
-<path class="cote" d="M180,86 Q120,124 46,204"/><path class="cote" d="M180,86 Q240,124 314,204"/>
-<path class="sto-f" d="M196,70 C214,46 280,40 288,92 C294,140 268,190 224,206 C200,214 176,210 160,198 L162,186 C182,190 198,178 204,156 C210,130 196,100 196,70 Z"/>
-<path class="traube" d="M246,148 Q284,160 304,190 Q270,196 246,148 Z"/>
-<circle class="pt" cx="198" cy="74" r="5"/><circle class="pt" cx="161" cy="192" r="5"/>
+<svg viewBox="0 0 380 300" role="img" aria-label="Projection de l'estomac, vue de face : fundus sous la coupole gauche au 5e espace intercostal, cardia derrière le 7e cartilage costal gauche sous le lobe gauche du foie, espace de Traube sous le rebord costal gauche, pylore 4 cm au-dessus de l'ombilic.">
+<g class="fond"><path class="cote-f" d="M188,4 Q262,0 350,48"/><path class="cote-f" d="M172,4 Q98,0 10,48"/><path class="cote-f" d="M188,26 Q262,22 350,70"/><path class="cote-f" d="M172,26 Q98,22 10,70"/><path class="cote-f" d="M188,48 Q262,44 350,92"/><path class="cote-f" d="M172,48 Q98,44 10,92"/><path class="cote-f" d="M188,70 Q262,66 350,114"/><path class="cote-f" d="M172,70 Q98,66 10,114"/><rect class="os" x="172" y="0" width="16" height="86" rx="5"/><path class="os" d="M174,86 L186,86 L180,102 Z"/>
+<path class="foie" style="opacity:.55" d="M10,86 C60,74 140,80 196,100 C206,106 204,116 192,122 C150,140 80,160 30,168 C12,160 6,120 10,86 Z"/></g>
+<g class="gd"><line x1="180" y1="30" x2="180" y2="292"/><line x1="214" y1="36" x2="376" y2="36"/></g>
+<text x="376" y="30" text-anchor="end" class="tm">5e EIC gauche</text>
+<path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
+<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
+<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
+<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/>
+<path class="cote" d="M180,100 Q120,140 44,214"/><path class="cote" d="M180,100 Q244,140 330,214"/>
+<path class="traube" d="M286,146 Q322,166 332,212 Q300,200 286,146 Z"/>
+<circle class="pt" cx="200" cy="72" r="5"/><circle class="pt" cx="116" cy="209" r="5"/>
 <circle class="navel" cx="180" cy="262" r="5"/>
-<line class="lead" x1="194" y1="72" x2="152" y2="48"/>
-<text x="148" y="40" text-anchor="end" class="tb">cardia</text>
-<text x="148" y="56" text-anchor="end" class="tm" style="font-size:12px">7e cartilage costal G</text>
-<text x="148" y="184" text-anchor="end" class="tb">pylore</text>
-<text x="148" y="199" text-anchor="end" class="tm" style="font-size:12px">4 cm au-dessus</text>
-<text x="148" y="213" text-anchor="end" class="tm" style="font-size:12px">de l'ombilic</text>
-<text x="306" y="216" text-anchor="middle" class="tc">Traube</text>
-<text x="192" y="280" class="tm">ombilic</text>
-<text x="24" y="236" class="tm">rebord costal</text>
+<line class="lead" x1="196" y1="70" x2="152" y2="50"/>
+<text x="148" y="42" text-anchor="end" class="tb">cardia</text>
+<text x="148" y="58" text-anchor="end" class="tm" style="font-size:12px">7e cartilage costal G</text>
+<text x="62" y="128" class="tm">foie</text>
+<text x="104" y="184" text-anchor="end" class="tb">pylore</text>
+<text x="104" y="199" text-anchor="end" class="tm" style="font-size:12px">4 cm au-dessus</text>
+<text x="104" y="213" text-anchor="end" class="tm" style="font-size:12px">de l'ombilic</text>
+<text x="322" y="234" text-anchor="middle" class="tc">Traube</text>
+<text x="192" y="282" class="tm">ombilic</text>
+<text x="24" y="246" class="tm">rebord costal</text>
 </svg>
 <figcaption>Vue de face : la gauche du patient est à droite du dessin. Schéma de repérage, proportions simplifiées.</figcaption>
 </figure>
@@ -252,24 +271,29 @@
 <h3>Les 4 moyens d'union : chacun tire l'estomac dans un sens</h3>
 <div class="bgrid">
 <figure class="fig">
-<svg viewBox="0 0 380 270" role="img" aria-label="Les 4 moyens d'union de l'estomac : le ligament gastro-phrénique tire vers le haut (diaphragme), le petit épiploon vers la droite du patient (foie), le ligament gastro-colique vers le bas (côlon transverse), l'épiploon gastro-splénique vers la gauche du patient (rate).">
+<svg viewBox="0 0 380 300" role="img" aria-label="Les 4 moyens d'union de l'estomac : le ligament gastro-phrénique tire vers le haut (diaphragme), le petit épiploon vers la droite du patient (foie), le ligament gastro-colique vers le bas (côlon transverse), l'épiploon gastro-splénique vers la gauche du patient (rate).">
 <defs><marker id="ml" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-<path class="dome" d="M60,30 Q180,0 300,30"/>
-<text x="376" y="22" text-anchor="end" class="tm">diaphragme</text>
-<path class="sto-f" d="M190,64 C220,44 270,54 272,99 C274,149 245,194 200,206 C172,213 146,206 134,194 L118,200 L112,186 L128,178 C150,174 176,164 186,142 C194,122 186,94 190,64 Z"/>
+<path class="dome" d="M14,48 Q96,0 186,34 Q276,8 366,50"/>
+<text x="372" y="16" text-anchor="end" class="tm">diaphragme</text>
+<path class="rate" d="M326,92 C346,84 366,100 366,130 C366,162 350,180 334,176 C320,172 324,152 318,132 C312,112 310,98 326,92 Z"/>
+<path class="foie" d="M8,50 C44,30 130,28 214,50 C228,56 228,68 214,74 C182,90 128,104 76,118 C42,126 12,112 8,82 Z"/>
+<path class="colon-o" d="M18,276 Q120,262 200,272 Q290,282 372,256"/><path class="colon-i" d="M18,276 Q120,262 200,272 Q290,282 372,256"/><path class="haustre" d="M18,276 Q120,262 200,272 Q290,282 372,256"/>
+<g transform="translate(40,32) scale(0.82)"><path class="duo-o" style="stroke-width:24" d="M114,209 L74,209 Q54,210 52,232"/><path class="duo-i" style="stroke-width:19" d="M114,209 L74,209 Q54,210 52,232"/>
+<path class="sto-g" d="M194,4 L198,60 C200,66 201,70 200,72 C206,110 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 212,64 L208,4 Z"/>
+<path class="pli" d="M222,76 C246,102 262,150 252,196"/><path class="pli" d="M240,62 C270,92 290,150 276,212"/><path class="pli" d="M216,122 C228,160 224,200 202,222"/><path class="pli" d="M150,214 C180,232 218,240 250,232"/>
+<rect class="pylo" x="110" y="194" width="8" height="31" rx="3"/></g>
 <g class="arr" marker-end="url(#ml)">
-<line x1="236" y1="56" x2="236" y2="24"/><line x1="174" y1="140" x2="104" y2="128"/><line x1="206" y1="208" x2="206" y2="234"/><line x1="272" y1="128" x2="300" y2="120"/>
+<line x1="252" y1="58" x2="252" y2="30"/><line x1="204" y1="150" x2="150" y2="106"/><line x1="220" y1="243" x2="220" y2="260"/><line x1="298" y1="138" x2="320" y2="136"/>
 </g>
-<g class="bx">
-<g><rect x="14" y="110" width="88" height="30" rx="8"/><text class="bt" x="58" y="130" text-anchor="middle">foie</text></g>
-<g><rect x="130" y="236" width="150" height="28" rx="8"/><text class="bt" x="205" y="255" text-anchor="middle">côlon transverse</text></g>
-<g><rect x="300" y="104" width="54" height="30" rx="8"/><text class="bt" x="327" y="124" text-anchor="middle">rate</text></g>
-</g>
-<text x="244" y="44" class="tc">gastro-phrénique</text>
-<text x="104" y="104" class="tc">petit épiploon</text>
-<text x="214" y="226" class="tc">gastro-colique</text>
-<text x="302" y="156" class="tc" style="font-size:12px">gastro-</text>
-<text x="302" y="170" class="tc" style="font-size:12px">splénique</text>
+<text x="86" y="74" text-anchor="middle" class="tw">foie</text>
+<text x="342" y="138" text-anchor="middle" class="tw">rate</text>
+<text x="92" y="281" class="tp">côlon transverse</text>
+<text x="240" y="150" text-anchor="middle" class="tp">estomac</text>
+<text x="260" y="46" class="tc">gastro-phrénique</text>
+<text x="108" y="142" class="tc">petit épiploon</text>
+<text x="230" y="256" class="tc">gastro-colique</text>
+<text x="306" y="196" class="tc" style="font-size:12px">gastro-</text>
+<text x="306" y="210" class="tc" style="font-size:12px">splénique</text>
 </svg>
 <figcaption>Vue de face : la droite du patient (foie) est à gauche du dessin.</figcaption>
 </figure>

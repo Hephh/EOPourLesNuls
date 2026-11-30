@@ -12,9 +12,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=18">
-<link rel="stylesheet" href="viscere/style.css?v=1">
+<link rel="stylesheet" href="viscere/style.css?v=2">
 </head>
 <body>
+<svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
+<defs>
+<radialGradient id="g-sto" cx=".42" cy=".32" r=".78"><stop offset="0" style="stop-color:var(--sto-c)"/><stop offset="1" style="stop-color:var(--sto-f)"/></radialGradient>
+<radialGradient id="g-foie" cx=".32" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--foie-c)"/><stop offset="1" style="stop-color:var(--foie-f)"/></radialGradient>
+<radialGradient id="g-rate" cx=".35" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--rate-c)"/><stop offset="1" style="stop-color:var(--rate-f)"/></radialGradient>
+<pattern id="p-panc" width="9" height="9" patternUnits="userSpaceOnUse"><rect width="9" height="9" style="fill:var(--panc)"/><circle cx="4.5" cy="4.5" r="3.1" style="fill:var(--panc-o);opacity:.3"/></pattern>
+</defs>
+</svg>
 <div class="app" id="duo">
 <nav class="mtabs" aria-label="Sections du module">
 <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Parcours</span></a>
@@ -38,14 +46,18 @@
 <div class="pgrid">
 <figure class="route">
 <svg id="route" viewBox="0 0 360 290" aria-labelledby="rt-cap">
+<g class="fond"><path class="sto-g" d="M360,10 C340,14 318,30 300,36 L300,68 C320,70 340,76 360,82 Z"/>
+<path class="panc-g" d="M100,74 C150,66 200,70 236,78 C270,84 300,96 340,98 L340,118 C300,116 268,112 246,118 C240,150 238,190 226,214 C200,222 150,222 104,214 C94,180 94,110 100,74 Z"/></g>
 <path id="rt-tube" d="M330,52 L118,52 Q76,52 76,94 L76,192 Q76,234 118,234 L210,234 Q250,234 250,194 L250,150 Q250,126 272,138 L322,170"/>
 <path id="rt-prog" d="M330,52 L118,52 Q76,52 76,94 L76,192 Q76,234 118,234 L210,234 Q250,234 250,194 L250,150 Q250,126 272,138 L322,170" style="stroke-dasharray:0 2000"/>
+<path class="plis-d" style="stroke-width:24;opacity:.22" d="M76,100 L76,192 Q76,234 118,234 L210,234 Q250,234 250,194 L250,150"/>
 <text x="330" y="30" text-anchor="end" class="tm">estomac</text>
 <text x="340" y="204" text-anchor="end" class="tm">jéjunum</text>
+<text x="168" y="150" text-anchor="middle" class="tp">tête du pancréas</text>
 <a href="#fiche" class="stn" data-i="0"><circle cx="205" cy="52" r="10"/><path class="ck" d="M200,52 l4,4 l7,-8"/><text x="205" y="30" text-anchor="middle" class="tb"><tspan class="d">D1 · </tspan>Fiche</text></a>
-<a href="#cartes" class="stn" data-i="1"><circle cx="76" cy="143" r="10"/><path class="ck" d="M71,143 l4,4 l7,-8"/><text x="100" y="148" class="tb"><tspan class="d">D2 · </tspan>Cartes</text></a>
+<a href="#cartes" class="stn" data-i="1"><circle cx="76" cy="143" r="10"/><path class="ck" d="M71,143 l4,4 l7,-8"/><text x="100" y="124" class="tb"><tspan class="d">D2 · </tspan>Cartes</text></a>
 <a href="#quiz" class="stn" data-i="2"><circle cx="163" cy="234" r="10"/><path class="ck" d="M158,234 l4,4 l7,-8"/><text x="163" y="274" text-anchor="middle" class="tb"><tspan class="d">D3 · </tspan>Quiz</text></a>
-<a href="#cartes" class="stn" data-i="3" data-rev="1"><circle cx="250" cy="172" r="10"/><path class="ck" d="M245,172 l4,4 l7,-8"/><text x="226" y="177" text-anchor="end" class="tb"><tspan class="d">D4 · </tspan>Lendemain</text></a>
+<a href="#cartes" class="stn" data-i="3" data-rev="1"><circle cx="250" cy="172" r="10"/><path class="ck" d="M245,172 l4,4 l7,-8"/><text x="230" y="190" text-anchor="end" class="tb"><tspan class="d">D4 · </tspan>Lendemain</text></a>
 <g id="tok" style="transform:translate(205px,52px)"><circle class="tok-b" r="13"/><circle class="tok-h" cx="-4" cy="-4" r="3.5"/></g>
 </svg>
 <figcaption id="rt-cap">Le parcours suit le duodénum : le bol de chyme avance à chaque étape terminée.</figcaption>
@@ -105,27 +117,35 @@
 <p class="sub">Rappel d'anatomie, hors cours : le cours le considère comme acquis.</p>
 <div class="bgrid">
 <figure class="fig">
-<svg viewBox="0 0 360 300" role="img" aria-label="Vue de face du duodénum en C autour de la tête du pancréas : D1 au niveau de L1, D2 qui descend avec la papille, D3 qui croise L3 derrière les vaisseaux mésentériques supérieurs, D4 qui remonte à L2 jusqu'à l'angle de Treitz.">
-<g class="gd"><line x1="30" y1="80" x2="272" y2="80"/><line x1="30" y1="142" x2="272" y2="142"/><line x1="30" y1="214" x2="272" y2="214"/></g>
-<text x="6" y="85" class="tm">L1</text><text x="6" y="147" class="tm">L2</text><text x="6" y="219" class="tm">L3</text>
-<path class="sto-o" d="M330,46 C290,46 240,56 190,77"/><path class="sto-i" d="M330,46 C290,46 240,56 190,77"/>
-<path class="panc" d="M108,100 C140,96 170,100 196,104 C240,100 290,88 330,86 C340,90 340,102 330,106 C290,114 240,128 200,134 C197,154 197,174 192,196 C170,200 130,200 110,194 C104,170 104,130 108,100 Z"/>
-<path class="duo-o" d="M176,79 L120,81 Q88,82 88,112 L88,186 Q88,216 118,216 L218,216 Q246,216 246,190 L246,150 Q246,136 260,143 L318,180"/>
-<ellipse class="bulb-o" cx="146" cy="80" rx="26" ry="19"/>
-<path class="duo-i" d="M176,79 L120,81 Q88,82 88,112 L88,186 Q88,216 118,216 L218,216 Q246,216 246,190 L246,150 Q246,136 260,143 L318,180"/>
-<ellipse class="bulb-i" cx="146" cy="80" rx="23.5" ry="16.5"/>
-<line class="art" x1="184" y1="126" x2="184" y2="262"/><line class="vein" x1="194" y1="126" x2="194" y2="262"/>
-<circle class="pap" cx="102" cy="152" r="5"/>
-<text x="132" y="52" text-anchor="middle" class="tb">D1 · bulbe</text>
-<text x="66" y="180" text-anchor="end" class="tb">D2</text>
-<text x="112" y="157" class="tp">papille</text>
-<text x="262" y="113" text-anchor="middle" class="tp">pancréas</text>
-<text x="140" y="250" text-anchor="middle" class="tb">D3</text>
-<text x="226" y="186" text-anchor="end" class="tb">D4</text>
-<line class="lead" x1="296" y1="125" x2="264" y2="129"/>
-<text x="300" y="130" class="tb">Treitz</text>
-<text x="352" y="24" text-anchor="end" class="tm">estomac</text>
-<text x="189" y="284" text-anchor="middle" class="tm">vaisseaux mésentériques sup.</text>
+<svg viewBox="0 0 360 320" role="img" aria-label="Vue de face du duodénum en C autour de la tête du pancréas : D1 (bulbe) au niveau de L1 après le pylore, D2 descendante qui reçoit le cholédoque et le canal de Wirsung à la papille, D3 horizontale en L3, devant l'aorte et la veine cave inférieure et derrière les vaisseaux mésentériques supérieurs, D4 ascendante jusqu'à l'angle de Treitz en L2.">
+<g class="gd"><line x1="30" y1="82" x2="352" y2="82"/><line x1="30" y1="166" x2="352" y2="166"/><line x1="30" y1="252" x2="352" y2="252"/></g>
+<text x="6" y="87" class="tm">L1</text><text x="6" y="171" class="tm">L2</text><text x="6" y="257" class="tm">L3</text>
+<g class="fond"><rect class="os" x="184" y="62" width="36" height="40" rx="7"/><rect class="os" x="184" y="146" width="36" height="40" rx="7"/><rect class="os" x="184" y="232" width="36" height="40" rx="7"/></g>
+<rect class="vci" x="176" y="0" width="16" height="320" rx="6"/><rect class="aorte" x="200" y="0" width="14" height="320" rx="6"/>
+<path class="bile" d="M150,0 C152,30 156,60 156,100"/>
+<path class="sto-g" d="M360,14 C328,16 296,30 270,44 C246,56 222,64 196,66 L196,98 C224,98 254,90 282,82 C312,74 340,72 360,74 Z"/>
+<path class="pli" d="M352,30 C320,36 280,52 236,72"/><path class="pli" d="M354,56 C322,60 290,70 240,84"/>
+<rect class="pylo" x="188" y="64" width="8" height="36" rx="3"/>
+<path class="panc-g" d="M138,104 C160,96 196,98 214,102 C240,98 280,92 318,86 C340,82 356,82 360,86 L360,102 C340,108 300,120 262,132 C250,136 244,148 244,166 C246,190 244,212 236,226 C224,240 196,240 176,236 C152,230 138,214 134,190 C130,160 130,124 138,104 Z"/>
+<path class="wirsung" d="M352,92 C320,102 290,112 256,122 C220,132 172,150 132,170"/>
+<path class="bile" style="stroke-dasharray:5 3" d="M156,100 Q154,142 132,168"/>
+<path class="duo-o" d="M192,82 L150,82 Q118,84 118,116 L118,218 Q118,252 150,254 L236,254 Q266,254 268,226 L270,182 Q271,162 290,162 L326,168 Q346,172 360,184"/><ellipse class="bulb-o" cx="162" cy="82" rx="30" ry="18"/>
+<path class="duo-i" d="M192,82 L150,82 Q118,84 118,116 L118,218 Q118,252 150,254 L236,254 Q266,254 268,226 L270,182 Q271,162 290,162 L326,168 Q346,172 360,184"/><ellipse class="bulb-i" cx="162" cy="82" rx="27.5" ry="15.5"/>
+<path class="plis-d" d="M118,114 L118,218 Q118,252 150,254 L236,254 Q266,254 268,226 L270,182 Q271,162 290,162 L326,168 Q346,172 360,184"/>
+<path class="vx-v" style="stroke-width:8" d="M224,150 L224,320"/><path class="vx-a" style="stroke-width:6" d="M238,146 L238,320"/>
+<circle class="pap" cx="131" cy="170" r="4.5"/>
+<line class="lead" x1="194" y1="64" x2="232" y2="38"/><text x="236" y="36" class="tb">pylore</text>
+<text x="304" y="58" text-anchor="middle" class="tp">antre gastrique</text>
+<text x="118" y="58" text-anchor="middle" class="tb">D1 · bulbe</text>
+<text x="96" y="182" text-anchor="end" class="tb">D2</text>
+<text x="140" y="188" class="tp">papille</text>
+<text x="300" y="114" text-anchor="middle" class="tp">pancréas</text>
+<text x="150" y="288" text-anchor="middle" class="tb">D3</text>
+<text x="286" y="214" class="tb">D4</text>
+<line class="lead" x1="290" y1="154" x2="304" y2="142"/><text x="308" y="146" class="tb">Treitz</text>
+<text x="144" y="34" text-anchor="end" class="tm">cholédoque</text>
+<text x="172" y="13" text-anchor="end" class="tm">VCI</text><text x="218" y="13" class="tm">aorte</text>
+<text x="248" y="292" class="tm" style="font-size:12px">vaisseaux</text><text x="248" y="306" class="tm" style="font-size:12px">mésentériques sup.</text>
 </svg>
 <figcaption>Vue de face : la droite du patient est à gauche du dessin.</figcaption>
 </figure>
@@ -147,14 +167,16 @@
 <h3>Mobilité : anti-horaire à l'inspiration, horaire à l'expiration</h3>
 <div class="bgrid">
 <figure class="fig">
-<svg viewBox="0 0 360 180" role="img" aria-label="À l'inspiration le diaphragme descend et le duodénum tourne dans le sens anti-horaire ; à l'expiration il revient dans le sens horaire.">
+<svg viewBox="0 0 360 200" role="img" aria-label="À l'inspiration, le diaphragme descend et le duodénum tourne dans le sens anti-horaire ; à l'expiration il revient dans le sens horaire.">
 <defs>
 <marker id="mkc" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker>
 <marker id="mki" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker>
 </defs>
 <text x="180" y="14" text-anchor="middle" class="tm">diaphragme</text>
-<path class="dome" d="M50,44 Q180,4 310,44"/>
-<g class="cg"><path class="duo-o" style="stroke-width:18" d="M214,74 L162,74 Q142,74 142,94 L142,124 Q142,144 162,144 L196,144 Q214,144 214,126 L214,112"/><path class="duo-i" style="stroke-width:13" d="M214,74 L162,74 Q142,74 142,94 L142,124 Q142,144 162,144 L196,144 Q214,144 214,126 L214,112"/></g>
+<path class="dome" d="M30,52 Q100,6 178,34 Q258,10 330,52"/>
+<g class="cg"><g transform="translate(65,32) scale(0.48)"><path class="panc-g" d="M138,104 C160,96 196,98 214,102 C240,98 280,92 318,86 C340,82 356,82 360,86 L360,102 C340,108 300,120 262,132 C250,136 244,148 244,166 C246,190 244,212 236,226 C224,240 196,240 176,236 C152,230 138,214 134,190 C130,160 130,124 138,104 Z"/><path class="duo-o" d="M192,82 L150,82 Q118,84 118,116 L118,218 Q118,252 150,254 L236,254 Q266,254 268,226 L270,182 Q271,162 290,162 L326,168 Q346,172 360,184"/><ellipse class="bulb-o" cx="162" cy="82" rx="30" ry="18"/>
+<path class="duo-i" d="M192,82 L150,82 Q118,84 118,116 L118,218 Q118,252 150,254 L236,254 Q266,254 268,226 L270,182 Q271,162 290,162 L326,168 Q346,172 360,184"/><ellipse class="bulb-i" cx="162" cy="82" rx="27.5" ry="15.5"/>
+<path class="plis-d" d="M118,114 L118,218 Q118,252 150,254 L236,254 Q266,254 268,226 L270,182 Q271,162 290,162 L326,168 Q346,172 360,184"/></g></g>
 <g class="gi"><path class="arc-c" d="M77.6,89 A18,18 0 1 0 71,113.6" marker-end="url(#mkc)"/><text x="62" y="146" text-anchor="middle" class="tc">Inspiration</text><text x="62" y="166" text-anchor="middle" class="tm">anti-horaire</text></g>
 <g class="ge"><path class="arc-i" d="M282.4,89 A18,18 0 1 1 289,113.6" marker-end="url(#mki)"/><text x="298" y="146" text-anchor="middle" class="tb">Expiration</text><text x="298" y="166" text-anchor="middle" class="tm">horaire</text></g>
 </svg>
@@ -267,23 +289,25 @@
 <p>Repas type : crudités, poulet, légumes. Il apporte des protéines, mais presque pas de glucides.</p>
 <div class="bgrid">
 <figure class="fig">
-<svg viewBox="0 0 360 215" role="img" aria-label="Formation de la veine porte : la veine mésentérique inférieure rejoint la veine splénique pour former le tronc spléno-mésaraïque, qui s'unit à la veine mésentérique supérieure pour former la veine porte, qui monte au foie.">
-<defs><marker id="mp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker></defs>
-<g class="ar" marker-end="url(#mp)">
-<line x1="85" y1="74" x2="85" y2="44"/><line x1="208" y1="89" x2="154" y2="89"/><line x1="275" y1="150" x2="275" y2="108"/><line x1="85" y1="150" x2="85" y2="108"/>
-</g>
-<g class="bx">
-<g class="hot"><rect x="20" y="10" width="130" height="32" rx="8"/><text class="bt tb" x="85" y="31" text-anchor="middle">Foie</text></g>
-<g class="fr"><rect x="20" y="74" width="130" height="32" rx="8"/><text class="bt tb" x="85" y="95" text-anchor="middle">Veine porte</text></g>
-<g><rect x="210" y="74" width="130" height="32" rx="8"/><text class="bt" x="275" y="95" text-anchor="middle">V. splénique</text></g>
-<g><rect x="210" y="150" width="130" height="32" rx="8"/><text class="bt" x="275" y="164" text-anchor="middle">V. mésentérique</text><text class="bt" x="275" y="178" text-anchor="middle">inférieure</text></g>
-<g><rect x="20" y="150" width="130" height="32" rx="8"/><text class="bt" x="85" y="164" text-anchor="middle">V. mésentérique</text><text class="bt" x="85" y="178" text-anchor="middle">supérieure</text></g>
-</g>
-<text x="181" y="124" text-anchor="middle" class="tm">tronc spléno-</text>
-<text x="181" y="140" text-anchor="middle" class="tm">mésaraïque</text>
-<text x="275" y="64" text-anchor="middle" class="tm">rate</text>
-<text x="85" y="204" text-anchor="middle" class="tm">grêle, côlon droit</text>
-<text x="275" y="204" text-anchor="middle" class="tm">côlon gauche</text>
+<svg viewBox="0 0 380 240" role="img" aria-label="Formation de la veine porte : la veine mésentérique inférieure rejoint la veine splénique (tronc spléno-mésaraïque), qui s'unit derrière le pancréas à la veine mésentérique supérieure pour former la veine porte, qui monte au hile du foie.">
+<path class="foie" d="M8,34 C40,8 140,4 222,22 C252,28 262,40 252,52 C234,66 196,72 166,80 C126,92 76,104 42,102 C16,100 4,72 8,34 Z"/>
+<path class="rate" d="M318,58 C338,50 356,64 356,92 C356,122 342,140 326,138 C314,136 318,118 312,100 C306,82 302,64 318,58 Z"/>
+<g class="fond"><path class="panc-g" d="M150,150 C190,140 240,130 280,120 C300,114 318,112 326,118 C330,126 320,134 300,140 C260,152 220,162 186,170 C166,174 150,168 150,150 Z"/></g>
+<path class="vx-v" style="stroke-width:7" d="M312,108 C290,118 250,132 196,148"/>
+<path class="vx-v" style="stroke-width:5" d="M290,236 C292,204 288,162 268,130"/>
+<path class="vx-v" style="stroke-width:8" d="M206,236 C208,210 204,180 196,150"/>
+<path class="vx-v" style="stroke-width:12" d="M196,150 C186,126 170,100 152,82"/>
+<text x="86" y="60" text-anchor="middle" class="tw">foie</text>
+<text x="334" y="100" text-anchor="middle" class="tw">rate</text>
+<text x="166" y="124" text-anchor="end" class="tb">veine porte</text>
+<text x="280" y="160" class="tm">veine splénique</text>
+<text x="248" y="190" text-anchor="middle" class="tc" style="font-size:12px">tronc</text>
+<text x="248" y="204" text-anchor="middle" class="tc" style="font-size:12px">spléno-</text>
+<text x="248" y="218" text-anchor="middle" class="tc" style="font-size:12px">mésaraïque</text>
+<text x="198" y="222" text-anchor="end" class="tm" style="font-size:12px">v. mésentérique</text>
+<text x="198" y="236" text-anchor="end" class="tm" style="font-size:12px">supérieure</text>
+<text x="298" y="222" class="tm" style="font-size:11px">v. mésentérique</text>
+<text x="298" y="236" class="tm" style="font-size:11px">inférieure</text>
 </svg>
 <figcaption>Les sucres et acides aminés absorbés arrivent au foie par la veine porte.</figcaption>
 </figure>
@@ -551,6 +575,7 @@
 <defs><clipPath id="tclip"><path d="M58,20 C120,4 240,4 302,20 C318,90 322,160 312,232 C320,292 332,342 340,386 L20,386 C28,342 40,292 48,232 C38,160 42,90 58,20 Z"/></clipPath></defs>
 <path class="torso" d="M58,20 C120,4 240,4 302,20 C318,90 322,160 312,232 C320,292 332,342 340,386 L20,386 C28,342 40,292 48,232 C38,160 42,90 58,20 Z"/>
 <g class="gline" clip-path="url(#tclip)"><line x1="132" y1="44" x2="132" y2="390"/><line x1="228" y1="44" x2="228" y2="390"/><line x1="10" y1="44" x2="350" y2="44"/><line x1="10" y1="152" x2="350" y2="152"/><line x1="10" y1="262" x2="350" y2="262"/></g>
+<g class="fond" clip-path="url(#tclip)"><path class="cote-f" d="M180,36 Q122,92 62,152"/><path class="cote-f" d="M180,36 Q238,92 298,152"/><path class="cote-f" d="M174,14 L180,40 L186,14"/><path class="cote-f" d="M22,300 Q68,248 118,282"/><path class="cote-f" d="M338,300 Q292,248 242,282"/><path class="cote-f" d="M58,322 L160,384"/><path class="cote-f" d="M302,322 L200,384"/></g>
 <circle class="navel" cx="180" cy="198" r="4"/>
 <g id="zones"></g>
 </svg>

@@ -376,3 +376,31 @@ dl.pos dd{margin:0}
 .pt{fill:var(--accent)}
 @keyframes rot-e{50%{transform:translateY(10px) rotate(9deg)}}
 @media(prefers-reduced-motion:no-preference){.cg-e{transform-box:view-box;transform-origin:200px 110px;animation:rot-e 5s ease-in-out infinite}}
+
+/* ---------- schémas anatomiques : organes (dégradés et texture dans <svg class="defs-anat">) ---------- */
+:root{--sto-c:#fbe8e3;--sto-f:#e9b2a6;--sto-l:#b9766a;--foie-c:#c98069;--foie-f:#97493a;--rate-c:#a96786;--rate-f:#743d58;
+  --colon:#f1dcb8;--colon-l:#bd955c;--os:#efe7d6;--os-l:#b1a487;--bile:#4c8a37}
+:root[data-theme="dark"]{--sto-c:#7a4840;--sto-f:#4f2924;--sto-l:#d39a8f;--foie-c:#94503f;--foie-f:#5a281e;--rate-c:#80496a;--rate-f:#4a2439;
+  --colon:#5d4b2e;--colon-l:#b18f5d;--os:#3b3a35;--os-l:#85816f;--bile:#86c86a}
+.defs-anat{overflow:hidden}
+.sto-g{fill:url(#g-sto);stroke:var(--sto-l);stroke-width:2;stroke-linejoin:round}
+.pli{fill:none;stroke:var(--sto-l);stroke-width:1.4;stroke-linecap:round;opacity:.45}
+.pylo{fill:var(--sto-l)}
+.foie{fill:url(#g-foie);stroke:var(--foie-f);stroke-width:1.5}
+.rate{fill:url(#g-rate);stroke:var(--rate-f);stroke-width:1.5}
+.panc-g{fill:url(#p-panc);stroke:var(--panc-o);stroke-width:1.5}
+.plis-d{fill:none;stroke:var(--muq-o);stroke-width:19;stroke-dasharray:1.6 5.4;opacity:.3}
+.colon-o{fill:none;stroke:var(--colon-l);stroke-width:26;stroke-linecap:round}
+.colon-i{fill:none;stroke:var(--colon);stroke-width:22;stroke-linecap:round}
+.haustre{fill:none;stroke:var(--colon-l);stroke-width:22;stroke-dasharray:1.5 14;opacity:.55}
+.os{fill:var(--os);stroke:var(--os-l);stroke-width:1.2}
+.cote-f{fill:none;stroke:var(--os-l);stroke-width:1.6;stroke-linecap:round;opacity:.75}
+.vci{fill:var(--vein);opacity:.75}
+.aorte{fill:var(--art);opacity:.8}
+.vx-v{fill:none;stroke:var(--vein);stroke-linecap:round}
+.vx-a{fill:none;stroke:var(--art);stroke-linecap:round}
+.bile{fill:none;stroke:var(--bile);stroke-width:3;stroke-linecap:round}
+.wirsung{fill:none;stroke:var(--panc-o);stroke-width:2;stroke-dasharray:4 3}
+.fond{opacity:.5}
+#duo svg .tw{fill:#fff;stroke:none;font-weight:700}
+:root[data-theme="dark"] #duo svg .tp{fill:#fbeee9}
