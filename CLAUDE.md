@@ -13,7 +13,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   Nouveau visiteur (rien de commencé) : présentation du site en tête d'Aujourd'hui (`carteBienvenue`). Pied de page
   commun (À propos, Réglages). Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
-  (M.E. : `me-revision/content.js` + `qcm.js` ; duodénum : `duodenum/donnees.js` ; outils créés dans l'admin :
+  (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; outils créés dans l'admin :
   `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon.
 - `outils.js` — **liste des outils** (`OUTILS`, avec leur `annee`), années (`ANNEES`), emoji des matières (`MATIERES`),
   nom complet et enseignant d'une matière (`INFOS_MATIERES`). Seul endroit à modifier pour qu'un outil apparaisse.
@@ -40,13 +40,19 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `anim.js` schémas animés, `notions.js` mots-clés → lexique pour les notions cliquables, `essentiel.js`, `app.js`, `style.css`).
   Progression détaillée sur l'appareil (localStorage `me-revision`) ; score des séries et activité via `compte.js`.
   Pas d'image tirée des PDF de la fac (site public) : seulement des schémas redessinés.
-- `outils/duodenum.html` + dossier `outils/duodenum/` — duodénum (P2, Viscéral), **disposition préférée du propriétaire
-  pour réviser** (ne pas la remplacer par le moteur de M.E.) : Parcours (tracé du duodénum D1→D4, 4 étapes, l'essentiel
-  en 2 minutes, points à vérifier), Fiche en 10 blocs (schéma à côté du texte, « J'ai compris »), Digestion et Clinique
-  (compléments hors cours), Cartes, Quiz. Texte de la fiche dans la page ; `donnees.js` = cartes, quiz, lexique,
-  pathologies (`window.DUODENUM`, aussi lu par `revision.html` et par Ctrl K) ; `app.js` ; `style.css`. Les `id` des cartes
-  et des questions ne changent jamais (clés de progression). Chaque réponse du quiz → `noterReponse("duodenum", id, juste,
-  { ch })`. Catégories (`ch`, masquables par l'admin) : mobilite, physiologie, alimentation, fructose, digestion, clinique.
+- Modules viscéraux (P2, Viscéral) — **disposition préférée du propriétaire pour réviser** (ne pas la remplacer par le
+  moteur de M.E.) : Parcours (tracé de l'organe avec 4 stations, 4 étapes, l'essentiel en 2 minutes), Fiche en blocs
+  (schéma à côté du texte, « J'ai compris »), vues propres à l'organe, Cartes, Quiz. Moteur commun
+  `outils/viscere/moteur.js` + `outils/viscere/style.css` ; chaque organe = `outils/<organe>.html` (texte des blocs,
+  schémas SVG redessinés) + `outils/<organe>/donnees.js` (`window.<ORGANE>` : chapitres, cartes, quiz, et en option
+  lexique et pathologies), puis `window.MODULE = window.<ORGANE>` avant le moteur. Le moteur lit tout dans la page :
+  vues `.dview#v-…`, blocs `button.compris[data-b]`, stations `.stn` posées sur `#rt-prog`, catégorie `data-ch`.
+  Ajouter un organe : copier `estomac.html`, écrire ses données, l'ajouter à `OUTILS` et à `VISCERE` de `revision.html`.
+  Les `id` des cartes et des questions ne changent jamais (clés de progression ; `noterReponse(<organe>, id, juste, { ch })`).
+  - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen),
+    Cartes, Quiz ; catégories mobilite, physiologie, alimentation, fructose, digestion, clinique.
+  - `estomac` (TD pratique) : Parcours, Fiche (7 blocs), Techniques (7 fiches techniques), Cartes, Quiz ; catégories
+    mobilite, indications, reperage, tests, ligaments, techniques.
   Écarts entre les notes de cours et les manuels (activation des protéases, stéatose, ananas, néoglucogenèse) : signalés
   en « À vérifier », jamais corrigés en silence ; la version du cours reste celle qu'on fait apprendre pour l'examen.
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).

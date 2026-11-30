@@ -1,5 +1,5 @@
 /* =====================================================================
-   Duodénum (P2, viscéral) — styles propres au module.
+   Modules viscéraux (duodénum, estomac…) — styles communs, avec viscere/moteur.js.
    Interface : variables de ../style.css (thème choisi dans les réglages du site, via reglages.js).
    Schémas : couleurs anatomiques (muqueuse, pancréas, vaisseaux) définies ici pour les deux thèmes.
    ===================================================================== */
@@ -123,7 +123,7 @@ main{container:duo/inline-size}
 .fhead p{margin:0;font-weight:700}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-@container duo (min-width:760px){.chips{flex-wrap:wrap;overflow:visible}}
+@container duo (min-width:600px){.chips{flex-wrap:wrap;overflow:visible}}
 .chips a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);text-decoration:none;color:var(--text);font-size:.875rem;font-weight:650}
 .chips a.fait{border-color:var(--ok);color:var(--ok)}
 .dbloc{padding:26px 0;border-top:1.5px solid var(--line)}
@@ -359,3 +359,20 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .foot a{color:var(--muted)}
 .src{padding-left:1.2em;margin:8px 0 0}
 .src li{margin-bottom:4px}
+
+/* ---------- estomac : plans de mobilité, fiches techniques, silhouettes ---------- */
+.planes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr));gap:10px;margin:12px 0}
+.plane{display:grid;gap:4px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.plane .sur{margin:0}
+.plane strong{font:700 1.05rem/1.25 var(--titre)}
+.plane .sub{font-size:.875rem}
+dl.pos{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:8px 0 12px}
+dl.pos dt{padding-top:3px;color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+dl.pos dd{margin:0}
+@container duo (max-width:520px){dl.pos{grid-template-columns:1fr;gap:2px}dl.pos dd{margin-bottom:8px}}
+.sto-f{fill:var(--sto);stroke:var(--sto-o);stroke-width:2.5}
+.cote{fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round}
+.traube{fill:color-mix(in srgb,var(--accent) 14%,transparent);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:4 3}
+.pt{fill:var(--accent)}
+@keyframes rot-e{50%{transform:translateY(10px) rotate(9deg)}}
+@media(prefers-reduced-motion:no-preference){.cg-e{transform-box:view-box;transform-origin:200px 110px;animation:rot-e 5s ease-in-out infinite}}

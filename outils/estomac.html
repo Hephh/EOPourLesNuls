@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Estomac · EOPour les nuls</title>
+<meta name="description" content="Révision de l'estomac (P2, viscéral, pratique) : mobilité, repérage, tests, moyens d'union, techniques, cartes et quiz.">
+<meta name="theme-color" content="#ffffff">
+<script src="../reglages.js?v=18"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../style.css?v=18">
+<link rel="stylesheet" href="viscere/style.css?v=1">
+</head>
+<body>
+<div class="app" id="duo">
+<nav class="mtabs" aria-label="Sections du module">
+<a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Parcours</span></a>
+<a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Fiche</span></a>
+<a href="#techniques" data-v="techniques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 4 0v5"/><path d="M11 10V4a2 2 0 0 1 4 0v6"/><path d="M15 10V6a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 13a2 2 0 0 1 3.3-2.2L8 12.5"/></svg><span>Techniques</span></a>
+<a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
+<a href="#quiz" data-v="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>Quiz</span></a>
+</nav>
+<header class="top">
+<a class="ib" href="../index.html#p2" aria-label="Retour aux matières de P2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="ttl"><h1>Estomac</h1><nav class="crumb" aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a> › <a href="../index.html#p2">P2</a> › Viscéral</nav></div>
+</header>
+<main id="vue" tabindex="-1">
+
+<!-- ======================= PARCOURS ======================= -->
+<section class="dview" id="v-plan">
+<div class="pband">
+<p class="sur">Viscéral · estomac, pratique</p>
+<h2>L'estomac en 30 minutes</h2>
+<div class="pgrid">
+<figure class="route">
+<svg id="route" viewBox="0 0 360 290" aria-labelledby="rt-cap">
+<g transform="translate(-34 0)">
+<path id="rt-tube" d="M175,14 L175,64 Q175,104 145,140 Q112,180 128,222 Q146,264 205,262 Q262,258 290,214 L304,192 L330,178"/>
+<path id="rt-prog" d="M175,14 L175,64 Q175,104 145,140 Q112,180 128,222 Q146,264 205,262 Q262,258 290,214 L304,192 L330,178" style="stroke-dasharray:0 2000"/>
+<text x="194" y="24" class="tm">œsophage</text>
+<text x="356" y="160" text-anchor="end" class="tm">duodénum</text>
+<a href="#fiche" class="stn" data-i="0"><circle cx="175" cy="64" r="10"/><path class="ck" d="M170,64 l4,4 l7,-8"/><text x="194" y="69" class="tb"><tspan class="d">Cardia · </tspan>Fiche</text></a>
+<a href="#cartes" class="stn" data-i="1"><circle cx="145" cy="140" r="10"/><path class="ck" d="M140,140 l4,4 l7,-8"/><text x="166" y="145" class="tb"><tspan class="d">Corps · </tspan>Cartes</text></a>
+<a href="#quiz" class="stn" data-i="2"><circle cx="205" cy="262" r="10"/><path class="ck" d="M200,262 l4,4 l7,-8"/><text x="205" y="286" text-anchor="middle" class="tb"><tspan class="d">Antre · </tspan>Quiz</text></a>
+<a href="#cartes" class="stn" data-i="3" data-rev="1"><circle cx="304" cy="192" r="10"/><path class="ck" d="M299,192 l4,4 l7,-8"/><text x="288" y="176" text-anchor="end" class="tb"><tspan class="d">Pylore · </tspan>Lendemain</text></a>
+<g id="tok" style="transform:translate(175px,64px)"><circle class="tok-b" r="13"/><circle class="tok-h" cx="-4" cy="-4" r="3.5"/></g>
+</g>
+</svg>
+<figcaption id="rt-cap">Le parcours suit l'estomac, du cardia au pylore : le bol alimentaire avance à chaque étape terminée.</figcaption>
+</figure>
+<div>
+<ol class="sched">
+<li id="row0"><a href="#fiche"><span class="t">15<small>&nbsp;min</small></span><span class="w"><b>Comprendre</b>la fiche et les 7 techniques<span class="st" id="st0"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row1"><a href="#cartes"><span class="t">8<small>&nbsp;min</small></span><span class="w"><b>Retenir</b>les cartes, une par une<span class="st" id="st1"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row2"><a href="#quiz"><span class="t">7<small>&nbsp;min</small></span><span class="w"><b>S'évaluer</b>20 questions tirées au sort<span class="st" id="st2"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row3"><a href="#cartes" data-rev="1"><span class="t">5<small>&nbsp;min</small></span><span class="w"><b>Le lendemain</b>seulement les cartes à revoir<span class="st" id="st3"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+</ol>
+<a class="btn btn-primary btn-plein" id="go" href="#fiche">Commencer : la fiche</a>
+<div class="more">
+<a href="#ligaments" data-ch="ligaments"><b>Le tableau des 4 moyens d'union</b><span>Ce que relie chaque ligament, dans quel sens il tire l'estomac, et la dysfonction s'il est raccourci.</span></a>
+<a href="#praticien" data-ch="techniques"><b>Où se place le praticien ?</b><span>Patient et praticien pour chaque test et chaque technique.</span></a>
+</div>
+</div>
+</div>
+</div>
+<div class="two">
+<div>
+<h2>L'essentiel en 2 minutes</h2>
+<ul class="ess">
+<li data-ch="mobilite"><b>Inspiration</b> : abaissement + rotation horaire (plan frontal), rotation antérieure (sagittal), rotation droite (horizontal). <b>Expiration</b> : l'inverse.</li>
+<li data-ch="indications"><b>Contre-indications</b> : cicatrice de moins de 6 semaines, fièvre, ganglion de Troisier, défense abdominale. Signes neurovégétatifs : arrêt immédiat.</li>
+<li data-ch="reperage"><b>Repères</b> : fundus au 5e espace intercostal gauche (Traube, par percussion), cardia derrière le 7e cartilage costal gauche, pylore 4 cm au-dessus de l'ombilic.</li>
+<li data-ch="tests"><b>Tests</b> : battement épigastrique (ptose ou hypertonie), test de Manson (hernie hiatale, RGO).</li>
+<li data-ch="ligaments"><b>Ligaments</b> : à l'inspiration on suit, à l'expiration on maintient l'estomac et on éloigne l'autre insertion, puis apnée expiratoire.</li>
+<li data-ch="techniques"><b>Praticien à gauche</b> seulement pour le petit épiploon et la normalisation pyloro-sous-hépatique (côté foie).</li>
+</ul>
+</div>
+<div>
+<h2>Les 4 moyens d'union en un coup d'œil</h2>
+<ul class="ask">
+<li data-ch="ligaments"><b>Gastro-phrénique</b> : tire vers le haut. Raccourci : élévation, dysfonction d'expiration.</li>
+<li data-ch="ligaments"><b>Petit épiploon</b> : tire vers la droite, majore la rotation horaire. À tester : rétracté ou étiré.</li>
+<li data-ch="ligaments"><b>Gastro-colique</b> : tire vers le bas. Raccourci : abaissement, dysfonction d'inspiration.</li>
+<li data-ch="ligaments"><b>Gastro-splénique</b> : tire vers la gauche. Raccourci : rotation antihoraire, dysfonction d'expiration.</li>
+</ul>
+</div>
+</div>
+<button class="lienbtn" id="reset" type="button">Effacer ma progression dans ce module</button>
+</section>
+
+<!-- ======================= FICHE ======================= -->
+<section class="dview" id="v-fiche" hidden>
+<div class="fhead"><h2>La fiche</h2><p><span class="fcount">0/14</span> blocs compris</p></div>
+<div class="meter"><i class="fbar"></i></div>
+<nav class="chips" aria-label="Blocs de la fiche">
+<a href="#mobilite" data-ch="mobilite">Mobilité</a><a href="#indications" data-ch="indications">Indications</a><a href="#reperage" data-ch="reperage">Repérage</a><a href="#diagnostic" data-ch="reperage">Diagnostic</a><a href="#tests" data-ch="tests">Tests</a><a href="#ligaments" data-ch="ligaments">Moyens d'union</a><a href="#praticien" data-ch="techniques">Place du praticien</a>
+</nav>
+
+<article class="dbloc" id="mobilite" data-ch="mobilite">
+<h3>À l'inspiration, l'estomac s'abaisse et tourne</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 200" role="img" aria-label="À l'inspiration, le diaphragme descend : l'estomac s'abaisse et tourne dans le sens horaire ; à l'expiration, il remonte et tourne dans le sens antihoraire.">
+<defs>
+<marker id="emc" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker>
+<marker id="emi" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path class="mk-i" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+<text x="180" y="14" text-anchor="middle" class="tm">diaphragme</text>
+<path class="dome" d="M50,44 Q180,4 310,44"/>
+<g class="cg-e"><path class="duo-o" style="stroke-width:24" d="M200,40 L200,62 Q200,92 178,112 Q156,134 166,156 Q178,178 214,176 Q246,174 262,150 L272,134"/><path class="duo-i" style="stroke-width:19" d="M200,40 L200,62 Q200,92 178,112 Q156,134 166,156 Q178,178 214,176 Q246,174 262,150 L272,134"/></g>
+<g class="gi"><path class="arc-c" d="M62.4,89 A18,18 0 1 1 69,113.6" marker-end="url(#emc)"/><text x="78" y="146" text-anchor="middle" class="tc">Inspiration</text><text x="78" y="166" text-anchor="middle" class="tm">abaissement</text><text x="78" y="184" text-anchor="middle" class="tm">+ horaire</text></g>
+<g class="ge"><path class="arc-i" d="M297.6,89 A18,18 0 1 0 291,113.6" marker-end="url(#emi)"/><text x="296" y="146" text-anchor="middle" class="tb">Expiration</text><text x="296" y="166" text-anchor="middle" class="tm">élévation</text><text x="296" y="184" text-anchor="middle" class="tm">+ antihoraire</text></g>
+</svg>
+<figcaption>Vue de face (plan frontal) : la coupole gauche descend plus que le centre phrénique.</figcaption>
+</figure>
+<div>
+<div class="planes">
+<div class="plane"><span class="sur">Plan frontal</span><strong>Abaissement + rotation horaire</strong><span class="sub">La coupole gauche descend plus que le centre phrénique : le fundus va en bas et en dedans.</span></div>
+<div class="plane"><span class="sur">Plan sagittal</span><strong>Rotation antérieure</strong><span class="sub">Grosse tubérosité en bas et en avant, petite tubérosité légèrement en arrière.</span></div>
+<div class="plane"><span class="sur">Plan horizontal</span><strong>Rotation droite</strong><span class="sub">Autour d'un axe vertical œsophagien : l'œsophage sert d'ancrage.</span></div>
+</div>
+</div>
+</div>
+<p class="tip"><b>À retenir</b> : à l'expiration, c'est l'inverse (élévation + rotation antihoraire). Une « dysfonction d'expiration » signifie que l'estomac reste en haut ; une « dysfonction d'inspiration », qu'il reste en bas.</p>
+<button class="btn compris" type="button" data-b="mobilite" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="indications" data-ch="indications">
+<h3>Quand traiter, quand s'abstenir</h3>
+<div class="lanes">
+<div class="lane fat">
+<p class="trig"><span class="h petit">Indications</span></p>
+<ul>
+<li>Douleurs épigastriques, de l'hypochondre gauche et/ou droit</li>
+<li>Dyspepsie, RGO, ulcère, gastrite, hernie hiatale, ptose</li>
+<li>Douleurs à distance : dorsalgies, scapulalgies, cervicalgies, périarthrite scapulo-humérale</li>
+</ul>
+</div>
+<div class="lane acid">
+<p class="trig"><span class="h petit">Contre-indications</span></p>
+<ul>
+<li>Cicatrice abdominale récente (moins de 6 semaines)</li>
+<li>Fièvre</li>
+<li>Ganglion de Troisier palpable</li>
+<li>Défense ou contracture abdominale</li>
+</ul>
+</div>
+</div>
+<p class="warn"><b>Arrêt immédiat</b> en cas de signes neurovégétatifs : sudation, douleur vive, défense, forte nausée ou vomissements, vertiges, troubles du rythme cardiaque.</p>
+<h4>Les 6 objectifs du traitement</h4>
+<ol class="etapes">
+<li>Améliorer la viscoélasticité des tissus conjonctifs.</li>
+<li>Moduler l'influence viscérale sur le système neuro-musculo-squelettique.</li>
+<li>Diminuer la douleur et l'hypersensibilité viscérale.</li>
+<li>Moduler le tonus du muscle lisse (déspasmer, péristaltisme).</li>
+<li>Favoriser la circulation vasculaire et lymphatique (décongestionner).</li>
+<li>Harmoniser la pression intra-cavitaire.</li>
+</ol>
+<button class="btn compris" type="button" data-b="indications" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="reperage" data-ch="reperage">
+<h3>Repérer l'estomac : percussion, palpation, quadrants</h3>
+<p class="sub">Patient en décubitus, jambes fléchies, tête relevée · praticien debout, à droite.</p>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 380 300" role="img" aria-label="Projection de l'estomac, vue de face : fundus sous la coupole gauche au 5e espace intercostal, cardia derrière le 7e cartilage costal gauche, espace de Traube sous le rebord costal gauche, pylore 4 cm au-dessus de l'ombilic.">
+<g class="gd"><line x1="180" y1="30" x2="180" y2="292"/><line x1="210" y1="48" x2="376" y2="48"/></g>
+<text x="376" y="42" text-anchor="end" class="tm">5e EIC gauche</text>
+<path class="cote" d="M180,86 Q120,124 46,204"/><path class="cote" d="M180,86 Q240,124 314,204"/>
+<path class="sto-f" d="M196,70 C214,46 280,40 288,92 C294,140 268,190 224,206 C200,214 176,210 160,198 L162,186 C182,190 198,178 204,156 C210,130 196,100 196,70 Z"/>
+<path class="traube" d="M246,148 Q284,160 304,190 Q270,196 246,148 Z"/>
+<circle class="pt" cx="198" cy="74" r="5"/><circle class="pt" cx="161" cy="192" r="5"/>
+<circle class="navel" cx="180" cy="262" r="5"/>
+<line class="lead" x1="194" y1="72" x2="152" y2="48"/>
+<text x="148" y="40" text-anchor="end" class="tb">cardia</text>
+<text x="148" y="56" text-anchor="end" class="tm" style="font-size:12px">7e cartilage costal G</text>
+<text x="148" y="184" text-anchor="end" class="tb">pylore</text>
+<text x="148" y="199" text-anchor="end" class="tm" style="font-size:12px">4 cm au-dessus</text>
+<text x="148" y="213" text-anchor="end" class="tm" style="font-size:12px">de l'ombilic</text>
+<text x="306" y="216" text-anchor="middle" class="tc">Traube</text>
+<text x="192" y="280" class="tm">ombilic</text>
+<text x="24" y="236" class="tm">rebord costal</text>
+</svg>
+<figcaption>Vue de face : la gauche du patient est à droite du dessin. Schéma de repérage, proportions simplifiées.</figcaption>
+</figure>
+<div>
+<h4>1. Percussion</h4>
+<p>Seule la percussion donne la <b>limite supérieure</b> (fundus) : on percute de haut en bas jusqu'au son tympanique. Normalement, elle se trouve dans l'<b>espace de Traube, en regard du 5e espace intercostal gauche</b>. Elle sert à dépister une ptose.</p>
+<p class="tip"><b>Espace de Traube</b> (en croissant) : bord inférieur du poumon gauche, bord antérieur de la rate, rebord costal gauche, bord inférieur du lobe gauche du foie.</p>
+<h4>2. Palpation</h4>
+<ul>
+<li><b>Cardia</b> : 2 cm à gauche de la ligne médiane, en arrière du 7e cartilage costal gauche. Non palpable.</li>
+<li><b>Petite courbure</b> : on maintient le foie sous le grill costal droit, on glisse sur le petit épiploon (épigastre) et on bute dessus.</li>
+<li><b>Pylore</b> : en suivant la petite courbure, environ 4 cm au-dessus de l'ombilic (3 à 4 travers de doigt), entre le flanc gauche et le flanc droit de L1 selon le remplissage. Sensation de boule musculaire : rechercher spasme et douleur.</li>
+<li><b>Grande courbure</b> : difficile, surtout sous le grill costal gauche.</li>
+</ul>
+</div>
+</div>
+<h4>3. Quadrants abdominaux, en 3 temps</h4>
+<ol class="etapes">
+<li><b>Chaleur</b> des 9 quadrants : froid → vascularisation diminuée ? chaud → congestion veineuse ?</li>
+<li><b>Palpation</b> des 9 quadrants : perte d'élasticité de l'épigastre ou des hypochondres.</li>
+<li><b>Écoute globale</b> : main à plat, on attend une attirance tissulaire qui oriente vers un quadrant et un organe.</li>
+</ol>
+<button class="btn compris" type="button" data-b="reperage" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="diagnostic" data-ch="reperage">
+<h3>Diagnostic de mobilité : inspiration ou expiration ?</h3>
+<dl class="pos">
+<dt>Position 1</dt><dd>Talon de la main droite sur la face antérieure de l'estomac, sous la rampe chondrale, doigts étalés sur le grill costal gauche (option : pouce gauche à l'épigastre, près de la JOCT).</dd>
+<dt>Position 2</dt><dd>Colonne du pouce de la main inférieure le long de la petite courbure, main supérieure en renfort sur le grill costal gauche.</dd>
+<dt>Lecture</dt><dd>Le patient respire : on cherche une dysfonction d'<b>inspiration</b> (bloqué en abaissement, rotation horaire) ou d'<b>expiration</b> (bloqué en élévation, rotation antihoraire).</dd>
+</dl>
+<button class="btn compris" type="button" data-b="diagnostic" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="tests" data-ch="tests">
+<h3>Deux tests à connaître</h3>
+<div class="lanes">
+<div class="lane manuels">
+<p class="trig"><span class="h petit">Battement épigastrique</span></p>
+<dl class="pos">
+<dt>Recherche</dt><dd>Ptose ou hypertonie gastrique</dd>
+<dt>Patient</dt><dd>Décubitus, tête relevée, jambes fléchies</dd>
+<dt>Praticien</dt><dd>Debout, à gauche ou à droite</dd>
+<dt>Main</dt><dd>À plat sur l'épigastre, bout des doigts sous le xiphoïde, paume légèrement relevée</dd>
+<dt>Lecture</dt><dd>Pulsations aortiques perçues en superficie = <b>ptose</b> (côlon transverse + estomac) ou <b>hypertonie gastrique</b></dd>
+</dl>
+</div>
+<div class="lane manuels">
+<p class="trig"><span class="h petit">Test de Manson</span></p>
+<dl class="pos">
+<dt>Recherche</dt><dd>Hernie hiatale, RGO</dd>
+<dt>Patient</dt><dd>Assis, en légère flexion (détend la sangle abdominale)</dd>
+<dt>Praticien</dt><dd>Debout, derrière</dd>
+<dt>Mains</dt><dd>Pulpe des index et majeurs vers le haut, sous l'appendice xiphoïde</dd>
+<dt>Action</dt><dd>En début d'inspiration, quand l'estomac descend sur les doigts : pression vers le haut</dd>
+<dt>Positif</dt><dd>Reproduit les symptômes : brûlure ou douleur gastrique, RGO, nausée</dd>
+</dl>
+</div>
+</div>
+<p class="tip"><b>Pourquoi le battement ?</b> En cas de ptose, le petit épiploon est étiré, mince et tendu : il transmet le pouls aortique. En cas d'hypertonie, ce sont les parois gastriques qui transmettent les vibrations.</p>
+<button class="btn compris" type="button" data-b="tests" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="ligaments" data-ch="ligaments">
+<h3>Les 4 moyens d'union : chacun tire l'estomac dans un sens</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 380 270" role="img" aria-label="Les 4 moyens d'union de l'estomac : le ligament gastro-phrénique tire vers le haut (diaphragme), le petit épiploon vers la droite du patient (foie), le ligament gastro-colique vers le bas (côlon transverse), l'épiploon gastro-splénique vers la gauche du patient (rate).">
+<defs><marker id="ml" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<path class="dome" d="M60,30 Q180,0 300,30"/>
+<text x="376" y="22" text-anchor="end" class="tm">diaphragme</text>
+<path class="sto-f" d="M190,64 C220,44 270,54 272,99 C274,149 245,194 200,206 C172,213 146,206 134,194 L118,200 L112,186 L128,178 C150,174 176,164 186,142 C194,122 186,94 190,64 Z"/>
+<g class="arr" marker-end="url(#ml)">
+<line x1="236" y1="56" x2="236" y2="24"/><line x1="174" y1="140" x2="104" y2="128"/><line x1="206" y1="208" x2="206" y2="234"/><line x1="272" y1="128" x2="300" y2="120"/>
+</g>
+<g class="bx">
+<g><rect x="14" y="110" width="88" height="30" rx="8"/><text class="bt" x="58" y="130" text-anchor="middle">foie</text></g>
+<g><rect x="130" y="236" width="150" height="28" rx="8"/><text class="bt" x="205" y="255" text-anchor="middle">côlon transverse</text></g>
+<g><rect x="300" y="104" width="54" height="30" rx="8"/><text class="bt" x="327" y="124" text-anchor="middle">rate</text></g>
+</g>
+<text x="244" y="44" class="tc">gastro-phrénique</text>
+<text x="104" y="104" class="tc">petit épiploon</text>
+<text x="214" y="226" class="tc">gastro-colique</text>
+<text x="302" y="156" class="tc" style="font-size:12px">gastro-</text>
+<text x="302" y="170" class="tc" style="font-size:12px">splénique</text>
+</svg>
+<figcaption>Vue de face : la droite du patient (foie) est à gauche du dessin.</figcaption>
+</figure>
+<div>
+<p>Chaque ligament tire l'estomac dans un sens : <b>s'il est raccourci, l'estomac reste bloqué dans ce sens</b>.</p>
+<p class="tip"><b>Le schéma qui revient partout</b> : à l'inspiration on <b>suit</b> les organes ; à l'expiration on <b>maintient l'estomac</b> et on éloigne l'autre insertion. On répète jusqu'à ne plus gagner, puis <b>apnée expiratoire</b> pour majorer l'étirement. Le premier cycle sert de test d'élasticité.</p>
+</div>
+</div>
+<div class="tdefil"><table class="stack"><thead><tr><th>Ligament</th><th>Relie</th><th>Tire l'estomac</th><th>Si raccourci</th><th>Praticien</th></tr></thead><tbody>
+<tr><td data-l="Ligament"><b>Gastro-phrénique</b></td><td data-l="Relie">Grosse tubérosité + partie de la grande courbure ↔ diaphragme</td><td data-l="Tire">Vers le haut (s'oppose à l'abaissement)</td><td data-l="Raccourci"><b>Élévation</b> · dysfonction d'expiration</td><td data-l="Praticien">À droite</td></tr>
+<tr><td data-l="Ligament"><b>Petit épiploon</b></td><td data-l="Relie">Petite courbure ↔ foie</td><td data-l="Tire">Vers la droite (majore la rotation horaire)</td><td data-l="Raccourci">À tester : rétracté ou étiré</td><td data-l="Praticien"><b>À gauche</b></td></tr>
+<tr><td data-l="Ligament"><b>Gastro-colique</b></td><td data-l="Relie">Grande courbure ↔ côlon transverse</td><td data-l="Tire">Vers le bas</td><td data-l="Raccourci"><b>Abaissement</b> · dysfonction d'inspiration</td><td data-l="Praticien">À droite</td></tr>
+<tr><td data-l="Ligament"><b>Gastro-splénique</b></td><td data-l="Relie">Partie moyenne de la grande courbure ↔ rate</td><td data-l="Tire">Vers la gauche, un peu en haut et en arrière</td><td data-l="Raccourci"><b>Rotation antihoraire</b> · dysfonction d'expiration</td><td data-l="Praticien">À droite</td></tr>
+</tbody></table></div>
+<button class="btn compris" type="button" data-b="ligaments" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="praticien" data-ch="techniques">
+<h3>Où se place le praticien ?</h3>
+<div class="tdefil"><table class="stack"><thead><tr><th>Test ou technique</th><th>Patient</th><th>Praticien</th></tr></thead><tbody>
+<tr><td data-l="Geste">Repérage, diagnostic de mobilité</td><td data-l="Patient">Décubitus</td><td data-l="Praticien">À droite</td></tr>
+<tr><td data-l="Geste">Battement épigastrique</td><td data-l="Patient">Décubitus</td><td data-l="Praticien">À gauche ou à droite</td></tr>
+<tr><td data-l="Geste">Test de Manson</td><td data-l="Patient">Assis</td><td data-l="Praticien">Derrière</td></tr>
+<tr><td data-l="Geste">Gastro-phrénique, gastro-colique, gastro-splénique</td><td data-l="Patient">Décubitus</td><td data-l="Praticien">À droite</td></tr>
+<tr><td data-l="Geste">Petit épiploon</td><td data-l="Patient">Décubitus</td><td data-l="Praticien"><b>À gauche</b></td></tr>
+<tr><td data-l="Geste">Normalisation pyloro-sous-hépatique</td><td data-l="Patient">Décubitus</td><td data-l="Praticien"><b>À gauche</b></td></tr>
+<tr><td data-l="Geste">Élévation de l'estomac</td><td data-l="Patient">Décubitus latéral droit</td><td data-l="Praticien">Derrière</td></tr>
+<tr><td data-l="Geste">Hernie hiatale</td><td data-l="Patient">Décubitus</td><td data-l="Praticien">À la tête</td></tr>
+</tbody></table></div>
+<p class="tip"><b>Repère</b> : le praticien passe à <b>gauche</b> quand il travaille vers la droite du patient (foie, pylore). Les deux techniques « à gauche » sont celles du côté du foie.</p>
+<p class="bonus"><b>Élévation ou hernie hiatale ?</b> L'élévation libère les fixations <b>inférieures</b> et remonte l'estomac sous l'hypochondre gauche (décubitus latéral droit, praticien derrière). La technique de hernie hiatale libère les fixations <b>supérieures</b> et majore l'<b>abaissement</b> (décubitus, praticien à la tête, levier cervical en extension + rotation droite, déglutition).</p>
+<button class="btn compris" type="button" data-b="praticien" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+<div class="fin"><p>Fiche terminée ? Les 7 techniques détaillent chaque geste.</p><a class="btn btn-primary" href="#techniques">Passer aux techniques</a></div>
+</section>
+
+<!-- ======================= TECHNIQUES ======================= -->
+<section class="dview" id="v-techniques" hidden data-ch="techniques">
+<div class="fhead"><h2>Les 7 techniques</h2><p><span class="fcount">0/14</span> blocs compris</p></div>
+<div class="meter"><i class="fbar"></i></div>
+<p class="tip"><b>Rappel</b> : pour les techniques ligamentaires, à l'inspiration on suit, à l'expiration on maintient l'estomac et on éloigne l'autre insertion ; plusieurs cycles, puis apnée expiratoire.</p>
+<nav class="chips" aria-label="Techniques">
+<a href="#t-phrenique">Gastro-phrénique</a><a href="#t-epiploon">Petit épiploon</a><a href="#t-colique">Gastro-colique</a><a href="#t-splenique">Gastro-splénique</a><a href="#t-elevation">Élévation</a><a href="#t-hiatale">Hernie hiatale</a><a href="#t-pylore">Pyloro-sous-hépatique</a>
+</nav>
+
+<article class="dbloc" id="t-phrenique" data-ch="techniques">
+<h3>Ligament gastro-phrénique</h3>
+<p class="sur">Praticien à droite</p>
+<p class="tip"><b>Objectif</b> : abaisser l'insertion gastrique (abaissement + rotation horaire) pendant que le diaphragme remonte son insertion à l'expiration. Raccourci : estomac en élévation (dysfonction d'expiration).</p>
+<dl class="pos">
+<dt>Patient</dt><dd>Décubitus, tête relevée, jambes fléchies</dd>
+<dt>Praticien</dt><dd>Debout, à droite, à hauteur de l'abdomen</dd>
+<dt>Mains</dt><dd>Pouce gauche sous le xiphoïde, dirigé vers le diaphragme · main droite sur la face antérieure de l'estomac</dd>
+<dt>Action</dt><dd>Inspiration : suivre le diaphragme et l'estomac vers le bas (rotation horaire). Expiration : maintenir l'estomac, accompagner le diaphragme vers le haut. Traitement : accentuer l'abaissement et la rotation horaire à l'inspiration, plusieurs cycles, puis apnée expiratoire.</dd>
+</dl>
+<button class="btn compris" type="button" data-b="t-phrenique" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="t-epiploon" data-ch="techniques">
+<h3>Petit épiploon</h3>
+<p class="sur">Praticien à gauche</p>
+<p class="tip"><b>Objectif</b> : éloigner la petite courbure du foie : estomac en abaissement + rotation horaire à l'inspiration, foie en rotation antihoraire + élévation à l'expiration.</p>
+<dl class="pos">
+<dt>Patient</dt><dd>Décubitus, tête relevée, jambes fléchies</dd>
+<dt>Praticien</dt><dd>Debout, à gauche</dd>
+<dt>Mains</dt><dd>Pouce gauche sous la rampe chondrale droite, au bord inférieur du foie · doigts droits sur la petite courbure, main étalée sur l'estomac</dd>
+<dt>Action</dt><dd>Inspiration : suivre (estomac en abaissement et rotation horaire, foie en abaissement et rotation antihoraire). Expiration : garder l'estomac bas, refouler le foie sous les côtes, dans sa loge. Plusieurs cycles, puis apnée expiratoire.</dd>
+</dl>
+<button class="btn compris" type="button" data-b="t-epiploon" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="t-colique" data-ch="techniques">
+<h3>Ligament gastro-colique</h3>
+<p class="sur">Praticien à droite</p>
+<p class="tip"><b>Objectif</b> : éloigner la grande courbure du côlon transverse. Raccourci : estomac en abaissement (dysfonction d'inspiration).</p>
+<dl class="pos">
+<dt>Patient</dt><dd>Décubitus, tête relevée, jambes fléchies</dd>
+<dt>Praticien</dt><dd>Debout, à droite</dd>
+<dt>Mains</dt><dd>Pulpe des doigts gauches sur la grande courbure · doigts droits au bord supérieur du côlon transverse (repéré au préalable)</dd>
+<dt>Action</dt><dd>Inspiration : suivre. Expiration : écarter les mains (côlon transverse vers le bas, estomac vers le haut). Si le ligament est rétracté : maintenir à l'inspiration, gagner à l'expiration. Plusieurs cycles, puis apnée expiratoire.</dd>
+</dl>
+<button class="btn compris" type="button" data-b="t-colique" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="t-splenique" data-ch="techniques">
+<h3>Épiploon gastro-splénique</h3>
+<p class="sur">Praticien à droite</p>
+<p class="tip"><b>Objectif</b> : éloigner la partie moyenne de la grande courbure de la rate. Raccourci : estomac en rotation antihoraire (dysfonction d'expiration). Au préalable : repérer la rate par percussion (décubitus latéral droit, en arrière de la ligne médio-axillaire, entre K9 et K11).</p>
+<dl class="pos">
+<dt>Patient</dt><dd>Décubitus, tête relevée, jambes fléchies</dd>
+<dt>Praticien</dt><dd>Debout, à droite</dd>
+<dt>Mains</dt><dd>Main droite sur la rate (index et majeur sur le grill costal postérieur, pouce sous la rampe chondrale gauche) · main gauche sur la face antérieure, près de la grande courbure</dd>
+<dt>Action</dt><dd>Inspiration : suivre. Expiration : maintenir l'estomac, refouler la rate vers le haut. Si l'épiploon est rétracté : à l'inspiration, maintenir la rate et majorer l'abaissement de l'estomac ; à l'expiration, l'inverse. Plusieurs cycles, puis apnée expiratoire.</dd>
+</dl>
+<button class="btn compris" type="button" data-b="t-splenique" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="t-elevation" data-ch="techniques">
+<h3>Élévation de l'estomac</h3>
+<p class="sur">Décubitus latéral droit · praticien derrière</p>
+<p class="tip"><b>Objectif</b> : libérer les fixations inférieures et replacer l'estomac sous l'hypochondre gauche.</p>
+<dl class="pos">
+<dt>Patient</dt><dd>Décubitus latéral droit, jambes fléchies, bras gauche en abduction (il crochette la table) pour ouvrir le grill costal gauche</dd>
+<dt>Praticien</dt><dd>Debout, derrière le patient</dd>
+<dt>Mains</dt><dd>Main droite sur la face latérale des côtes, avant-bras sur le grill, coude au sillon delto-pectoral · main gauche qui prend la masse viscérale en coupe, doigts vers le haut et vers l'hypochondre gauche</dd>
+<dt>Action</dt><dd>Inspiration : suivre l'ouverture du grill. Expiration : garder le grill ouvert et refouler l'estomac vers l'hypochondre gauche. Inspiration suivante : empêcher la redescente. Au maximum : apnée expiratoire.</dd>
+</dl>
+<button class="btn compris" type="button" data-b="t-elevation" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="t-hiatale" data-ch="techniques">
+<h3>Hernie hiatale (en décubitus)</h3>
+<p class="sur">Praticien à la tête</p>
+<p class="tip"><b>Objectif</b> : libérer les fixations supérieures pour majorer l'abaissement de l'estomac.</p>
+<dl class="pos">
+<dt>Patient</dt><dd>Décubitus, jambes fléchies</dd>
+<dt>Praticien</dt><dd>Debout, à la tête</dd>
+<dt>Mains</dt><dd>Main droite sur la JOCT (colonne du pouce ou bord ulnaire), directement sur l'estomac, sans déborder sur le sternum ni sur les rampes chondrales · main gauche en coupe sous les cervicales</dd>
+<dt>Action</dt><dd>Inspiration : suivre. Expiration : majorer et maintenir l'abaissement. Plusieurs cycles. Puis levier supérieur : cervicales en extension puis rotation droite. Majorer avec une déglutition.</dd>
+</dl>
+<button class="btn compris" type="button" data-b="t-hiatale" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="t-pylore" data-ch="techniques">
+<h3>Normalisation pyloro-sous-hépatique</h3>
+<p class="sur">Praticien à gauche</p>
+<p class="tip"><b>Objectif</b> : libérer la zone pyloro-sous-hépatique (contraintes du pylore sur le bord libre du petit épiploon et le pédicule hépatique) et normaliser un pylore hypertonique.</p>
+<dl class="pos">
+<dt>Patient</dt><dd>Décubitus, jambes fléchies</dd>
+<dt>Praticien</dt><dd>Debout, à gauche</dd>
+<dt>Mains</dt><dd>Main droite sur le pylore, doigts dirigés vers le haut, l'arrière et un peu à droite · main gauche derrière le grill costal droit</dd>
+<dt>Action</dt><dd>Inspiration : amener le grill costal en avant (créer de l'espace sous la rampe). Expiration : garder le grill ouvert, pression vers le pylore avec des vibrations. Plusieurs cycles.</dd>
+</dl>
+<button class="btn compris" type="button" data-b="t-pylore" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+<div class="fin"><p>Techniques terminées ? Les cartes servent à les retenir.</p><a class="btn btn-primary" href="#cartes">Passer aux cartes</a></div>
+</section>
+
+<!-- ======================= CARTES ======================= -->
+<section class="dview etroit" id="v-cartes" hidden>
+<div class="deckbar">
+<div class="seg" role="group" aria-label="Paquet">
+<button id="dk-all" type="button" aria-pressed="true">Toutes <span id="n-all"></span></button>
+<button id="dk-rev" type="button" aria-pressed="false">À revoir <span id="n-rev"></span></button>
+</div>
+<p class="prog" aria-live="polite"><span id="c-pos"></span>/<span id="c-tot"></span></p>
+</div>
+<div class="meter"><i id="cbar"></i></div>
+<button class="carte-d" id="card" type="button">
+<span class="ctag" id="c-tag" hidden></span>
+<span class="cq" id="c-q"></span>
+<span class="ca" id="c-a" hidden></span>
+<span class="chint" id="c-hint">Touchez la carte pour afficher la réponse</span>
+</button>
+<div class="judge" id="judge" hidden>
+<button class="btn rev" id="b-rev" type="button">À revoir</button>
+<button class="btn kn" id="b-ok" type="button">Je savais</button>
+</div>
+<div class="cdone" id="cdone" hidden tabindex="-1">
+<h3 id="cd-t">Paquet terminé</h3>
+<p id="cd-p"></p>
+<div class="btns"><button class="btn btn-primary" id="cd-rev" type="button"></button><button class="btn" id="cd-all" type="button">Recommencer dans l'ordre</button><button class="btn" id="cd-shuf" type="button">Recommencer dans le désordre</button></div>
+</div>
+<p class="sub petit kbd">Au clavier : Espace pour retourner la carte, flèche gauche = à revoir, flèche droite = je savais.</p>
+</section>
+
+<!-- ======================= QUIZ ======================= -->
+<section class="dview etroit" id="v-quiz" hidden>
+<div class="deckbar"><p class="prog">Question <span id="q-pos"></span>/<span id="q-tot"></span></p><p class="prog">Score : <span id="q-score">0</span></p></div>
+<div class="meter"><i id="qbar"></i></div>
+<div id="qbox">
+<p class="ctag" id="q-tag" hidden></p>
+<h3 id="q-text"></h3>
+<div class="opts" id="q-opts"></div>
+<p class="fb" id="q-fb" hidden></p>
+<button class="btn btn-primary btn-plein" id="q-next" type="button" hidden>Question suivante</button>
+</div>
+<div class="qend" id="q-end" hidden tabindex="-1">
+<p class="big" id="qe-score"></p>
+<p id="qe-msg"></p>
+<div class="btns"><button class="btn btn-primary" id="qe-redo" type="button"></button><button class="btn" id="qe-all" type="button">Refaire tout le quiz</button></div>
+<p class="sub petit">Les questions manquées reviennent aussi dans « Mes erreurs » et « À revoir », depuis l'accueil.</p>
+<h4 id="qe-wh">La bonne réponse aux questions manquées</h4>
+<ul class="qlist" id="qe-list"></ul>
+</div>
+</section>
+
+<footer class="foot">
+<p>Fiche rédigée à partir du TD pratique sur l'estomac (P2, viscéral). Schémas redessinés et simplifiés, sans reprise des supports de cours. La progression dans ce module est enregistrée sur cet appareil ; les résultats du quiz suivent votre compte.</p>
+</footer>
+</main>
+</div>
+<div class="mtoast" id="toast" role="status" aria-live="polite"></div>
+<script src="estomac/donnees.js?v=1"></script>
+<script>window.MODULE = window.ESTOMAC;</script>
+<script src="viscere/moteur.js?v=1"></script>
+<script type="module">
+// Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
+import * as Compte from "../compte.js?v=18";
+window.Compte = Compte;
+// Catégories masquées par l'admin (Admin ▸ Organisation)
+Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
+</script>
+</body>
+</html>

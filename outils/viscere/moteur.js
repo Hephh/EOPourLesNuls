@@ -1,12 +1,17 @@
-/* Duodénum (P2, viscéral) : parcours, fiche en blocs, digestion, clinique, cartes, quiz.
-   Contenu dans donnees.js (window.DUODENUM) et dans la page. Progression détaillée sur l'appareil
-   (localStorage « duodenum ») ; chaque question corrigée passe par ../compte.js (window.Compte) :
-   « À revoir », « Mes erreurs », maîtrise par catégorie de l'accueil, score et activité du jour. */
+/* Moteur commun des modules viscéraux (duodénum, estomac…) : parcours, fiche en blocs, cartes, quiz,
+   et, si la page les contient, lexique et carte clinique de l'abdomen.
+   La page charge ses données (ex. duodenum/donnees.js → window.DUODENUM), pose window.MODULE = ces données,
+   puis charge ce fichier. Tout le reste est lu dans la page :
+   - vues : <section class="dview" id="v-…"> (onglets .mtabs a[data-v]) ; data-ch = catégorie masquable ;
+   - blocs à comprendre : <article class="dbloc" id="…" data-ch="…"> avec <button class="compris" data-b="…"> ;
+   - parcours : stations <a class="stn" data-i="0…3"> d'un tracé #rt-prog (leur cercle est posé sur le tracé).
+   Progression détaillée sur l'appareil (localStorage = id du module) ; chaque question corrigée passe par
+   ../compte.js (window.Compte) : « À revoir », « Mes erreurs », maîtrise par catégorie, score, activité du jour. */
 (function () {
 'use strict';
-const D = window.DUODENUM;
+const D = window.MODULE;
 const ID = D.id;
-const KEY = 'duodenum';
+const KEY = D.id;
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const shuf = (a) => { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
@@ -20,15 +25,15 @@ let MASQ = new Set();
 function lireMasques(c) { MASQ = new Set((c && c.masques && Array.isArray(c.masques[ID])) ? c.masques[ID] : []); }
 try { lireMasques(JSON.parse(localStorage.getItem('catalogue') || 'null')); } catch (e) {}
 const visible = (ch) => !MASQ.has(ch);
-const BLOCS_TOUS = [...document.querySelectorAll('#v-fiche .dbloc')].map((a) => ({ id: a.id, ch: a.dataset.ch }));
+const BLOCS_TOUS = [...document.querySelectorAll('button.compris')].map((b) => { const a = b.closest('.dbloc'); return { id: b.dataset.b, ch: a ? a.dataset.ch : '' }; });
 const blocs = () => BLOCS_TOUS.filter((b) => visible(b.ch)).map((b) => b.id);
 const cartes = () => D.cartes.filter((c) => visible(c.ch));
 const questions = () => D.quiz.filter((q) => visible(q.ch));
 const CARTE = Object.fromEntries(D.cartes.map((c) => [c.id, c]));
 const QUEST = Object.fromEntries(D.quiz.map((q) => [q.id, q]));
 const QN = () => Math.min(20, questions().length);
-const DSEC = [...document.querySelectorAll('#v-digestion .dbloc')].map((a) => a.id);
-const CSEC = [...document.querySelectorAll('#v-clinique .dbloc')].map((a) => a.id);
+const VUES = [...document.querySelectorAll('.dview')].map((s) => s.id.slice(2));
+const vueDe = (id) => { const el = id && document.getElementById(id); const v = el && el.closest('.dview'); return v ? v.id.slice(2) : null; };
 
 function appliquerMasques() {
   document.querySelectorAll('[data-ch]').forEach((el) => { if (!el.classList.contains('dview')) el.hidden = !visible(el.dataset.ch); });
@@ -46,12 +51,12 @@ if (!Array.isArray(S.order) || S.order.length !== D.cartes.length || S.order.som
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 let toastT = 0;
-function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
-function vibrer(ok) { try { if (R && R.lire().vibrations !== false && navigator.vibrate) navigator.vibrate(ok ? 30 : [60, 40, 60]); } catch (e) {} }
+function toast(m) { const t = $('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200); }
+function vibrer(ok) { try { if (R && R.lire().vibrations !== false && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ok ? 30 : [60, 40, 60]); } catch (e) {} }
 
 /* ---------- parcours ---------- */
 const prog = $('rt-prog');
-const ST = [[205, 52], [76, 143], [163, 234], [250, 172]];
+const ST = [...document.querySelectorAll('.stn')].sort((a, b) => a.dataset.i - b.dataset.i).map((s) => { const c = s.querySelector('circle'); return [+c.getAttribute('cx'), +c.getAttribute('cy')]; });
 let TL = 0, SL = null;
 function mesurer() {
   try {
@@ -73,10 +78,11 @@ function etapes() {
 }
 const GO = [['Commencer : la fiche', '#fiche'], ['Continuer : les cartes', '#cartes'], ['Continuer : le quiz', '#quiz'], ['Reprendre les cartes à revoir', '#cartes']];
 function dessinerParcours() {
+  if (!prog) return;
   const s = etapes(), cur = s.findIndex((x) => !x.done);
   s.forEach((x, i) => {
-    $('st' + i).textContent = x.st;
-    const r = $('row' + i); r.classList.toggle('done', x.done); r.classList.toggle('cur', i === cur);
+    const st0 = $('st' + i); if (st0) st0.textContent = x.st;
+    const r = $('row' + i); if (r) { r.classList.toggle('done', x.done); r.classList.toggle('cur', i === cur); }
     const st = document.querySelector('.stn[data-i="' + i + '"]'); if (st) st.classList.toggle('done', x.done);
   });
   if (!SL) mesurer();
@@ -91,13 +97,13 @@ function dessinerParcours() {
   else { go.textContent = cur === 0 && S.b.length ? 'Continuer : la fiche' : GO[cur][0]; go.setAttribute('href', GO[cur][1]); go.dataset.rev = cur === 3 ? '1' : ''; go.dataset.redo = ''; }
 }
 
-/* ---------- fiche ---------- */
+/* ---------- blocs « J'ai compris » (dans une ou plusieurs vues) ---------- */
 function dessinerFiche() {
   const B = blocs(), n = S.b.filter((x) => B.includes(x)).length;
-  $('fcount').textContent = n + '/' + B.length;
-  $('fbar').style.width = (B.length ? n / B.length * 100 : 0) + '%';
+  document.querySelectorAll('.fcount').forEach((el) => { el.textContent = n + '/' + B.length; });
+  document.querySelectorAll('.fbar').forEach((el) => { el.style.width = (B.length ? n / B.length * 100 : 0) + '%'; });
   document.querySelectorAll('button.compris').forEach((b) => { const on = S.b.includes(b.dataset.b); b.classList.toggle('fait', on); b.setAttribute('aria-pressed', String(on)); b.querySelector('span').textContent = on ? 'Compris' : 'J\'ai compris'; });
-  document.querySelectorAll('#fchips a').forEach((a) => a.classList.toggle('fait', S.b.includes(a.getAttribute('href').slice(1))));
+  document.querySelectorAll('.chips a').forEach((a) => a.classList.toggle('fait', S.b.includes(a.getAttribute('href').slice(1))));
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button.compris'); if (!b) return;
@@ -105,8 +111,11 @@ document.addEventListener('click', (e) => {
   if (i < 0) S.b.push(id); else S.b.splice(i, 1);
   save(); dessinerFiche();
   if (i < 0) {
-    const B = blocs(), suiv = $(B[B.indexOf(id) + 1] || 'fin');
-    if (S.b.filter((x) => B.includes(x)).length === B.length) toast('Fiche comprise en entier');
+    const B = blocs();
+    if (S.b.filter((x) => B.includes(x)).length === B.length) toast('Tous les blocs sont compris');
+    // bloc suivant de la même vue, sinon la fin de la vue
+    let suiv = b.closest('.dbloc').nextElementSibling;
+    while (suiv && !(suiv.matches('.dbloc, .fin') && !suiv.hidden)) suiv = suiv.nextElementSibling;
     if (suiv) setTimeout(() => suiv.scrollIntoView({ behavior: doux(), block: 'start' }), 200);
   }
 });
@@ -236,7 +245,7 @@ document.addEventListener('click', (e) => {
 
 /* ---------- remise à zéro ---------- */
 let arme = false;
-$('reset').addEventListener('click', () => {
+if ($('reset')) $('reset').addEventListener('click', () => {
   const b = $('reset');
   if (!arme) { arme = true; b.textContent = 'Confirmer : effacer la progression de ce module'; setTimeout(() => { arme = false; b.textContent = 'Effacer ma progression dans ce module'; }, 4000); return; }
   arme = false;
@@ -246,63 +255,66 @@ $('reset').addEventListener('click', () => {
   dessinerParcours(); dessinerFiche();
 });
 
-/* ---------- lexique ---------- */
-let lxc = '';
-const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-function dessinerLexique() {
-  const q = norm($('lx-q').value.trim());
-  const r = D.lexique.filter(([t, c, d]) => (!lxc || c === lxc) && (!q || norm(t + ' ' + d).includes(q)));
-  $('lx-n').textContent = r.length ? pl(r.length, 'terme') : '';
-  $('lx-e').hidden = !!r.length;
-  $('lx-l').innerHTML = r.map(([t, c, d]) => '<div><dt>' + esc(t) + '<span class="cat">' + esc(D.lexCats[c]) + '</span></dt><dd>' + esc(d) + '</dd></div>').join('');
-  $('lx-c').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === lxc)));
+/* ---------- lexique (facultatif) ---------- */
+if ($('lx-q') && D.lexique) {
+  let lxc = '';
+  const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const dessinerLexique = () => {
+    const q = norm($('lx-q').value.trim());
+    const r = D.lexique.filter(([t, c, d]) => (!lxc || c === lxc) && (!q || norm(t + ' ' + d).includes(q)));
+    $('lx-n').textContent = r.length ? pl(r.length, 'terme') : '';
+    $('lx-e').hidden = !!r.length;
+    $('lx-l').innerHTML = r.map(([t, c, d]) => '<div><dt>' + esc(t) + '<span class="cat">' + esc(D.lexCats[c]) + '</span></dt><dd>' + esc(d) + '</dd></div>').join('');
+    $('lx-c').querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.c === lxc)));
+  };
+  $('lx-c').innerHTML = '<button type="button" data-c="">Tout</button>' + Object.keys(D.lexCats).map((k) => '<button type="button" data-c="' + k + '">' + esc(D.lexCats[k]) + '</button>').join('');
+  $('lx-c').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; lxc = b.dataset.c; dessinerLexique(); });
+  $('lx-q').addEventListener('input', dessinerLexique);
+  dessinerLexique();
 }
-$('lx-c').innerHTML = '<button type="button" data-c="">Tout</button>' + Object.keys(D.lexCats).map((k) => '<button type="button" data-c="' + k + '">' + esc(D.lexCats[k]) + '</button>').join('');
-$('lx-c').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; lxc = b.dataset.c; dessinerLexique(); });
-$('lx-q').addEventListener('input', dessinerLexique);
-dessinerLexique();
 
-/* ---------- clinique : carte de l'abdomen ---------- */
-const ZG = [['hd', 10, 132, 44, 152, ['Hypochondre', 'droit'], 88], ['epi', 132, 228, 44, 152, ['Épigastre'], 180], ['hg', 228, 350, 44, 152, ['Hypochondre', 'gauche'], 272], ['fd', 10, 132, 152, 262, ['Flanc', 'droit'], 88], ['omb', 132, 228, 152, 262, ['Région', 'ombilicale'], 180], ['fg', 228, 350, 152, 262, ['Flanc', 'gauche'], 272], ['fid', 10, 132, 262, 386, ['Fosse iliaque', 'droite'], 88], ['hypo', 132, 228, 262, 386, ['Hypogastre'], 180], ['fig', 228, 350, 262, 386, ['Fosse iliaque', 'gauche'], 272]];
-const PAT = D.pathologies;
-let zsel = ''; const ssel = new Set();
-const okP = (p) => (!zsel || p.z.includes(zsel)) && [...ssel].every((s) => p.s.includes(s));
-const okS = (p) => [...ssel].every((s) => p.s.includes(s));
-$('zones').innerHTML = ZG.map(([id, x0, x1, y0, y1, L, cx]) => '<g class="zone" data-z="' + id + '" role="button" tabindex="0" aria-pressed="false"><rect class="zr" clip-path="url(#tclip)" x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '"/>' + L.map((t, i) => '<text class="zt" x="' + cx + '" y="' + (y0 + 30 + i * 16) + '" text-anchor="middle">' + esc(t) + '</text>').join('') + '<circle class="zb" cx="' + cx + '" cy="' + (y0 + 72) + '" r="11"/><text class="zbt" x="' + cx + '" y="' + (y0 + 76.5) + '" text-anchor="middle"></text></g>').join('');
-$('zx').innerHTML = ['dos', 'epaule'].map((z) => '<button type="button" data-z="' + z + '" aria-pressed="false">' + esc(D.zones[z]) + '</button>').join('');
-$('sx').innerHTML = Object.keys(D.signes).map((k) => '<button type="button" data-s="' + k + '" aria-pressed="false">' + esc(D.signes[k]) + '</button>').join('');
-function dessinerClinique() {
-  const r = PAT.filter(okP);
-  $('cl-n').textContent = r.length ? pl(r.length, 'piste') : 'Aucune piste';
-  $('pats-e').hidden = !!r.length;
-  $('pats').innerHTML = r.map((p) => '<article class="patc"><h4>' + esc(p.n) + '</h4><p class="org">' + esc(p.o) + '</p><dl><dt>Mécanisme</dt><dd>' + esc(p.m) + '</dd><dt>Signes</dt><dd>' + esc(p.x) + '</dd>' + (p.d ? '<dt>Diagnostic</dt><dd>' + esc(p.d) + '</dd>' : '') + '</dl><p class="alerte"><b>Attention</b> : ' + esc(p.r) + '</p><p class="sub petit">Lien avec le cours : ' + esc(p.l) + '</p></article>').join('');
-  document.querySelectorAll('#zones .zone').forEach((g) => {
-    const z = g.dataset.z, n = PAT.filter((p) => p.z.includes(z) && okS(p)).length;
-    g.setAttribute('aria-pressed', String(zsel === z)); g.setAttribute('aria-label', D.zones[z] + ' : ' + pl(n, 'piste'));
-    const c = g.querySelector('.zb'), t = g.querySelector('.zbt'); c.classList.toggle('z0', !n); t.classList.toggle('z0', !n); t.textContent = n;
-  });
-  document.querySelectorAll('#zx button').forEach((b) => { const n = PAT.filter((p) => p.z.includes(b.dataset.z) && okS(p)).length; b.setAttribute('aria-pressed', String(zsel === b.dataset.z)); b.textContent = D.zones[b.dataset.z] + ' (' + n + ')'; });
-  document.querySelectorAll('#sx button').forEach((b) => b.setAttribute('aria-pressed', String(ssel.has(b.dataset.s))));
+/* ---------- clinique : carte de l'abdomen (facultative) ---------- */
+if ($('zones') && D.pathologies) {
+  const ZG = [['hd', 10, 132, 44, 152, ['Hypochondre', 'droit'], 88], ['epi', 132, 228, 44, 152, ['Épigastre'], 180], ['hg', 228, 350, 44, 152, ['Hypochondre', 'gauche'], 272], ['fd', 10, 132, 152, 262, ['Flanc', 'droit'], 88], ['omb', 132, 228, 152, 262, ['Région', 'ombilicale'], 180], ['fg', 228, 350, 152, 262, ['Flanc', 'gauche'], 272], ['fid', 10, 132, 262, 386, ['Fosse iliaque', 'droite'], 88], ['hypo', 132, 228, 262, 386, ['Hypogastre'], 180], ['fig', 228, 350, 262, 386, ['Fosse iliaque', 'gauche'], 272]];
+  const PAT = D.pathologies;
+  let zsel = ''; const ssel = new Set();
+  const okP = (p) => (!zsel || p.z.includes(zsel)) && [...ssel].every((s) => p.s.includes(s));
+  const okS = (p) => [...ssel].every((s) => p.s.includes(s));
+  $('zones').innerHTML = ZG.map(([id, x0, x1, y0, y1, L, cx]) => '<g class="zone" data-z="' + id + '" role="button" tabindex="0" aria-pressed="false"><rect class="zr" clip-path="url(#tclip)" x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '"/>' + L.map((t, i) => '<text class="zt" x="' + cx + '" y="' + (y0 + 30 + i * 16) + '" text-anchor="middle">' + esc(t) + '</text>').join('') + '<circle class="zb" cx="' + cx + '" cy="' + (y0 + 72) + '" r="11"/><text class="zbt" x="' + cx + '" y="' + (y0 + 76.5) + '" text-anchor="middle"></text></g>').join('');
+  $('zx').innerHTML = ['dos', 'epaule'].map((z) => '<button type="button" data-z="' + z + '" aria-pressed="false">' + esc(D.zones[z]) + '</button>').join('');
+  $('sx').innerHTML = Object.keys(D.signes).map((k) => '<button type="button" data-s="' + k + '" aria-pressed="false">' + esc(D.signes[k]) + '</button>').join('');
+  const dessinerClinique = () => {
+    const r = PAT.filter(okP);
+    $('cl-n').textContent = r.length ? pl(r.length, 'piste') : 'Aucune piste';
+    $('pats-e').hidden = !!r.length;
+    $('pats').innerHTML = r.map((p) => '<article class="patc"><h4>' + esc(p.n) + '</h4><p class="org">' + esc(p.o) + '</p><dl><dt>Mécanisme</dt><dd>' + esc(p.m) + '</dd><dt>Signes</dt><dd>' + esc(p.x) + '</dd>' + (p.d ? '<dt>Diagnostic</dt><dd>' + esc(p.d) + '</dd>' : '') + '</dl><p class="alerte"><b>Attention</b> : ' + esc(p.r) + '</p><p class="sub petit">Lien avec le cours : ' + esc(p.l) + '</p></article>').join('');
+    document.querySelectorAll('#zones .zone').forEach((g) => {
+      const z = g.dataset.z, n = PAT.filter((p) => p.z.includes(z) && okS(p)).length;
+      g.setAttribute('aria-pressed', String(zsel === z)); g.setAttribute('aria-label', D.zones[z] + ' : ' + pl(n, 'piste'));
+      const c = g.querySelector('.zb'), t = g.querySelector('.zbt'); c.classList.toggle('z0', !n); t.classList.toggle('z0', !n); t.textContent = n;
+    });
+    document.querySelectorAll('#zx button').forEach((b) => { const n = PAT.filter((p) => p.z.includes(b.dataset.z) && okS(p)).length; b.setAttribute('aria-pressed', String(zsel === b.dataset.z)); b.textContent = D.zones[b.dataset.z] + ' (' + n + ')'; });
+    document.querySelectorAll('#sx button').forEach((b) => b.setAttribute('aria-pressed', String(ssel.has(b.dataset.s))));
+  };
+  const choisirZone = (z) => { zsel = zsel === z ? '' : z; dessinerClinique(); };
+  $('zones').addEventListener('click', (e) => { const g = e.target.closest('.zone'); if (g) choisirZone(g.dataset.z); });
+  $('zones').addEventListener('keydown', (e) => { const g = e.target.closest('.zone'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choisirZone(g.dataset.z); } });
+  $('zx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choisirZone(b.dataset.z); });
+  $('sx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset.s; if (ssel.has(s)) ssel.delete(s); else ssel.add(s); dessinerClinique(); });
+  $('cl-reset').addEventListener('click', () => { zsel = ''; ssel.clear(); dessinerClinique(); });
+  dessinerClinique();
 }
-const choisirZone = (z) => { zsel = zsel === z ? '' : z; dessinerClinique(); };
-$('zones').addEventListener('click', (e) => { const g = e.target.closest('.zone'); if (g) choisirZone(g.dataset.z); });
-$('zones').addEventListener('keydown', (e) => { const g = e.target.closest('.zone'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); choisirZone(g.dataset.z); } });
-$('zx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) choisirZone(b.dataset.z); });
-$('sx').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const s = b.dataset.s; if (ssel.has(s)) ssel.delete(s); else ssel.add(s); dessinerClinique(); });
-$('cl-reset').addEventListener('click', () => { zsel = ''; ssel.clear(); dessinerClinique(); });
-dessinerClinique();
 
 /* ---------- navigation ---------- */
-const VUES = ['plan', 'fiche', 'digestion', 'clinique', 'cartes', 'quiz'];
 const vueOuverte = (v) => { const s = $('v-' + v); return !!s && (!s.dataset.ch || visible(s.dataset.ch)); };
 function route() {
   const h = decodeURIComponent((location.hash || '').slice(1));
-  let v = VUES.includes(h) ? h : BLOCS_TOUS.some((b) => b.id === h) ? 'fiche' : DSEC.includes(h) ? 'digestion' : CSEC.includes(h) ? 'clinique' : 'plan';
-  if (!vueOuverte(v)) v = 'plan';
+  let v = VUES.includes(h) ? h : vueDe(h) || VUES[0];
+  if (!vueOuverte(v)) v = VUES[0];
   VUES.forEach((x) => { $('v-' + x).hidden = x !== v; });
   document.querySelectorAll('.mtabs a').forEach((a) => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
-  if (v === 'plan') dessinerParcours();
-  if (v === 'fiche') dessinerFiche();
+  if (v === VUES[0]) dessinerParcours();
+  dessinerFiche();
   if (v === 'cartes') { if (pend || !deck.length) { if (pend) mode = pend; construirePaquet(); pend = ''; } afficherCarte(); }
   if (v === 'quiz' && (pendQuiz || !qs.length)) { pendQuiz = false; lancerQuiz(questions().map((q) => q.id), true); }
   const el = h && !VUES.includes(h) ? $(h) : null;
