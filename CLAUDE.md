@@ -56,7 +56,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   16, 32 jours). Données : chaque question porte `b` (bloc de la fiche) ; `pourquoi: { <bloc>: [question, réponse] }`.
   Durée au choix (2, 10, 30 min, 1 h, `FORMATS` dans moteur.js), toujours en rythme pomodoro : travail chronométré
   puis pause (2 min + 30 s, 10 + 2, 25 + 5, 2 × (25 + 5)) ; la pause arrive à la fin de l'étape en cours ; contenu dosé selon la durée.
-  Progression : `S.ap = { appris, c, duree }` dans le localStorage du module. Ton sobre, pas de « Bravo ».
+  Formats variés (pour qui révise peu souvent, contre la monotonie) : QCM, vrai ou faux, remise dans l'ordre, associations,
+  schéma à légender (on touche la structure, légendes masquées) ; données `exercices: { ordres, paires, legendes }` par bloc
+  (cibles : [nom, x, y, rayon] dans le viewBox du premier schéma du bloc). Retour après 3 jours ou plus : remise à niveau de
+  5 min (une erreur fait repasser le bloc « à réapprendre »), cartes les plus en retard d'abord et plafonnées. Bilan : maîtrise
+  avant/après (ou blocs retenus après une remise), rappel .ics pour l'agenda ; série de bonnes réponses en mode ludique seulement.
+  Progression : `S.ap = { appris, c, duree, derniere }` dans le localStorage du module. Ton sobre, pas de « Bravo ».
   - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen),
     Cartes, Quiz ; catégories mobilite, physiologie, alimentation, fructose, digestion, clinique.
   - `estomac` (TD pratique) : Parcours, Fiche (7 blocs), Techniques (7 fiches techniques), Cartes, Quiz ; catégories
