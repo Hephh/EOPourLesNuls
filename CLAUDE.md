@@ -49,6 +49,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   vues `.dview#v-…`, blocs `button.compris[data-b]`, stations `.stn` posées sur `#rt-prog`, catégorie `data-ch`.
   Ajouter un organe : copier `estomac.html`, écrire ses données, l'ajouter à `OUTILS` et à `VISCERE` de `revision.html`.
   Les `id` des cartes et des questions ne changent jamais (clés de progression ; `noterReponse(<organe>, id, juste, { ch })`).
+  **Mode apprentissage** (onglet Apprendre, `#v-apprendre` > `#ap`, demandé en plus du mode fiche) : séance guidée
+  d'environ 10 min, méthodes validées pour qui retient difficilement : question avant de lire, un bloc à la fois (contenu
+  repris de la fiche), rappel actif avec niveau de certitude, « Pourquoi ? » avec réponse modèle, erreurs reprises en fin
+  de séance, questions d'autres thèmes mélangées, cartes À revoir / Difficile / Facile en révisions espacées (1, 2, 4, 8,
+  16, 32 jours). Données : chaque question porte `b` (bloc de la fiche) ; `pourquoi: { <bloc>: [question, réponse] }`.
+  Progression : `S.ap = { appris, c }` dans le localStorage du module. Ton sobre, pas de « Bravo ».
   - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen),
     Cartes, Quiz ; catégories mobilite, physiologie, alimentation, fructose, digestion, clinique.
   - `estomac` (TD pratique) : Parcours, Fiche (7 blocs), Techniques (7 fiches techniques), Cartes, Quiz ; catégories

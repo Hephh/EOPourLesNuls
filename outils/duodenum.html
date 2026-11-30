@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=18">
-<link rel="stylesheet" href="viscere/style.css?v=2">
+<link rel="stylesheet" href="viscere/style.css?v=3">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -26,6 +26,7 @@
 <div class="app" id="duo">
 <nav class="mtabs" aria-label="Sections du module">
 <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Parcours</span></a>
+<a href="#apprendre" data-v="apprendre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.8.6 1.5 1.6 1.5 2.6V17h4v-.5c0-1 .7-2 1.5-2.6A6 6 0 0 0 12 3z"/></svg><span>Apprendre</span></a>
 <a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Fiche</span></a>
 <a href="#digestion" data-v="digestion"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 4.5 9-4.5"/></svg><span>Digestion</span></a>
 <a href="#clinique" data-v="clinique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H5v6a4 4 0 0 0 8 0V3h-1"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/></svg><span>Clinique</span></a>
@@ -71,6 +72,7 @@
 </ol>
 <a class="btn btn-primary btn-plein" id="go" href="#fiche">Commencer : la fiche</a>
 <div class="more">
+<a href="#apprendre" class="ap-lien"><b>Mode apprentissage : une séance guidée de 10 minutes</b><span>Conseillé si vous avez du mal à retenir ou à vous lancer : une question avant de lire, un bloc à la fois, rappel actif, erreurs reprises et révisions espacées.</span></a>
 <a href="#digestion" data-ch="digestion"><b>Pour aller plus loin : digestion des nutriments</b><span>Glucides, lipides, protéines, fibres : où, par quelles enzymes, comment. Carboxylation et lexique.</span></a>
 <a href="#clinique" data-ch="clinique"><b>Clinique : du symptôme à la piste</b><span>Carte de l'abdomen, signes, carences, signes d'alerte.</span></a>
 </div>
@@ -103,6 +105,9 @@
 </div>
 <button class="lienbtn" id="reset" type="button">Effacer ma progression dans ce module</button>
 </section>
+
+<!-- ======================= MODE APPRENTISSAGE ======================= -->
+<section class="dview" id="v-apprendre" hidden><div id="ap"></div></section>
 
 <!-- ======================= FICHE ======================= -->
 <section class="dview" id="v-fiche" hidden>
@@ -726,9 +731,9 @@
 </main>
 </div>
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
-<script src="duodenum/donnees.js?v=1"></script>
+<script src="duodenum/donnees.js?v=2"></script>
 <script>window.MODULE = window.DUODENUM;</script>
-<script src="viscere/moteur.js?v=1"></script>
+<script src="viscere/moteur.js?v=2"></script>
 <script type="module">
 // Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
 import * as Compte from "../compte.js?v=18";

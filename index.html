@@ -328,7 +328,7 @@ function chargerLexiqueDuo() {
   if (LEXIQUE_DUO) return Promise.resolve(LEXIQUE_DUO);
   return new Promise((ok) => {
     const s = document.createElement("script");
-    s.src = "outils/duodenum/donnees.js?v=1";
+    s.src = "outils/duodenum/donnees.js?v=2";
     s.onload = () => { LEXIQUE_DUO = (window.DUODENUM && window.DUODENUM.lexique) || []; ok(LEXIQUE_DUO); };
     s.onerror = () => { LEXIQUE_DUO = []; ok(LEXIQUE_DUO); };
     document.head.append(s);

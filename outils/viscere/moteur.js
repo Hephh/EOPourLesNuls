@@ -41,7 +41,7 @@ function appliquerMasques() {
 }
 
 /* ---------- état (sur l'appareil) ---------- */
-const S = { b: [], known: [], rev: [], cpos: 0, order: null, qbest: null, qn: null, qdone: false };
+const S = { b: [], known: [], rev: [], cpos: 0, order: null, qbest: null, qn: null, qdone: false, ap: null };
 try { const r = JSON.parse(localStorage.getItem(KEY) || 'null'); if (r && typeof r === 'object') Object.assign(S, r); } catch (e) {}
 const ids = (a, ok) => (Array.isArray(a) ? [...new Set(a.filter((x) => typeof x === 'string' && ok(x)))] : []);
 S.b = ids(S.b, (x) => BLOCS_TOUS.some((b) => b.id === x));
@@ -249,8 +249,8 @@ if ($('reset')) $('reset').addEventListener('click', () => {
   const b = $('reset');
   if (!arme) { arme = true; b.textContent = 'Confirmer : effacer la progression de ce module'; setTimeout(() => { arme = false; b.textContent = 'Effacer ma progression dans ce module'; }, 4000); return; }
   arme = false;
-  Object.assign(S, { b: [], known: [], rev: [], cpos: 0, order: null, qbest: null, qn: null, qdone: false });
-  save(); deck = []; qs = []; mode = 'all';
+  Object.assign(S, { b: [], known: [], rev: [], cpos: 0, order: null, qbest: null, qn: null, qdone: false, ap: { appris: [], c: {} } });
+  save(); deck = []; qs = []; mode = 'all'; SE = null;
   b.textContent = 'Progression effacée';
   dessinerParcours(); dessinerFiche();
 });
@@ -305,6 +305,171 @@ if ($('zones') && D.pathologies) {
   dessinerClinique();
 }
 
+/* ---------- mode apprentissage (vue #v-apprendre, conteneur #ap) ----------
+   Séance guidée courte, fondée sur des méthodes validées pour mieux retenir :
+   test préalable (une question avant de lire), lecture d'un seul bloc à la fois, rappel actif avec niveau de
+   certitude, explication avec ses mots (« Pourquoi ? »), reprise des erreurs en fin de séance, questions
+   d'autres thèmes mélangées, cartes en révisions espacées (une carte est acquise après plusieurs réussites
+   espacées). Progression : S.ap = { appris: [blocs], c: { <carte>: { x: boîte, d: 'AAAA-MM-JJ' } } }. */
+const AP = $('ap');
+const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + (n || 0)); return d.toLocaleDateString('sv-SE'); };
+const INTERVALLES = [1, 2, 4, 8, 16, 32];
+if (!S.ap || typeof S.ap !== 'object') S.ap = { appris: [], c: {} };
+S.ap.appris = ids(S.ap.appris, (x) => BLOCS_TOUS.some((b) => b.id === x));
+if (!S.ap.c || typeof S.ap.c !== 'object') S.ap.c = {};
+for (const k of Object.keys(S.ap.c)) if (!CARTE[k]) delete S.ap.c[k];
+const POURQUOI = D.pourquoi || {};
+let SE = null, apCat = 'auto';
+const titreBloc = (id) => { const h = document.querySelector('#' + CSS.escape(id) + ' h3'); return h ? h.textContent : id; };
+const questionsDe = (b) => D.quiz.filter((q) => q.b === b && visible(q.ch));
+const catsAp = () => [...new Set(BLOCS_TOUS.map((b) => b.ch))].filter(visible);
+const blocsCat = (ch) => blocs().filter((id) => BLOCS_TOUS.find((b) => b.id === id).ch === ch);
+const appris = (id) => S.ap.appris.includes(id);
+const cartesDues = () => Object.keys(S.ap.c).filter((k) => visible(CARTE[k].ch) && S.ap.c[k].d <= jour());
+const catConseillee = () => catsAp().find((ch) => blocsCat(ch).some((id) => !appris(id))) || null;
+function marquerAppris(b) {
+  if (!appris(b)) S.ap.appris.push(b);
+  if (!S.b.includes(b)) S.b.push(b);
+  if (SE && !SE.appris.includes(b)) SE.appris.push(b);
+  save();
+}
+function contenuBloc(b) {
+  const art = $(b); if (!art) return '';
+  let h = art.innerHTML.replace(/<button class="btn compris"[\s\S]*?<\/button>/, '').replace(/<h3>[\s\S]*?<\/h3>/, '');
+  // les identifiants internes des schémas (flèches, découpes) sont renommés pour ne pas viser l'original caché
+  [...art.querySelectorAll('svg [id]')].forEach((el) => { h = h.split('id="' + el.id + '"').join('id="' + el.id + '-ap"').split('url(#' + el.id + ')').join('url(#' + el.id + '-ap)'); });
+  return h;
+}
+function construireSeance() {
+  const ch = apCat === 'auto' ? catConseillee() : apCat;
+  const nouveaux = ch ? blocsCat(ch).filter((id) => !appris(id)).slice(0, 3) : [];
+  const etapes = [];
+  nouveaux.forEach((b) => {
+    const q = shuf(questionsDe(b));
+    if (q.length >= 2) etapes.push({ t: 'pre', b, q: q[1].id });
+    etapes.push({ t: 'lire', b });
+    if (q.length) etapes.push({ t: 'rappel', b, q: q[0].id }); else etapes.push({ t: 'acquis', b });
+    if (POURQUOI[b]) etapes.push({ t: 'pourquoi', b });
+  });
+  // questions d'autres blocs déjà appris, mélangées (ou révision seule si tout est appris)
+  const autres = shuf(S.ap.appris.filter((b) => !nouveaux.includes(b) && blocs().includes(b))).slice(0, nouveaux.length ? 2 : 6);
+  autres.forEach((b) => { const q = shuf(questionsDe(b))[0]; if (q) etapes.push({ t: 'mix', b, q: q.id }); });
+  // cartes : celles à revoir aujourd'hui, puis quelques nouvelles des thèmes travaillés
+  const dues = shuf(cartesDues()).slice(0, 8);
+  const themes = new Set(nouveaux.map((b) => BLOCS_TOUS.find((x) => x.id === b).ch));
+  const neuves = D.cartes.filter((c) => themes.has(c.ch) && !S.ap.c[c.id]).slice(0, 5).map((c) => c.id);
+  [...dues, ...neuves].forEach((id) => etapes.push({ t: 'carte', id }));
+  etapes.push({ t: 'fin' });
+  SE = { etapes, i: 0, ok: 0, n: 0, appris: [], nouveaux, cat: ch, rep: null, conf: null, vu: false };
+}
+const CONF = [['sur', 'Sûr'], ['hesite', 'Hésitant'], ['hasard', 'Au hasard']];
+function optionsHtml(q, rep) {
+  const o = SE.ordre || (SE.ordre = shuf(q.o.map((t, i) => ({ t, ok: i === 0 }))));
+  return '<div class="opts">' + o.map((x, i) => {
+    let c = ''; if (rep != null) c = x.ok ? ' juste' : (i === rep ? ' fausse' : ' terne');
+    return '<button type="button" class="opt' + c + '" data-ap="rep" data-i="' + i + '"' + (rep != null ? ' disabled' : '') + '><span class="k">' + (i + 1) + '</span><span>' + esc(x.t) + '</span></button>';
+  }).join('') + '</div>';
+}
+function apAccueil() {
+  const B = blocs(), n = B.filter(appris).length, dues = cartesDues().length, cc = catConseillee();
+  const acquises = Object.keys(S.ap.c).filter((k) => S.ap.c[k].x >= 3).length;
+  const puces = [['auto', cc ? 'Suite conseillée : ' + (D.chapitres[cc] || cc) : 'Révision espacée']].concat(catsAp().map((ch) => [ch, (D.chapitres[ch] || ch) + ' · ' + blocsCat(ch).filter(appris).length + '/' + blocsCat(ch).length]));
+  AP.innerHTML = '<div class="pband"><p class="sur">Mode apprentissage</p><h2>Une séance guidée d\'environ 10 minutes</h2>'
+    + '<p class="sub">Une question avant de lire, un seul bloc à la fois, puis vous retrouvez l\'information vous-même et l\'expliquez avec vos mots. Les erreurs reviennent en fin de séance et les cartes reviennent juste avant d\'être oubliées.</p>'
+    + '<div class="ap-stats"><div><b>' + n + '/' + B.length + '</b><span>blocs appris</span></div><div><b>' + dues + '</b><span>cartes à revoir aujourd\'hui</span></div><div><b>' + acquises + '</b><span>cartes acquises</span></div></div>'
+    + '<div class="meter"><i style="width:' + (B.length ? n / B.length * 100 : 0) + '%"></i></div>'
+    + '<h3 class="ap-h">Que travailler ?</h3><div class="lchips">' + puces.map(([v, l]) => '<button type="button" data-ap="cat" data-v="' + esc(v) + '" aria-pressed="' + (apCat === v) + '">' + esc(l) + '</button>').join('') + '</div>'
+    + '<button class="btn btn-primary btn-plein ap-go" type="button" data-ap="go">Commencer la séance</button>'
+    + '<p class="sub petit">Vous pouvez vous arrêter à tout moment : ce qui est fait reste enregistré.</p></div>'
+    + '<details class="ap-pourquoi"><summary>Pourquoi cette méthode ?</summary><ul>'
+    + '<li><b>Question avant de lire</b> : essayer de répondre, même sans savoir, prépare la mémoire à retenir la réponse.</li>'
+    + '<li><b>Un bloc à la fois</b> : de petites quantités évitent la surcharge et l\'impression de « trop à apprendre ».</li>'
+    + '<li><b>Rappel actif</b> : retrouver l\'information sans la relire fixe bien plus que la relecture.</li>'
+    + '<li><b>Niveau de certitude</b> : une erreur faite avec assurance, une fois corrigée, est particulièrement bien retenue.</li>'
+    + '<li><b>« Pourquoi ? »</b> : expliquer avec ses mots relie la notion à ce que l\'on sait déjà.</li>'
+    + '<li><b>Mélange et révisions espacées</b> : alterner les thèmes et revenir sur une notion à intervalles croissants rend le souvenir durable.</li>'
+    + '</ul></details>';
+}
+function apEtape() {
+  if (!SE) { apAccueil(); return; }
+  const e = SE.etapes[SE.i], tot = SE.etapes.length;
+  const tete = '<div class="ap-barre"><button class="lienbtn" type="button" data-ap="stop">Arrêter la séance</button><span class="prog">' + Math.min(SE.i + 1, tot) + '/' + tot + '</span></div><div class="meter"><i style="width:' + (SE.i / tot * 100) + '%"></i></div>';
+  let h = '';
+  const q = e.q ? QUEST[e.q] : null;
+  if (e.t === 'pre') {
+    h = '<p class="sur">Avant de lire · ' + esc(titreBloc(e.b)) + '</p><h3 class="ap-q">' + esc(q.q) + '</h3><p class="sub petit">Répondez même sans savoir : essayer d\'abord aide à retenir la réponse.</p>' + optionsHtml(q, SE.rep)
+      + (SE.rep != null ? '<p class="fb bien"><b>La réponse est en vert.</b> Le bloc qui suit l\'explique.</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Lire le bloc</button>' : '');
+  } else if (e.t === 'lire') {
+    h = '<p class="sur">Lecture</p><h3 class="ap-q">' + esc(titreBloc(e.b)) + '</h3><div class="ap-lecture">' + contenuBloc(e.b) + '</div><button class="btn btn-primary btn-plein" type="button" data-ap="suite">J\'ai lu : vérifier sans regarder</button>';
+  } else if (e.t === 'rappel' || e.t === 'mix') {
+    const lab = e.t === 'rappel' ? 'Rappel actif · sans regarder' : (e.retry ? 'Nouvel essai' : 'Mélange · autre thème');
+    h = '<p class="sur">' + lab + '</p><h3 class="ap-q">' + esc(q.q) + '</h3>';
+    if (!SE.conf) h += '<p class="ap-conf-t">Avant de répondre : quel est votre niveau de certitude ?</p><div class="seg ap-conf">' + CONF.map(([v, l]) => '<button type="button" data-ap="conf" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
+    else {
+      h += optionsHtml(q, SE.rep);
+      if (SE.rep != null) {
+        const ok = SE.ordre[SE.rep].ok;
+        let msg = ok ? (SE.conf === 'hasard' ? '<b>Juste, mais au hasard.</b> Cette question reviendra.' : '<b>Exact.</b>') : (SE.conf === 'sur' ? '<b>Erreur faite avec assurance.</b> Lisez bien l\'explication : c\'est le type d\'erreur que l\'on corrige le mieux.' : '<b>Inexact.</b> Elle reviendra en fin de séance.');
+        h += '<p class="fb ' + (ok ? 'bien' : 'mal') + '">' + msg + ' ' + esc(q.e) + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
+      }
+    }
+  } else if (e.t === 'acquis') {
+    marquerAppris(e.b); SE.i++; apEtape(); return;
+  } else if (e.t === 'pourquoi') {
+    const [qq, rr] = POURQUOI[e.b];
+    h = '<p class="sur">Expliquer avec vos mots</p><h3 class="ap-q">' + esc(qq) + '</h3><textarea class="ap-texte" rows="4" placeholder="Votre explication, en une ou deux phrases (rien n\'est enregistré)"></textarea>'
+      + (SE.vu ? '<div class="tip"><b>Réponse modèle</b> : ' + esc(rr) + '</div><p class="sub petit">Votre explication contenait-elle l\'idée principale ?</p><div class="btns"><button class="btn" type="button" data-ap="suite">Oui</button><button class="btn" type="button" data-ap="suite">En partie</button><button class="btn" type="button" data-ap="suite" data-relire="' + esc(e.b) + '">Non, à relire</button></div>'
+        : '<button class="btn btn-primary btn-plein" type="button" data-ap="voir">Comparer avec la réponse modèle</button>');
+  } else if (e.t === 'carte') {
+    const c = CARTE[e.id], neuve = !S.ap.c[e.id];
+    h = '<p class="sur">' + (neuve ? 'Nouvelle carte' : 'Carte à revoir') + ' · ' + esc(D.chapitres[c.ch] || '') + '</p><h3 class="ap-q">' + esc(c.q) + '</h3>'
+      + (SE.vu ? '<div class="ca ap-rep">' + esc(c.a).split('\n').join('<br>') + (c.t ? '<span class="ct"><b>Moyen mnémotechnique</b> : ' + esc(c.t) + '</span>' : '') + '</div><div class="judge ap-juge"><button class="btn rev" type="button" data-ap="carte" data-v="0">À revoir</button><button class="btn" type="button" data-ap="carte" data-v="1">Difficile</button><button class="btn kn" type="button" data-ap="carte" data-v="2">Facile</button></div>'
+        : '<p class="sub petit">Formulez la réponse dans votre tête, puis vérifiez.</p><button class="btn btn-primary btn-plein" type="button" data-ap="voir">Afficher la réponse</button>');
+  } else if (e.t === 'fin') {
+    const dem = Object.keys(S.ap.c).filter((k) => S.ap.c[k].d <= jour(1)).length;
+    h = '<div class="cdone"><h3>Séance terminée</h3><p>' + (SE.appris.length ? pl(SE.appris.length, 'bloc') + ' ' + (SE.appris.length > 1 ? 'appris' : 'appris') + ' · ' : '') + (SE.n ? SE.ok + ' bonne' + (SE.ok > 1 ? 's' : '') + ' réponse' + (SE.ok > 1 ? 's' : '') + ' sur ' + SE.n : 'aucune question') + '.</p>'
+      + '<p>C\'est la régularité qui fait retenir : une courte séance par jour vaut mieux qu\'une longue de temps en temps.' + (dem ? ' Demain : ' + pl(dem, 'carte') + ' à revoir.' : '') + '</p>'
+      + '<div class="btns"><button class="btn btn-primary" type="button" data-ap="nouvelle">Nouvelle séance</button><a class="btn" href="#plan">Retour au parcours</a></div></div>';
+  }
+  AP.innerHTML = tete + '<div class="ap-carte">' + h + '</div>';
+}
+function apSuivant() { SE.i++; SE.rep = null; SE.conf = null; SE.vu = false; SE.ordre = null; if (SE.etapes[SE.i] && SE.etapes[SE.i].t === 'fin') { try { if (window.Compte) window.Compte.noterActivite(); } catch (e) {} } apEtape(); window.scrollTo(0, 0); }
+if (AP) {
+  AP.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('[data-ap]'); if (!btn || btn.disabled) return;
+    const a = btn.dataset.ap;
+    if (a === 'cat') { apCat = btn.dataset.v; apAccueil(); return; }
+    if (a === 'go' || a === 'nouvelle') { construireSeance(); apEtape(); window.scrollTo(0, 0); return; }
+    if (a === 'stop') { SE = null; apAccueil(); dessinerFiche(); window.scrollTo(0, 0); return; }
+    const e = SE && SE.etapes[SE.i]; if (!e) return;
+    if (a === 'conf') { SE.conf = btn.dataset.v; apEtape(); return; }
+    if (a === 'voir') { SE.vu = true; apEtape(); return; }
+    if (a === 'rep') {
+      SE.rep = +btn.dataset.i; const q = QUEST[e.q], ok = SE.ordre[SE.rep].ok;
+      if (e.t !== 'pre') {
+        SE.n++; if (ok) SE.ok++;
+        vibrer(ok);
+        try { if (window.Compte) window.Compte.noterReponse(ID, q.id, ok && SE.conf !== 'hasard', { ch: q.ch }); } catch (x) {}
+        if (ok && SE.conf !== 'hasard') { if (e.b && (e.t === 'rappel' || e.retry)) marquerAppris(e.b); }
+        else if (!e.retry) { const k = SE.etapes.findIndex((x, j) => j > SE.i && (x.t === 'carte' || x.t === 'fin')); SE.etapes.splice(k, 0, { t: 'mix', b: e.b, q: e.q, retry: true }); }
+        else if (e.b && e.t === 'mix' && ok) marquerAppris(e.b);
+      }
+      apEtape(); return;
+    }
+    if (a === 'carte') {
+      const v = +btn.dataset.v, c = S.ap.c[e.id] || { x: 0, d: jour() };
+      if (v === 0) { c.x = 0; c.d = jour(); if (!e.refait) SE.etapes.splice(SE.etapes.length - 1, 0, { t: 'carte', id: e.id, refait: true }); }
+      else if (v === 1) { c.x = Math.max(1, c.x); c.d = jour(1); }
+      else { c.x = Math.min(5, c.x + 1); c.d = jour(INTERVALLES[c.x]); }
+      S.ap.c[e.id] = c; save(); apSuivant(); return;
+    }
+    if (a === 'suite') {
+      if (btn.dataset.relire) { const b = btn.dataset.relire; retirer(S.ap.appris, b); save(); }
+      apSuivant();
+    }
+  });
+}
+
 /* ---------- navigation ---------- */
 const vueOuverte = (v) => { const s = $('v-' + v); return !!s && (!s.dataset.ch || visible(s.dataset.ch)); };
 function route() {
@@ -314,6 +479,7 @@ function route() {
   VUES.forEach((x) => { $('v-' + x).hidden = x !== v; });
   document.querySelectorAll('.mtabs a').forEach((a) => a.setAttribute('aria-current', a.dataset.v === v ? 'page' : 'false'));
   if (v === VUES[0]) dessinerParcours();
+  if (v === 'apprendre' && AP) apEtape();
   dessinerFiche();
   if (v === 'cartes') { if (pend || !deck.length) { if (pend) mode = pend; construirePaquet(); pend = ''; } afficherCarte(); }
   if (v === 'quiz' && (pendQuiz || !qs.length)) { pendQuiz = false; lancerQuiz(questions().map((q) => q.id), true); }

@@ -24,6 +24,50 @@ etiquettes: {
   clin: "Complément · clinique"
 },
 
+/* « Pourquoi ? » du mode apprentissage : [question, réponse modèle] par bloc */
+pourquoi: {
+  "anatomie": [
+  "Pourquoi un ulcère de la face postérieure du bulbe peut-il donner une douleur dans le dos ?",
+  "La face postérieure du bulbe est au contact du pancréas : l'ulcère peut l'atteindre, et la douleur se projette alors dans le dos."
+  ],
+  "mobilite": [
+  "Le duodénum n'a pas de muscle pour tourner : pourquoi bouge-t-il à chaque respiration ?",
+  "C'est la mobilité : en descendant à l'inspiration, le diaphragme entraîne les viscères ; le duodénum tourne alors dans le sens anti-horaire, puis revient à l'expiration."
+  ],
+  "chyme": [
+  "Pourquoi le pylore ne laisse-t-il passer qu'environ 3 mL de chyme à la fois ?",
+  "Le chyme est acide : en petites quantités, le duodénum a le temps de le neutraliser sans que sa paroi soit lésée."
+  ],
+  "hormones": [
+  "Pourquoi un repas gras fait-il contracter la vésicule biliaire ?",
+  "Les graisses du chyme déclenchent la sécrétion de CCK, qui contracte la vésicule : la bile arrive et émulsionne ces graisses."
+  ],
+  "enzymes": [
+  "Pourquoi les protéases du pancréas sont-elles fabriquées sous forme inactive ?",
+  "Actives dès le pancréas, elles le digéreraient : elles ne s'activent qu'une fois dans le duodénum (sinon, pancréatite)."
+  ],
+  "vesicule": [
+  "Pourquoi le cours conseille-t-il un petit-déjeuner contenant des graisses ?",
+  "Pendant la nuit, la bile s'est accumulée et concentrée dans la vésicule ; les graisses déclenchent la CCK, qui vide la vésicule et limite le risque de calculs."
+  ],
+  "dissocie": [
+  "Pourquoi des repas sans féculent répétés peuvent-ils faire perdre du muscle ?",
+  "Sans glucides, le foie fabrique son glucose à partir des acides aminés du repas : une grande partie des protéines (75 % d'après le cours) ne sert plus à construire les muscles."
+  ],
+  "foie": [
+  "Pourquoi le fructose se transforme-t-il plus facilement en graisse que le glucose ?",
+  "Il entre dans la glycolyse après le frein (PFK-1) : rien ne limite son afflux vers l'acétyl-CoA, et le surplus est transformé en acides gras."
+  ],
+  "fructose": [
+  "Pourquoi un excès de fructose peut-il provoquer une crise de goutte ?",
+  "Sa transformation en F1P consomme de l'ATP, dégradé jusqu'à l'AMP puis en acide urique : l'acide urique s'accumule (hyperuricémie)."
+  ],
+  "chiffres": [
+  "Pourquoi le fructose sollicite-t-il le foie bien plus que le glucose ?",
+  "Sur 50 g, le foie capte 30 à 40 g de fructose contre 5 à 10 g de glucose : le glucose se répartit dans les muscles, le fructose se concentre sur un seul organe."
+  ]
+  },
+
 /* ---------- Cartes : question au recto, réponse au verso ---------- */
 cartes: [
 /* Anatomie et mobilité */
@@ -92,55 +136,55 @@ cartes: [
 /* ---------- Quiz : une seule bonne réponse, o[0] ---------- */
 quiz: [
 /* Anatomie et mobilité */
-{id: "m1", ch: "mobilite", q: "À l'inspiration, le duodénum tourne…", o: ["dans le sens anti-horaire", "dans le sens horaire", "il ne tourne pas", "vers le bas, sans rotation"], e: "Inspiration : rotation anti-horaire. À l'expiration, il revient dans le sens horaire."},
-{id: "m2", ch: "mobilite", q: "À l'expiration, le duodénum…", o: ["tourne dans le sens horaire", "tourne dans le sens anti-horaire", "reste immobile", "descend sans rotation"], e: "Expiration : rotation horaire, le retour du mouvement inspiratoire."},
-{id: "m3", ch: "mobilite", g: "rappel", q: "La mobilité d'un viscère désigne…", o: ["le mouvement que lui impose la respiration", "son mouvement propre", "sa capacité à se contracter", "son déplacement pendant la digestion"], e: "Mobilité : mouvement imposé par le diaphragme. Le mouvement propre de l'organe s'appelle la motilité."},
-{id: "m4", ch: "mobilite", g: "rappel", q: "Où arrivent la bile et le suc pancréatique ?", o: ["En D2, par la papille", "En D1, dans le bulbe", "En D3, devant L3", "En D4, à l'angle de Treitz"], e: "La papille (ampoule de Vater) se trouve sur D2, avec le sphincter d'Oddi."},
-{id: "m5", ch: "mobilite", g: "rappel", q: "Quelle portion du duodénum est la seule mobile ?", o: ["D1, le bulbe", "D2, la portion descendante", "D3, la portion horizontale", "D4, la portion ascendante"], e: "Le bulbe est la seule portion mobile : le reste est plaqué contre la paroi postérieure (rétropéritonéal)."},
+{id: "m1", b: "mobilite", ch: "mobilite", q: "À l'inspiration, le duodénum tourne…", o: ["dans le sens anti-horaire", "dans le sens horaire", "il ne tourne pas", "vers le bas, sans rotation"], e: "Inspiration : rotation anti-horaire. À l'expiration, il revient dans le sens horaire."},
+{id: "m2", b: "mobilite", ch: "mobilite", q: "À l'expiration, le duodénum…", o: ["tourne dans le sens horaire", "tourne dans le sens anti-horaire", "reste immobile", "descend sans rotation"], e: "Expiration : rotation horaire, le retour du mouvement inspiratoire."},
+{id: "m3", b: "mobilite", ch: "mobilite", g: "rappel", q: "La mobilité d'un viscère désigne…", o: ["le mouvement que lui impose la respiration", "son mouvement propre", "sa capacité à se contracter", "son déplacement pendant la digestion"], e: "Mobilité : mouvement imposé par le diaphragme. Le mouvement propre de l'organe s'appelle la motilité."},
+{id: "m4", b: "anatomie", ch: "mobilite", g: "rappel", q: "Où arrivent la bile et le suc pancréatique ?", o: ["En D2, par la papille", "En D1, dans le bulbe", "En D3, devant L3", "En D4, à l'angle de Treitz"], e: "La papille (ampoule de Vater) se trouve sur D2, avec le sphincter d'Oddi."},
+{id: "m5", b: "anatomie", ch: "mobilite", g: "rappel", q: "Quelle portion du duodénum est la seule mobile ?", o: ["D1, le bulbe", "D2, la portion descendante", "D3, la portion horizontale", "D4, la portion ascendante"], e: "Le bulbe est la seule portion mobile : le reste est plaqué contre la paroi postérieure (rétropéritonéal)."},
 
 /* Chyme, hormones et enzymes */
-{id: "p1", ch: "physiologie", q: "Le pylore ne laisse passer qu'environ 3 mL de chyme à la fois. Pourquoi ?", o: ["Pour que l'acidité ne lèse pas le duodénum", "Pour laisser agir l'amylase salivaire", "Pour ralentir l'absorption du glucose", "Pour remplir la vésicule biliaire"], e: "Le chyme est acide : par petites doses, le duodénum a le temps de le neutraliser."},
-{id: "p2", ch: "physiologie", q: "À la sortie de l'estomac, le chyme est…", o: ["acido-graisseux", "alcalin et sans graisse", "neutre", "déjà entièrement digéré"], e: "Il contient l'acide de l'estomac et les graisses du repas."},
-{id: "p3", ch: "physiologie", q: "À la sortie de l'estomac, les lipides du repas sont surtout encore…", o: ["des triglycérides (1 glycérol + 3 acides gras)", "des monoglycérides", "des chylomicrons", "des acides gras libres"], e: "Les graisses arrivent presque intactes : la bile les émulsionne et la lipase pancréatique les coupe dans le duodénum."},
-{id: "p4", ch: "physiologie", q: "Quelle hormone est libérée au contact du chyme acide ?", o: ["La sécrétine", "La CCK", "L'insuline", "La gastrine"], e: "Chyme acide → sécrétine. Chyme gras → CCK."},
-{id: "p5", ch: "physiologie", q: "Sous l'effet de la sécrétine, le suc pancréatique est surtout riche en…", o: ["bicarbonates (HCO3−)", "lipase", "bile", "acide chlorhydrique"], e: "Les bicarbonates tamponnent l'acidité du chyme."},
-{id: "p6", ch: "physiologie", q: "Pourquoi le chyme doit-il être neutralisé dans le duodénum ?", o: ["Pour que les enzymes digestives puissent agir", "Pour activer la pepsine", "Pour déclencher la sécrétion de gastrine", "Pour faire contracter la vésicule"], e: "Le pH redevient neutre : c'est la condition pour que les enzymes pancréatiques travaillent."},
-{id: "p7", ch: "physiologie", q: "Quel est l'effet de la CCK sur la vésicule biliaire ?", o: ["Elle la fait se contracter", "Elle la relâche pour qu'elle se remplisse", "Elle bloque la sortie de la bile", "Aucun"], e: "Cholé-cysto-kinine : elle met la vésicule en mouvement et la bile part dans le duodénum."},
-{id: "p8", ch: "physiologie", q: "La bile aide surtout à digérer…", o: ["les graisses", "les protéines", "l'amidon", "les fibres"], e: "Elle émulsionne les graisses en fines gouttelettes, plus faciles à digérer et à absorber."},
-{id: "p9", ch: "physiologie", q: "La sécrétine et la CCK atteignent leurs cibles…", o: ["par le sang", "par le canal cholédoque", "par la lymphe", "par simple contact avec la vésicule"], e: "Ce sont des hormones du duodénum : elles circulent dans le sang."},
-{id: "p10", ch: "physiologie", q: "La lipase pancréatique transforme les triglycérides en…", o: ["monoglycérides + acides gras", "glycérol + glucose", "chylomicrons", "VLDL"], e: "TG → MG + AG."},
-{id: "p11", ch: "physiologie", q: "L'amylase pancréatique transforme…", o: ["les polysaccharides en disaccharides", "les disaccharides en glucose", "les protéines en peptides", "les triglycérides en acides gras"], e: "Polysaccharides → disaccharides. La coupure en sucres simples se fait ensuite sur la bordure en brosse."},
-{id: "p12", ch: "physiologie", q: "Les enzymes protéolytiques du pancréas transforment les protéines en…", o: ["peptides et acides aminés", "disaccharides", "monoglycérides", "acides gras"], e: "Protéines → peptides + AA."},
-{id: "p13", ch: "physiologie", g: "verif", q: "D'après le cours, l'entérokinase active…", o: ["le chymotrypsinogène en chymotrypsine", "la procarboxypeptidase en carboxypeptidase", "la lipase pancréatique", "la sécrétine"], e: "Version du cours : la chymotrypsine active ensuite la carboxypeptidase et la trypsine. Les manuels de physiologie décrivent l'ordre inverse (entérokinase → trypsine, qui active les autres) : voir « Points à vérifier »."},
-{id: "p14", ch: "physiologie", q: "« -ogène » ou « pro- » dans le nom d'une enzyme indique…", o: ["une forme inactive", "une enzyme de l'estomac", "une hormone", "une forme déjà active"], e: "Trypsinogène, chymotrypsinogène, procarboxypeptidase : formes inactives, activées dans le duodénum."},
-{id: "p15", ch: "physiologie", g: "rappel", q: "Pourquoi les protéases sont-elles sécrétées sous forme inactive ?", o: ["Pour que le pancréas ne se digère pas lui-même", "Pour économiser de l'ATP", "Parce que le pancréas est trop acide", "Pour pouvoir passer dans le sang"], e: "Activées trop tôt, elles digèrent le pancréas : c'est le mécanisme de la pancréatite aiguë."},
+{id: "p1", b: "chyme", ch: "physiologie", q: "Le pylore ne laisse passer qu'environ 3 mL de chyme à la fois. Pourquoi ?", o: ["Pour que l'acidité ne lèse pas le duodénum", "Pour laisser agir l'amylase salivaire", "Pour ralentir l'absorption du glucose", "Pour remplir la vésicule biliaire"], e: "Le chyme est acide : par petites doses, le duodénum a le temps de le neutraliser."},
+{id: "p2", b: "chyme", ch: "physiologie", q: "À la sortie de l'estomac, le chyme est…", o: ["acido-graisseux", "alcalin et sans graisse", "neutre", "déjà entièrement digéré"], e: "Il contient l'acide de l'estomac et les graisses du repas."},
+{id: "p3", b: "chyme", ch: "physiologie", q: "À la sortie de l'estomac, les lipides du repas sont surtout encore…", o: ["des triglycérides (1 glycérol + 3 acides gras)", "des monoglycérides", "des chylomicrons", "des acides gras libres"], e: "Les graisses arrivent presque intactes : la bile les émulsionne et la lipase pancréatique les coupe dans le duodénum."},
+{id: "p4", b: "hormones", ch: "physiologie", q: "Quelle hormone est libérée au contact du chyme acide ?", o: ["La sécrétine", "La CCK", "L'insuline", "La gastrine"], e: "Chyme acide → sécrétine. Chyme gras → CCK."},
+{id: "p5", b: "hormones", ch: "physiologie", q: "Sous l'effet de la sécrétine, le suc pancréatique est surtout riche en…", o: ["bicarbonates (HCO3−)", "lipase", "bile", "acide chlorhydrique"], e: "Les bicarbonates tamponnent l'acidité du chyme."},
+{id: "p6", b: "hormones", ch: "physiologie", q: "Pourquoi le chyme doit-il être neutralisé dans le duodénum ?", o: ["Pour que les enzymes digestives puissent agir", "Pour activer la pepsine", "Pour déclencher la sécrétion de gastrine", "Pour faire contracter la vésicule"], e: "Le pH redevient neutre : c'est la condition pour que les enzymes pancréatiques travaillent."},
+{id: "p7", b: "hormones", ch: "physiologie", q: "Quel est l'effet de la CCK sur la vésicule biliaire ?", o: ["Elle la fait se contracter", "Elle la relâche pour qu'elle se remplisse", "Elle bloque la sortie de la bile", "Aucun"], e: "Cholé-cysto-kinine : elle met la vésicule en mouvement et la bile part dans le duodénum."},
+{id: "p8", b: "hormones", ch: "physiologie", q: "La bile aide surtout à digérer…", o: ["les graisses", "les protéines", "l'amidon", "les fibres"], e: "Elle émulsionne les graisses en fines gouttelettes, plus faciles à digérer et à absorber."},
+{id: "p9", b: "hormones", ch: "physiologie", q: "La sécrétine et la CCK atteignent leurs cibles…", o: ["par le sang", "par le canal cholédoque", "par la lymphe", "par simple contact avec la vésicule"], e: "Ce sont des hormones du duodénum : elles circulent dans le sang."},
+{id: "p10", b: "enzymes", ch: "physiologie", q: "La lipase pancréatique transforme les triglycérides en…", o: ["monoglycérides + acides gras", "glycérol + glucose", "chylomicrons", "VLDL"], e: "TG → MG + AG."},
+{id: "p11", b: "enzymes", ch: "physiologie", q: "L'amylase pancréatique transforme…", o: ["les polysaccharides en disaccharides", "les disaccharides en glucose", "les protéines en peptides", "les triglycérides en acides gras"], e: "Polysaccharides → disaccharides. La coupure en sucres simples se fait ensuite sur la bordure en brosse."},
+{id: "p12", b: "enzymes", ch: "physiologie", q: "Les enzymes protéolytiques du pancréas transforment les protéines en…", o: ["peptides et acides aminés", "disaccharides", "monoglycérides", "acides gras"], e: "Protéines → peptides + AA."},
+{id: "p13", b: "enzymes", ch: "physiologie", g: "verif", q: "D'après le cours, l'entérokinase active…", o: ["le chymotrypsinogène en chymotrypsine", "la procarboxypeptidase en carboxypeptidase", "la lipase pancréatique", "la sécrétine"], e: "Version du cours : la chymotrypsine active ensuite la carboxypeptidase et la trypsine. Les manuels de physiologie décrivent l'ordre inverse (entérokinase → trypsine, qui active les autres) : voir « Points à vérifier »."},
+{id: "p14", b: "enzymes", ch: "physiologie", q: "« -ogène » ou « pro- » dans le nom d'une enzyme indique…", o: ["une forme inactive", "une enzyme de l'estomac", "une hormone", "une forme déjà active"], e: "Trypsinogène, chymotrypsinogène, procarboxypeptidase : formes inactives, activées dans le duodénum."},
+{id: "p15", b: "enzymes", ch: "physiologie", g: "rappel", q: "Pourquoi les protéases sont-elles sécrétées sous forme inactive ?", o: ["Pour que le pancréas ne se digère pas lui-même", "Pour économiser de l'ATP", "Parce que le pancréas est trop acide", "Pour pouvoir passer dans le sang"], e: "Activées trop tôt, elles digèrent le pancréas : c'est le mécanisme de la pancréatite aiguë."},
 
 /* Alimentation */
-{id: "a1", ch: "alimentation", q: "Par quel vaisseau les sucres et les acides aminés absorbés rejoignent-ils le foie ?", o: ["La veine porte", "L'artère hépatique", "La veine cave inférieure", "Le canal thoracique"], e: "La veine porte naît de la veine mésentérique supérieure et du tronc spléno-mésaraïque (veine splénique + veine mésentérique inférieure)."},
-{id: "a2", ch: "alimentation", q: "Repas de crudités, poulet et légumes, sans féculent : d'après le cours, que fait le foie ?", o: ["Il fabrique du glucose par néoglucogenèse, à partir des protéines du repas", "Il stocke les protéines sous forme de glycogène", "Il transforme les fibres en amidon", "Rien de particulier"], e: "Sans glucides, le foie produit son glucose par néoglucogenèse, au détriment des protéines du repas."},
-{id: "a3", ch: "alimentation", q: "D'après le cours, quelle part des protéines de ce repas sert alors à la néoglucogenèse ?", o: ["Au moins 75 %", "Environ 10 %", "La moitié", "Aucune"], e: "Il n'en reste qu'environ 25 % pour les muscles, le système immunitaire et la fixation du calcium sur l'os."},
-{id: "a4", ch: "alimentation", q: "Lequel n'est PAS un risque cité pour une carence en protéines répétée ?", o: ["La stéatose hépatique", "La fonte musculaire", "L'ostéoporose", "La fatigue chronique"], e: "Le cours cite la fonte musculaire, la baisse de l'immunité, l'ostéoporose et la fatigue chronique."},
-{id: "a5", ch: "alimentation", q: "Pour que les protéines du repas servent à construire, le cours conseille de les associer à…", o: ["un aliment riche en amidon (féculent)", "davantage de protéines", "des fibres uniquement", "un repas sans graisse"], e: "Le foie utilise l'amidon comme source d'énergie, sans néoglucogenèse : les protéines restent disponibles."},
-{id: "a6", ch: "alimentation", q: "Pendant la nuit, la bile…", o: ["continue d'être sécrétée et s'accumule dans la vésicule", "n'est plus produite", "passe directement dans le duodénum", "est dégradée par le foie"], e: "La digestion est au repos, mais le foie continue de sécréter la bile, stockée dans la vésicule."},
-{id: "a7", ch: "alimentation", q: "Pourquoi le cours conseille-t-il un petit-déjeuner contenant des graisses ?", o: ["Pour que la CCK vide la vésicule, où la bile s'est concentrée pendant la nuit", "Pour stimuler la sécrétion d'acide gastrique", "Pour remplacer les protéines du repas", "Pour limiter la sécrétion de bile"], e: "Une bile concentrée qui stagne favorise les calculs ; les graisses déclenchent la CCK, qui fait contracter la vésicule."},
-{id: "a8", ch: "alimentation", q: "Comment la vésicule stocke-t-elle davantage de bile pendant le jeûne ?", o: ["Elle la concentre en réabsorbant son eau", "Elle la renvoie au foie", "Elle la transforme en sels biliaires neufs", "Elle augmente de volume sans limite"], e: "Trop concentrée et immobile, la bile favorise la formation de calculs biliaires."},
+{id: "a1", b: "dissocie", ch: "alimentation", q: "Par quel vaisseau les sucres et les acides aminés absorbés rejoignent-ils le foie ?", o: ["La veine porte", "L'artère hépatique", "La veine cave inférieure", "Le canal thoracique"], e: "La veine porte naît de la veine mésentérique supérieure et du tronc spléno-mésaraïque (veine splénique + veine mésentérique inférieure)."},
+{id: "a2", b: "dissocie", ch: "alimentation", q: "Repas de crudités, poulet et légumes, sans féculent : d'après le cours, que fait le foie ?", o: ["Il fabrique du glucose par néoglucogenèse, à partir des protéines du repas", "Il stocke les protéines sous forme de glycogène", "Il transforme les fibres en amidon", "Rien de particulier"], e: "Sans glucides, le foie produit son glucose par néoglucogenèse, au détriment des protéines du repas."},
+{id: "a3", b: "dissocie", ch: "alimentation", q: "D'après le cours, quelle part des protéines de ce repas sert alors à la néoglucogenèse ?", o: ["Au moins 75 %", "Environ 10 %", "La moitié", "Aucune"], e: "Il n'en reste qu'environ 25 % pour les muscles, le système immunitaire et la fixation du calcium sur l'os."},
+{id: "a4", b: "dissocie", ch: "alimentation", q: "Lequel n'est PAS un risque cité pour une carence en protéines répétée ?", o: ["La stéatose hépatique", "La fonte musculaire", "L'ostéoporose", "La fatigue chronique"], e: "Le cours cite la fonte musculaire, la baisse de l'immunité, l'ostéoporose et la fatigue chronique."},
+{id: "a5", b: "dissocie", ch: "alimentation", q: "Pour que les protéines du repas servent à construire, le cours conseille de les associer à…", o: ["un aliment riche en amidon (féculent)", "davantage de protéines", "des fibres uniquement", "un repas sans graisse"], e: "Le foie utilise l'amidon comme source d'énergie, sans néoglucogenèse : les protéines restent disponibles."},
+{id: "a6", b: "vesicule", ch: "alimentation", q: "Pendant la nuit, la bile…", o: ["continue d'être sécrétée et s'accumule dans la vésicule", "n'est plus produite", "passe directement dans le duodénum", "est dégradée par le foie"], e: "La digestion est au repos, mais le foie continue de sécréter la bile, stockée dans la vésicule."},
+{id: "a7", b: "vesicule", ch: "alimentation", q: "Pourquoi le cours conseille-t-il un petit-déjeuner contenant des graisses ?", o: ["Pour que la CCK vide la vésicule, où la bile s'est concentrée pendant la nuit", "Pour stimuler la sécrétion d'acide gastrique", "Pour remplacer les protéines du repas", "Pour limiter la sécrétion de bile"], e: "Une bile concentrée qui stagne favorise les calculs ; les graisses déclenchent la CCK, qui fait contracter la vésicule."},
+{id: "a8", b: "vesicule", ch: "alimentation", q: "Comment la vésicule stocke-t-elle davantage de bile pendant le jeûne ?", o: ["Elle la concentre en réabsorbant son eau", "Elle la renvoie au foie", "Elle la transforme en sels biliaires neufs", "Elle augmente de volume sans limite"], e: "Trop concentrée et immobile, la bile favorise la formation de calculs biliaires."},
 
 /* Foie et fructose */
-{id: "f1", ch: "fructose", q: "Dans le foie, la glycolyse du glucose suit l'ordre…", o: ["Glucose → G6P → F6P → F1,6-diP → G3P → pyruvate → acétyl-CoA", "Glucose → F1P → G3P → pyruvate", "Glucose → pyruvate → G6P → acétyl-CoA", "Glucose → acétyl-CoA → G3P → pyruvate"], e: "L'acétyl-CoA sert ensuite à produire de l'ATP."},
-{id: "f2", ch: "fructose", q: "Le fructose rejoint la glycolyse au niveau…", o: ["du G3P, après l'étape de contrôle", "du glucose", "de l'acétyl-CoA", "du pyruvate"], e: "Fructose → F1P → G3P : il contourne le frein de la glycolyse (PFK-1), d'où un afflux vers la fabrication de graisses."},
-{id: "f3", ch: "fructose", q: "Pourquoi le fructose fait-il monter l'acide urique ?", o: ["Sa transformation consomme de l'ATP, qui finit en AMP puis en acide urique", "Il contient de l'azote", "Il bloque l'élimination rénale", "Il se transforme directement en acide urique"], e: "ATP → ADP → AMP + Pi ; l'AMP est dégradé en acide urique."},
-{id: "f4", ch: "fructose", q: "Du moins sucrant au plus sucrant :", o: ["glucose < saccharose < fructose", "fructose < saccharose < glucose", "saccharose < glucose < fructose", "glucose < fructose < saccharose"], e: "0,7 < 1 < 1,3. Le saccharose (glucose + fructose) sert de référence."},
-{id: "f5", ch: "fructose", q: "Sur 50 g de fructose ingérés, le foie en capte…", o: ["30 à 40 g", "5 à 10 g", "aucun", "moins de 1 g"], e: "Pour 50 g de glucose, le foie n'en garde que 5 à 10 g : le reste va aux muscles."},
-{id: "f6", ch: "fructose", q: "À partir de combien de fructose par jour les TG sanguins augmentent-ils même à jeun ?", o: ["100 g", "20 g", "50 g", "80 g"], e: "> 50 g : TG en hausse. > 80 g : sensibilité à l'insuline en baisse. > 100 g : TG en hausse même à jeun."},
-{id: "f7", ch: "fructose", q: "À partir de combien de fructose par jour la sensibilité à l'insuline se dégrade-t-elle ?", o: ["80 g", "30 g", "50 g", "200 g"], e: "> 50 g : TG en hausse. > 80 g : sensibilité à l'insuline en baisse. > 100 g : TG en hausse même à jeun."},
-{id: "f8", ch: "fructose", q: "La stéatose hépatique correspond à…", o: ["des dépôts de graisse dans le foie", "une inflammation des voies biliaires", "un calcul dans la vésicule", "une baisse des VLDL"], e: "Précision : il s'agit de triglycérides accumulés à l'intérieur des hépatocytes (le cours écrit « en dehors »)."},
-{id: "f9", ch: "fructose", q: "Le fructose fait monter dans le sang le taux de…", o: ["VLDL", "HDL", "bicarbonates", "sécrétine"], e: "Les VLDL exportent les TG fabriqués par le foie : dyslipidémie."},
-{id: "f10", ch: "fructose", q: "Lequel n'est PAS un effet d'un excès de fructose cité dans le cours ?", o: ["L'anémie", "La goutte", "Le diabète de type 2", "L'HTA"], e: "Les 4 G (gras du foie, gras du sang, glycémie, goutte), plus l'HTA."},
-{id: "f11", ch: "fructose", q: "La résistance à l'insuline liée au fructose est surtout due, d'après le cours, à…", o: ["la dyslipidémie", "l'hyperuricémie", "l'HTA", "une baisse de la sécrétine"], e: "À long terme, elle mène au diabète de type 2."},
-{id: "f12", ch: "fructose", q: "Un excès d'acide urique peut provoquer…", o: ["la goutte, des calculs rénaux, une insuffisance rénale", "une pancréatite aiguë", "une stéatose uniquement", "une hypoglycémie"], e: "Hyperuricémie → goutte, calculs rénaux, insuffisance rénale."},
-{id: "f13", ch: "fructose", q: "Fructose libre ou contenu dans le saccharose : ses effets sont…", o: ["identiques", "plus marqués sous forme libre", "nuls dans le saccharose", "plus marqués dans le saccharose"], e: "Quelle que soit sa forme moléculaire, les effets du fructose sont identiques."},
-{id: "f14", ch: "fructose", q: "Pour +200 kcal, 22 g de lipides partent surtout…", o: ["dans les chylomicrons, vers le tissu adipeux", "dans le foie", "dans les muscles", "dans la veine porte"], e: "Lipides → chylomicrons → tissu adipeux (environ 10 kg)."},
-{id: "f15", ch: "fructose", q: "Quelle quantité de coca apporte environ 50 g de fructose ?", o: ["1 L", "100 mL", "250 mL", "3 L"], e: "Comme 100 g de sucre blanc, 600 mL de jus de raisin, 80 g d'agave ou 1,5 kg d'oranges."},
+{id: "f1", b: "foie", ch: "fructose", q: "Dans le foie, la glycolyse du glucose suit l'ordre…", o: ["Glucose → G6P → F6P → F1,6-diP → G3P → pyruvate → acétyl-CoA", "Glucose → F1P → G3P → pyruvate", "Glucose → pyruvate → G6P → acétyl-CoA", "Glucose → acétyl-CoA → G3P → pyruvate"], e: "L'acétyl-CoA sert ensuite à produire de l'ATP."},
+{id: "f2", b: "foie", ch: "fructose", q: "Le fructose rejoint la glycolyse au niveau…", o: ["du G3P, après l'étape de contrôle", "du glucose", "de l'acétyl-CoA", "du pyruvate"], e: "Fructose → F1P → G3P : il contourne le frein de la glycolyse (PFK-1), d'où un afflux vers la fabrication de graisses."},
+{id: "f3", b: "foie", ch: "fructose", q: "Pourquoi le fructose fait-il monter l'acide urique ?", o: ["Sa transformation consomme de l'ATP, qui finit en AMP puis en acide urique", "Il contient de l'azote", "Il bloque l'élimination rénale", "Il se transforme directement en acide urique"], e: "ATP → ADP → AMP + Pi ; l'AMP est dégradé en acide urique."},
+{id: "f4", b: "chiffres", ch: "fructose", q: "Du moins sucrant au plus sucrant :", o: ["glucose < saccharose < fructose", "fructose < saccharose < glucose", "saccharose < glucose < fructose", "glucose < fructose < saccharose"], e: "0,7 < 1 < 1,3. Le saccharose (glucose + fructose) sert de référence."},
+{id: "f5", b: "chiffres", ch: "fructose", q: "Sur 50 g de fructose ingérés, le foie en capte…", o: ["30 à 40 g", "5 à 10 g", "aucun", "moins de 1 g"], e: "Pour 50 g de glucose, le foie n'en garde que 5 à 10 g : le reste va aux muscles."},
+{id: "f6", b: "chiffres", ch: "fructose", q: "À partir de combien de fructose par jour les TG sanguins augmentent-ils même à jeun ?", o: ["100 g", "20 g", "50 g", "80 g"], e: "> 50 g : TG en hausse. > 80 g : sensibilité à l'insuline en baisse. > 100 g : TG en hausse même à jeun."},
+{id: "f7", b: "chiffres", ch: "fructose", q: "À partir de combien de fructose par jour la sensibilité à l'insuline se dégrade-t-elle ?", o: ["80 g", "30 g", "50 g", "200 g"], e: "> 50 g : TG en hausse. > 80 g : sensibilité à l'insuline en baisse. > 100 g : TG en hausse même à jeun."},
+{id: "f8", b: "fructose", ch: "fructose", q: "La stéatose hépatique correspond à…", o: ["des dépôts de graisse dans le foie", "une inflammation des voies biliaires", "un calcul dans la vésicule", "une baisse des VLDL"], e: "Précision : il s'agit de triglycérides accumulés à l'intérieur des hépatocytes (le cours écrit « en dehors »)."},
+{id: "f9", b: "fructose", ch: "fructose", q: "Le fructose fait monter dans le sang le taux de…", o: ["VLDL", "HDL", "bicarbonates", "sécrétine"], e: "Les VLDL exportent les TG fabriqués par le foie : dyslipidémie."},
+{id: "f10", b: "fructose", ch: "fructose", q: "Lequel n'est PAS un effet d'un excès de fructose cité dans le cours ?", o: ["L'anémie", "La goutte", "Le diabète de type 2", "L'HTA"], e: "Les 4 G (gras du foie, gras du sang, glycémie, goutte), plus l'HTA."},
+{id: "f11", b: "fructose", ch: "fructose", q: "La résistance à l'insuline liée au fructose est surtout due, d'après le cours, à…", o: ["la dyslipidémie", "l'hyperuricémie", "l'HTA", "une baisse de la sécrétine"], e: "À long terme, elle mène au diabète de type 2."},
+{id: "f12", b: "fructose", ch: "fructose", q: "Un excès d'acide urique peut provoquer…", o: ["la goutte, des calculs rénaux, une insuffisance rénale", "une pancréatite aiguë", "une stéatose uniquement", "une hypoglycémie"], e: "Hyperuricémie → goutte, calculs rénaux, insuffisance rénale."},
+{id: "f13", b: "fructose", ch: "fructose", q: "Fructose libre ou contenu dans le saccharose : ses effets sont…", o: ["identiques", "plus marqués sous forme libre", "nuls dans le saccharose", "plus marqués dans le saccharose"], e: "Quelle que soit sa forme moléculaire, les effets du fructose sont identiques."},
+{id: "f14", b: "chiffres", ch: "fructose", q: "Pour +200 kcal, 22 g de lipides partent surtout…", o: ["dans les chylomicrons, vers le tissu adipeux", "dans le foie", "dans les muscles", "dans la veine porte"], e: "Lipides → chylomicrons → tissu adipeux (environ 10 kg)."},
+{id: "f15", b: "chiffres", ch: "fructose", q: "Quelle quantité de coca apporte environ 50 g de fructose ?", o: ["1 L", "100 mL", "250 mL", "3 L"], e: "Comme 100 g de sucre blanc, 600 mL de jus de raisin, 80 g d'agave ou 1,5 kg d'oranges."},
 
 /* Compléments : digestion */
 {id: "d1", ch: "digestion", g: "dig", q: "La carboxypeptidase…", o: ["coupe le dernier acide aminé côté COOH d'une protéine", "ajoute un COOH sur une molécule", "retire un CO2", "active la trypsine"], e: "Malgré son nom, ce n'est pas une carboxylation : c'est une coupure au bout COOH."},

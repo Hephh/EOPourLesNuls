@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=18">
-<link rel="stylesheet" href="viscere/style.css?v=2">
+<link rel="stylesheet" href="viscere/style.css?v=3">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -26,6 +26,7 @@
 <div class="app" id="duo">
 <nav class="mtabs" aria-label="Sections du module">
 <a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Parcours</span></a>
+<a href="#apprendre" data-v="apprendre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.8.6 1.5 1.6 1.5 2.6V17h4v-.5c0-1 .7-2 1.5-2.6A6 6 0 0 0 12 3z"/></svg><span>Apprendre</span></a>
 <a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Fiche</span></a>
 <a href="#techniques" data-v="techniques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V6a2 2 0 0 1 4 0v5"/><path d="M11 10V4a2 2 0 0 1 4 0v6"/><path d="M15 10V6a2 2 0 0 1 4 0v7a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 13a2 2 0 0 1 3.3-2.2L8 12.5"/></svg><span>Techniques</span></a>
 <a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
@@ -70,6 +71,7 @@
 </ol>
 <a class="btn btn-primary btn-plein" id="go" href="#fiche">Commencer : la fiche</a>
 <div class="more">
+<a href="#apprendre" class="ap-lien"><b>Mode apprentissage : une séance guidée de 10 minutes</b><span>Conseillé si vous avez du mal à retenir ou à vous lancer : une question avant de lire, un bloc à la fois, rappel actif, erreurs reprises et révisions espacées.</span></a>
 <a href="#ligaments" data-ch="ligaments"><b>Le tableau des 4 moyens d'union</b><span>Ce que relie chaque ligament, dans quel sens il tire l'estomac, et la dysfonction s'il est raccourci.</span></a>
 <a href="#praticien" data-ch="techniques"><b>Où se place le praticien ?</b><span>Patient et praticien pour chaque test et chaque technique.</span></a>
 </div>
@@ -100,6 +102,9 @@
 </div>
 <button class="lienbtn" id="reset" type="button">Effacer ma progression dans ce module</button>
 </section>
+
+<!-- ======================= MODE APPRENTISSAGE ======================= -->
+<section class="dview" id="v-apprendre" hidden><div id="ap"></div></section>
 
 <!-- ======================= FICHE ======================= -->
 <section class="dview" id="v-fiche" hidden>
@@ -487,9 +492,9 @@
 </main>
 </div>
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
-<script src="estomac/donnees.js?v=1"></script>
+<script src="estomac/donnees.js?v=2"></script>
 <script>window.MODULE = window.ESTOMAC;</script>
-<script src="viscere/moteur.js?v=1"></script>
+<script src="viscere/moteur.js?v=2"></script>
 <script type="module">
 // Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
 import * as Compte from "../compte.js?v=18";

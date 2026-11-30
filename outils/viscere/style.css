@@ -404,3 +404,29 @@ dl.pos dd{margin:0}
 .fond{opacity:.5}
 #duo svg .tw{fill:#fff;stroke:none;font-weight:700}
 :root[data-theme="dark"] #duo svg .tp{fill:#fbeee9}
+
+/* ---------- mode apprentissage ---------- */
+@media(max-width:999px){.mtabs:has(a:nth-child(7)) a{font-size:.64rem}}
+.more .ap-lien{border-style:solid;background:var(--accent-soft)}
+.ap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 4px}
+.ap-stats div{display:grid;gap:2px;padding:12px;border-radius:14px;background:var(--bg)}
+.ap-stats b{font:700 1.45rem/1 var(--titre)}
+.ap-stats span{font-size:.8rem;color:var(--muted)}
+.ap-h{margin:18px 0 8px;font-size:1.05rem}
+.ap-go{margin:16px 0 8px}
+.ap-pourquoi{margin-top:16px;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.ap-pourquoi summary{cursor:pointer;font-weight:700;min-height:28px}
+.ap-pourquoi li{margin:8px 0}
+.ap-barre{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.ap-carte{margin-top:6px;padding:20px clamp(16px,3vw,28px);border:1px solid var(--line);border-radius:var(--rayon);background:var(--surface);box-shadow:var(--ombre)}
+.ap-carte .sur{margin-bottom:6px}
+.ap-q{margin:0 0 12px;font-size:1.3rem}
+.ap-conf-t{margin:4px 0 8px;font-weight:650}
+.ap-conf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+.ap-carte .opts{margin-bottom:12px}
+.ap-carte .btn-plein{margin-top:12px}
+.ap-lecture{padding:4px 0 8px;border-top:1px solid var(--line-2)}
+.ap-texte{width:100%;min-height:96px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);font:inherit;resize:vertical}
+.ap-texte:focus{border-color:var(--accent);outline:none}
+.ap-rep{padding:12px 0}
+.ap-juge{grid-template-columns:repeat(3,minmax(0,1fr))}
