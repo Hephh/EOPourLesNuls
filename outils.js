@@ -53,6 +53,139 @@ export const OUTILS = [
     apprendre: true,
     categories: [["mobilite", "Mobilité"], ["indications", "Indications et contre-indications"], ["reperage", "Repérage et palpation"], ["tests", "Tests"], ["ligaments", "Moyens d'union"], ["techniques", "Techniques"]]
   },
+  /* T.O.G. : une seule page (outils/tog.html), un chapitre par ligne (?ch=…), plus le tirage au sort et la séance guidée
+     de chaque année (?annee=p1|p2 : sélection de départ ; on y choisit ensuite années et parties du corps).
+     D'autres chapitres s'ajoutent depuis la page elle-même (admin) : ils arrivent sur l'accueil par le catalogue. */
+  {
+    id: "tog-bassin",
+    titre: "Bassin et hanche",
+    annee: "P1",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Coxo-fémorale (circumductions, pompages en cuillère, tractions, rotations) et sacro-iliaque (procubitus, décubitus dorsal, volant).",
+    fichier: "outils/tog.html?ch=bassin",
+    emoji: "🦴"
+  },
+  {
+    id: "tog-genou",
+    titre: "Genou",
+    annee: "P1",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Tire-fesse, essorage, patella, tête fibulaire et fémoro-tibiale en procubitus.",
+    fichier: "outils/tog.html?ch=genou",
+    emoji: "🦵"
+  },
+  {
+    id: "tog-cheville",
+    titre: "Cheville et pied",
+    annee: "P1",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Tibio-fibulaire inférieure, tibio-tarsienne (décoaptations, tire-botte, triangle), sous-talienne, Chopart, cunéiformes, Lisfranc et métatarsiens.",
+    fichier: "outils/tog.html?ch=cheville",
+    emoji: "🦶"
+  },
+  {
+    id: "tog-lombaire",
+    titre: "Rachis lombaire",
+    annee: "P1",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Rolling, mobilisations par la hanche, psoas, étirements des paravertébraux, décubitus latéral et position assise.",
+    fichier: "outils/tog.html?ch=lombaire",
+    emoji: "🧍"
+  },
+  {
+    id: "tog-epaule-p1",
+    titre: "Épaule",
+    annee: "P1",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Dénoyautage, gléno-humérale en décubitus dorsal et ventral, scapula en décubitus ventral et latéral (1re partie).",
+    fichier: "outils/tog.html?ch=epaule-p1",
+    emoji: "💪"
+  },
+  {
+    id: "tog-tirage-p1",
+    titre: "Tirage au sort",
+    annee: "P1",
+    matiere: "T.O.G.",
+    type: "Comme à l'examen pratique",
+    description: "Des techniques tirées au hasard parmi les parties du corps choisies (P1, et P2 si vous le souhaitez), avec chrono et grille d'auto-évaluation.",
+    fichier: "outils/tog.html?annee=p1#tirage",
+    emoji: "🎲"
+  },
+  {
+    id: "tog-p1",
+    titre: "Apprendre les techniques",
+    annee: "P1",
+    matiere: "T.O.G.",
+    type: "Séance guidée, répétition espacée",
+    description: "Rappel actif, répétition mentale, animations et quiz, à la durée choisie, sur les parties du corps choisies.",
+    fichier: "outils/tog.html?annee=p1#apprendre",
+    emoji: "🧠"
+  },
+  {
+    id: "tog-epaule",
+    titre: "Épaule",
+    annee: "P2",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Gléno-humérale (bras de levier, locomotive) et sterno-claviculaire : installation, prises, réalisation et action, en animation.",
+    fichier: "outils/tog.html?ch=epaule",
+    emoji: "💪"
+  },
+  {
+    id: "tog-coude",
+    titre: "Coude",
+    annee: "P2",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Circumductions, flexions-extensions, tête radiale (postériorisation, antériorisation) et membrane interosseuse.",
+    fichier: "outils/tog.html?ch=coude",
+    emoji: "🦾"
+  },
+  {
+    id: "tog-poignet",
+    titre: "Poignet et main",
+    annee: "P2",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Radio-ulnaire inférieure, rangées du carpe, carpe en compression et en ouverture, trapézo-métacarpienne, métacarpes et doigts.",
+    fichier: "outils/tog.html?ch=poignet",
+    emoji: "✋"
+  },
+  {
+    id: "tog-thorax",
+    titre: "Thorax et rachis dorsal",
+    annee: "P2",
+    matiere: "T.O.G.",
+    type: "Techniques, animations, tirage au sort",
+    description: "Rolling dorsal, mobilisations via le membre supérieur, paravertébraux, trapèze, extension en procubitus et position assise.",
+    fichier: "outils/tog.html?ch=thorax",
+    emoji: "🦴"
+  },
+  {
+    id: "tog-tirage",
+    titre: "Tirage au sort",
+    annee: "P2",
+    matiere: "T.O.G.",
+    type: "Comme à l'examen pratique",
+    description: "Des techniques tirées au hasard parmi les parties du corps choisies (P2, et P1 si vous le souhaitez), avec chrono et grille d'auto-évaluation, seul ou à deux.",
+    fichier: "outils/tog.html?annee=p2#tirage",
+    emoji: "🎲"
+  },
+  {
+    id: "tog",
+    titre: "Apprendre les techniques",
+    annee: "P2",
+    matiere: "T.O.G.",
+    type: "Séance guidée, répétition espacée",
+    description: "Rappel actif, répétition mentale, animations et quiz, à la durée choisie ; chaque technique revient juste avant d'être oubliée.",
+    fichier: "outils/tog.html?annee=p2#apprendre",
+    emoji: "🧠"
+  },
 ];
 
 /* Années affichées sur l'accueil, dans l'ordre. verrou : true = bulle grisée avec un cadenas.
@@ -75,9 +208,11 @@ export const MATIERES = {
   "Biophysique": "⚛️",
   "Viscéral": "🫁",
   "M.E.": "🦴",
+  "T.O.G.": "🤲",
 };
 
 /* Nom complet et enseignant d'une matière (facultatif), affichés en tête de la matière. */
 export const INFOS_MATIERES = {
   "M.E.": { nom: "Modèles explicatifs", prof: "M. Boucherat" },
+  "T.O.G.": { nom: "Palpation, mobilisation et TOG", prof: "M. Alcoulombre" },
 };

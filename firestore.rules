@@ -34,7 +34,9 @@ service cloud.firestore {
         && (!('vuLe' in d) || d.vuLe is timestamp);
     }
 
-    // Catalogue du site (années, matières, place des outils) : tout le monde le lit, seul l'admin l'écrit.
+    // Le site est réservé aux membres connectés : toutes les lectures exigent une connexion.
+
+    // Catalogue du site (années, matières, place des outils) : lu par les membres connectés, écrit par l'admin seul.
     function catalogueValide(d) {
       return d.keys().hasOnly(['annees', 'matieres', 'outils', 'masques', 'annonce', 'images', 'majLe'])
         && (!('annonce' in d) || d.annonce == null || (d.annonce is map && d.annonce.size() <= 6))
@@ -46,13 +48,45 @@ service cloud.firestore {
         && (!('majLe' in d) || d.majLe is timestamp);
     }
     match /site/catalogue {
-      allow read: if true;
+      allow read: if request.auth != null;
       allow write: if estAdmin() && catalogueValide(request.resource.data);
     }
 
-    // Médiathèque de l'admin (images des matières, catégories, schémas, QCM) : lue par tous.
+    // Techniques (T.O.G.) corrigées ou ajoutées par l'admin, chapitres, vidéos rattachées à chaque technique.
+    function techniquesValides(d) {
+      return d.keys().hasOnly(['chapitres', 'techniques', 'videos', 'majLe'])
+        && (!('chapitres' in d) || (d.chapitres is list && d.chapitres.size() <= 60))
+        && (!('techniques' in d) || (d.techniques is map && d.techniques.size() <= 600))
+        && (!('videos' in d) || (d.videos is map && d.videos.size() <= 600))
+        && (!('majLe' in d) || d.majLe is timestamp);
+    }
+    match /site/techniques {
+      allow read: if request.auth != null;
+      allow create, update: if estAdmin() && techniquesValides(request.resource.data);
+    }
+
+    // Vidéos envoyées par l'admin (pas de Firebase Storage sur le plan gratuit) : compressées dans le navigateur,
+    // découpées en morceaux d'1 Mo au plus. Lues par les membres connectés.
+    match /videos/{id} {
+      allow read: if request.auth != null;
+      allow create, update: if estAdmin()
+        && request.resource.data.keys().hasOnly(['tech', 'type', 'taille', 'duree', 'morceaux', 'nom', 'le'])
+        && request.resource.data.type in ['video/mp4', 'video/webm']
+        && request.resource.data.morceaux is int && request.resource.data.morceaux > 0 && request.resource.data.morceaux <= 40;
+      allow delete: if estAdmin();
+
+      match /morceaux/{n} {
+        allow read: if request.auth != null;
+        allow create, update: if estAdmin()
+          && request.resource.data.keys().hasOnly(['d'])
+          && request.resource.data.d is bytes && request.resource.data.d.size() <= 1000000;
+        allow delete: if estAdmin();
+      }
+    }
+
+    // Médiathèque de l'admin (images des matières, catégories, schémas, QCM) : lue par les membres connectés.
     match /medias/{id} {
-      allow read: if true;
+      allow read: if request.auth != null;
       allow create, update: if estAdmin()
         && request.resource.data.keys().hasOnly(['data', 'nom', 'le'])
         && request.resource.data.data is string && request.resource.data.data.size() <= 950000
@@ -60,9 +94,9 @@ service cloud.firestore {
       allow delete: if estAdmin();
     }
 
-    // Contenus créés depuis l'admin (QCM, fiches et schémas) : lus par tous.
+    // Contenus créés depuis l'admin (QCM, fiches et schémas) : lus par les membres connectés.
     match /contenus/{id} {
-      allow read: if true;
+      allow read: if request.auth != null;
       allow create, update: if estAdmin()
         && request.resource.data.keys().hasOnly(['type', 'titre', 'questions', 'blocs', 'majLe'])
         && request.resource.data.type in ['qcm', 'fiche']

@@ -1357,3 +1357,19 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 .exam-btns { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
 .exam-btns .btn { flex: 1 1 auto; }
 @media (min-width: 900px) { .exam-mod { grid-template-columns: auto minmax(0, 1fr) auto; } .exam-btns { grid-column: auto; } .exam-btns .btn { flex: none; } }
+
+/* Version 20 : site réservé aux membres connectés (page masquée tant que la connexion n'est pas confirmée, écran de connexion) */
+html[data-acces="attente"] body { visibility: hidden; }
+html[data-acces="attente"] body::before { content: "EOPour les nuls"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font: 600 15px/1 Inter, system-ui, sans-serif; letter-spacing: .02em; animation: acces-attente 1.4s ease-in-out infinite; }
+@keyframes acces-attente { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { html[data-acces="attente"] body::before { animation: none; } }
+body.porte .tabbar, body.porte #ouvrir-recherche, body.porte .pied a { display: none; }
+@media (min-width: 1000px) { body.app.porte { padding-left: 0; } }
+.vue.vue-porte { max-width: 1080px; padding-bottom: 24px; }
+.porte-page { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; gap: 28px 56px; padding: 40px 20px 16px; }
+@media (max-width: 860px) { .porte-page { grid-template-columns: minmax(0, 1fr); gap: 22px; padding: 18px 16px 8px; } }
+.porte-intro .marque { margin-bottom: 18px; }
+.porte-intro h1 { margin: 0 0 12px; font-size: clamp(1.7rem, 4.6vw, 2.4rem); line-height: 1.1; }
+.porte-intro > p { margin: 0 0 22px; max-width: 46ch; color: var(--muted); font-size: 16px; line-height: 1.55; }
+.porte-page .connexion { max-width: 400px; width: 100%; margin: 0 auto; background: var(--surface); box-shadow: var(--ombre); }
+.porte-note { margin: 12px auto 0; max-width: 400px; color: var(--muted); font-size: 13px; line-height: 1.45; text-align: center; }

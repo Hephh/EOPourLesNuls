@@ -75,6 +75,29 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     mobilite, indications, reperage, tests, ligaments, techniques.
   Écarts entre les notes de cours et les manuels (activation des protéases, stéatose, ananas, néoglucogenèse) : signalés
   en « À vérifier », jamais corrigés en silence ; la version du cours reste celle qu'on fait apprendre pour l'examen.
+- **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
+  `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
+  pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
+  techniques { id, ch, titre, art, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action, pieges[],
+  variante, repere, resume, vf, pq, padlet }), `app.js` (moteur), `anim.js` (schémas 2D), `anim3d.js` (animations 3D Three.js
+  chargé depuis jsDelivr ; repli sur le 2D sans WebGL ni réseau), `style.css`. Les id ne changent jamais (progression, vidéos).
+  - `?ch=<chapitre>` : un chapitre (une ligne par chapitre dans outils.js : tog-<chapitre>) ; `?annee=p1|p2` : outils « Tirage au
+    sort » et « Apprendre » de l'année (on y coche années et parties du corps, comme les catégories de M.E. ; choix gardé par entrée).
+  - Onglets : Techniques (fiches, animation, vidéos, antisèche), Apprendre (séance guidée : rappel actif + grille de 4 éléments
+    installation/prises/réalisation/action, exercices générés, répétition mentale, pratique, Veille/Matin, répétition espacée par
+    technique), Tirage (comme l'examen pratique : chrono, grille, sans répétition ; la vidéo est présente mais cachée sous un cache
+    à dévoiler). Progression : localStorage `tog` synchronisé (`enregistrerModule`), maîtrise `maitrise:tog-<chapitre>`,
+    `maitrise:tog` (P2) et `maitrise:tog-p1`.
+  - Admin, depuis la page : modifier, masquer, ajouter des techniques ; ajouter des chapitres (année + partie du corps ; la ligne
+    de l'accueil est ajoutée au catalogue publié, type « tog ») ; vidéo par technique : envoi d'un fichier (compressé dans le
+    navigateur en 480p par MediaRecorder, puis découpé en morceaux d'1 Mo dans Firestore : `videos/{id}` + `morceaux/{000…}` ;
+    pas de Firebase Storage sur le plan gratuit ; chaque appareil ne le télécharge qu'une fois, Cache Storage `eo-videos`)
+    ou lien (YouTube et Google Drive intégrés, autres liens dans un nouvel onglet). Tout est dans `site/techniques`
+    (`chapitres`, `techniques.<id>`, `videos.<id>`) via compte.js (`chargerTechniques`, `enregistrerTechniques`,
+    `envoyerVideo`, `lierVideo`, `retirerVideo`, `lireVideo`).
+  - Vidéos de démonstration de l'école : liens vers les Padlet de la promo (champ `padlet` de chaque technique, ouverts dans un
+    nouvel onglet, jamais recopiés). Les animations sont des dessins originaux (pas de reprise des vidéos ni des polycopiés).
+  - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).
 
 ## Ajouter un outil
@@ -112,6 +135,15 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 - Pas d'emoji dans l'interface (menus, réglages, titres, toasts, boutons) : icônes SVG au trait (`ICONE`, `ICONES` dans
   `index.html`). Les emojis restent seulement pour le contenu choisi par l'admin (outils, matières) et les avatars.
 - « Mode ludique » (clé `fun`) : série de jours, objectif quotidien, graphique de la semaine ; « Mode sobre » sinon.
+
+## Accès réservé aux membres connectés
+- Tout le site exige un compte connecté. `reglages.js` masque la page (`html[data-acces="attente"]`) tant que compte.js n'a pas
+  confirmé la connexion, sauf si l'appareil a une session connue (localStorage `session`). compte.js : `acces()` (ok, attente,
+  refuse), `surAuth()` après chaque réponse de Firebase Auth, `adresseRetour()` (page à rouvrir après la connexion,
+  sessionStorage `retour`). L'accueil (`<html data-porte>`) affiche l'écran de connexion (`vuePorte`), les autres pages y
+  renvoient ; `404.html` est publique (`<html data-public>`). **Toute nouvelle page doit importer compte.js** (sinon elle reste masquée).
+- Firestore : toutes les lectures exigent une connexion (catalogue, médias, contenus, techniques, vidéos). Limite : les fichiers
+  statiques du site restent lisibles par leur adresse.
 
 ## Comptes (Firebase, plan gratuit Spark)
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).

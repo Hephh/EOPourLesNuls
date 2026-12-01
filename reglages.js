@@ -67,4 +67,11 @@
 
   window.Reglages = { DEFAUTS: DEFAUTS, lire: lire, ecrire: ecrire, appliquer: appliquer, reinitialiser: reinitialiser };
   appliquer();
+
+  // Site réservé aux membres connectés (vérifié par compte.js) : sans session connue sur cet appareil, la page reste
+  // masquée jusqu'à la réponse du compte, puis s'affiche ou renvoie à l'écran de connexion. Page publique : <html data-public>.
+  try {
+    var racine = document.documentElement;
+    if (!racine.hasAttribute("data-public") && localStorage.getItem("session") !== "1") racine.setAttribute("data-acces", "attente");
+  } catch (e) {}
 })();

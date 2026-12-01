@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=19";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=20";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -65,8 +65,11 @@ export function serieJours(a = activiteLocale()) {
 }
 function viderAppareil() {
   try {
+    // progression des modules (duodénum, estomac, T.O.G.…) : elle est dans le compte, on ne la laisse pas à un autre membre
+    for (const id of listeModules()) localStorage.removeItem(id);
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/")) localStorage.removeItem(cle);
+      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques"
+        || cle.startsWith("score:outils/") || cle.startsWith("maitrise:")) localStorage.removeItem(cle);
     }
   } catch {}
 }
@@ -94,8 +97,54 @@ function notifier() {
   for (const cb of abonnes) { try { cb(courant); } catch (e) { console.error(e); } }
 }
 
+/* ---------- Accès réservé aux membres connectés ----------
+   Tout le site exige un compte connecté. reglages.js masque chaque page (html[data-acces="attente"]) tant que la connexion
+   n'est pas confirmée, sauf si l'appareil a déjà une session (clé « session » : affichage immédiat, vérifié ensuite).
+   L'accueil (<html data-porte>) affiche lui-même l'écran de connexion ; les autres pages y renvoient puis y reviennent
+   après la connexion (sessionStorage « retour »). Pages publiques : <html data-public> (404).
+   Limite : les fichiers du site restent lisibles par leur adresse ; les données Firestore, elles, sont réservées aux
+   membres connectés (firestore.rules). */
+const CLE_SESSION = "session";
+let authConnue = false; // Firebase Auth a répondu (ou ne répondra pas : comptes désactivés, réseau absent)
+const sessionConnue = () => { try { return localStorage.getItem(CLE_SESSION) === "1"; } catch { return false; } };
+/** "ok" : la page peut s'afficher ; "attente" : on ne sait pas encore ; "refuse" : personne n'est connecté. */
+export function acces() {
+  if (!comptesActifs || courant) return "ok";
+  if (!authConnue) return sessionConnue() ? "ok" : "attente";
+  if (!fb) return sessionConnue() ? "ok" : "refuse"; // Firebase injoignable (hors ligne) : l'appareil d'un membre reste ouvert
+  return "refuse";
+}
+function appliquerAcces() {
+  const etat = acces(), html = document.documentElement;
+  if (etat !== "attente") {
+    if (etat === "ok" || html.hasAttribute("data-public") || html.hasAttribute("data-porte")) html.removeAttribute("data-acces");
+    else {
+      try { sessionStorage.setItem("retour", location.href); } catch {}
+      location.replace(new URL("./index.html", import.meta.url).href);
+      return;
+    }
+  }
+  window.dispatchEvent(new CustomEvent("acces", { detail: etat }));
+}
+/** Après chaque réponse de Firebase Auth (ou son absence) : session mémorisée, page affichée ou renvoyée à l'accueil. */
+function surAuth() {
+  authConnue = true;
+  try {
+    if (courant) localStorage.setItem(CLE_SESSION, "1");
+    else if (fb) localStorage.removeItem(CLE_SESSION);
+  } catch {}
+  appliquerAcces();
+}
+/** Page à rouvrir après la connexion (outil ouvert avant de se connecter), sur ce site seulement ; lue une seule fois. */
+export function adresseRetour() {
+  let r = null;
+  try { r = sessionStorage.getItem("retour"); sessionStorage.removeItem("retour"); } catch {}
+  if (!r) return null;
+  try { const u = new URL(r); return u.origin === location.origin ? u.href : null; } catch { return null; }
+}
+
 async function demarrer() {
-  if (!comptesActifs) return finPret();
+  if (!comptesActifs) { surAuth(); return finPret(); }
   try {
     const [{ initializeApp }, A, F] = await Promise.all([
       import(CDN + "firebase-app.js"),
@@ -116,6 +165,7 @@ async function demarrer() {
         image: null,
         avatar: null,
       } : null;
+      surAuth(); // la page s'affiche sans attendre la synchronisation
       if (u) {
         try { await synchroniser(); }
         catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
@@ -126,6 +176,7 @@ async function demarrer() {
   } catch (e) {
     console.warn("Comptes indisponibles :", e.message);
     fb = null;
+    surAuth();
     finPret();
   }
 }
@@ -295,7 +346,7 @@ export async function reinitialiserProgression() {
    L'état complet d'un module (blocs compris, cartes, mode apprentissage) est gardé sur l'appareil sous la clé = id du
    module, avec t = date de dernière modification ; la liste des modules est dans « modules ». Connecté, il est aussi
    enregistré dans users/{uid}.modules.<id> (le plus récent gagne à la synchronisation) : on reprend sur un autre appareil. */
-const CLES_RESERVEES = new Set(["modules", "revisions", "activite", "favoris", "catalogue", "reglages"]);
+const CLES_RESERVEES = new Set(["modules", "revisions", "activite", "favoris", "catalogue", "reglages", "techniques", "session"]);
 const idModuleValide = (id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id) && !CLES_RESERVEES.has(id);
 function listeModules() { const l = lire("modules", []); return Array.isArray(l) ? l.filter(idModuleValide) : []; }
 function etatModule(id) { const e = lire(id, null); return e && typeof e === "object" && !Array.isArray(e) ? e : null; }
@@ -702,6 +753,146 @@ export async function supprimerContenu(id) {
   await fb.F.deleteDoc(fb.F.doc(fb.db, "contenus", id));
 }
 
+/* ---------- Techniques (T.O.G.) : contenu corrigé ou ajouté par l'admin, vidéos ----------
+   site/techniques = { chapitres: [{ id, nom, emoji, source, cache }], techniques: { <id>: champs d'une technique modifiée
+   ou ajoutée, ou { supprime: true } }, videos: { <technique>: { id, type, taille, duree, morceaux } | { lien } }, majLe }.
+   Lu par les membres connectés, écrit par l'admin ; copie sur l'appareil (localStorage « techniques »).
+   Vidéos envoyées (pas de Firebase Storage sur le plan gratuit) : compressées dans le navigateur par la page (tog/app.js),
+   puis découpées en morceaux d'1 Mo au plus : videos/{id} = { tech, type, taille, duree, morceaux, nom, le } et
+   videos/{id}/morceaux/{000…} = { d: octets }. Chaque appareil ne la télécharge qu'une fois (Cache Storage « eo-videos »). */
+const LIM_MORCEAU = 1000000;
+const MAX_MORCEAUX = 40;
+function techniquesSures(d) {
+  const o = d && typeof d === "object" ? d : {};
+  const objet = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+  return {
+    chapitres: Array.isArray(o.chapitres) ? o.chapitres.filter((c) => c && typeof c.id === "string").slice(0, 60) : [],
+    techniques: objet(o.techniques),
+    videos: objet(o.videos),
+  };
+}
+/** Dernier contenu connu sur cet appareil (affichage immédiat). */
+export function techniquesLocales() { return techniquesSures(lire("techniques", null)); }
+/** Corrections, ajouts et vidéos publiés par l'admin. */
+export async function chargerTechniques() {
+  await pret;
+  if (!fb || !courant) return techniquesLocales();
+  try {
+    const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "techniques"));
+    const d = techniquesSures(snap.exists() ? snap.data() : null);
+    ecrire("techniques", d);
+    return d;
+  } catch (e) {
+    console.warn("Techniques illisibles :", e.code || e.message);
+    return techniquesLocales();
+  }
+}
+/** Admin : modifie une partie du document : { "techniques.<id>": {...}, "videos.<id>": null (= effacer), chapitres: [...] }.
+ *  Chemins passés en FieldPath : les id contiennent des tirets. */
+export async function enregistrerTechniques(maj) {
+  exigerComptes();
+  const { F, db } = fb;
+  const ref = F.doc(db, "site", "techniques");
+  const args = [];
+  for (const [k, v] of Object.entries(maj)) args.push(new F.FieldPath(...k.split(".")), v === null ? F.deleteField() : v);
+  args.push(new F.FieldPath("majLe"), F.serverTimestamp());
+  try {
+    await F.updateDoc(ref, ...args);
+  } catch (e) {
+    if (e.code !== "not-found") throw e;
+    // tout premier enregistrement : le document n'existe pas encore
+    const d = { chapitres: [], techniques: {}, videos: {} };
+    for (const [k, v] of Object.entries(maj)) {
+      if (v === null) continue;
+      const [a, b] = k.split(".");
+      if (b) d[a][b] = v; else d[a] = v;
+    }
+    await F.setDoc(ref, { ...d, majLe: F.serverTimestamp() });
+  }
+  return chargerTechniques();
+}
+const cacheVideos = () => ("caches" in window ? caches.open("eo-videos") : Promise.resolve(null));
+const cleVideo = (id) => new URL("./_video/" + encodeURIComponent(id), import.meta.url).href;
+const idVideoSur = (v) => v && typeof v.id === "string" && /^[A-Za-z0-9]{1,40}$/.test(v.id);
+const nomMorceau = (i) => String(i).padStart(3, "0");
+/** La vidéo est-elle déjà enregistrée sur cet appareil (lecture sans téléchargement) ? */
+export async function videoEnCache(v) {
+  if (!idVideoSur(v)) return false;
+  try { const c = await cacheVideos(); return !!(c && (await c.match(cleVideo(v.id)))); } catch { return false; }
+}
+/** Vidéo envoyée par l'admin (Blob), depuis l'appareil ou sinon Firestore. progression(0 à 1) facultatif. */
+export async function lireVideo(v, progression) {
+  if (!idVideoSur(v)) return null;
+  try {
+    const c = await cacheVideos();
+    const r = c && (await c.match(cleVideo(v.id)));
+    if (r) return await r.blob();
+  } catch {}
+  await pret;
+  if (!fb || !courant) return null;
+  const { F, db } = fb;
+  const n = Math.min(MAX_MORCEAUX, Math.max(1, Number(v.morceaux) || 1));
+  const parts = new Array(n);
+  let suivant = 0, faits = 0;
+  const lireUn = async (i) => {
+    const snap = await F.getDoc(F.doc(db, "videos", v.id, "morceaux", nomMorceau(i)));
+    if (!snap.exists()) throw Object.assign(new Error("Morceau manquant"), { code: "app/video-incomplete" });
+    parts[i] = snap.get("d").toUint8Array();
+    progression?.(++faits / n);
+  };
+  // trois morceaux à la fois
+  await Promise.all(Array.from({ length: Math.min(3, n) }, async () => { while (suivant < n) await lireUn(suivant++); }));
+  const blob = new Blob(parts, { type: v.type === "video/webm" ? "video/webm" : "video/mp4" });
+  try { const c = await cacheVideos(); if (c) await c.put(cleVideo(v.id), new Response(blob, { headers: { "Content-Type": blob.type } })); } catch {}
+  return blob;
+}
+async function effacerVideo(v) {
+  if (!idVideoSur(v) || !fb) return;
+  const { F, db } = fb;
+  const n = Math.min(MAX_MORCEAUX, Math.max(1, Number(v.morceaux) || MAX_MORCEAUX));
+  for (let i = 0; i < n; i++) await F.deleteDoc(F.doc(db, "videos", v.id, "morceaux", nomMorceau(i))).catch(() => {});
+  await F.deleteDoc(F.doc(db, "videos", v.id)).catch(() => {});
+  try { const c = await cacheVideos(); if (c) await c.delete(cleVideo(v.id)); } catch {}
+}
+/** Admin : envoie la vidéo (Blob mp4 ou webm, déjà compressée) d'une technique ; remplace la précédente. */
+export async function envoyerVideo(tech, blob, { duree = 0, nom = "" } = {}, progression) {
+  exigerComptes();
+  const type = /^video\/webm/.test(blob.type) ? "video/webm" : "video/mp4";
+  const n = Math.ceil(blob.size / LIM_MORCEAU);
+  if (!n || n > MAX_MORCEAUX) throw Object.assign(new Error("Vidéo trop lourde"), { code: "app/video-lourde" });
+  const { F, db } = fb;
+  const ref = F.doc(F.collection(db, "videos"));
+  const octets = new Uint8Array(await blob.arrayBuffer());
+  for (let i = 0; i < n; i++) {
+    const bout = octets.slice(i * LIM_MORCEAU, Math.min(octets.length, (i + 1) * LIM_MORCEAU));
+    await F.setDoc(F.doc(db, "videos", ref.id, "morceaux", nomMorceau(i)), { d: F.Bytes.fromUint8Array(bout) });
+    progression?.((i + 1) / n);
+  }
+  const meta = { id: ref.id, type, taille: blob.size, duree: Math.round(duree) || 0, morceaux: n };
+  await F.setDoc(ref, { tech, type, taille: blob.size, duree: meta.duree, morceaux: n, nom: String(nom || "").slice(0, 80), le: F.serverTimestamp() });
+  try { const c = await cacheVideos(); if (c) await c.put(cleVideo(ref.id), new Response(blob, { headers: { "Content-Type": type } })); } catch {}
+  const ancienne = (await chargerTechniques()).videos[tech];
+  await enregistrerTechniques({ ["videos." + tech]: meta });
+  if (ancienne && ancienne.id !== meta.id) await effacerVideo(ancienne);
+  return meta;
+}
+/** Admin : vidéo hébergée ailleurs (YouTube, Google Drive, Padlet…) : on ne garde que son adresse https. */
+export async function lierVideo(tech, lien) {
+  exigerComptes();
+  lien = String(lien || "").trim();
+  if (!/^https:\/\/[^\s"'<>]{4,500}$/.test(lien)) throw Object.assign(new Error("Lien invalide"), { code: "app/lien" });
+  const ancienne = (await chargerTechniques()).videos[tech];
+  await enregistrerTechniques({ ["videos." + tech]: { lien } });
+  if (ancienne && ancienne.id) await effacerVideo(ancienne);
+}
+/** Admin : retire la vidéo (envoyée ou liée) d'une technique. */
+export async function retirerVideo(tech) {
+  exigerComptes();
+  const ancienne = (await chargerTechniques()).videos[tech];
+  await enregistrerTechniques({ ["videos." + tech]: null });
+  if (ancienne && ancienne.id) await effacerVideo(ancienne);
+}
+
 /* ---------- Social : profils publics, commentaires ----------
    Réservé aux membres connectés. Les pages passent toujours par ces fonctions. */
 const LIM_COMMENTAIRE = 500;
@@ -787,6 +978,12 @@ const MESSAGES = {
   "app/image": "Ce fichier n'est pas une image lisible (JPEG, PNG ou WebP).",
   "app/image-lourde": "Image trop lourde, même réduite. Choisissez une image plus petite.",
   "app/connexion-requise": "Connectez-vous (onglet Profil) pour commenter.",
+  "app/video-lourde": "Vidéo trop lourde, même compressée : raccourcissez-la (2 minutes au plus conseillées).",
+  "app/video-longue": "Vidéo trop longue (5 minutes au plus) : raccourcissez-la avant de l'envoyer.",
+  "app/video-illisible": "Ce fichier n'est pas une vidéo lisible par ce navigateur (essayez un MP4).",
+  "app/video-navigateur": "Ce navigateur ne sait pas compresser les vidéos : utilisez Chrome, Edge ou Firefox sur ordinateur.",
+  "app/video-incomplete": "Vidéo incomplète : elle doit être renvoyée par l'admin.",
+  "app/lien": "Adresse invalide : collez un lien complet commençant par https://",
 };
 export function messageErreur(e) {
   const code = e?.code || "";
