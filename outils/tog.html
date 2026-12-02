@@ -6,13 +6,13 @@
 <title>T.O.G. · EOPour les nuls</title>
 <meta name="description" content="Techniques de palpation, mobilisation et TOG (P1 et P2) : fiches, vidéos de démonstration de l'école, tirage au sort et séance guidée.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=22"></script>
+<script src="../reglages.js?v=23"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=22">
-<link rel="stylesheet" href="tog/style.css?v=2">
+<link rel="stylesheet" href="../style.css?v=23">
+<link rel="stylesheet" href="tog/style.css?v=3">
 </head>
 <body>
 <div class="app" id="tog">
@@ -30,21 +30,21 @@
 <section class="dview" id="v-apprendre" aria-label="Apprendre" hidden></section>
 <section class="dview" id="v-tirage" aria-label="Tirage au sort" hidden></section>
 <footer class="foot">
-<p>Fiches rédigées à partir des polycopiés du cours de palpation, mobilisation et TOG (P1 et P2), reformulées pour réviser. Les animations sont des schémas simplifiés, dessinés pour ce site : elles montrent ce qui bouge, ce qui reste fixe et le rythme, pas la posture exacte ; les vidéos de démonstration de l'école restent la référence. La progression suit votre compte sur tous vos appareils.</p>
+<p>Fiches rédigées à partir des polycopiés du cours de palpation, mobilisation et TOG (P1 et P2), reformulées pour réviser. Les vidéos sont celles de l'école (Padlet de la promo), affichées sans être recopiées ; en attendant qu'une technique ait la sienne, une animation simplifiée, dessinée pour ce site, montre ce qui bouge et ce qui reste fixe. La progression suit votre compte sur tous vos appareils.</p>
 </footer>
 </main>
 </div>
 <dialog class="modal" id="modal"></dialog>
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
-<script src="tog/techniques.js?v=2"></script>
-<script src="tog/techniques-p1.js?v=2"></script>
+<script src="tog/techniques.js?v=3"></script>
+<script src="tog/techniques-p1.js?v=3"></script>
 <script src="tog/videos-padlet.js?v=1"></script>
 <script src="tog/anim.js?v=1"></script>
 <script src="tog/anim3d.js?v=1"></script>
-<script src="tog/app.js?v=2"></script>
+<script src="tog/app.js?v=3"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, progression synchronisée, contenu et vidéos publiés par l'admin.
-import * as Compte from "../compte.js?v=22";
+import * as Compte from "../compte.js?v=23";
 window.Compte = Compte;
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
 </script>

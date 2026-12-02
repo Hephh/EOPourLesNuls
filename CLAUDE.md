@@ -78,12 +78,17 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
-  techniques { id, ch, titre, art, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action, pieges[],
-  variante, repere, resume, vf, pq }), `videos-padlet.js` (vidéo de l'école de chaque technique, voir plus bas), `app.js`
+  techniques { id, ch, titre, art, groupe, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action,
+  pieges[], variante, repere, resume, vf, pq }), `videos-padlet.js` (vidéo de l'école de chaque technique, voir plus bas), `app.js`
   (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js chargé depuis jsDelivr ; repli sur le 2D sans WebGL
   ni réseau) : seulement pour les techniques qui n'ont pas encore de vidéo, `style.css`. Les id ne changent jamais (progression, vidéos).
-  - `?ch=<chapitre>` : un chapitre (une ligne par chapitre dans outils.js : tog-<chapitre>) ; `?annee=p1|p2` : outils « Tirage au
-    sort » et « Apprendre » de l'année (on y coche années et parties du corps, comme les catégories de M.E. ; choix gardé par entrée).
+  - Accueil : une seule ligne « Révision T.O.G. » par année, comme M.E. (outils.js : `tog-p1` et `tog`, réorganisation du 02/12/2026 :
+    « rearrange l'organisation de tog pour que ça soit mieux » ; avant, 13 lignes : une par chapitre + tirage + apprendre).
+    Elle ouvre `?annee=p1|p2` sur l'onglet Techniques ; on y coche années et parties du corps (choix gardé par entrée).
+    `?ch=<chapitre>` (anciens liens) : un seul chapitre. Chapitre ajouté par l'admin : visible dans la page de son année ; pour une
+    année sans ligne (P3…), `ajouterAuCatalogue` ajoute au catalogue publié la ligne perso `tog-<année>` (type « tog », `annee`).
+  - Dans chaque partie du corps, les techniques sont rangées par `groupe` (articulation, ou position pour le rachis), avec un
+    intertitre dès que le chapitre a au moins deux groupes ; sans groupe : « Autres techniques », à la fin. L'admin le règle dans « Modifier ».
   - Onglets : Techniques (fiches avec la vidéo de l'école, ou l'animation en attendant ; antisèche), Apprendre (séance guidée : rappel actif + grille de 4 éléments
     installation/prises/réalisation/action, exercices générés, répétition mentale, pratique, Veille/Matin, répétition espacée par
     technique), Tirage (comme l'examen pratique : chrono, grille, sans répétition ; la vidéo est présente mais cachée sous un cache

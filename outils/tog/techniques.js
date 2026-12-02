@@ -20,7 +20,7 @@ window.TOG_BASE = {
   techniques: [
     /* ---------------- Épaule ---------------- */
     {
-      id: "ep-gh-levier", ch: "epaule", titre: "Abduction avec bras de levier", art: "Gléno-humérale", type: "Mobilisation", pos: "assis",
+      id: "ep-gh-levier", ch: "epaule", titre: "Abduction avec bras de levier", art: "Gléno-humérale", type: "Mobilisation", pos: "assis", groupe: "Gléno-humérale",
       patient: "Assis en fond de table.",
       praticien: "Assis du côté traité, sur une fesse, derrière le patient, un pied au sol. Le patient pose son coude et son avant-bras sur l'épaule antérieure du praticien.",
       mains: ["Doigts entrelacés, les deux mains sur le moignon de l'épaule, en dehors de l'acromion."],
@@ -41,7 +41,7 @@ window.TOG_BASE = {
       pq: [["D'où vient la force de la technique ?", "Du report du poids du praticien vers l'arrière, qui produit à la fois l'abduction et l'appui vers le bas."]]
     },
     {
-      id: "ep-gh-locomotive", ch: "epaule", titre: "Manivelle « locomotive »", art: "Gléno-humérale", type: "Mobilisation", pos: "dd",
+      id: "ep-gh-locomotive", ch: "epaule", titre: "Manivelle « locomotive »", art: "Gléno-humérale", type: "Mobilisation", pos: "dd", groupe: "Gléno-humérale",
       patient: "Décubitus dorsal, au bord de la table.",
       praticien: "Debout du côté traité, à hauteur de l'épaule, le regard tourné vers les pieds du patient (caudal).",
       mains: [
@@ -66,7 +66,7 @@ window.TOG_BASE = {
       pq: [["Pourquoi parle-t-on de « locomotive » ?", "Les deux mains travaillent à contretemps (coude vers le sol, épaule vers le plafond) : ce couple de forces donne un mouvement de bielle."]]
     },
     {
-      id: "ep-sc-clavicule", ch: "epaule", titre: "Mobilisation de la clavicule", art: "Sterno-claviculaire", type: "Mobilisation", pos: "dd",
+      id: "ep-sc-clavicule", ch: "epaule", titre: "Mobilisation de la clavicule", art: "Sterno-claviculaire", type: "Mobilisation", pos: "dd", groupe: "Sterno-claviculaire",
       patient: "Décubitus dorsal, au bord de la table.",
       praticien: "Debout du côté traité, à hauteur de l'épaule, en légère fente céphalique ouverte vers le patient.",
       mains: [
@@ -91,7 +91,7 @@ window.TOG_BASE = {
 
     /* ---------------- Coude ---------------- */
     {
-      id: "co-circum", ch: "coude", titre: "Circumductions du coude", art: "Huméro-ulnaire et huméro-radiale", type: "Mobilisation", pos: "dd",
+      id: "co-circum", ch: "coude", titre: "Circumductions du coude", art: "Huméro-ulnaire et huméro-radiale", type: "Mobilisation", pos: "dd", groupe: "Huméro-ulnaire et huméro-radiale",
       patient: "Assis ou en décubitus dorsal.",
       praticien: "Debout du côté traité, en dedans du coude, en légère fente.",
       mains: [
@@ -112,7 +112,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "co-flex-ext", ch: "coude", titre: "Flexions-extensions du coude", art: "Huméro-ulnaire et huméro-radiale", type: "Mobilisation", pos: "dd",
+      id: "co-flex-ext", ch: "coude", titre: "Flexions-extensions du coude", art: "Huméro-ulnaire et huméro-radiale", type: "Mobilisation", pos: "dd", groupe: "Huméro-ulnaire et huméro-radiale",
       patient: "Décubitus dorsal, au bord de la table, membre supérieur sorti de la table.",
       praticien: "Debout du côté traité, en fente céphalique ouverte vers le patient, à hauteur du coude.",
       mains: [
@@ -134,7 +134,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "co-tr-post", ch: "coude", titre: "Postériorisation de la tête radiale", art: "Radio-ulnaire supérieure", type: "Mobilisation", pos: "dd",
+      id: "co-tr-post", ch: "coude", titre: "Postériorisation de la tête radiale", art: "Radio-ulnaire supérieure", type: "Mobilisation", pos: "dd", groupe: "Tête radiale (radio-ulnaire supérieure)",
       patient: "Décubitus dorsal, bras en supination posé sur la table.",
       praticien: "Debout du côté traité, en dehors du coude, en fente céphalique ouverte vers le patient.",
       mains: [
@@ -158,7 +158,7 @@ window.TOG_BASE = {
       pq: [["Pourquoi ne pas dépasser 90° de pronation ?", "Pour garder le contact sur la face antérieure de la tête radiale."]]
     },
     {
-      id: "co-tr-ant", ch: "coude", titre: "Antériorisation de la tête radiale", art: "Radio-ulnaire supérieure", type: "Mobilisation", pos: "dd",
+      id: "co-tr-ant", ch: "coude", titre: "Antériorisation de la tête radiale", art: "Radio-ulnaire supérieure", type: "Mobilisation", pos: "dd", groupe: "Tête radiale (radio-ulnaire supérieure)",
       patient: "Assis ou en décubitus dorsal.",
       praticien: "Debout en légère fente, du côté traité, en dehors du coude.",
       mains: [
@@ -183,7 +183,7 @@ window.TOG_BASE = {
       pq: [["Comment éviter l'hyperextension du coude en fin de mouvement ?", "En faisant butée avec sa crête iliaque."]]
     },
     {
-      id: "co-mio", ch: "coude", titre: "Membrane interosseuse", art: "Membrane interosseuse de l'avant-bras", type: "Étirement", pos: "dd",
+      id: "co-mio", ch: "coude", titre: "Membrane interosseuse", art: "Membrane interosseuse de l'avant-bras", type: "Étirement", pos: "dd", groupe: "Membrane interosseuse",
       patient: "Décubitus dorsal, bras allongé en supination sur la table.",
       praticien: "Debout du côté traité, en fente céphalique ouverte vers le patient, à l'aplomb du poignet et en dehors de celui-ci.",
       mains: [
@@ -208,7 +208,7 @@ window.TOG_BASE = {
 
     /* ---------------- Poignet et main ---------------- */
     {
-      id: "po-rui", ch: "poignet", titre: "Radio-ulnaire inférieure : glissements antéropostérieurs", art: "Radio-ulnaire inférieure", type: "Mobilisation", pos: "dd",
+      id: "po-rui", ch: "poignet", titre: "Radio-ulnaire inférieure : glissements antéropostérieurs", art: "Radio-ulnaire inférieure", type: "Mobilisation", pos: "dd", groupe: "Radio-ulnaire inférieure",
       patient: "Assis, ou mieux en décubitus dorsal, avant-bras en pronation sur la table (l'appui aide à fixer l'un des deux os).",
       praticien: "Debout du côté traité, en fente céphalique, à hauteur du poignet.",
       mains: [
@@ -228,7 +228,7 @@ window.TOG_BASE = {
       vf: [["Les pouces sont en avant, les index en arrière.", false, "Pouces en arrière (postérieurs), index en avant."]]
     },
     {
-      id: "po-rc-glis", ch: "poignet", titre: "Radio-carpienne : glissements de la 1re rangée", art: "Radio-carpienne", type: "Mobilisation", pos: "dd",
+      id: "po-rc-glis", ch: "poignet", titre: "Radio-carpienne : glissements de la 1re rangée", art: "Radio-carpienne", type: "Mobilisation", pos: "dd", groupe: "Radio-carpienne et médio-carpienne",
       patient: "Assis ou en décubitus dorsal, avant-bras en pronation.",
       praticien: "Debout du côté traité, en légère fente, à hauteur du poignet.",
       mains: [
@@ -246,7 +246,7 @@ window.TOG_BASE = {
       resume: "Assis ou DD, pronation ; mains en miroir et en contact : la céphalique au-dessus des styloïdes fixe (appui abdomen/EIAS), la caudale sur la 1re rangée fait des glissements AP en cisaillement."
     },
     {
-      id: "po-rc-circ", ch: "poignet", titre: "Radio-carpienne : circumductions de la 1re rangée", art: "Radio-carpienne et intercarpiennes", type: "Mobilisation", pos: "dd",
+      id: "po-rc-circ", ch: "poignet", titre: "Radio-carpienne : circumductions de la 1re rangée", art: "Radio-carpienne et intercarpiennes", type: "Mobilisation", pos: "dd", groupe: "Radio-carpienne et médio-carpienne",
       patient: "Assis, ou mieux en décubitus dorsal, avant-bras en pronation.",
       praticien: "Debout du côté traité, en légère fente, à hauteur du poignet.",
       mains: [
@@ -265,7 +265,7 @@ window.TOG_BASE = {
       vf: [["Le décubitus dorsal facilite la traction par rapport à la position assise.", true, "D'où « idéalement en décubitus dorsal »."]]
     },
     {
-      id: "po-mc-glis", ch: "poignet", titre: "Médio-carpienne : glissements de la 2e rangée", art: "Médio-carpienne", type: "Mobilisation", pos: "dd",
+      id: "po-mc-glis", ch: "poignet", titre: "Médio-carpienne : glissements de la 2e rangée", art: "Médio-carpienne", type: "Mobilisation", pos: "dd", groupe: "Radio-carpienne et médio-carpienne",
       patient: "Comme pour la première rangée : assis ou en décubitus dorsal, avant-bras en pronation.",
       praticien: "Debout du côté traité, en légère fente, à hauteur du poignet.",
       mains: [
@@ -277,7 +277,7 @@ window.TOG_BASE = {
       resume: "Comme la 1re rangée, un cran plus bas : la main céphalique fixe la rangée proximale, la caudale fait glisser la rangée distale (AP, en cisaillement)."
     },
     {
-      id: "po-mc-circ", ch: "poignet", titre: "Médio-carpienne : circumductions de la 2e rangée", art: "Médio-carpienne", type: "Mobilisation", pos: "dd",
+      id: "po-mc-circ", ch: "poignet", titre: "Médio-carpienne : circumductions de la 2e rangée", art: "Médio-carpienne", type: "Mobilisation", pos: "dd", groupe: "Radio-carpienne et médio-carpienne",
       patient: "Comme pour la première rangée : assis ou en décubitus dorsal, avant-bras en pronation.",
       praticien: "Debout du côté traité, en légère fente, à hauteur du poignet.",
       mains: ["Même prise pouce-index que pour la première rangée, mais sur la rangée distale."],
@@ -286,7 +286,7 @@ window.TOG_BASE = {
       resume: "Comme la 1re rangée en circumductions, mais les prises sont sur la rangée distale."
     },
     {
-      id: "po-carpe-compr", ch: "poignet", titre: "Carpe en compression et circumductions (« bras de fer »)", art: "Carpe (technique globale)", type: "Technique globale", pos: "chaise",
+      id: "po-carpe-compr", ch: "poignet", titre: "Carpe en compression et circumductions (« bras de fer »)", art: "Carpe (technique globale)", type: "Technique globale", pos: "chaise", groupe: "Carpe : techniques globales",
       patient: "Assis sur une chaise, face à la table ; coude du côté traité fléchi et posé sur la table, comme pour un bras de fer.",
       praticien: "Assis sur une chaise, face à la table et au patient.",
       mains: [
@@ -309,7 +309,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "po-carpe-ouv", ch: "poignet", titre: "Carpe en ouverture (canal carpien)", art: "Carpe (technique globale)", type: "Technique globale", pos: "dd",
+      id: "po-carpe-ouv", ch: "poignet", titre: "Carpe en ouverture (canal carpien)", art: "Carpe (technique globale)", type: "Technique globale", pos: "dd", groupe: "Carpe : techniques globales",
       patient: "Assis ou en décubitus dorsal, avant-bras en supination.",
       praticien: "Debout du côté traité, en légère fente, à hauteur du poignet.",
       mains: [
@@ -332,7 +332,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "po-tm", ch: "poignet", titre: "Trapézo-métacarpienne", art: "Trapézo-métacarpienne", type: "Mobilisation", pos: "dd",
+      id: "po-tm", ch: "poignet", titre: "Trapézo-métacarpienne", art: "Trapézo-métacarpienne", type: "Mobilisation", pos: "dd", groupe: "Main et doigts",
       patient: "Assis ou en décubitus dorsal, avant-bras en position neutre de prono-supination.",
       praticien: "Debout du côté traité, en légère fente, à hauteur du poignet.",
       mains: [
@@ -350,7 +350,7 @@ window.TOG_BASE = {
       vf: [["L'avant-bras est en pronation complète.", false, "En position neutre de prono-supination."]]
     },
     {
-      id: "po-meta", ch: "poignet", titre: "Métacarpes en « touches de piano »", art: "Carpo-métacarpiennes et intermétacarpiennes", type: "Mobilisation", pos: "dd",
+      id: "po-meta", ch: "poignet", titre: "Métacarpes en « touches de piano »", art: "Carpo-métacarpiennes et intermétacarpiennes", type: "Mobilisation", pos: "dd", groupe: "Main et doigts",
       patient: "Assis ou en décubitus dorsal, avant-bras en pronation.",
       praticien: "Face au patient, debout du côté traité, en légère fente, à hauteur de la main.",
       mains: [
@@ -369,7 +369,7 @@ window.TOG_BASE = {
       vf: [["Cette technique mobilise aussi le premier métacarpien.", false, "Le premier métacarpien n'est pas concerné : il a sa propre technique (trapézo-métacarpienne)."]]
     },
     {
-      id: "po-doigts", ch: "poignet", titre: "Doigts : MCP, IPP et IPD", art: "Métacarpo-phalangiennes et interphalangiennes", type: "Mobilisation", pos: "dd",
+      id: "po-doigts", ch: "poignet", titre: "Doigts : MCP, IPP et IPD", art: "Métacarpo-phalangiennes et interphalangiennes", type: "Mobilisation", pos: "dd", groupe: "Main et doigts",
       patient: "Assis ou en décubitus dorsal, avant-bras en pronation.",
       praticien: "Debout du côté traité, en légère fente, en dedans ou en dehors de la main selon l'articulation à mobiliser (latérale ou médiale), là où c'est le plus pratique.",
       mains: [
@@ -386,7 +386,7 @@ window.TOG_BASE = {
 
     /* ---------------- Thorax et rachis dorsal ---------------- */
     {
-      id: "th-rolling", ch: "thorax", titre: "Rolling dorsal en procubitus", art: "Rachis thoracique", type: "Mobilisation", pos: "pv",
+      id: "th-rolling", ch: "thorax", titre: "Rolling dorsal en procubitus", art: "Rachis thoracique", type: "Mobilisation", pos: "pv", groupe: "En procubitus",
       patient: "Procubitus, au milieu de la table, pieds dépassant de la table.",
       praticien: "Debout à hauteur de la région lombaire, en légère fente vers la table.",
       mains: [
@@ -411,7 +411,7 @@ window.TOG_BASE = {
       pq: [["Pourquoi mobiliser de bas en haut ?", "Parce que la technique est à levier inférieur : le mouvement part du bassin."]]
     },
     {
-      id: "th-ms-mob", ch: "thorax", titre: "Rachis dorsal via le membre supérieur (procubitus)", art: "Rachis thoracique, de T1 à T9 environ", type: "Mobilisation", pos: "pv",
+      id: "th-ms-mob", ch: "thorax", titre: "Rachis dorsal via le membre supérieur (procubitus)", art: "Rachis thoracique, de T1 à T9 environ", type: "Mobilisation", pos: "pv", groupe: "En procubitus",
       patient: "Procubitus, au bord de la table pour laisser l'épaule libre, pieds dépassant de la table.",
       praticien: "Debout du côté traité, plaqué contre le tronc du patient, en fente avant prononcée ouverte vers l'intérieur. Il place l'épaule du patient à 90° d'abduction, bras dans le plan de la table, coude à 90° de flexion, avant-bras pendant.",
       mains: [
@@ -433,7 +433,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "th-paravert", ch: "thorax", titre: "Étirement des paravertébraux controlatéraux via le membre supérieur", art: "Muscles paravertébraux thoraciques", type: "Étirement", pos: "pv",
+      id: "th-paravert", ch: "thorax", titre: "Étirement des paravertébraux controlatéraux via le membre supérieur", art: "Muscles paravertébraux thoraciques", type: "Étirement", pos: "pv", groupe: "En procubitus",
       patient: "Procubitus, au bord de la table pour laisser l'épaule libre, pieds dépassant de la table.",
       praticien: "Même installation que la mobilisation du rachis via le membre supérieur : plaqué au tronc, fente avant prononcée ouverte vers l'intérieur, épaule du patient à 90° d'abduction, coude à 90°, avant-bras pendant.",
       mains: [
@@ -455,7 +455,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "th-trapeze", ch: "thorax", titre: "Étirement du trapèze supérieur en procubitus", art: "Trapèze, faisceau supérieur", type: "Étirement", pos: "pv",
+      id: "th-trapeze", ch: "thorax", titre: "Étirement du trapèze supérieur en procubitus", art: "Trapèze, faisceau supérieur", type: "Étirement", pos: "pv", groupe: "En procubitus",
       patient: "Procubitus, au bord de la table pour laisser l'épaule libre, pieds dépassant ; tête tournée de préférence du côté opposé au praticien.",
       praticien: "Même installation : plaqué au tronc, fente avant prononcée ouverte vers l'intérieur, épaule du patient à 90° d'abduction, coude à 90°, avant-bras pendant.",
       mains: [
@@ -477,7 +477,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "th-ext", ch: "thorax", titre: "Rachis dorsal en extension, procubitus", art: "Rachis thoracique, de T1 à T9 environ", type: "Mobilisation", pos: "pv",
+      id: "th-ext", ch: "thorax", titre: "Rachis dorsal en extension, procubitus", art: "Rachis thoracique, de T1 à T9 environ", type: "Mobilisation", pos: "pv", groupe: "En procubitus",
       patient: "Procubitus, centré sur la table ; il tient ses coudes, sort les avant-bras de la table et pose le front dessus.",
       praticien: "Debout à la tête du patient, décalé d'un côté, en fente caudale. Son avant-bras céphalique saisit les avant-bras du patient et les repose sur sa cuisse céphalique.",
       mains: [
@@ -501,7 +501,7 @@ window.TOG_BASE = {
       ]
     },
     {
-      id: "th-assis", ch: "thorax", titre: "Rachis dorsal assis : inclinaisons et rotations", art: "Rachis thoracique", type: "Mobilisation", pos: "assis",
+      id: "th-assis", ch: "thorax", titre: "Rachis dorsal assis : inclinaisons et rotations", art: "Rachis thoracique", type: "Mobilisation", pos: "assis", groupe: "Assis",
       patient: "Assis en fond de table, mains sur les épaules, coudes superposés.",
       praticien: "Debout derrière le patient, décalé d'un côté, genou externe posé sur la table contre le bassin du patient, l'autre pied au sol ; assez proche pour que le patient puisse s'appuyer sur lui, ce qui est indispensable pour contrôler le mouvement.",
       mains: [

@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=22"></script>
+<script src="reglages.js?v=23"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="stylesheet" href="style.css?v=23">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=22";
-import * as C from "./compte.js?v=22";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=23";
+import * as C from "./compte.js?v=23";
 
 const R = window.Reglages;
 
@@ -185,13 +185,14 @@ function appliquerCatalogue(c) {
     o.emoji = (typeof p.emoji === "string" && p.emoji) || d.emoji;
   }
   // Outils écrits depuis l'admin (QCM, fiches) : une seule page, outils/contenu.html?id=…
-  // Chapitres de techniques ajoutés depuis l'outil T.O.G. : outils/tog.html?ch=…
+  // Lignes T.O.G. ajoutées depuis l'outil T.O.G. : page d'une année (outils/tog.html?annee=…) ou, plus anciennes, d'un chapitre (?ch=…)
   for (const [id, p] of Object.entries(CAT.outils)) {
     if (!p || !p.perso || ID_BASE.has(id) || !/^[a-z0-9-]+$/.test(id)) continue;
     if (p.type === "tog") {
-      if (!/^[a-z0-9-]{1,40}$/.test(String(p.ch || ""))) continue;
-      OUTILS.push({ id, perso: true, typePerso: "tog", titre: String(p.titre || "Chapitre"), emoji: String(p.emoji || "🤲"), type: "Techniques, animations, tirage au sort",
-        description: String(p.description || ""), fichier: "outils/tog.html?ch=" + p.ch, matiere: matiereDe(p.matiere)?.nom || "", annee: p.annee });
+      const ch = /^[a-z0-9-]{1,40}$/.test(String(p.ch || "")) ? p.ch : "", an = /^p[1-9]$/.test(String(p.annee || "")) ? p.annee : "";
+      if (!ch && !an) continue;
+      OUTILS.push({ id, perso: true, typePerso: "tog", titre: String(p.titre || (ch ? "Chapitre" : "Révision T.O.G.")), emoji: String(p.emoji || "🤲"), type: "Techniques, vidéos de l'école, tirage au sort",
+        description: String(p.description || ""), fichier: "outils/tog.html?" + (ch ? "ch=" + ch : "annee=" + an), matiere: matiereDe(p.matiere)?.nom || "", annee: p.annee });
       continue;
     }
     const type = p.type === "fiche" ? "fiche" : "qcm";
@@ -2036,13 +2037,13 @@ function mettreALaCorbeille(o) {
 
 async function supprimerOutilPerso(o) {
   if (o.typePerso === "tog") {
-    // chapitre de techniques : seule sa ligne disparaît ; ses techniques se gèrent dans l'outil T.O.G.
-    return confirmer(`Retirer « ${o.titre} » de l'accueil ?`, "La ligne du chapitre disparaît pour tout le monde. Ses techniques restent dans l'outil T.O.G., où elles se suppriment.", "Retirer", async () => {
+    // ligne T.O.G. : seule la ligne disparaît ; les techniques se gèrent dans l'outil T.O.G.
+    return confirmer(`Retirer « ${o.titre} » de l'accueil ?`, "La ligne disparaît pour tout le monde. Les techniques restent dans l'outil T.O.G., où elles se suppriment.", "Retirer", async () => {
       const c = copieCat();
       delete c.outils[o.id];
       delete c.masques[o.id];
       delete c.images[o.id];
-      await publierCat(c, "Chapitre retiré de l'accueil");
+      await publierCat(c, "Ligne retirée de l'accueil");
     });
   }
   confirmer(`Supprimer « ${o.titre} » ?`, "Son contenu (questions, blocs, images) est effacé définitivement pour tout le monde.", "Supprimer", async () => {

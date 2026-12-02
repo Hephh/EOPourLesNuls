@@ -100,7 +100,7 @@ const texte = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
 const lignes = (x) => (Array.isArray(x) ? x.filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim().slice(0, 600)).slice(0, 20) : []);
 function propreTech(o) {
   const r = {};
-  [['titre', 120], ['art', 120], ['type', 40], ['patient', 600], ['praticien', 900], ['action', 600], ['variante', 900], ['repere', 600], ['resume', 600]]
+  [['titre', 120], ['art', 120], ['groupe', 60], ['type', 40], ['patient', 600], ['praticien', 900], ['action', 600], ['variante', 900], ['repere', 600], ['resume', 600]]
     .forEach(([k, n]) => { if (typeof o[k] === 'string') r[k] = texte(o[k], n); });
   ['mains', 'temps', 'pieges'].forEach((k) => { if (Array.isArray(o[k])) r[k] = lignes(o[k]); });
   if (idOk(o.ch)) r.ch = o.ch;
@@ -273,7 +273,7 @@ function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   let v = VUES.includes(h) ? h : null, cible = null;
   if (!v && h.startsWith('t-') && TECHS[h.slice(2)]) { v = 'techniques'; cible = h.slice(2); }
-  if (!v) v = chFixe() ? 'techniques' : 'apprendre';
+  if (!v) v = 'techniques'; // ligne « Révision T.O.G. » de l'accueil : on arrive sur les fiches, Apprendre et Tirage sont à un onglet
   const change = v !== VUE;
   VUE = v;
   for (const x of VUES) $('v-' + x).hidden = x !== v;
@@ -455,10 +455,19 @@ function avecQuoi(ts) {
   if (na === n) return (n > 1 ? 'chacune ' : '') + 'avec son animation';
   return na ? 'avec une animation pour ' + na + ' sur ' + n : 'sans vidéo pour l\'instant';
 }
+/* techniques d'un chapitre, rangées par groupe (articulation, ou position pour le rachis) quand le chapitre en a au moins deux ;
+   les techniques sans groupe (ajoutées par l'admin) viennent à la fin */
+function listeGroupee(liste) {
+  const groupes = [];
+  for (const t of liste) { const g = t.groupe || ''; let x = groupes.find((y) => y.g === g); if (!x) groupes.push(x = { g, ts: [] }); x.ts.push(t); }
+  if (groupes.filter((x) => x.g).length < 2) return liste.map(carteTechnique).join('');
+  groupes.sort((a, b) => (a.g ? 0 : 1) - (b.g ? 0 : 1));
+  return groupes.map((x) => '<h4 class="grp-titre">' + esc(x.g || 'Autres techniques') + '<span>' + x.ts.length + '</span></h4>' + x.ts.map(carteTechnique).join('')).join('');
+}
 function rendreTechniques(cible) {
-  const f = chFixe(), ts = affichees(), act = ts.filter((t) => !t.masquee);
+  const f = chFixe(), ts = affichees(), act = ts.filter((t) => !t.masquee), an = f ? [] : choix().annees;
   if (cible && TECHS[cible]) OUVERTES.add(cible);
-  let h = '<div class="pband"><p class="sur">T.O.G. · palpation, mobilisation et TOG</p><h2>' + (f ? esc(f.nom) : 'Les techniques') + '</h2>'
+  let h = '<div class="pband"><p class="sur">T.O.G. · palpation, mobilisation et TOG</p><h2>' + (f ? esc(f.nom) : 'Les techniques' + (an.length === 1 ? ' de ' + esc(an[0]) : '')) + '</h2>'
     + '<p class="sub">' + (f && f.source ? esc(f.source) + ' · ' : '') + pluriel(act.length, 'technique') + ' : installation, prises, réalisation et action, ' + avecQuoi(act) + '.</p>'
     + puces() + stats(act)
     + '<div class="btns"><a class="btn btn-primary" href="#apprendre">' + ICO.ampoule + 'Séance guidée</a><a class="btn" href="#tirage">' + ICO.de + 'Tirage au sort</a></div>'
@@ -469,8 +478,9 @@ function rendreTechniques(cible) {
   } else {
     for (const c of chVisibles().filter((x) => selection().includes(x.id))) {
       const liste = ts.filter((t) => t.ch === c.id);
-      h += '<section class="ch-bloc" aria-label="' + esc(c.nom) + '"><h3 class="ch-titre">' + esc((c.emoji ? c.emoji + ' ' : '') + c.nom) + ' <span class="badge">' + anneeCh(c) + '</span>' + (c.cache ? ' <span class="badge">masqué</span>' : '') + '</h3>'
-        + (liste.length ? liste.map(carteTechnique).join('') : '<p class="vide-d">Pas encore de technique dans ce chapitre.</p>')
+      h += '<section class="ch-bloc" aria-label="' + esc(c.nom) + '"><h3 class="ch-titre">' + esc((c.emoji ? c.emoji + ' ' : '') + c.nom) + ' <span class="badge">' + anneeCh(c) + '</span>' + (c.cache ? ' <span class="badge">masqué</span>' : '')
+        + (liste.length ? '<span class="ch-n">' + pluriel(liste.length, 'technique') + '</span>' : '') + '</h3>'
+        + (liste.length ? listeGroupee(liste) : '<p class="vide-d">Pas encore de technique dans ce chapitre.</p>')
         + (ADMIN ? '<button class="btn adm" type="button" data-act="ajouter" data-ch="' + esc(c.id) + '">' + ICO.plus + 'Ajouter une technique dans « ' + esc(c.nom) + ' »</button>' : '')
         + '</section>';
     }
@@ -1121,7 +1131,7 @@ function actionTir(a, b) {
 
 /* ---------- admin : techniques, chapitres, vidéos (écrit par compte.js) ---------- */
 function adminChapitres() {
-  return '<div class="pband adm-ch"><h3 class="ap-h">Admin · chapitres</h3><p class="sub petit">Un nouveau polycopié ? Ajoutez son chapitre : il apparaît dans les choix de cette page et comme une ligne dans son année (T.O.G.) sur l\'accueil.</p>'
+  return '<div class="pband adm-ch"><h3 class="ap-h">Admin · chapitres</h3><p class="sub petit">Un nouveau polycopié ? Ajoutez son chapitre : il apparaît dans les parties du corps de cette page, pour son année. L\'accueil garde une seule ligne « Révision T.O.G. » par année.</p>'
     + '<ul class="adm-liste">' + CHAP.map((c) => '<li><span>' + esc((c.emoji ? c.emoji + ' ' : '') + c.nom) + ' · ' + anneeCh(c) + (c.cache ? ' · masqué' : '') + '</span><span class="btns"><button class="btn btn-sm" type="button" data-act="ch-modifier" data-ch="' + esc(c.id) + '">Modifier</button><button class="btn btn-sm" type="button" data-act="ch-cacher" data-ch="' + esc(c.id) + '">' + (c.cache ? 'Afficher' : 'Masquer') + '</button></span></li>').join('') + '</ul>'
     + '<button class="btn" type="button" data-act="ch-ajouter">' + ICO.plus + 'Ajouter un chapitre</button>'
     + '<h3 class="ap-h adm-pad-h">Admin · vidéos de l\'école</h3><p class="sub petit">' + pluriel(TECH.filter((t) => !t.masquee && aVideo(t)).length, 'technique') + ' avec la vidéo du Padlet de la promo. Une nouvelle vidéo publiée dans la section TOG d\'un Padlet ? Vérifiez ici et rattachez-la à sa technique.</p>'
@@ -1232,6 +1242,8 @@ function editer(id, ch) {
     + champ('titre', 'Titre', 120, ' required')
     + '<label class="champ-lab" for="ed-ch">Chapitre</label><select class="champ" id="ed-ch">' + CHAP.map((c) => '<option value="' + esc(c.id) + '"' + (c.id === v.ch ? ' selected' : '') + '>' + esc(c.nom) + '</option>').join('') + '</select>'
     + champ('art', 'Articulation ou structure', 120)
+    + champ('groupe', 'Groupe dans la partie du corps <small>(intertitre de la liste, facultatif)</small>', 60, ' list="ed-groupes" placeholder="Ex. Sacro-iliaque, En décubitus latéral…"')
+    + '<datalist id="ed-groupes">' + [...new Set(TECH.map((x) => x.groupe).filter(Boolean))].map((g) => '<option value="' + esc(g) + '">').join('') + '</datalist>'
     + champ('type', 'Type', 40, ' list="ed-types"') + '<datalist id="ed-types">' + TYPES.map((x) => '<option value="' + x + '">').join('') + '</datalist>'
     + '<label class="champ-lab" for="ed-pos">Installation du patient (pictogramme)</label><select class="champ" id="ed-pos">' + Object.entries(POSITIONS).map(([k, l]) => '<option value="' + k + '"' + (k === v.pos ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
     + zone('patient', 'Patient', 2) + zone('praticien', 'Praticien', 3) + zone('mains', 'Prises', 4, 'une par ligne') + zone('temps', 'Réalisation', 5, 'un temps par ligne, dans l\'ordre')
@@ -1247,7 +1259,7 @@ function editer(id, ch) {
     const err = (txt) => { const p = m.querySelector('#ed-err'); p.textContent = txt; p.hidden = false; };
     m.querySelector('#ed').onsubmit = async (ev) => {
       ev.preventDefault();
-      const d = { titre: val('titre').trim(), ch: val('ch'), art: val('art').trim(), type: val('type').trim(), pos: val('pos'), patient: val('patient').trim(), praticien: val('praticien').trim(),
+      const d = { titre: val('titre').trim(), ch: val('ch'), art: val('art').trim(), groupe: val('groupe').trim(), type: val('type').trim(), pos: val('pos'), patient: val('patient').trim(), praticien: val('praticien').trim(),
         mains: liste('mains'), temps: liste('temps'), action: val('action').trim(), pieges: liste('pieges'), variante: val('variante').trim(), repere: val('repere').trim(), resume: val('resume').trim(), padlet: val('padlet').trim() };
       if (!d.titre) return err('Indiquez un titre.');
       if (!d.temps.length) return err('Indiquez au moins un temps de réalisation.');
@@ -1313,20 +1325,23 @@ async function cacherChapitre(id) {
   liste.push(Object.assign({}, ancien, { id, cache: !c.cache }));
   publier({ chapitres: liste }, c.cache ? 'Chapitre affiché' : 'Chapitre masqué pour les membres');
 }
-/* nouveau chapitre : sa ligne sur l'accueil (P2 › T.O.G.), par le catalogue publié de l'admin */
+/* nouveau chapitre : il apparaît dans la page T.O.G. de son année. L'accueil n'a qu'une ligne « Révision T.O.G. » par année :
+   celle de outils.js pour P1 et P2, ajoutée ici au catalogue publié pour une autre année. */
+const LIGNES_ANNEE = { p1: 'tog-p1', p2: 'tog' };
 async function ajouterAuCatalogue(c) {
+  const annee = String(c.annee || 'P2').toLowerCase();
+  if (LIGNES_ANNEE[annee]) { toast('Chapitre ajouté : il apparaît dans « Révision T.O.G. » de ' + annee.toUpperCase()); return; }
   try {
     const cat = await C().chargerCatalogue();
-    if (!cat) { toast('Publiez une fois l\'organisation (Admin ▸ Organisation) pour voir ce chapitre sur l\'accueil'); return; }
-    const id = 'tog-' + c.id;
+    if (!cat) { toast('Publiez une fois l\'organisation (Admin ▸ Organisation) pour voir la ligne T.O.G. de ' + annee.toUpperCase() + ' sur l\'accueil'); return; }
+    const id = 'tog-' + annee;
     if (cat.outils[id]) return;
-    const annee = String(c.annee || 'P2').toLowerCase();
     const ref = Object.values(cat.outils).find((o) => o && o.annee === annee && cat.matieres.some((m) => m.id === o.matiere && m.nom === 'T.O.G.')) || {};
     let mat = cat.matieres.find((x) => x.id === ref.matiere) || cat.matieres.find((x) => x.annee === annee && x.nom === 'T.O.G.');
     if (!mat) { mat = { id: 'm-' + annee + '-t-o-g', annee, nom: 'T.O.G.', emoji: '🤲', complet: 'Palpation, mobilisation et TOG', prof: 'M. Alcoulombre' }; cat.matieres.push(mat); }
-    cat.outils[id] = { perso: true, type: 'tog', ch: c.id, titre: c.nom, emoji: c.emoji || '🤲', annee, matiere: mat.id, description: '', cache: false };
+    cat.outils[id] = { perso: true, type: 'tog', titre: 'Révision T.O.G.', emoji: '🤲', annee, matiere: mat.id, description: '', cache: false };
     await C().enregistrerCatalogue(cat);
-    toast('Chapitre ajouté, aussi sur l\'accueil (' + annee.toUpperCase() + ' › T.O.G.)');
+    toast('Chapitre ajouté ; « Révision T.O.G. » apparaît sur l\'accueil (' + annee.toUpperCase() + ' › T.O.G.)');
   } catch (e) {
     toast(msg(e, 'Chapitre ajouté ; ligne de l\'accueil à placer dans Admin ▸ Organisation'));
   }
