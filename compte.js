@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=24";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=25";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -110,7 +110,8 @@ const sessionConnue = () => { try { return localStorage.getItem(CLE_SESSION) ===
 /** "ok" : la page peut s'afficher ; "attente" : on ne sait pas encore ; "refuse" : personne n'est connecté ; "maintenance" : site fermé. */
 export function acces() {
   if (!comptesActifs) return "ok";
-  if (maintenanceFerme()) return maintenanceLue || authConnue ? "maintenance" : "attente";
+  const m = maintenanceFerme(); // "" | "site" (tout le monde) | "compte" (ce compte seulement)
+  if (m) return authConnue || (m === "site" && maintenanceLue) ? "maintenance" : "attente";
   if (courant) return refus ? "refuse" : "ok";
   if (!authConnue) return sessionConnue() ? "ok" : "attente";
   if (!fb) return sessionConnue() ? "ok" : "refuse"; // Firebase injoignable (hors ligne) : l'appareil d'un membre reste ouvert
@@ -150,12 +151,12 @@ const cleEtat = (uid) => "acces-compte:" + uid;
 async function verifierCompte() {
   refus = null;
   if (!fb || !courant) return;
-  if (await testerAdmin()) { ecrireDroits(true, []); return; }
+  if (await testerAdmin()) { ecrireDroits(true); return; }
   try {
     const { F, db } = fb;
     const [c, m] = await Promise.all([F.getDoc(F.doc(db, "comptes", courant.uid)), F.getDoc(F.doc(db, "site", "acces"))]);
     const invitation = m.exists() && m.data().mode === "invitation";
-    ecrireDroits(false, c.exists() ? c.data().contenus : []);
+    ecrireDroits(false, c.exists() ? c.data() : {});
     if (c.exists()) {
       const d = c.data(), exp = d.expire && d.expire.toMillis ? d.expire.toMillis() : null;
       if (d.statut === "suspendu") refus = { raison: "suspendu" };
@@ -171,35 +172,54 @@ async function verifierCompte() {
 /** Pourquoi un compte connecté n'entre pas (null s'il entre) : { raison: "attente" | "suspendu" | "expire", expire }. */
 export const refusAcces = () => refus;
 
-/* ---------- Contenus à accès restreint (Admin ▸ Organisation ▸ Accès) ----------
-   site/catalogue.verrous = { <cible>: { mdp?: { sel, hash }, comptes?: true, cache?: true } } ; cible : « a:<année> », « m:<matière> »,
-   « o:<outil> » ou « c:<outil>:<catégorie> ». Ancien format annees[].mdp encore lu.
-   Entrent : l'admin ; un compte choisi (comptes/{uid}.contenus contient la cible) ; un appareil où le mot de passe a été saisi
-   (« mdp-ok:<cible> » = hash, un nouveau mot de passe referme). Tous les verrous du chemin (année, matière, outil) doivent être ouverts.
-   Seul le hash PBKDF2 est publié. Limite : les fichiers du site restent lisibles par leur adresse ; les contenus écrits dans
-   l'admin (contenus/{id}) réservés à des comptes sont aussi protégés par firestore.rules. */
-const CLE_DROITS = "droits"; // { uid, admin, contenus } du dernier compte vérifié ici : affichage immédiat, puis vérification
+/* ---------- Contenus à accès restreint, en maintenance ou masqués (Admin ▸ Organisation ▸ Accès, Admin ▸ Comptes) ----------
+   Pour tout le monde : site/catalogue.verrous = { <cible>: { mdp?: { sel, hash }, comptes?, cache?, maint?, msg?, img? } } ; cible :
+   « a:<année> », « m:<matière> », « o:<outil> » ou « c:<outil>:<catégorie> ». Ancien format annees[].mdp encore lu.
+     restreint = mdp et/ou comptes (cache : masqué aux personnes sans accès) ; en maintenance = maint + comptes ; masqué = cache + comptes ;
+     msg et img (médiathèque) : message et image de l'écran de maintenance de la cible.
+   Pour un compte : comptes/{uid}.contenus = cibles ouvertes malgré tout ; comptes/{uid}.etats = { <cible>: "maint" | "cache" }, qui
+   l'emporte sur le réglage général (« s:site » : le site entier). L'admin voit toujours tout.
+   Mot de passe : saisi une fois par appareil (« mdp-ok:<cible> » = hash, un nouveau mot de passe referme). Toutes les cibles du chemin
+   (année, matière, outil) doivent être ouvertes. Seul le hash PBKDF2 est publié. Pas en direct : pris en compte à l'ouverture d'une page.
+   Limite : les fichiers du site restent lisibles par leur adresse ; les contenus écrits dans l'admin (contenus/{id}) fermés à un compte
+   sont aussi protégés par firestore.rules. */
+const CLE_DROITS = "droits"; // { uid, admin, contenus, etats } du dernier compte vérifié ici : affichage immédiat, puis vérification
+export const CIBLE_SITE = "s:site";
+const CIBLE = /^[amoc]:[a-z0-9:_-]{1,90}$/;
+const objet = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+/** États propres à un compte : { <cible>: "maint" | "cache" }. */
+export function etatsSurs(e) {
+  const r = {};
+  for (const [k, v] of Object.entries(objet(e)).slice(0, 300)) if ((CIBLE.test(k) || k === CIBLE_SITE) && (v === "maint" || v === "cache")) r[k] = v;
+  return r;
+}
+const contenusSurs = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === "string").slice(0, 300) : []);
 let droits = lire(CLE_DROITS, null);
-function ecrireDroits(admin, contenus) {
-  droits = { uid: courant.uid, admin: !!admin, contenus: Array.isArray(contenus) ? contenus.filter((x) => typeof x === "string").slice(0, 300) : [] };
+if (droits) droits = { ...objet(droits), contenus: contenusSurs(objet(droits).contenus), etats: etatsSurs(objet(droits).etats) };
+/** Droits du compte vérifié (compte = comptes/{uid}), gardés sur l'appareil ; la copie du catalogue suit (catégories fermées). */
+function ecrireDroits(admin, compte = {}) {
+  droits = { uid: courant.uid, admin: !!admin, contenus: admin ? [] : contenusSurs(compte.contenus), etats: admin ? {} : etatsSurs(compte.etats) };
   ecrire(CLE_DROITS, droits);
+  const c = catalogueBrut();
+  if (c) garderCatalogue(c); else drapeauVerrous(null);
 }
 function droitsActuels() {
-  const d = droits && typeof droits === "object" && (!courant || droits.uid === courant.uid) ? droits : null;
-  return { admin: adminCache === true || (adminCache === null && !!(d && d.admin)), contenus: d && Array.isArray(d.contenus) ? d.contenus : [] };
+  const d = droits && (!courant || droits.uid === courant.uid) ? droits : null;
+  return { admin: adminCache === true || (adminCache === null && !!(d && d.admin)), contenus: d ? d.contenus : [], etats: d ? d.etats : {} };
 }
 const mdpSur = (m) => !!(m && typeof m.hash === "string" && typeof m.sel === "string");
 function verrousSurs(v) {
   const r = {};
-  if (v && typeof v === "object" && !Array.isArray(v)) {
-    for (const [k, x] of Object.entries(v)) {
-      if (!/^[amoc]:[a-z0-9:_-]{1,90}$/.test(k) || !x || typeof x !== "object") continue;
-      const e = {};
-      if (mdpSur(x.mdp)) e.mdp = { sel: x.mdp.sel, hash: x.mdp.hash };
-      if (x.comptes === true) e.comptes = true;
-      if (x.cache === true) e.cache = true;
-      if (e.mdp || e.comptes) r[k] = e;
-    }
+  for (const [k, x] of Object.entries(objet(v))) {
+    if (!CIBLE.test(k) || !x || typeof x !== "object") continue;
+    const e = {};
+    if (mdpSur(x.mdp)) e.mdp = { sel: x.mdp.sel, hash: x.mdp.hash };
+    if (x.comptes === true) e.comptes = true;
+    if (x.cache === true) e.cache = true;
+    if (x.maint === true) e.maint = true;
+    if (typeof x.msg === "string" && x.msg.trim()) e.msg = x.msg.trim().slice(0, 300);
+    if (typeof x.img === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.img)) e.img = x.img;
+    if (e.mdp || e.comptes || e.msg || e.img) r[k] = e;
   }
   return r;
 }
@@ -221,13 +241,26 @@ export function verrouDe(c, cible) {
   return v.mdp || v.comptes ? v : null;
 }
 const cleMdpOk = (cible) => "mdp-ok:" + (cible.startsWith("a:") ? cible.slice(2) : cible);
-/** La cible se lit sur cet appareil, avec ce compte. */
-export function cibleOuverte(c, cible) {
-  const v = verrouDe(c, cible);
-  if (!v) return true;
+/** État d'une cible sur cet appareil, avec ce compte : "ouvert" | "ferme" (mot de passe, comptes choisis) | "maint" | "cache". */
+export function etatCible(c, cible) {
   const d = droitsActuels();
-  if (d.admin || (v.comptes && d.contenus.includes(cible))) return true;
-  try { return !!v.mdp && localStorage.getItem(cleMdpOk(cible)) === v.mdp.hash; } catch { return false; }
+  if (d.admin) return "ouvert";
+  if (d.etats[cible]) return d.etats[cible];
+  const v = verrouDe(c, cible);
+  if (!v || d.contenus.includes(cible)) return "ouvert";
+  try { if (v.mdp && localStorage.getItem(cleMdpOk(cible)) === v.mdp.hash) return "ouvert"; } catch {}
+  return v.maint ? "maint" : v.cache ? "cache" : "ferme";
+}
+/** La cible se lit sur cet appareil, avec ce compte. */
+export const cibleOuverte = (c, cible) => etatCible(c, cible) === "ouvert";
+/** Ce qui s'affiche à la place d'une cible fermée : { etat, titre, texte, img (médiathèque), mdp (formulaire de mot de passe) }. */
+export function ecranCible(c, cible, nom) {
+  const etat = etatCible(c, cible), v = verrouDe(c, cible) || {}, brut = objet(objet(c && c.verrous)[cible]), perso = droitsActuels().etats[cible];
+  const sujet = nom || "Ce contenu", mdp = !!v.mdp && !perso;
+  if (etat === "maint") return { etat, titre: "En maintenance", texte: brut.msg || `${sujet} est momentanément en maintenance.`, img: brut.img || "", mdp };
+  if (etat === "cache" && !mdp) return { etat, titre: "Contenu indisponible", texte: `${sujet} n'est pas accessible avec ce compte.`, img: "", mdp };
+  return { etat: "ferme", titre: "Accès restreint", img: "", mdp,
+    texte: mdp ? `${sujet} est protégé par un mot de passe.${v.comptes ? " Les comptes autorisés y accèdent directement." : ""}` : `${sujet} est réservé aux comptes autorisés.` };
 }
 /** Essaie un mot de passe ; s'il est bon, la cible reste ouverte sur cet appareil. */
 export async function deverrouiller(c, cible, mdp) {
@@ -237,32 +270,68 @@ export async function deverrouiller(c, cible, mdp) {
   try { localStorage.setItem(cleMdpOk(cible), v.mdp.hash); } catch {}
   return true;
 }
-/** Catégories d'outil verrouillées : ajoutées aux catégories masquées (les modules les masquent sans rien changer). */
+/** Catégories d'outil fermées : ajoutées aux catégories masquées (les modules les masquent sans rien changer). */
 function avecVerrous(c) {
   if (!c) return c;
-  const ids = Object.keys(c.verrous || {}).filter((k) => k.startsWith("c:") && !cibleOuverte(c, k));
+  const ids = [...new Set([...Object.keys(c.verrous || {}), ...Object.keys(droitsActuels().etats)])].filter((k) => k.startsWith("c:") && !cibleOuverte(c, k));
   if (!ids.length) return c;
-  const masques = { ...c.masques };
+  const masques = { ...c.masques }; // masquesBase : ce que l'admin masque à tout le monde
   for (const k of ids) { const [, o, cat] = k.split(":"); masques[o] = [...new Set([...(Array.isArray(masques[o]) ? masques[o] : []), cat])]; }
-  return { ...c, masques };
+  return { ...c, masques, masquesBase: c.masques };
+}
+/** Place d'un outil (même règle que l'accueil) : { annee: { id, nom… } ou null, matiere: { id, nom, complet, prof } ou null }, ou null si inconnu. */
+export async function placeOutil(c, id) {
+  const p = objet(objet(c && c.outils)[id]);
+  const an = (x, ref) => ((c && c.annees) || (ref && ref.ANNEES) || []).find((a) => a.id === x) || null;
+  const mat = (x) => ((c && c.matieres) || []).find((m) => m.id === x) || null;
+  if (p.annee === "-") return { annee: null, matiere: null };
+  const direct = mat(p.matiere);
+  if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
+  let ref;
+  try { ref = await import("./outils.js?v=25"); } catch { return null; }
+  const o = ref.OUTILS.find((x) => x.id === id);
+  const annee = p.annee || (o ? o.annee.toLowerCase() : "");
+  if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
+  let matiere = p.matiere === null ? null : direct && direct.annee === annee ? direct : null;
+  if (!matiere && p.matiere !== null && o) {
+    const slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
+    const info = (ref.INFOS_MATIERES || {})[o.matiere] || {};
+    matiere = ((c && c.matieres) || []).find((m) => m.annee === annee && m.nom === o.matiere)
+      || { id: "m-" + slug(annee + "-" + o.matiere), annee, nom: o.matiere, complet: info.nom || "", prof: info.prof || "" };
+  }
+  return { annee: an(annee, ref) || { id: annee, nom: annee.toUpperCase() }, matiere };
 }
 /** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
 export async function verrousFermes(c, id) {
-  if (!c) return [];
-  let p = c.outils[id];
-  if (!p || !p.annee) {
-    try {
-      const { OUTILS } = await import("./outils.js?v=24");
-      const o = OUTILS.find((x) => x.id === id);
-      if (o) {
-        const an = o.annee.toLowerCase(), slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
-        p = { annee: an, matiere: "m-" + slug(an + "-" + o.matiere) };
-      }
-    } catch {}
-  }
-  const a = p && c.annees.find((x) => x.id === p.annee);
-  if (a && a.verrou && !droitsActuels().admin) return ["a:" + a.id];
-  return [p && p.annee && "a:" + p.annee, p && p.matiere && "m:" + p.matiere, "o:" + id].filter((x) => x && !cibleOuverte(c, x));
+  if (!c && !Object.keys(droitsActuels().etats).length) return [];
+  const p = await placeOutil(c, id);
+  if (p && p.annee && p.annee.verrou && !droitsActuels().admin) return ["a:" + p.annee.id];
+  return [p && p.annee && "a:" + p.annee.id, p && p.matiere && "m:" + p.matiere.id, "o:" + id].filter((x) => x && !cibleOuverte(c, x));
+}
+/** En-tête d'une page d'outil : [data-fil] (fil d'Ariane) et [data-retour] (liens de retour) suivent la place publiée de l'outil. */
+let situation = "";
+async function situerPage(catalogue) {
+  const c = catalogue || catalogueBrut(), id = outilDeLaPage(c);
+  if (!id || (!document.querySelector("[data-fil]") && !document.querySelector("[data-retour]"))) return;
+  const p = await placeOutil(c, id);
+  if (!p) return;
+  const accueil = new URL("./index.html", import.meta.url).href, { annee, matiere } = p;
+  const etapes = [["Mes cours", accueil + "#cours"], annee && [annee.nom, accueil + "#" + annee.id],
+    annee && matiere && [(matiere.complet || matiere.nom) + (matiere.prof ? " · " + matiere.prof : ""), accueil + "#" + annee.id + "/" + matiere.id]].filter(Boolean);
+  if (situation === JSON.stringify(etapes)) return;
+  situation = JSON.stringify(etapes);
+  const [nomRetour, retour] = etapes[etapes.length - 1];
+  document.querySelectorAll("[data-retour]").forEach((a) => {
+    a.href = retour;
+    if (!a.textContent.trim()) a.setAttribute("aria-label", "Retour : " + (annee && matiere ? matiere.nom + " (" + annee.nom + ")" : nomRetour));
+  });
+  document.querySelectorAll("[data-fil]").forEach((nav) => {
+    nav.replaceChildren(...etapes.flatMap(([nom, href], i) => {
+      const a = document.createElement("a");
+      a.href = href; a.textContent = nom;
+      return i ? [" › ", a] : [a];
+    }));
+  });
 }
 /** Outil de la page ouverte (null : page sans verrou possible). */
 function outilDeLaPage(c) {
@@ -280,25 +349,28 @@ async function verifierContenu(catalogue) {
   const html = document.documentElement, n = ++verifContenu;
   if (html.hasAttribute("data-porte") || html.hasAttribute("data-public")) return;
   const c = catalogue || catalogueBrut(), id = outilDeLaPage(c);
+  if (id) situerPage(c).catch(() => {});
   const fermes = id ? await verrousFermes(c, id) : [];
   if (n !== verifContenu) return;
   const ecran = document.getElementById("ecran-verrou");
   if (!fermes.length) { if (ecran) ecran.remove(); html.removeAttribute("data-verrou"); return; }
   html.setAttribute("data-verrou", "");
-  const cible = fermes[0], v = verrouDe(c, cible) || {};
-  const bientot = !v.mdp && !v.comptes;
+  const cible = fermes[0], bientot = etatCible(c, cible) === "ouvert"; // année « bientôt » (verrouillée)
+  const e = bientot ? { etat: "ferme", titre: "Pas encore ouvert", texte: "Ce contenu sera ouvert prochainement.", img: "", mdp: false } : ecranCible(c, cible);
+  const htmlSur = (t) => String(t).replace(/[&<>"']/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[x]);
   const zone = ecran || document.createElement("div");
   zone.id = "ecran-verrou";
-  zone.innerHTML = `<section class="carte acces-mdp" aria-labelledby="t-verrou"><span class="acces-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-    <h2 id="t-verrou">${bientot ? "Pas encore ouvert" : "Accès restreint"}</h2>
-    <p class="sub">${bientot ? "Ce contenu sera ouvert prochainement." : v.mdp ? "Ce contenu est protégé par un mot de passe." : "Ce contenu est réservé aux comptes autorisés."}${v.mdp && v.comptes ? " Les comptes autorisés y accèdent directement." : ""}</p>
-    ${v.mdp ? `<form id="form-verrou"><label class="champ-lab" for="mdp-verrou">Mot de passe</label><input class="champ" id="mdp-verrou" type="password" autocomplete="off" required><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}
+  zone.innerHTML = `<section class="carte acces-mdp${e.etat === "maint" ? " acces-maint" : ""}" aria-labelledby="t-verrou">${e.etat === "maint" ? (e.img ? `<img class="maint-img" data-media="${htmlSur(e.img)}" alt="">` : DESSIN_MAINTENANCE) : `<span class="acces-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>`}
+    <h2 id="t-verrou">${e.titre}</h2>
+    <p class="sub">${htmlSur(e.texte)}</p>
+    ${e.mdp ? `<form id="form-verrou"><label class="champ-lab" for="mdp-verrou">Mot de passe</label><input class="champ" id="mdp-verrou" type="password" autocomplete="off" required><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}
     <a class="lien" href="${new URL("./index.html", import.meta.url).href}">Retour à l'accueil</a></section>`;
   if (!ecran) document.body.append(zone);
+  hydraterMedias(zone);
   const form = zone.querySelector("form");
   if (!form) return;
-  form.onsubmit = async (e) => {
-    e.preventDefault();
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
     const err = form.querySelector(".erreur"), b = form.querySelector("button"), champ = form.querySelector("input");
     b.disabled = true;
     let ok = false;
@@ -310,15 +382,24 @@ async function verifierContenu(catalogue) {
   };
 }
 
-/* ---------- Maintenance (Admin ▸ Comptes ▸ Accès au site) ----------
-   site/maintenance = { actif, message, sel, hash } : lu par tous avant la connexion, écrit par l'admin. Active : seuls l'admin et les
-   appareils où le mot de passe a été saisi (« maintenance-ok » = hash) entrent ; l'accueil affiche l'écran de maintenance. */
-const maintenanceSure = (m) => (m && typeof m === "object" && m.actif === true && typeof m.hash === "string" && typeof m.sel === "string"
-  ? { actif: true, message: String(m.message || "").slice(0, 400), sel: m.sel, hash: m.hash } : null);
+/* ---------- Maintenance du site (Admin ▸ Comptes ▸ Maintenance) ----------
+   site/maintenance = { actif, message, image (petite data URL), sel, hash } : lu par tous avant la connexion, écrit par l'admin.
+   Active : seuls entrent l'admin, les comptes « Ouvert » (comptes/{uid}.contenus contient « s:site ») et les appareils où le mot de passe
+   a été saisi (« maintenance-ok » = hash). Pour certaines personnes seulement : comptes/{uid}.etats["s:site"] = "maint".
+   L'accueil affiche l'écran de maintenance à la place du site. */
+export const DESSIN_MAINTENANCE = `<svg class="maint-img maint-dessin" viewBox="0 0 120 96" aria-hidden="true"><ellipse cx="60" cy="88" rx="46" ry="5" class="md-ombre"/><path class="md-c" d="M53 14h14l20 64H33z"/><path class="md-b" d="M48.5 31h23l4.4 14H44.1zM41 55h38l4.4 14H36.6z"/><rect class="md-c" x="24" y="76" width="72" height="10" rx="3"/><path class="md-o" d="M60 14h7l20 64H60z"/></svg>`;
+const LIM_IMAGE_MAINTENANCE = 120000;
+const imageMaintenance = (d) => (typeof d === "string" && d.length <= LIM_IMAGE_MAINTENANCE && /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(d) ? d : "");
+const maintenanceSure = (m) => (m && typeof m === "object" ? { actif: m.actif === true && typeof m.hash === "string" && typeof m.sel === "string",
+  message: String(m.message || "").slice(0, 400), image: imageMaintenance(m.image), sel: String(m.sel || ""), hash: String(m.hash || "") } : null);
 let maintenance = maintenanceSure(lire("maintenance", null)), maintenanceLue = false;
+/** "" (ouvert) | "site" (fermé pour tout le monde) | "compte" (fermé pour ce compte). */
 function maintenanceFerme() {
-  if (!maintenance || droitsActuels().admin) return false;
-  try { return localStorage.getItem("maintenance-ok") !== maintenance.hash; } catch { return true; }
+  const d = droitsActuels();
+  if (d.admin) return "";
+  if (d.etats[CIBLE_SITE]) return "compte";
+  if (!maintenance || !maintenance.actif || d.contenus.includes(CIBLE_SITE)) return "";
+  try { return localStorage.getItem("maintenance-ok") === maintenance.hash && maintenance.hash ? "" : "site"; } catch { return "site"; }
 }
 function ecouterMaintenance() {
   return new Promise((ok) => {
@@ -328,37 +409,47 @@ function ecouterMaintenance() {
       fb.F.onSnapshot(fb.F.doc(fb.db, "site", "maintenance"), (snap) => {
         if (!snap.exists() && snap.metadata.fromCache) return; // hors ligne : dernier état connu
         maintenance = snap.exists() ? maintenanceSure(snap.data()) : null;
-        try { if (maintenance) localStorage.setItem("maintenance", JSON.stringify(maintenance)); else localStorage.removeItem("maintenance"); } catch {}
+        try { if (maintenance && maintenance.actif) localStorage.setItem("maintenance", JSON.stringify(maintenance)); else localStorage.removeItem("maintenance"); } catch {}
         fin();
         if (authConnue) appliquerAcces();
       }, fin); // règles pas encore publiées : pas de maintenance
     } catch { fin(); }
   });
 }
-/** Maintenance en cours : { message, sel, hash }, ou null. */
-export const etatMaintenance = () => maintenance;
+/** Maintenance du site pour tout le monde : { message, image… }, ou null. */
+export const etatMaintenance = () => (maintenance && maintenance.actif ? maintenance : null);
+/** Écran de maintenance : { message, image, mdp (le mot de passe ouvre le site ; jamais pour un compte choisi) }. */
+export const ecranMaintenance = () => ({ message: (maintenance && maintenance.message) || "", image: (maintenance && maintenance.image) || "", mdp: maintenanceFerme() === "site" && !!maintenance.hash });
 export async function ouvrirMaintenance(mdp) {
-  if (!maintenance) return true;
-  if ((await hacherMdp(String(mdp || "").trim(), maintenance.sel)) !== maintenance.hash) return false;
+  if (!maintenance || !maintenance.actif) return true;
+  if (!maintenance.hash || (await hacherMdp(String(mdp || "").trim(), maintenance.sel)) !== maintenance.hash) return false;
   try { localStorage.setItem("maintenance-ok", maintenance.hash); } catch {}
   appliquerAcces();
   return true;
 }
-/** Admin : active ou désactive la maintenance. o = { actif, message, mdp (vide : mot de passe gardé) }. */
+/** Admin : active ou désactive la maintenance. o = { actif, message, mdp (vide : mot de passe gardé), image (data URL, "" : aucune) }. */
 export async function definirMaintenance(o) {
   exigerComptes();
   const { F, db } = fb, ref = F.doc(db, "site", "maintenance");
   const snap = await F.getDoc(ref), d = snap.exists() ? snap.data() : {};
   const e = o.mdp ? await empreinteMdp(String(o.mdp).trim()) : { sel: d.sel || "", hash: d.hash || "" };
   if (o.actif && !e.hash) throw Object.assign(new Error("Mot de passe requis"), { code: "app/mdp-maintenance" });
-  await F.setDoc(ref, { actif: !!o.actif, message: String(o.message || "").slice(0, 400), sel: e.sel, hash: e.hash, majLe: F.serverTimestamp() });
+  await F.setDoc(ref, { actif: !!o.actif, message: String(o.message || "").slice(0, 400), image: imageMaintenance(o.image), sel: e.sel, hash: e.hash, majLe: F.serverTimestamp() });
+}
+/** Petite image de l'écran de maintenance : réduite jusqu'à tenir dans le document public (data URL). */
+export async function imagePourMaintenance(fichier) {
+  for (const [cote, q] of [[520, 0.82], [420, 0.74], [320, 0.66], [240, 0.6]]) {
+    const d = await compresserImage(fichier, cote, q);
+    if (imageMaintenance(d)) return d;
+  }
+  throw Object.assign(new Error("Image trop lourde"), { code: "app/image-lourde" });
 }
 /** Admin : réglage enregistré (même désactivé), pour l'afficher dans l'admin. */
 export async function lireMaintenance() {
   exigerComptes();
   const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "maintenance"));
   const d = snap.exists() ? snap.data() : {};
-  return { actif: d.actif === true, message: String(d.message || ""), aMdp: !!d.hash };
+  return { actif: d.actif === true, message: String(d.message || ""), image: imageMaintenance(d.image), aMdp: !!d.hash };
 }
 
 /** Page à rouvrir après la connexion (outil ouvert avant de se connecter), sur ce site seulement ; lue une seule fois. */
@@ -392,7 +483,7 @@ async function demarrer() {
         image: null,
         avatar: null,
       } : null;
-      if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} }
+      if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} drapeauVerrous(catalogueBrut()); }
       await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
       if (u) {
@@ -830,19 +921,29 @@ export async function majAcces(uid, o) {
     expire: o.expire ? F.Timestamp.fromMillis(Number(o.expire)) : null,
     creePar: p.creePar || courant.uid, creeLe: p.creeLe || F.serverTimestamp(), majLe: F.serverTimestamp(),
     ...(Array.isArray(p.contenus) && p.contenus.length ? { contenus: p.contenus } : {}),
+    ...(Object.keys(etatsSurs(p.etats)).length ? { etats: etatsSurs(p.etats) } : {}),
   });
 }
-/** Admin : seuls les comptes de la liste gardent l'accès direct à une cible. membres = [{ uid, email, nom, compte }] (tous les comptes). */
-export async function definirComptesAutorises(cible, uids, membres) {
+/** Réglage d'une cible pour un compte : "" (comme tout le monde) | "ouvert" | "maint" | "cache". */
+export const etatCompte = (compte, cible) => etatsSurs(compte && compte.etats)[cible] || (contenusSurs(compte && compte.contenus).includes(cible) ? "ouvert" : "");
+/** Admin : réglages d'un compte, { <cible>: "" | "ouvert" | "maint" | "cache" } (seuls les changements sont écrits). m = { uid, email, nom, compte }. */
+export async function definirEtats(m, choix) {
   exigerComptes();
-  const { F, db } = fb, voulus = new Set(uids);
-  for (const m of membres) {
-    const avant = !!(m.compte && Array.isArray(m.compte.contenus) && m.compte.contenus.includes(cible)), apres = voulus.has(m.uid);
-    if (avant === apres) continue;
-    if (!m.compte) { await majAcces(m.uid, { statut: "actif", expire: null, email: m.email, nom: m.nom }); m.compte = { contenus: [] }; }
-    await F.updateDoc(F.doc(db, "comptes", m.uid), { contenus: apres ? F.arrayUnion(cible) : F.arrayRemove(cible), majLe: F.serverTimestamp() });
-    m.compte.contenus = apres ? [...(m.compte.contenus || []), cible] : (m.compte.contenus || []).filter((x) => x !== cible);
+  const { F, db } = fb, args = [];
+  let contenus = contenusSurs(m.compte && m.compte.contenus);
+  const etats = etatsSurs(m.compte && m.compte.etats);
+  for (const [cible, apres] of Object.entries(choix)) {
+    if (etatCompte(m.compte, cible) === apres) continue;
+    const perso = apres === "maint" || apres === "cache";
+    args.push(new F.FieldPath("etats", cible), perso ? apres : F.deleteField());
+    if (perso) etats[cible] = apres; else delete etats[cible];
+    contenus = contenus.filter((x) => x !== cible).concat(apres === "ouvert" ? [cible] : []);
   }
+  if (!args.length) return false;
+  if (!m.compte) { await majAcces(m.uid, { statut: "actif", expire: null, email: m.email, nom: m.nom }); m.compte = {}; }
+  await F.updateDoc(F.doc(db, "comptes", m.uid), ...args, "contenus", contenus, "majLe", F.serverTimestamp());
+  Object.assign(m.compte, { contenus, etats });
+  return true;
 }
 /** Admin : « libre » (tout compte connecté entre) ou « invitation » (seulement les comptes créés ou validés). */
 export async function definirModeAcces(mode) {
@@ -920,10 +1021,16 @@ function catalogueBrut() { return catalogueSur(lire(CLE_CATALOGUE_COMPLET, null)
 /** Garde le catalogue sur l'appareil : complet (verrous compris) pour la vérification, et tel que les modules le lisent. */
 function garderCatalogue(c) {
   try {
-    if (!c) { localStorage.removeItem(CLE_CATALOGUE); localStorage.removeItem(CLE_CATALOGUE_COMPLET); localStorage.removeItem("verrous"); return; }
-    ecrire(CLE_CATALOGUE_COMPLET, c);
-    ecrire(CLE_CATALOGUE, avecVerrous(c));
-    if (Object.keys(c.verrous || {}).length || c.annees.some((a) => mdpSur(a.mdp))) localStorage.setItem("verrous", "1"); else localStorage.removeItem("verrous");
+    if (!c) { localStorage.removeItem(CLE_CATALOGUE); localStorage.removeItem(CLE_CATALOGUE_COMPLET); }
+    else { ecrire(CLE_CATALOGUE_COMPLET, c); ecrire(CLE_CATALOGUE, avecVerrous(c)); }
+    drapeauVerrous(c);
+  } catch {}
+}
+/** « verrous » = 1 : reglages.js masque les pages d'outils jusqu'à la vérification (contenus fermés, pour tous ou pour ce compte). */
+function drapeauVerrous(c) {
+  try {
+    if ((c && (Object.keys(c.verrous || {}).length || c.annees.some((a) => mdpSur(a.mdp)))) || Object.keys(droitsActuels().etats).length) localStorage.setItem("verrous", "1");
+    else localStorage.removeItem("verrous");
   } catch {}
 }
 /** Catalogue publié par l'admin, ou null s'il n'a jamais été publié (une seule lecture à la fois). */
@@ -939,6 +1046,7 @@ async function lireCatalogue() {
     const snap = await F.getDoc(F.doc(db, "site", "catalogue"));
     const c = snap.exists() ? catalogueSur(snap.data()) : null;
     garderCatalogue(c);
+    situerPage(c).catch(() => {});
     if (acces() === "ok") verifierContenu(c);
     return avecVerrous(c);
   } catch (e) {

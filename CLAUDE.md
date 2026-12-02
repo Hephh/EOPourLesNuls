@@ -8,10 +8,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 - `index.html` — l'appli, design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui : maîtrise par catégorie, cours, colonne de droite),
-  `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
+  `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
   `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum et hématologie).
   Nouveau visiteur (rien de commencé) : présentation du site en tête d'Aujourd'hui (`carteBienvenue`). Pied de page
-  commun (À propos, Réglages). Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
+  commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ catégorie (`majBarreLaterale`, état gardé sur l'appareil) ;
+  lien direct d'une catégorie : `lienCategorie` ou `chapitresTog` dans outils.js. Pages d'outils : `data-fil` et `data-retour` suivent la place
+  publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
   (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; hématologie : `H.questions()` de `cas.js` ; outils créés dans l'admin :
   `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon.
@@ -85,11 +87,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
   chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Lexique. « Séance du jour » : cas, QCM et définitions mélangés,
   le moins su d'abord. Les mots du lexique sont soulignés une fois par bloc (`data-lex`, fonction `lier`) et ouvrent une définition
-  (bulle sur ordinateur, feuille en bas sur téléphone) ; un sigle n'est reconnu qu'en majuscules. Notes de fiche : memo, piege, verif, hors.
+  (bulle sur ordinateur, feuille en bas sur téléphone) ; un sigle n'est reconnu qu'en majuscules. Bulle : Définition, Plus simple, Autrement, Schéma, Tout (`aides.js`, une entrée par terme,
+  choix gardé dans `hematologie-aide`) ; même bulle depuis le lexique et les cartes (« Expliquer autrement »). Notes de fiche : memo, piege, verif, hors.
   Progression : localStorage `hematologie` (b = blocs, f = cartes en répétition espacée, ex = examens blancs), synchronisée par
   `enregistrerModule`. Écarts du cours signalés « À vérifier » (AVK et PPSB, ferritine en µg/L, plaquettes en G/L, urobiline,
   pulpes de la rate 80 + 25 %, t-PA et urokinase, albumine en plasmaphérèse, sites de la moelle, paludisme et Chagas).
-  Textes au style nominal, sans tutoiement ni adresse au lecteur. Nouveau terme : l'ajouter à `lexique.js` (une forme ne peut
+  Textes au style nominal, sans tutoiement ni adresse au lecteur. Nouveau terme : l'ajouter à `lexique.js` et à `aides.js` (une forme ne peut
   appartenir qu'à un terme) ; nouvelle question : id jamais réutilisé.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
@@ -190,16 +193,20 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 - Firestore : toutes les lectures exigent un membre valide, fonction `membre()` des règles (catalogue, médias, contenus,
   techniques, vidéos, profils, commentaires) = connecté ET (admin, ou fiche `comptes/{uid}` active et non expirée, ou pas
   de fiche tant que le mode est « libre »). Limite : les fichiers statiques du site restent lisibles par leur adresse.
-- **Maintenance** (Admin ▸ Comptes ▸ Accès au site ▸ Maintenance) : `site/maintenance` = `{ actif, message, sel, hash, majLe }`, lu par
+- **Maintenance** (Admin ▸ Comptes ▸ Accès au site ▸ Maintenance) : `site/maintenance` = `{ actif, message, image, sel, hash, majLe }` (image : data URL ≤ 120 000 caractères, sinon `DESSIN_MAINTENANCE`), lu par
   tous avant la connexion, écrit par l'admin. Active : `acces()` = « maintenance », l'accueil affiche `vueMaintenance()` (message, mot de
   passe, connexion administrateur) et les autres pages y renvoient ; l'admin et les appareils où le mot de passe a été saisi
   (`maintenance-ok` = hash) entrent. Écoutée en direct (`ecouterMaintenance`), dernier état gardé (localStorage `maintenance`).
-  compte.js : `etatMaintenance()`, `ouvrirMaintenance(mdp)`, `definirMaintenance({ actif, message, mdp })`, `lireMaintenance()`.
+  compte.js : `etatMaintenance()`, `ouvrirMaintenance(mdp)`, `definirMaintenance({ actif, message, mdp, image })`, `imagePourMaintenance`, `lireMaintenance()`.
+  Par personne : cible `s:site` (`CIBLE_SITE`), « Ouvert » ou « En maintenance ».
 - **Accès restreint à un contenu** (Admin ▸ Organisation ▸ « Accès » d'une année, d'une matière, d'un outil, ou cadenas d'une catégorie) :
-  `site/catalogue.verrous` = `{ <cible>: { mdp?: { sel, hash }, comptes?: true, cache?: true } }`, cible = `a:<année>`, `m:<matière>`,
-  `o:<outil>`, `c:<outil>:<catégorie>`. Entrent : l'admin, les comptes choisis (`comptes/{uid}.contenus` contient la cible) et les
+  pour tout le monde Ouvert, Restreint, Maintenance ou Masqué (`formVerrou`, `modeVerrou`).
+  `site/catalogue.verrous` = `{ <cible>: { mdp?: { sel, hash }, comptes?: true, cache?: true, maint?: true, msg?, img? } }`, cible = `a:<année>`, `m:<matière>`,
+  `o:<outil>`, `c:<outil>:<catégorie>`. Par personne (Accès d'un contenu ou Admin ▸ Comptes ▸ un compte ▸ Contenus de ce compte) :
+  `comptes/{uid}.etats` = `{ <cible>: "maint" | "cache" }`, prioritaire ; « Ouvert » = cible dans `contenus`. État : `etatCible` (ouvert, ferme,
+  maint, cache), écran : `ecranCible`, écriture : `definirEtats`. Pris en compte au chargement suivant d'une page. Entrent : l'admin, les comptes choisis (`comptes/{uid}.contenus` contient la cible) et les
   appareils où le mot de passe a été saisi (`mdp-ok:<cible>`). Les verrous du chemin s'additionnent ; `cache` = masqué aux autres.
-  compte.js : `verrouDe`, `cibleOuverte`, `deverrouiller`, `verrousFermes(c, outil)`, `definirComptesAutorises`, `hacherMdp`,
+  compte.js : `verrouDe`, `cibleOuverte`, `deverrouiller`, `verrousFermes(c, outil)`, `hacherMdp`,
   `empreinteMdp`. Les pages d'outils affichent « Accès restreint » (`verifierContenu`, `html[data-verrou]`), une catégorie verrouillée
   est ajoutée aux catégories masquées (`avecVerrous`), `revision.html` écarte ces questions, T.O.G. retire les années fermées.
   Année « verrouillée » (bientôt) : ses outils ne s'ouvrent plus non plus par leur adresse. Les contenus écrits dans l'admin

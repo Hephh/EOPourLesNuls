@@ -267,6 +267,9 @@ function confirmer(titre, txt, libelle, action) {
   });
 }
 
+/* page d'un chapitre : l'année est rappelée dans l'adresse (compte.js en déduit la place de l'outil : fil d'Ariane, accès) */
+if (idOk(CH_URL) && !ENTREE) { const c0 = BASE.chapitres.find((c) => c.id === CH_URL); if (c0) history.replaceState(null, '', location.pathname + '?annee=' + anneeCh(c0).toLowerCase() + '&ch=' + c0.id + location.hash); }
+
 /* ---------- navigation ---------- */
 const VUES = ['techniques', 'apprendre', 'tirage'];
 let VUE = '';
@@ -280,9 +283,7 @@ function route() {
   VUE = v;
   for (const x of VUES) $('v-' + x).hidden = x !== v;
   document.querySelectorAll('.mtabs a').forEach((a) => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-  const f = chFixe(), an = f ? anneeCh(f) : (ENTREE || 'p2').toUpperCase();
-  $('retour').href = '../index.html#' + an.toLowerCase(); $('retour').setAttribute('aria-label', 'Retour aux matières de ' + an);
-  $('ariane-annee').href = '../index.html#' + an.toLowerCase(); $('ariane-annee').textContent = an;
+  const f = chFixe();
   $('titre').textContent = f ? f.nom : v === 'tirage' ? 'Tirage au sort' : v === 'apprendre' ? 'Apprendre les techniques' : 'Techniques';
   document.title = $('titre').textContent + ' · T.O.G. · EOPour les nuls';
   if (v === 'techniques') rendreTechniques(cible);

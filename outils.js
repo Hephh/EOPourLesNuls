@@ -6,7 +6,9 @@
    - matiere : même orthographe pour tous les outils d'une matière
    - fichier : chemin relatif depuis l'accueil
    - categories (facultatif) : [id, nom] des catégories internes de l'outil,
-     que l'admin peut masquer depuis Admin ▸ Organisation                 */
+     que l'admin peut masquer depuis Admin ▸ Organisation
+   - lienCategorie (facultatif) : fin d'adresse qui ouvre une catégorie (suivie de son id)
+   - chapitresTog (facultatif) : année des chapitres de T.O.G. listés sous l'outil (CHAPITRES_TOG) */
 export const OUTILS = [
   {
     id: "qcm-hemato-exemple",
@@ -27,7 +29,8 @@ export const OUTILS = [
     description: "Programme du contrôle continu : dix fiches illustrées, cas cliniques (tableau, cartes réflexes, rappel actif), QCM et choix unique, examen blanc, cartes et lexique.",
     fichier: "outils/hematologie.html",
     emoji: "🩸",
-    categories: [["plasma", "Plasma"], ["proprietes", "Propriétés et usages"], ["plasmapherese", "Plasmaphérèse"], ["hematopoiese", "Hématopoïèse"], ["globule-rouge", "Globule rouge"], ["anemies", "Anémies et transfusion"], ["dons", "Produits sanguins et don"], ["leucocytes", "Leucocytes"], ["hemostase", "Hémostase"], ["organes", "Organes et clinique"]]
+    categories: [["plasma", "Plasma"], ["proprietes", "Propriétés et usages"], ["plasmapherese", "Plasmaphérèse"], ["hematopoiese", "Hématopoïèse"], ["globule-rouge", "Globule rouge"], ["anemies", "Anémies et transfusion"], ["dons", "Produits sanguins et don"], ["leucocytes", "Leucocytes"], ["hemostase", "Hémostase"], ["organes", "Organes et clinique"]],
+    lienCategorie: "#fiches/"
   },
   {
     id: "me-revision",
@@ -38,7 +41,8 @@ export const OUTILS = [
     description: "Coude, épaule, poignet-main, rachis thoracique et côtes : fiche en blocs, cartes et QCM d'annales, avec un parcours guidé.",
     fichier: "outils/me-revision.html",
     emoji: "🦴",
-    categories: [["coude", "Coude"], ["epaule", "Épaule"], ["poignet", "Poignet-main"], ["thorax", "Rachis thoracique"], ["cotes", "Côtes"], ["bases", "Bases d'arthrologie"]]
+    categories: [["coude", "Coude"], ["epaule", "Épaule"], ["poignet", "Poignet-main"], ["thorax", "Rachis thoracique"], ["cotes", "Côtes"], ["bases", "Bases d'arthrologie"]],
+    lienCategorie: "#cat-"
   },
   {
     id: "duodenum",
@@ -50,7 +54,8 @@ export const OUTILS = [
     fichier: "outils/duodenum.html",
     emoji: "🍽️",
     apprendre: true,
-    categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]]
+    categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]],
+    lienCategorie: "#cat-"
   },
   {
     id: "estomac",
@@ -62,7 +67,8 @@ export const OUTILS = [
     fichier: "outils/estomac.html",
     emoji: "🫃",
     apprendre: true,
-    categories: [["mobilite", "Mobilité"], ["indications", "Indications et contre-indications"], ["reperage", "Repérage et palpation"], ["tests", "Tests"], ["ligaments", "Moyens d'union"], ["techniques", "Techniques"]]
+    categories: [["mobilite", "Mobilité"], ["indications", "Indications et contre-indications"], ["reperage", "Repérage et palpation"], ["tests", "Tests"], ["ligaments", "Moyens d'union"], ["techniques", "Techniques"]],
+    lienCategorie: "#cat-"
   },
   /* T.O.G. : une ligne par année, comme M.E. ; tout se passe dans outils/tog.html?annee=p1|p2 : parties du corps à cocher,
      onglets Techniques (fiches et vidéos de l'école), Apprendre (séance guidée) et Tirage (comme à l'examen pratique).
@@ -75,6 +81,7 @@ export const OUTILS = [
     type: "47 techniques, vidéos de l'école, tirage au sort",
     description: "Bassin et hanche, genou, cheville et pied, rachis lombaire, épaule : fiches, séance guidée et tirage au sort comme à l'examen pratique, sur les parties du corps choisies.",
     fichier: "outils/tog.html?annee=p1",
+    chapitresTog: "P1",
     emoji: "🤲"
   },
   {
@@ -85,8 +92,15 @@ export const OUTILS = [
     type: "24 techniques, vidéos de l'école, tirage au sort",
     description: "Épaule, coude, poignet et main, thorax et rachis dorsal : fiches, séance guidée et tirage au sort comme à l'examen pratique, avec la P1 en option.",
     fichier: "outils/tog.html?annee=p2",
+    chapitresTog: "P2",
     emoji: "🤲"
   },
+];
+
+/* Chapitres de T.O.G. (tog/techniques.js et techniques-p1.js) : [id, nom, année], pour les liens directs de l'accueil. */
+export const CHAPITRES_TOG = [
+  ["bassin", "Bassin et hanche", "P1"], ["genou", "Genou", "P1"], ["cheville", "Cheville et pied", "P1"], ["lombaire", "Rachis lombaire", "P1"], ["epaule-p1", "Épaule, 1re partie", "P1"],
+  ["epaule", "Épaule, 2e partie", "P2"], ["coude", "Coude", "P2"], ["poignet", "Poignet et main", "P2"], ["thorax", "Thorax et rachis dorsal", "P2"],
 ];
 
 /* Années affichées sur l'accueil, dans l'ordre. verrou : true = bulle grisée avec un cadenas.

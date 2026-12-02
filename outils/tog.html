@@ -6,12 +6,12 @@
 <title>T.O.G. · EOPour les nuls</title>
 <meta name="description" content="Techniques de palpation, mobilisation et TOG (P1 et P2) : fiches, vidéos de démonstration de l'école, tirage au sort et séance guidée.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=24"></script>
+<script src="../reglages.js?v=25"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=24">
+<link rel="stylesheet" href="../style.css?v=25">
 <link rel="stylesheet" href="tog/style.css?v=3">
 </head>
 <body>
@@ -22,16 +22,13 @@
 <a href="#tirage" data-v="tirage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/></svg><span>Tirage</span></a>
 </nav>
 <header class="top">
-<a class="ib" id="retour" href="../index.html#p2" aria-label="Retour aux matières de P2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
-<div class="ttl"><h1 id="titre">T.O.G.</h1><nav class="crumb" aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a> › <a id="ariane-annee" href="../index.html#p2">P2</a> › T.O.G.</nav></div>
+<a class="ib" data-retour href="../index.html#cours" aria-label="Retour aux cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="ttl"><h1 id="titre">T.O.G.</h1><nav class="crumb" data-fil aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a></nav></div>
 </header>
 <main id="vue" tabindex="-1">
 <section class="dview" id="v-techniques" aria-label="Techniques"></section>
 <section class="dview" id="v-apprendre" aria-label="Apprendre" hidden></section>
 <section class="dview" id="v-tirage" aria-label="Tirage au sort" hidden></section>
-<footer class="foot">
-<p>Fiches rédigées à partir des polycopiés du cours de palpation, mobilisation et TOG (P1 et P2), reformulées pour réviser. Les vidéos sont celles de l'école (Padlet de la promo), affichées sans être recopiées ; en attendant qu'une technique ait la sienne, une animation simplifiée, dessinée pour ce site, montre ce qui bouge et ce qui reste fixe. La progression suit votre compte sur tous vos appareils.</p>
-</footer>
 </main>
 </div>
 <dialog class="modal" id="modal"></dialog>
@@ -41,10 +38,10 @@
 <script src="tog/videos-padlet.js?v=1"></script>
 <script src="tog/anim.js?v=1"></script>
 <script src="tog/anim3d.js?v=2"></script>
-<script src="tog/app.js?v=4"></script>
+<script src="tog/app.js?v=5"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, progression synchronisée, contenu et vidéos publiés par l'admin.
-import * as Compte from "../compte.js?v=24";
+import * as Compte from "../compte.js?v=25";
 window.Compte = Compte;
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
 </script>

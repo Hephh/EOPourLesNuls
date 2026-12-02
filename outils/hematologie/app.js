@@ -118,22 +118,51 @@ const lierTout = (racine) => racine.querySelectorAll("[data-lex]").forEach((el) 
 
 let defOrigine = null;
 function fermerDef(rendre) { const p = $("defpop"); if (!p || p.hidden) return; p.hidden = true; if (rendre && defOrigine && defOrigine.isConnected) defOrigine.focus(); }
+/* Façons d'expliquer un terme (aides.js) ; le dernier choix est gardé sur l'appareil. */
+const AIDES = H.aides || {}, CLE_AIDE = "hematologie-aide";
+const FACONS = [["def", "Définition"], ["simple", "Plus simple"], ["autre", "Autrement"], ["schema", "Schéma"], ["tout", "Tout"]];
+let facon = "def", defId = null;
+try { const f = localStorage.getItem(CLE_AIDE); if (FACONS.some(([k]) => k === f)) facon = f; } catch (e) {}
+const schemaDe = (id) => { const a = AIDES[id]; return a && a.f && H.schemas[a.f] ? a.f : ""; };
+function faconsDe(id) { return AIDES[id] ? FACONS.filter(([k]) => k !== "schema" || schemaDe(id)) : []; }
+function corpsDef(t, f) {
+  const a = AIDES[t.id] || {}, tout = f === "tout";
+  const bloc = (titre, txt, cl) => (txt ? `<p class="${cl}"><b>${titre}</b>${esc(txt)}</p>` : "");
+  return (f === "def" || tout ? `<p>${esc(t.d)}</p>${bloc("Pour comprendre", t.c, "pc")}${bloc("Mnémotechnique", t.m, "mn")}` : "")
+    + (f === "simple" || tout ? bloc("Plus simple", a.s, "pc fort") : "")
+    + (f === "autre" || tout ? bloc("Autrement", a.a, "pc fort") : "")
+    // identifiants propres à la bulle : le même schéma peut être présent dans une fiche masquée
+    + ((f === "schema" || tout) && schemaDe(t.id) ? figure(a.f).replace(/ id="ht/g, ' id="dp-ht').replace(/[(]#ht/g, "(#dp-ht") : "");
+}
 function ouvrirDef(id, el) {
   const t = LEX[id], p = $("defpop");
   if (!t) return;
   if (el && !p.contains(el)) defOrigine = el;
-  p.innerHTML = `<button class="x" type="button" data-act="fermer-def" aria-label="Fermer la définition">×</button><h3>${esc(t.t)}</h3><p>${esc(t.d)}</p>${t.c ? `<p class="pc"><b>Pour comprendre</b>${esc(t.c)}</p>` : ""}${t.m ? `<p class="mn"><b>Mnémotechnique</b>${esc(t.m)}</p>` : ""}${vu(t.ch) ? `<p class="lien"><a href="#fiches/${t.ch}">Fiche : ${esc(NOMS[t.ch])}</a></p>` : ""}`;
+  defId = id;
+  const l = faconsDe(id), f = l.some(([k]) => k === facon) ? facon : "def";
+  p.innerHTML = `<button class="x" type="button" data-act="fermer-def" aria-label="Fermer la définition">×</button><h3>${esc(t.t)}</h3>${l.length ? `<div class="facons" role="group" aria-label="Explication">${l.map(([k, n]) => `<button type="button" data-act="facon" data-v="${k}" aria-pressed="${k === f}">${n}</button>`).join("")}</div>` : ""}<div class="def-c">${corpsDef(t, f)}</div>${vu(t.ch) ? `<p class="lien"><a href="#fiches/${t.ch}">Fiche : ${esc(NOMS[t.ch])}</a></p>` : ""}`;
+  const et = p.querySelector(".etp"), pas = (AIDES[id] || {}).p;
+  if (et && pas) allerPas(et, pas);
   lier(p, [id]);
+  p.classList.toggle("large", !!p.querySelector(".fig"));
   p.hidden = false;
+  p.scrollTop = 0;
   p.setAttribute("aria-label", t.t);
   if (innerWidth >= 700) {
     const r = (defOrigine && defOrigine.isConnected ? defOrigine : document.body).getBoundingClientRect();
     const h = p.offsetHeight, w = p.offsetWidth;
     const bas = r.bottom + 8 + h <= innerHeight - 8;
-    p.style.top = Math.max(8, bas ? r.bottom + 8 : Math.max(8, r.top - h - 8)) + "px";
+    p.style.top = Math.max(8, Math.min(innerHeight - h - 8, bas ? r.bottom + 8 : r.top - h - 8)) + "px";
     p.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 12)) + "px";
   }
   p.focus({ preventScroll: true });
+}
+function choisirFacon(v) {
+  facon = v;
+  try { localStorage.setItem(CLE_AIDE, v); } catch (e) {}
+  ouvrirDef(defId);
+  const b = $("defpop").querySelector('[data-act="facon"][aria-pressed="true"]');
+  if (b) b.focus({ preventScroll: true });
 }
 
 /* ---------- schémas ---------- */
@@ -196,7 +225,7 @@ function vueProgramme() {
   const tot = (pF + pC + pQ + best) / 4;
   const d = "M14,62 C34,92 60,92 80,70 C100,46 124,30 150,44 C178,60 192,92 222,84 C250,76 268,36 310,44 C326,48 334,54 342,62";
   h.innerHTML = `<div class="pband">
-    <p class="sur">P1 · contrôle continu</p>
+    <p class="sur">Contrôle continu</p>
     <h2>Hématologie</h2>
     <p>QCM et choix unique, sur l'ensemble des synthèses. Cas cliniques : de la plasmaphérèse (incluse) à la fin du TD.</p>
     <figure class="route"><svg viewBox="0 0 360 124" role="img" aria-label="Progression : fiches ${Math.round(pF * 100)} %, cas ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %"><path class="s-rt" d="${d}"/><path class="s-rt2" id="rt2" d="${d}"/>${st.map(([v, n, p, x, y]) => `<a href="#${v}" class="stn${p >= .8 ? " done" : ""}"><circle cx="${x}" cy="${y}" r="11"/><path class="ck" d="M${x - 5},${y} l4,4 l7,-8"/><text x="${x}" y="${y > 60 ? y + 32 : y - 20}" text-anchor="middle" class="tb">${n}</text></a>`).join("")}</svg></figure>
@@ -377,7 +406,7 @@ function vueLexique() {
 function listeLex() {
   const f = sansAccent(lexF).trim(), z = $("lx-liste");
   const ok = (t) => vu(t.ch) && (!f || sansAccent(t.t + " " + t.v.join(" ") + " " + t.d).includes(f));
-  const blocs = chsVus().map((ch) => { const l = H.lexique.filter((t) => t.ch === ch && ok(t)); return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><dl class="lex">${l.map((t) => `<div id="lx-${t.id}"><dt>${esc(t.t)}</dt><dd>${esc(t.d)}${t.c ? `<span class="pc">${esc(t.c)}</span>` : ""}${t.m ? `<span class="mn">Mnémo : ${esc(t.m)}</span>` : ""}</dd></div>`).join("")}</dl>` : ""; }).join("");
+  const blocs = chsVus().map((ch) => { const l = H.lexique.filter((t) => t.ch === ch && ok(t)); return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><dl class="lex">${l.map((t) => `<div id="lx-${t.id}"><dt>${esc(t.t)}</dt><dd>${esc(t.d)}${t.c ? `<span class="pc">${esc(t.c)}</span>` : ""}${t.m ? `<span class="mn">Mnémo : ${esc(t.m)}</span>` : ""}${AIDES[t.id] ? `<button class="lienbtn autrement" type="button" data-def="${t.id}">Expliquer autrement</button>` : ""}</dd></div>`).join("")}</dl>` : ""; }).join("");
   z.innerHTML = blocs || `<p class="vide-d">Aucun terme ne correspond.</p>`;
 }
 
@@ -420,7 +449,8 @@ function corpsQ(it, s) {
 }
 const juste = (it) => it.q.o.every((o, k) => !!o[1] === it.sel.includes(k));
 function corpsF(it) {
-  return `<button class="carte-d${it.tourne ? " retournee" : ""}" type="button" data-act="tourner" style="margin-top:10px"><span class="ctag">${esc(it.tag)}</span><span class="cq">${it.recto}</span>${it.tourne ? `<span class="ca">${it.verso}</span>` : `<span class="chint">Appuyer pour voir la réponse</span>`}</button>${it.tourne ? piedJuge() : ""}`;
+  const aide = it.tourne && it.sauf && AIDES[it.sauf] ? `<button class="btn" type="button" data-def="${it.sauf}" style="margin-top:10px">Expliquer autrement</button>` : "";
+  return `<button class="carte-d${it.tourne ? " retournee" : ""}" type="button" data-act="tourner" style="margin-top:10px"><span class="ctag">${esc(it.tag)}</span><span class="cq">${it.recto}</span>${it.tourne ? `<span class="ca">${it.verso}</span>` : `<span class="chint">Appuyer pour voir la réponse</span>`}</button>${aide}${it.tourne ? piedJuge() : ""}`;
 }
 const piedJuge = () => `<div class="pied-s"><div class="juge3"><button class="btn j0" type="button" data-act="juge" data-n="0">À revoir</button><button class="btn" type="button" data-act="juge" data-n="1">Difficile</button><button class="btn j2" type="button" data-act="juge" data-n="2">Su</button></div></div>`;
 function corpsR(it) {
@@ -526,6 +556,7 @@ document.addEventListener("click", (e) => {
   if (!b || b.tagName === "INPUT") return;
   const act = b.dataset.act, s = SER[vue];
   if (act === "fermer-def") fermerDef(true);
+  else if (act === "facon") choisirFacon(b.dataset.v);
   else if (act === "pas") allerPas(b.closest(".etp"), +b.dataset.n);
   else if (act === "pas-plus" || act === "pas-moins") { const et = b.closest(".etp"); allerPas(et, +et.dataset.pas + (act === "pas-plus" ? 1 : -1)); }
   else if (act === "bloc") {

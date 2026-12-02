@@ -126,7 +126,10 @@ function steps(){
 const TABS=[['parcours','Parcours','route'],['fiche','Fiche','book'],['cartes','Cartes','cards'],['qcm','QCM','qcm'],['lexique','Lexique','abc']];
 const TITLES={parcours:'Révision M.E.',fiche:'La fiche',cartes:'Cartes',qcm:'QCM',lexique:'Lexique'};
 let sub='parcours';
-function route(){if(document.getElementById('sheet'))closeSheet();const h=(location.hash||'').slice(1);sub=TABS.some(t=>t[0]===h)?h:'parcours';render();window.scrollTo(0,0)}
+function route(){if(document.getElementById('sheet'))closeSheet();let h=(location.hash||'').slice(1);
+ /* #cat-<catégorie> (menu du site) : la fiche, limitée à cette catégorie */
+ if(h.startsWith('cat-')){const id=h.slice(4);if(ALL.includes(id)){P.prefs.topics=[id];save();CARD=null}h='fiche';history.replaceState(null,'',location.pathname+location.search+'#fiche')}
+ sub=TABS.some(t=>t[0]===h)?h:'parcours';render();window.scrollTo(0,0)}
 function go(v){if(location.hash!=='#'+v)location.hash=v;else{render();window.scrollTo(0,0)}}
 function render(){
  const m=$('#view');if(!m)return;
@@ -151,7 +154,7 @@ function vHub(){
  const prog=s.map(id=>{const m=mastery(id);return `<button class="prog-r" data-act="qcm-ch" data-id="${id}"><b>${esc(chName(id))}</b><span>${m} %</span><span class="meter"><i style="width:${m}%"></i></span></button>`}).join('');
  return `<section class="prof"><span class="ring on"><span class="face"><b>M.E.</b></span></span>
  <div class="pstats"><div><b>${bAll}</b><span>blocs compris</span></div><div><b>${kAll}</b><span>termes connus</span></div><div><b>${qOk}</b><span>QCM réussis</span></div></div>
- <div class="bio"><h2>Modèles explicatifs</h2><p>M. Boucherat · P2 · ${esc(C.meta.sub)}${cd!==null?` · <span class="cd">${cd>0?`<b>J-${cd}</b> avant le CC`:cd===0?'<b>Jour J</b>':'CC passé'}</span>`:` · <button class="tl" data-act="settings">ajouter la date du CC</button>`}</p></div></section>
+ <div class="bio"><h2>Modèles explicatifs</h2><p>M. Boucherat · ${esc(C.meta.sub)}${cd!==null?` · <span class="cd">${cd>0?`<b>J-${cd}</b> avant le CC`:cd===0?'<b>Jour J</b>':'CC passé'}</span>`:` · <button class="tl" data-act="settings">ajouter la date du CC</button>`}</p></div></section>
  <section aria-label="Catégories"><div class="sec-h"><h3>Catégories à réviser</h3></div>${bubbles(false)}<p class="selnote">${custom()?`Révision limitée à : <b>${esc(topicLabel())}</b>. <button class="tl" data-act="alltopics">Tout réviser</button>`:'Sélection d\'une ou de plusieurs catégories.'}</p></section>
  <div class="hub" style="margin-top:22px">
  <section class="card"><div class="sec-h"><h3>Parcours</h3><p>${st.reduce((a,x)=>a+(x.done?0:x.min),0)} min restantes</p></div><div class="storybar" aria-hidden="true">${story}</div><ol class="sched">${rows}</ol>${cta}</section>
@@ -309,7 +312,7 @@ function settingsHtml(){const seg=(k,opts)=>`<div class="seg" role="group">${opt
  return `<h2 style="font-size:1.6rem;margin-bottom:16px">Réglages de M.E.</h2>
  <div class="field"><label for="tsize">Taille du texte</label><div class="tsz"><span aria-hidden="true">A</span><input type="range" id="tsize" min="85" max="140" step="5" value="${tpct()}"><span aria-hidden="true" style="font-size:1.4em">A</span><output id="tsval">${tpct()} %</output></div></div>
  <div class="field"><label for="cc">Date du CC de M.E.</label><input type="date" id="cc" value="${esc(P.prefs.cc)}"></div>
- <p class="muted">Thème et vibrations : dans les Réglages du site. La progression dans cet outil (blocs, cartes, QCM) est enregistrée sur cet appareil ; le meilleur score et les jours d'activité suivent votre compte.</p>
+ <p class="muted">Thème et vibrations : dans les Réglages du site.</p>
  <button class="mb nob wide" data-act="reset">${resetArm?'Confirmer : tout effacer':'Effacer ma progression dans M.E.'}</button>`}
 let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
 

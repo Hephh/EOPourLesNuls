@@ -62,8 +62,9 @@ service cloud.firestore {
     match /comptes/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || estAdmin());
       allow create, update: if estAdmin()
-        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'creePar', 'creeLe', 'majLe'])
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'etats', 'creePar', 'creeLe', 'majLe'])
         && (!('contenus' in request.resource.data) || (request.resource.data.contenus is list && request.resource.data.contenus.size() <= 300))
+        && (!('etats' in request.resource.data) || (request.resource.data.etats is map && request.resource.data.etats.size() <= 300))
         && request.resource.data.statut in ['actif', 'suspendu']
         && request.resource.data.type in ['permanent', 'temporaire']
         && (request.resource.data.expire == null || request.resource.data.expire is timestamp)
@@ -75,27 +76,32 @@ service cloud.firestore {
       allow create, update: if estAdmin() && request.resource.data.keys().hasOnly(['mode', 'majLe']) && request.resource.data.mode in ['libre', 'invitation'];
     }
 
-    // Maintenance : lue par tous (l'écran s'affiche avant la connexion), écrite par l'admin seul ; mot de passe = empreinte PBKDF2.
+    // Maintenance : lue par tous (l'écran s'affiche avant la connexion), écrite par l'admin seul ; mot de passe = empreinte PBKDF2 ;
+    // image facultative en data URL (petite, réduite par le site).
     match /site/maintenance {
       allow read: if true;
       allow create, update: if estAdmin()
-        && request.resource.data.keys().hasOnly(['actif', 'message', 'sel', 'hash', 'majLe'])
+        && request.resource.data.keys().hasOnly(['actif', 'message', 'image', 'sel', 'hash', 'majLe'])
+        && (request.resource.data.get('image', '') == '' || (request.resource.data.image is string && request.resource.data.image.size() <= 120000
+            && request.resource.data.image.matches('data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+')))
         && request.resource.data.actif is bool
         && request.resource.data.message is string && request.resource.data.message.size() <= 400
         && request.resource.data.sel is string && request.resource.data.sel.size() <= 64
         && request.resource.data.hash is string && request.resource.data.hash.size() <= 128;
     }
 
-    // Contenus à accès restreint (Admin ▸ Organisation ▸ Accès) : verrous['o:<outil>'] = { comptes, mdp } dans site/catalogue.
+    // Contenus à accès restreint (Admin ▸ Organisation ▸ Accès) : verrous['o:<outil>'] = { comptes, mdp, maint, cache } dans site/catalogue.
+    // Masqué ou en maintenance pour un compte : comptes/{uid}.etats['o:<outil>'].
     // Réservé à des comptes sans mot de passe : contrôlé ici (comptes/{uid}.contenus). Avec un mot de passe : contrôlé par le site.
     function verrou(cible) {
       return get(/databases/$(database)/documents/site/catalogue).data.get('verrous', {}).get(cible, {});
     }
     function contenuOuvert(cible) {
-      return !exists(/databases/$(database)/documents/site/catalogue)
-        || verrou(cible).get('comptes', false) != true
-        || verrou(cible).get('mdp', null) != null
-        || (exists(cheminCompte()) && cible in get(cheminCompte()).data.get('contenus', []));
+      return !(exists(cheminCompte()) && cible in get(cheminCompte()).data.get('etats', {}))
+        && (!exists(/databases/$(database)/documents/site/catalogue)
+          || verrou(cible).get('comptes', false) != true
+          || verrou(cible).get('mdp', null) != null
+          || (exists(cheminCompte()) && cible in get(cheminCompte()).data.get('contenus', [])));
     }
 
     // Catalogue du site (années, matières, place des outils) : lu par les membres connectés, écrit par l'admin seul.

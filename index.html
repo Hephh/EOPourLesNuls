@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=24"></script>
+<script src="reglages.js?v=25"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=24">
+<link rel="stylesheet" href="style.css?v=25">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=24";
-import * as C from "./compte.js?v=24";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=25";
+import * as C from "./compte.js?v=25";
 
 const R = window.Reglages;
 
@@ -165,7 +165,7 @@ function catalogueDeBase() {
     }
     outils[o.id] = { annee: an, matiere: m.id, cache: false };
   }
-  return { annees, matieres, outils, masques: {}, annonce: null, images: {}, verrous: {} };
+  return { annees, matieres, outils, masques: {}, masquesBase: {}, annonce: null, images: {}, verrous: {} };
 }
 const ID_BASE = new Set(OUTILS.map((o) => o.id));                                   // outils de outils.js
 const ORIG = new Map(OUTILS.map((o) => [o.id, { titre: o.titre, emoji: o.emoji }])); // avant retouche par l'admin
@@ -178,7 +178,7 @@ function appliquerCatalogue(c) {
   // Outil ajouté dans outils.js après la dernière publication : sa matière apparaît aussi si l'admin ne l'a pas encore créée
   const nouvelles = c ? base.matieres.filter((m) => !c.matieres.some((x) => x.id === m.id || (x.annee === m.annee && x.nom === m.nom))
     && Object.entries(base.outils).some(([id, p]) => !(c.outils && c.outils[id]) && p.matiere === m.id)) : [];
-  CAT = c ? { annees: c.annees, matieres: c.matieres.concat(nouvelles), outils: { ...base.outils, ...c.outils }, masques: c.masques || {}, annonce: c.annonce || null, images: c.images || {}, verrous: c.verrous || {} } : base;
+  CAT = c ? { annees: c.annees, matieres: c.matieres.concat(nouvelles), outils: { ...base.outils, ...c.outils }, masques: c.masques || {}, masquesBase: c.masquesBase || c.masques || {}, annonce: c.annonce || null, images: c.images || {}, verrous: c.verrous || {} } : base;
   for (const o of OUTILS) {
     const p = CAT.outils[o.id] || {}, d = ORIG.get(o.id);
     o.titre = (typeof p.titre === "string" && p.titre) || d.titre;
@@ -192,7 +192,7 @@ function appliquerCatalogue(c) {
       const ch = /^[a-z0-9-]{1,40}$/.test(String(p.ch || "")) ? p.ch : "", an = /^p[1-9]$/.test(String(p.annee || "")) ? p.annee : "";
       if (!ch && !an) continue;
       OUTILS.push({ id, perso: true, typePerso: "tog", titre: String(p.titre || (ch ? "Chapitre" : "Révision T.O.G.")), emoji: String(p.emoji || "🤲"), type: "Techniques, vidéos de l'école, tirage au sort",
-        description: String(p.description || ""), fichier: "outils/tog.html?" + (ch ? "ch=" + ch : "annee=" + an), matiere: matiereDe(p.matiere)?.nom || "", annee: p.annee });
+        description: String(p.description || ""), fichier: "outils/tog.html?" + (ch ? "ch=" + ch : "annee=" + an), chapitresTog: ch ? "" : an.toUpperCase(), matiere: matiereDe(p.matiere)?.nom || "", annee: p.annee });
       continue;
     }
     const type = p.type === "fiche" ? "fiche" : "qcm";
@@ -211,14 +211,19 @@ function place(o) {
   if (m && m.annee !== annee) m = null;
   return { annee, matiere: m, cache: !!p.cache || !!p.supprime, nouveau: !!p.nouveau, supprime: !!p.supprime };
 }
-/* ---------- Accès restreint : années, matières, outils, catégories ----------
-   Réglé dans Admin ▸ Organisation ▸ Accès (CAT.verrous, voir compte.js) : mot de passe, comptes choisis, ou les deux.
-   L'admin voit tout. Les fichiers des outils restent lisibles par leur adresse ; la page, elle, affiche « Accès restreint ». */
+/* ---------- Accès : années, matières, outils, catégories ----------
+   Réglé dans Admin ▸ Organisation ▸ Accès (CAT.verrous : ouvert, restreint, en maintenance ou masqué pour tout le monde) et par personne
+   (même fenêtre, ou Admin ▸ Comptes ▸ Contenus du compte ; voir compte.js). L'admin voit tout. Les fichiers des outils restent lisibles
+   par leur adresse ; la page, elle, affiche « Accès restreint », « En maintenance » ou « Contenu indisponible ». */
 const accesCible = (cible) => jeSuisAdmin || C.cibleOuverte(CAT, cible);
+/** État d'une cible pour la personne connectée : "ouvert" | "ferme" | "maint" | "cache". */
+const etatDe = (cible) => (jeSuisAdmin ? "ouvert" : C.etatCible(CAT, cible));
 /** L'année se lit : ni verrouillée (« bientôt »), ni restreinte sans accès. */
 const ouverte = (a) => !!a && !a.verrou && accesCible("a:" + a.id);
 const fermeeParMdp = (a) => !!a && !a.verrou && !ouverte(a);
+const anneeMasquee = (a) => !a.verrou && etatDe("a:" + a.id) === "cache";
 const matiereOuverte = (m) => !m || accesCible("m:" + m.id);
+const matiereMasquee = (m) => etatDe("m:" + m.id) === "cache";
 /** Verrou fermé d'un outil (sa matière d'abord), ou null. */
 function verrouOutil(o) {
   const m = place(o).matiere;
@@ -227,14 +232,41 @@ function verrouOutil(o) {
 const outilsVisibles = () => OUTILS.filter((o) => { const p = place(o); return !p.cache && !fermeeParMdp(anneeDe(p.annee)) && !verrouOutil(o); });
 const outilsAnnee = (a) => outilsVisibles().filter((o) => place(o).annee === a.id);
 /** Outils d'une année, cadenas compris (sauf ceux que l'admin masque aux personnes sans accès). */
-const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || !(CAT.verrous[k] || {}).cache; });
-const chapitresFermes = (o) => (o.categories || []).filter(([id]) => C.verrouDe(CAT, "c:" + o.id + ":" + id) && !accesCible("c:" + o.id + ":" + id) && !(CAT.verrous["c:" + o.id + ":" + id] || {}).cache);
-/** Carte « Accès restreint » (mot de passe ou comptes autorisés), et son formulaire. */
+const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || etatDe(k) !== "cache"; });
+/** Matières d'une année visibles ici, et « Autres » si des outils n'ont pas de matière. */
+const AUTRES = { id: "_autres", nom: "Autres", emoji: "📦", complet: "Autres outils", prof: "" };
+const matieresVisibles = (a) => matieresAnnee(a).filter((m) => !matiereMasquee(m)).concat(outilsAffiches(a).some((o) => !place(o).matiere) ? [AUTRES] : []);
+const outilsMatiere = (a, m) => outilsAffiches(a).filter((o) => (place(o).matiere?.id || AUTRES.id) === m.id);
+const chapitresFermes = (o) => (o.categories || []).filter(([id]) => !(CAT.masquesBase[o.id] || []).includes(id) && ["ferme", "maint"].includes(etatDe("c:" + o.id + ":" + id)));
+/** Catégories d'un outil avec leur lien direct (chapitres pour T.O.G.), sans celles qui sont masquées : [{ id, nom, href, etat, cible, m, pct }]. */
+function categoriesDe(o) {
+  if (o.chapitresTog) {
+    const perso = C.techniquesLocales().chapitres, parId = new Map(perso.map((c) => [c.id, c]));
+    const tous = CHAPITRES_TOG.map(([id, nom, annee]) => ({ id, nom, annee, ...Object.fromEntries(Object.entries(parId.get(id) || {}).filter(([k, v]) => ["nom", "annee", "cache"].includes(k) && v)) }))
+      .concat(perso.filter((c) => !CHAPITRES_TOG.some(([id]) => id === c.id)).map((c) => ({ id: c.id, nom: c.nom || "Chapitre", annee: c.annee || "P2", cache: c.cache })));
+    return tous.filter((c) => !c.cache && String(c.annee).toUpperCase() === o.chapitresTog && /^[a-z0-9-]{1,40}$/.test(c.id))
+      .map((c) => ({ id: c.id, nom: String(c.nom).slice(0, 60), href: `outils/tog.html?annee=${o.chapitresTog.toLowerCase()}&ch=${c.id}`, etat: "ouvert", pct: maitriseModule("tog-" + c.id) }));
+  }
+  const caches = CAT.masquesBase[o.id] || [], m = C.maitrise(o.id);
+  return (o.categories || []).filter(([id]) => !caches.includes(id))
+    .map(([id, nom]) => ({ id, nom, cible: "c:" + o.id + ":" + id, etat: etatDe("c:" + o.id + ":" + id), href: o.fichier + (o.lienCategorie ? o.lienCategorie + id : ""), m: m[id] || null }))
+    .filter((c) => c.etat !== "cache");
+}
+const iconeEtat = (etat) => (etat === "maint" ? ICONE_MAINT : ICONE_VERROU);
+const illustrationMaintenance = (img) => (img ? `<img class="maint-img" data-media="${esc(img)}" alt="">` : C.DESSIN_MAINTENANCE);
+/** Pour tout le monde : "ouvert" | "restreint" | "maint" | "cache" (v : verrou d'une cible). */
+const modeVerrou = (v) => (!v ? "ouvert" : v.maint ? "maint" : v.cache && !v.mdp ? "cache" : "restreint");
+/** Rappel pour l'admin à côté d'un titre : ce contenu n'est pas ouvert à tous. */
+function badgeAcces(cible) {
+  const v = jeSuisAdmin ? C.verrouDe(CAT, cible) : null;
+  return v ? ` <span class="badge-mini">${{ maint: "En maintenance", cache: "Masqué", restreint: "Restreint" }[modeVerrou(v)]}</span>` : "";
+}
+/** Carte affichée à la place d'un contenu fermé (restreint, en maintenance, indisponible), avec le formulaire de mot de passe s'il y en a un. */
 function carteVerrou(cible, nom) {
-  const v = C.verrouDe(CAT, cible) || {};
-  return `<section class="carte acces-mdp"><span class="acces-ico" aria-hidden="true">${ICONE_VERROU}</span><h2>Accès restreint</h2>
-    <p class="sub">${v.mdp ? `${esc(nom)} est protégé par un mot de passe.` : `${esc(nom)} est réservé aux comptes autorisés.`}</p>
-    ${v.mdp ? `<form data-verrou="${esc(cible)}" data-nom="${esc(nom)}"><label class="champ-lab">Mot de passe<input class="champ" type="password" autocomplete="off" required></label><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}</section>`;
+  const e = C.ecranCible(CAT, cible, nom);
+  return `<section class="carte acces-mdp${e.etat === "maint" ? " acces-maint" : ""}">${e.etat === "maint" ? illustrationMaintenance(e.img) : `<span class="acces-ico" aria-hidden="true">${ICONE_VERROU}</span>`}<h2>${esc(e.titre)}</h2>
+    <p class="sub">${esc(e.texte)}</p>
+    ${e.mdp ? `<form data-verrou="${esc(cible)}" data-nom="${esc(nom)}"><label class="champ-lab">Mot de passe<input class="champ" type="password" autocomplete="off" required></label><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}</section>`;
 }
 function brancherVerrous(racine, apres) {
   racine.querySelectorAll("form[data-verrou]").forEach((f) => (f.onsubmit = async (e) => {
@@ -255,14 +287,16 @@ function modalVerrou(cible, nom) {
     $("input", m)?.focus();
   });
 }
-/** Chapitres d'un outil à accès restreint : un formulaire chacun. */
+/** Chapitres d'un outil fermés à cette personne : une carte chacun. */
 function modalChapitres(o) {
-  ouvrirModal(`<h3>${esc(o.titre)} : chapitres à accès restreint</h3>${chapitresFermes(o).map(([id, nom]) => carteVerrou("c:" + o.id + ":" + id, nom)).join("")}<div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => brancherVerrous(m, () => { fermerModal(); route(); }));
+  ouvrirModal(`<h3>${esc(o.titre)} : chapitres indisponibles</h3>${chapitresFermes(o).map(([id, nom]) => carteVerrou("c:" + o.id + ":" + id, nom)).join("")}<div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => brancherVerrous(m, () => { fermerModal(); route(); }));
 }
 const matieresAnnee = (a) => CAT.matieres.filter((m) => m.annee === a.id);
 /** Image de l'admin (médiathèque) si elle existe, sinon l'emoji. */
 const visuel = (x, defaut) => (x?.image ? `<img class="visuel" data-media="${esc(x.image)}" alt="">` : esc(x?.emoji || defaut));
 const ICONE_VERROU = svg('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
+const ICONE_MAINT = svg('<path d="M10 3.5h4l4.6 15.5H5.4z"/><path d="M8.1 10h7.8M6.6 15h10.8M3 19.5h18"/>');
+const CHEVRON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
 /* ---------- Aujourd'hui : maîtrise, cours ---------- */
 /** Présentation du site pour un nouveau visiteur (rien de commencé sur cet appareil), jusqu'à ce qu'il la ferme. */
@@ -342,7 +376,7 @@ function blocMaitrise() {
       <span class="legende-maitrise" aria-hidden="true"><i class="n1"></i>Vu <i class="n2"></i>En progrès <i class="n3"></i>Familier <i class="n4"></i>Maîtrisé</span></div>
     <div class="carte maitrise">${cats.map(([id, nom]) => {
       const x = m[id], n = x?.niveau || 0;
-      return `<a class="maitrise-ligne" href="${esc(o.fichier)}" data-outil="${esc(o.id)}">
+      return `<a class="maitrise-ligne" href="${esc(o.fichier + (o.lienCategorie ? o.lienCategorie + id : ""))}" data-outil="${esc(o.id)}">
         <span class="maitrise-nom"><b>${esc(nom)}</b><small>${C.NIVEAUX_MAITRISE[n]}${x ? ` · ${x.justes}/${x.vues} juste${x.justes > 1 ? "s" : ""}` : ""}</small></span>
         <span class="segments n${n}" role="img" aria-label="${esc(nom)} : ${C.NIVEAUX_MAITRISE[n]}"><i></i><i></i><i></i><i></i></span></a>`;
     }).join("")}
@@ -352,15 +386,15 @@ function blocMaitrise() {
 
 /** Les années en cartes (accueil et page « Mes cours »). */
 function cartesAnnees() {
-  return `<div class="annees-cartes">${CAT.annees.map((a) => {
+  return `<div class="annees-cartes">${CAT.annees.filter((a) => !anneeMasquee(a)).map((a) => {
     if (a.verrou) return `<div class="annee-carte verrou"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous || "Bientôt")}</small></div>`;
-    if (fermeeParMdp(a)) return `<a class="annee-carte protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous ? a.sous + " · " : "")}Accès restreint</small></a>`;
-    const mats = matieresAnnee(a).filter((m) => matiereOuverte(m) || !(CAT.verrous["m:" + m.id] || {}).cache), nbO = outilsAnnee(a).length;
-    return `<a class="annee-carte" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};">
-      <span class="annee-carte-tete"><b>${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="">` : esc(a.nom)}</b><small>${esc(a.sous || "")}</small></span>
-      ${mats.length ? `<span class="puces-mat">${mats.slice(0, 4).map((m) => `<span>${esc(m.nom)}</span>`).join("")}</span>` : ""}
-      <small class="annee-carte-pied">${mats.length ? `${pluriel(mats.length, "matière")} · ${pluriel(nbO, "outil")}` : "Pas encore de matière"}</small>
-    </a>`;
+    if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-carte protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${maint ? ICONE_MAINT : ICONE_VERROU}</span><small>${esc(a.sous ? a.sous + " · " : "")}${maint ? "En maintenance" : "Accès restreint"}</small></a>`; }
+    const mats = matieresAnnee(a).filter((m) => !matiereMasquee(m)), nbO = outilsAnnee(a).length;
+    return `<div class="annee-carte" style="--c: ${couleurAnnee(a)};">
+      <a class="annee-carte-lien" href="#${esc(a.id)}"><span class="annee-carte-tete"><b>${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="${esc(a.nom)}">` : esc(a.nom)}</b><small>${esc(a.sous || "")}</small></span></a>
+      ${mats.length ? `<span class="puces-mat">${mats.slice(0, 6).map((m) => `<a href="#${esc(a.id)}/${esc(m.id)}">${matiereOuverte(m) ? "" : iconeEtat(etatDe("m:" + m.id))}${esc(m.nom)}</a>`).join("")}</span>` : ""}
+      <small class="annee-carte-pied">${mats.length ? `${pluriel(mats.length, "matière")} · ${pluriel(nbO, "outil")}` : "Pas encore de matière"}${jeSuisAdmin ? badgeAcces("a:" + a.id) : ""}</small>
+    </div>`;
   }).join("")}</div>`;
 }
 
@@ -462,7 +496,6 @@ function vueCours() {
 }
 
 /* ---------- Une année : ses matières l'une sous l'autre, chacune avec ses outils ---------- */
-const AUTRES = { id: "_autres", nom: "Autres", emoji: "📦", complet: "Autres outils", prof: "" };
 
 function vueAnnee(id) {
   const a = anneeDe(id);
@@ -476,25 +509,27 @@ function vueAnnee(id) {
     $("form input", vue)?.focus();
     return;
   }
-  const outils = outilsAffiches(a);
-  const matieres = matieresAnnee(a).filter((m) => matiereOuverte(m) || !(CAT.verrous["m:" + m.id] || {}).cache);
-  if (outils.some((o) => !place(o).matiere)) matieres.push(AUTRES);
+  const matieres = matieresVisibles(a);
   if (!matieres.length) {
     vue.innerHTML = page(vide(ICONE.grille, `Pas encore de matière en ${a.nom}`, "Les matières s'ajouteront ici au fil des cours.")
       + (jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin</span><a class="btn" href="#admin">Ajouter une matière dans Admin ▸ Organisation</a></div>` : ""));
     return;
   }
   vue.innerHTML = page(matieres.map((m) => {
-    const liste = outils.filter((o) => (place(o).matiere?.id || AUTRES.id) === m.id);
+    const liste = outilsMatiere(a, m);
     return `<section class="matiere-bloc" aria-label="${esc(m.complet || m.nom)}">
-      <div class="matiere-tete">
+      <a class="matiere-tete" href="#${esc(a.id)}/${esc(m.id)}">
         <span class="matiere-visuel">${visuel(m, "📚")}</span>
-        <div><h2>${esc(m.complet || m.nom)}</h2><p class="sub">${[m.complet ? m.nom : "", m.prof, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div>
-      </div>
-      ${!matiereOuverte(m === AUTRES ? null : m) ? carteVerrou("m:" + m.id, m.complet || m.nom) : liste.length ? `<div class="lignes">${liste.map(ligneOutil).join("")}</div>` : `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`}
+        <div class="matiere-nom"><h2>${esc(m.complet || m.nom)}${m === AUTRES ? "" : badgeAcces("m:" + m.id)}</h2><p class="sub">${[m.complet ? m.nom : "", m.prof, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div>
+        <span class="matiere-fleche">${CHEVRON}</span>
+      </a>
+      ${!matiereOuverte(m === AUTRES ? null : m) ? carteVerrou("m:" + m.id, m.complet || m.nom) : liste.length ? `<div class="lignes">${liste.map((o) => ligneOutil(o, true)).join("")}</div>` : `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`}
       ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
     </section>`;
   }).join(""));
+  brancherMatieres(id);
+}
+function brancherMatieres(id) {
   const mat = (x) => (x === AUTRES.id ? null : x);
   vue.querySelectorAll("[data-placer-m]").forEach((b) => (b.onclick = () => placerOutil(id, mat(b.dataset.placerM))));
   vue.querySelectorAll("[data-creer-m]").forEach((b) => (b.onclick = () => formNouvelOutil(id, mat(b.dataset.creerM))));
@@ -502,7 +537,40 @@ function vueAnnee(id) {
   brancherLignes();
 }
 
+/* ---------- Une matière : ses outils, et leurs catégories avec la maîtrise ---------- */
+function vueMatiere(id, m) {
+  const a = anneeDe(id);
+  if (!ouverte(a)) return vueAnnee(id);
+  const titre = m.complet || m.nom, liste = outilsMatiere(a, m), ouverteM = matiereOuverte(m === AUTRES ? null : m);
+  vue.innerHTML = `<div class="page"><div class="page-corps">
+    <nav class="ariane" aria-label="Fil d'Ariane"><a href="#cours">Mes cours</a><span aria-hidden="true">›</span><a href="#${esc(a.id)}">${esc(a.nom)}</a><span aria-hidden="true">›</span><span>${esc(titre)}</span></nav>
+    <header class="page-tete matiere-page"><span class="matiere-visuel">${visuel(m, "📚")}</span><div><h1>${esc(titre)}${m === AUTRES ? "" : badgeAcces("m:" + m.id)}</h1><p class="sub">${[m.complet && m !== AUTRES ? m.nom : "", m.prof, a.nom, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div></header>
+    ${!ouverteM ? carteVerrou("m:" + m.id, titre) : !liste.length ? `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`
+      : liste.map((o) => `<section class="bloc matiere-outil" aria-label="${esc(o.titre)}"><div class="lignes">${ligneOutil(o)}</div>${verrouOutil(o) ? "" : blocCategories(o, liste.length > 1)}</section>`).join("")}
+    ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
+  </div></div>`;
+  brancherMatieres(id);
+  brancherDernierOutil();
+}
+/** Catégories d'un outil : lien direct vers chacune, avec la maîtrise. */
+function blocCategories(o, nomme) {
+  const cats = categoriesDe(o);
+  if (!cats.length) return "";
+  return `<div class="carte"><h2 class="cats-titre">${o.chapitresTog ? "Parties du corps" : "Catégories"}${nomme ? " · " + esc(o.titre) : ""}</h2><div class="maitrise">${cats.map((c) => {
+    if (c.etat !== "ouvert") return `<button class="maitrise-ligne fermee" type="button" data-deverrouiller="${esc(c.cible)}" data-nom="${esc(c.nom)}"><span class="maitrise-nom"><b>${esc(c.nom)}</b><small>${iconeEtat(c.etat)}${c.etat === "maint" ? "En maintenance" : "Accès restreint"}</small></span></button>`;
+    const n = c.m?.niveau || 0;
+    return `<a class="maitrise-ligne" href="${esc(c.href)}" data-outil="${esc(o.id)}"><span class="maitrise-nom"><b>${esc(c.nom)}</b><small>${c.m ? `${C.NIVEAUX_MAITRISE[n]} · ${c.m.justes}/${c.m.vues} juste${c.m.justes > 1 ? "s" : ""}` : c.pct != null ? `maîtrise ${c.pct} %` : "pas commencé"}</small></span>
+      ${o.chapitresTog ? `<span class="jauge"><i style="width:${c.pct || 0}%"></i></span>` : `<span class="segments n${n}" role="img" aria-label="${esc(c.nom)} : ${C.NIVEAUX_MAITRISE[n]}"><i></i><i></i><i></i><i></i></span>`}</a>`;
+  }).join("")}</div></div>`;
+}
+
 /* ---------- À revoir / Mes erreurs ---------- */
+/** Question d'un contenu ouvert à cette personne (outil, matière, année, catégorie). */
+function revisable(e) {
+  const o = OUTILS.find((x) => x.id === e.o);
+  return !o || (!verrouOutil(o) && !fermeeParMdp(anneeDe(place(o).annee)) && !(e.ch && etatDe("c:" + e.o + ":" + e.ch) !== "ouvert"));
+}
+const questionsDues = () => C.aRevoir().filter(revisable), questionsRatees = () => C.erreurs().filter(revisable);
 function nomCategorie(outil, ch) {
   const o = OUTILS.find((x) => x.id === outil);
   return (o?.categories || []).find(([id]) => id === ch)?.[1] || "";
@@ -530,7 +598,7 @@ function listeParOutil(liste, mode) {
   }).join("")}</div>`;
 }
 function vueRevoir() {
-  const dus = C.aRevoir();
+  const dus = questionsDues();
   const tous = C.revisionsLocales();
   const total = Object.keys(tous).length;
   vue.innerHTML = `<div class="page"><div class="page-corps">
@@ -540,7 +608,7 @@ function vueRevoir() {
   </div></div>`;
 }
 function vueErreurs() {
-  const err = C.erreurs();
+  const err = questionsRatees();
   vue.innerHTML = `<div class="page"><div class="page-corps">
     <header class="page-tete"><h1>Mes erreurs</h1><p class="sub">Chaque question manquée arrive ici. Elle en sort dès qu'elle est réussie, ou avec le choix « Je la connais ».</p></header>
     ${err.length ? `<div class="carte bandeau-action"><span><b>${pluriel(err.length, "question")} à refaire</b><small>avec la correction de chaque proposition</small></span><a class="btn btn-primary" href="${lienRevision("erreurs")}">${ICONE_JOUER}Tout refaire</a></div>${listeParOutil(err, "erreurs")}`
@@ -558,10 +626,9 @@ function ouvrirPalette() {
     const champ = $("#pal-q", m), liste = $("#pal-liste", m);
     const entrees = [
       ...outilsVisibles().map((o) => ({ titre: o.titre, sous: [o.type, o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), href: o.fichier, ico: esc(o.emoji || "📝"), outil: o.id })),
-      ...CAT.matieres.filter((x) => ouverte(anneeDe(x.annee)) && matiereOuverte(x)).map((x) => ({ titre: x.complet || x.nom, sous: `Matière · ${anneeDe(x.annee).nom}${x.prof ? " · " + x.prof : ""}`, href: "#" + x.annee, ico: visuel(x, "📚") })),
-      ...CAT.annees.filter((a) => !a.verrou).map((a) => ({ titre: `${a.nom}${a.sous ? " · " + a.sous : ""}`, sous: "Année", href: "#" + a.id, ico: ICONES.calendrier })),
-      ...outilsVisibles().flatMap((o) => (o.categories || []).filter(([id]) => !(CAT.masques[o.id] || []).includes(id))
-        .map(([, nom]) => ({ titre: nom, sous: `Catégorie · ${o.titre}`, href: o.fichier, ico: esc(o.emoji || "📝"), outil: o.id }))),
+      ...CAT.matieres.filter((x) => ouverte(anneeDe(x.annee)) && matiereOuverte(x)).map((x) => ({ titre: x.complet || x.nom, sous: `Matière · ${anneeDe(x.annee).nom}${x.prof ? " · " + x.prof : ""}`, href: "#" + x.annee + "/" + x.id, ico: visuel(x, "📚") })),
+      ...CAT.annees.filter((a) => !a.verrou && !anneeMasquee(a)).map((a) => ({ titre: `${a.nom}${a.sous ? " · " + a.sous : ""}`, sous: "Année", href: "#" + a.id, ico: ICONES.calendrier })),
+      ...outilsVisibles().flatMap((o) => categoriesDe(o).filter((c) => c.etat === "ouvert").map((c) => ({ titre: c.nom, sous: `Catégorie · ${o.titre}`, href: c.href, ico: esc(o.emoji || "📝"), outil: o.id }))),
       ...(LEXIQUE || []).map((t) => ({ titre: t.t, sous: "Lexique M.E. · " + String(t.d || "").slice(0, 70), href: "outils/me-revision.html#lexique", ico: "Aa", outil: "me-revision" })),
       ...((CAT.masques.duodenum || []).includes("digestion") ? [] : LEXIQUE_DUO || []).map(([t, , d]) => ({ titre: t, sous: "Lexique duodénum · " + String(d || "").slice(0, 70), href: "outils/duodenum.html#lexique", ico: "Aa", outil: "duodenum" })),
       ...(LEXIQUE_HEM || []).filter((t) => !(CAT.masques.hematologie || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique hématologie · " + String(t.d || "").slice(0, 70), href: "outils/hematologie.html#lexique/" + t.id, ico: "Aa", outil: "hematologie" })),
@@ -611,42 +678,86 @@ function ouvrirPaletteAvecLexique() {
   Promise.all(attentes).then(ouvrirPalette);
 }
 
-/* ---------- Barre latérale : compteurs et arbre « Mes cours » ---------- */
-function majBarreLaterale(actif) {
-  const dus = C.aRevoir().length, err = C.erreurs().length;
+/* ---------- Barre latérale : compteurs et arbre « Mes cours » ----------
+   Années › matières › outils › catégories, à déplier (ce qui est ouvert est retenu sur l'appareil : localStorage « arbre »).
+   Clés : « p2 » (année), « p2/m-… » (matière), « o:… » (outil). */
+function lireArbre() { try { const l = JSON.parse(localStorage.getItem("arbre") || "[]"); return new Set(Array.isArray(l) ? l.filter((x) => typeof x === "string") : []); } catch { return new Set(); } }
+function ecrireArbre(s) { try { localStorage.setItem("arbre", JSON.stringify([...s].slice(-80))); } catch {} }
+/** Page d'une année ou d'une matière ouverte : sa branche se déplie (et l'unique outil de la matière). */
+function deplierArbre(a, m) {
+  const s = lireArbre();
+  s.add(a.id);
+  if (m) { s.add(a.id + "/" + m.id); const l = outilsMatiere(a, m); if (l.length === 1) s.add("o:" + l[0].id); }
+  ecrireArbre(s);
+}
+function basculerNoeud(b, ouvrir = b.getAttribute("aria-expanded") !== "true") {
+  const s = lireArbre(), ul = $(":scope > ul", b.closest("li"));
+  b.setAttribute("aria-expanded", String(ouvrir));
+  if (ul) ul.hidden = !ouvrir;
+  if (ouvrir) s.add(b.dataset.noeud); else s.delete(b.dataset.noeud);
+  ecrireArbre(s);
+  if (ouvrir && b.dataset.noeud.includes("/") && ul && ul.children.length === 1) { const seul = $(":scope > li > .arbre-ligne > [data-noeud]", ul); if (seul && seul.getAttribute("aria-expanded") !== "true") basculerNoeud(seul, true); }
+}
+$("#arbre-cours").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-noeud]");
+  if (b) return basculerNoeud(b);
+  const l = e.target.closest("a");
+  if (!l) return;
+  if (l.dataset.outil) { try { localStorage.setItem("dernier-outil", l.dataset.outil); } catch {} return; }
+  // page déjà ouverte : un clic de plus replie ou déplie sa branche
+  if (l.getAttribute("href") === location.hash) { const n = $(":scope > [data-noeud]", l.parentElement); if (n) { e.preventDefault(); basculerNoeud(n); } }
+});
+function majBarreLaterale(actif, matiere) {
+  const dus = questionsDues().length, err = questionsRatees().length;
   const b1 = $("#compte-revoir"), b2 = $("#compte-erreurs");
   if (b1) { b1.textContent = dus > 19 ? "20" : String(dus); b1.hidden = !dus; }
   if (b2) { b2.textContent = String(err); b2.hidden = !err; }
   const arbre = $("#arbre-cours");
   if (!arbre) return;
-  arbre.innerHTML = `<a class="arbre-titre${actif === "cours" ? " actif" : ""}" href="#cours">Mes cours</a>` + CAT.annees.map((a) => {
-    if (a.verrou) return `<span class="arbre-annee verrou">${ICONE_VERROU}${esc(a.nom)} · bientôt</span>`;
-    if (fermeeParMdp(a)) return `<a class="arbre-annee protegee${actif === a.id ? " actif" : ""}" href="#${esc(a.id)}">${ICONE_VERROU}${esc(a.nom)}${a.sous ? `<small>${esc(a.sous)}</small>` : ""}</a>`;
-    const mats = matieresAnnee(a).filter((m) => matiereOuverte(m) || !(CAT.verrous["m:" + m.id] || {}).cache);
-    return `<a class="arbre-annee${actif === a.id ? " actif" : ""}" href="#${esc(a.id)}"${actif === a.id ? ` aria-current="page"` : ""}><i style="background: ${couleurAnnee(a)};"></i>${esc(a.nom)}${a.sous ? `<small>${esc(a.sous)}</small>` : ""}</a>`
-      + mats.map((m) => `<a class="arbre-matiere" href="#${esc(a.id)}">${matiereOuverte(m) ? "" : ICONE_VERROU}${esc(m.nom)}</a>`).join("");
-  }).join("");
+  const ouverts = lireArbre();
+  const feuille = (lien) => `<li><div class="arbre-ligne">${lien}</div></li>`;
+  const noeud = (cle, nom, lien, sous) => (sous ? `<li><div class="arbre-ligne">${lien}<button class="arbre-plus" type="button" data-noeud="${esc(cle)}" aria-expanded="${ouverts.has(cle)}" aria-label="${esc(nom)}">${CHEVRON}</button></div><ul${ouverts.has(cle) ? "" : " hidden"}>${sous}</ul></li>` : feuille(lien));
+  const courant = (x) => (x ? ` aria-current="page"` : "");
+  const branche = (a, m) => {
+    const page = "#" + a.id + "/" + m.id, ici = actif === a.id && matiere === m.id;
+    if (m !== AUTRES && !matiereOuverte(m)) return feuille(`<a class="arbre-matiere${ici ? " actif" : ""}" href="${esc(page)}"${courant(ici)}>${iconeEtat(etatDe("m:" + m.id))}<span>${esc(m.nom)}</span></a>`);
+    const outils = outilsMatiere(a, m).map((o) => {
+      const k = verrouOutil(o);
+      if (k) return feuille(`<a class="arbre-outil" href="${esc(page)}">${iconeEtat(etatDe(k))}<span>${esc(o.titre)}</span></a>`);
+      return noeud("o:" + o.id, "Catégories de " + o.titre, `<a class="arbre-outil" href="${esc(o.fichier)}" data-outil="${esc(o.id)}"><span>${esc(o.titre)}</span></a>`,
+        categoriesDe(o).map((c) => feuille(c.etat === "ouvert" ? `<a class="arbre-cat" href="${esc(c.href)}" data-outil="${esc(o.id)}"><span>${esc(c.nom)}</span></a>` : `<a class="arbre-cat" href="${esc(page)}">${iconeEtat(c.etat)}<span>${esc(c.nom)}</span></a>`)).join(""));
+    }).join("");
+    return noeud(a.id + "/" + m.id, "Outils de " + m.nom, `<a class="arbre-matiere${ici ? " actif" : ""}" href="${esc(page)}"${courant(ici)}><span>${esc(m.nom)}</span></a>`, outils);
+  };
+  arbre.innerHTML = `<a class="arbre-titre${actif === "cours" ? " actif" : ""}" href="#cours">Mes cours</a><ul class="arbre-liste">` + CAT.annees.filter((a) => !anneeMasquee(a)).map((a) => {
+    const ici = actif === a.id && !matiere, sous = a.sous ? `<small>${esc(a.sous)}</small>` : "";
+    if (a.verrou) return `<li><span class="arbre-annee verrou">${ICONE_VERROU}${esc(a.nom)} · bientôt</span></li>`;
+    if (fermeeParMdp(a)) return feuille(`<a class="arbre-annee protegee${ici ? " actif" : ""}" href="#${esc(a.id)}"${courant(ici)}>${iconeEtat(etatDe("a:" + a.id))}${esc(a.nom)}${sous}</a>`);
+    return noeud(a.id, "Matières de " + a.nom, `<a class="arbre-annee${ici ? " actif" : ""}" href="#${esc(a.id)}"${courant(ici)}><i style="background: ${couleurAnnee(a)};"></i>${esc(a.nom)}${sous}</a>`,
+      matieresVisibles(a).map((m) => branche(a, m)).join(""));
+  }).join("") + "</ul>";
 }
 
 /* Un outil = une ligne : emoji, titre, type, meilleur score, favori. */
 /** Maîtrise d'un module de révision (calculée et gardée par le module lui-même), ou null. */
 function maitriseModule(id) { try { const m = localStorage.getItem("maitrise:" + id); return m == null ? null : Math.max(0, Math.min(100, Number(m) || 0)); } catch { return null; } }
-function ligneOutil(o) {
+function ligneOutil(o, cats = false) {
   const ferme = verrouOutil(o);
   if (ferme) {
-    const v = C.verrouDe(CAT, ferme) || {};
+    const e = C.ecranCible(CAT, ferme, o.titre);
     return `<div class="ligne-outil ferme"><button class="lo-lien" type="button" data-deverrouiller="${esc(ferme)}" data-nom="${esc(o.titre)}">
       <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}</b><small>${esc(o.type || "Outil")}</small><span class="lo-cadenas">${ICONE_VERROU}${v.mdp ? "Accès par mot de passe" : "Réservé aux comptes autorisés"}</span></span></button></div>`;
+      <span class="lo-txt"><b>${esc(o.titre)}</b><small>${esc(o.type || "Outil")}</small><span class="lo-cadenas">${iconeEtat(e.etat)}${e.etat === "maint" ? "En maintenance" : e.mdp ? "Accès par mot de passe" : "Réservé aux comptes autorisés"}</span></span></button></div>`;
   }
-  const chaps = chapitresFermes(o);
+  const liste = cats === true ? categoriesDe(o) : [];
+  const chaps = liste.length ? [] : chapitresFermes(o);
   const s = C.scoreLocal(o.id);
   const mm = maitriseModule(o.id);
   const fav = C.favorisLocaux().has(o.id);
   return `<div class="ligne-outil" data-id="${esc(o.id)}">
     <a class="lo-lien" href="${esc(o.fichier)}">
       <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
+      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${badgeAcces("o:" + o.id)}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
         <span class="lo-desc">${esc(o.description)}</span>
         ${mm != null ? `<span class="jauge"><i style="width:${mm}%"></i></span>` : s ? `<span class="jauge"><i style="width:${Math.round((s.best / s.total) * 100)}%"></i></span>` : ""}</span>
     </a>
@@ -654,7 +765,8 @@ function ligneOutil(o) {
       <button class="action com" type="button" data-com="${esc(o.id)}" aria-label="Commentaires sur ${esc(o.titre)}">${ICONE_BULLE}<span class="com-n"></span></button>
       <button class="action like${fav ? " on" : ""}" type="button" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${ICONE.coeur}</button>
     </span>
-    ${chaps.length ? `<button class="lien lo-chapitres" type="button" data-chapitres="${esc(o.id)}">${pluriel(chaps.length, "chapitre")} à accès restreint</button>` : ""}
+    ${chaps.length ? `<button class="lien lo-chapitres" type="button" data-chapitres="${esc(o.id)}">${pluriel(chaps.length, "chapitre")} indisponible${chaps.length > 1 ? "s" : ""}</button>` : ""}
+    ${liste.length ? `<details class="lo-cats"><summary>${CHEVRON}${o.chapitresTog ? (liste.length > 1 ? liste.length + " parties du corps" : "1 partie du corps") : pluriel(liste.length, "catégorie")}</summary><div class="lo-cats-liste">${liste.map((c) => (c.etat === "ouvert" ? `<a href="${esc(c.href)}" data-outil="${esc(o.id)}">${esc(c.nom)}</a>` : `<button type="button" data-deverrouiller="${esc(c.cible)}" data-nom="${esc(c.nom)}">${iconeEtat(c.etat)}${esc(c.nom)}</button>`)).join("")}</div></details>` : ""}
   </div>`;
 }
 
@@ -676,6 +788,7 @@ function brancherLignes() {
     $(".lo-lien", el).addEventListener("click", () => { try { localStorage.setItem("dernier-outil", id); } catch {} });
     $("[data-com]", el).onclick = () => ouvrirCommentaires(OUTILS.find((o) => o.id === id));
   });
+  brancherDernierOutil();
   majCompteurs();
 }
 
@@ -890,27 +1003,28 @@ function modalProfil() {
 const LOGO_GOOGLE = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
 
 /* ---------- Maintenance : écran affiché à la place du site (réglée dans Admin ▸ Comptes ▸ Accès au site) ---------- */
-let connexionAdmin = false; // « Connexion administrateur » ouverte depuis l'écran de maintenance
+let connexionAdmin = false; // « Se connecter » ouvert depuis l'écran de maintenance (admin ou compte qui entre malgré elle)
 function vueMaintenance() {
-  const m = C.etatMaintenance() || {}, u = C.utilisateur();
+  const m = C.ecranMaintenance(), u = C.utilisateur();
   if (connexionAdmin && !u) {
-    vue.innerHTML = `<div class="maintenance"><div>${formulaireConnexion(true)}<button class="lien" type="button" id="maint-retour">Retour</button></div></div>`;
+    vue.innerHTML = `<div class="maintenance"><div>${formulaireConnexion()}<button class="lien" type="button" id="maint-retour">Retour</button></div></div>`;
     brancherConnexion(vueMaintenance);
     $("#maint-retour").onclick = () => { connexionAdmin = false; vueMaintenance(); };
     return;
   }
   vue.innerHTML = `<div class="maintenance"><section class="carte acces-mdp" aria-labelledby="t-maint">
     <span class="marque" aria-hidden="true"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></span>
+    ${m.image ? `<img class="maint-img" src="${esc(m.image)}" alt="">` : C.DESSIN_MAINTENANCE}
     <h2 id="t-maint">Site en maintenance</h2>
     <p>${esc(m.message || "Le site est momentanément fermé.")}</p>
-    <form id="form-maint"><label class="champ-lab" for="maint-mdp">Mot de passe</label><input class="champ" id="maint-mdp" type="password" autocomplete="off" required>
-      <p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Entrer</button></form>
-    <div class="maintenance-pied">${u ? `<button class="lien" type="button" id="maint-sortir">Se déconnecter (${esc(u.nom)})</button>` : `<button class="lien" type="button" id="maint-admin">Connexion administrateur</button>`}</div>
+    ${m.mdp ? `<form id="form-maint"><label class="champ-lab" for="maint-mdp">Mot de passe</label><input class="champ" id="maint-mdp" type="password" autocomplete="off" required>
+      <p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Entrer</button></form>` : ""}
+    <div class="maintenance-pied">${u ? `<button class="lien" type="button" id="maint-sortir">Se déconnecter (${esc(u.nom)})</button>` : `<button class="lien" type="button" id="maint-admin">Se connecter</button>`}</div>
   </section></div>`;
   $("#maint-sortir")?.addEventListener("click", async () => { await C.deconnexion(); route(); });
   $("#maint-admin")?.addEventListener("click", () => { connexionAdmin = true; vueMaintenance(); });
   const f = $("#form-maint");
-  f.onsubmit = async (e) => {
+  if (f) f.onsubmit = async (e) => {
     e.preventDefault();
     const err = $(".erreur", f), b = $("button", f), champ = $("input", f);
     b.disabled = true;
@@ -920,35 +1034,95 @@ function vueMaintenance() {
     if (!ok) { err.hidden = false; champ.select(); }
   };
 }
-/** Admin : activer, régler ou arrêter la maintenance. */
+/** Admin : maintenance du site, pour tout le monde et/ou pour certaines personnes. */
 async function formMaintenance() {
   let d;
   try { d = await C.lireMaintenance(); } catch (e) { toast(C.messageErreur(e) || "Lecture impossible"); return; }
+  const pers = champPersonnes(C.CIBLE_SITE, [["", "Par défaut"], ["ouvert", "Ouvert"], ["maint", "En maintenance"]]);
+  let image = d.image;
   ouvrirModal(`<h3>Maintenance du site</h3>
     <form id="f-maint" class="adm-form" novalidate>
-      <p class="sub">Pendant la maintenance, seuls l'admin et les personnes qui saisissent le mot de passe entrent (une fois par appareil). Les autres voient le message.</p>
+      <button class="ligne" type="button" role="switch" id="fm-actif" aria-checked="${d.actif}"><span class="ligne-txt"><b>Fermer pour tout le monde</b><small>Entrent seulement : l'admin, les personnes « Ouvert » ci-dessous et le mot de passe</small></span><span class="interrupteur"></span></button>
+      <div id="fm-mdp-zone"${d.actif ? "" : " hidden"}><label class="champ-lab" for="fm-mdp">Mot de passe</label>
+      <input class="champ" id="fm-mdp" type="text" maxlength="64" autocomplete="off" placeholder="${d.aMdp ? "Laisser vide pour garder l'actuel" : "6 caractères au minimum"}"></div>
+      ${pers.html}
       <label class="champ-lab" for="fm-msg">Message affiché</label>
       <textarea class="champ" id="fm-msg" rows="3" maxlength="400" placeholder="Le site est momentanément fermé."></textarea>
-      <label class="champ-lab" for="fm-mdp">Mot de passe</label>
-      <input class="champ" id="fm-mdp" type="text" maxlength="64" autocomplete="off" placeholder="${d.aMdp ? "Laisser vide pour garder l'actuel" : "6 caractères au minimum"}">
+      <span class="champ-lab">Image affichée</span>
+      <div class="maint-choix" id="fm-img"></div>
       <p class="erreur" id="fm-err" role="alert" hidden></p>
-      <div class="modal-btns"><button class="btn btn-primary" type="submit">${d.actif ? "Enregistrer" : "Activer la maintenance"}</button>
-        ${d.actif ? `<button class="btn btn-danger" type="button" id="fm-stop">Arrêter la maintenance</button>` : ""}
-        <button class="btn" type="button" data-fermer>Annuler</button></div>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div>
     </form>`, (m) => {
     $("#fm-msg", m).value = d.message;
-    const err = (t) => { const p = $("#fm-err", m); p.textContent = t; p.hidden = false; };
-    const enregistrer = async (actif, msg) => {
-      const mdp = $("#fm-mdp", m).value.trim();
-      if (actif && mdp && mdp.length < 6) return err("6 caractères au minimum.");
-      if (actif && !mdp && !d.aMdp) return err("Choisissez un mot de passe.");
-      try { await C.definirMaintenance({ actif, message: $("#fm-msg", m).value.trim(), mdp }); fermerModal(); toast(msg); }
-      catch (e) { return err(C.messageErreur(e) || "Enregistrement impossible"); }
-      if (location.hash === "#admin") vueAdmin();
+    const err = (t) => { const p = $("#fm-err", m); p.textContent = t || ""; p.hidden = !t; };
+    const actif = $("#fm-actif", m), estActif = () => actif.getAttribute("aria-checked") === "true";
+    actif.onclick = () => { actif.setAttribute("aria-checked", String(!estActif())); $("#fm-mdp-zone", m).hidden = !estActif(); };
+    const dessiner = () => {
+      const z = $("#fm-img", m);
+      z.innerHTML = `${image ? `<img class="maint-img" src="${esc(image)}" alt="">` : C.DESSIN_MAINTENANCE}
+        <div class="maint-choix-btns"><button class="btn" type="button" data-img>${image ? "Changer l'image" : "Choisir une image"}</button>${image ? `<button class="btn" type="button" data-sans>Remettre le dessin</button>` : ""}</div>`;
+      $("[data-img]", z).onclick = async () => { const f = await choisirFichier(); if (!f) return; try { image = await C.imagePourMaintenance(f); err(""); dessiner(); } catch (e) { err(C.messageErreur(e)); } };
+      $("[data-sans]", z)?.addEventListener("click", () => { image = ""; dessiner(); });
     };
-    $("#f-maint", m).onsubmit = (e) => { e.preventDefault(); enregistrer(true, d.actif ? "Maintenance mise à jour" : "Maintenance activée"); };
-    $("#fm-stop", m)?.addEventListener("click", () => enregistrer(false, "Maintenance arrêtée"));
+    dessiner();
+    pers.brancher(m);
+    $("#f-maint", m).onsubmit = async (e) => {
+      e.preventDefault();
+      err("");
+      const on = estActif(), mdp = on ? $("#fm-mdp", m).value.trim() : "", b = $('button[type="submit"]', m);
+      if (on && mdp && mdp.length < 6) return err("6 caractères au minimum.");
+      if (on && !mdp && !d.aMdp) return err("Choisissez un mot de passe.");
+      b.disabled = true;
+      try {
+        await pers.enregistrer();
+        await C.definirMaintenance({ actif: on, message: $("#fm-msg", m).value.trim(), mdp, image });
+        fermerModal();
+        toast(on && !d.actif ? "Maintenance activée" : !on && d.actif ? "Maintenance arrêtée" : "Maintenance enregistrée");
+      } catch (x) { b.disabled = false; return err(C.messageErreur(x) || "Enregistrement impossible"); }
+      if (location.hash === "#admin") vueAdmin(); else route();
+    };
   });
+}
+
+/** Choix par personne (Accès d'un contenu, Maintenance) : un réglage par compte pour une cible, choisi dans options [[valeur, libellé]].
+ *  Renvoie { html, brancher(m, surChange), enregistrer(), lire(uid), lignes(), nb(valeur), charger() }. */
+function champPersonnes(cible, options) {
+  let lignes = null, choix = {}, surChange = () => {}, racine = null;
+  const valeur = (l) => (l.uid in choix ? choix[l.uid] : C.etatCompte(l.compte, cible));
+  const charger = async () => {
+    if (lignes) return lignes;
+    const d = await C.comptesAdmin(), moi = C.utilisateur(), uids = new Set([...d.membres.map((x) => x.uid), ...Object.keys(d.comptes)]);
+    lignes = [...uids].filter((u) => (!moi || u !== moi.uid) && (d.mode !== "invitation" || d.comptes[u])).map((uid) => { // « en attente » : à valider d'abord dans Comptes
+      const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
+      return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c };
+    }).sort((a, b) => (valeur(b) ? 1 : 0) - (valeur(a) ? 1 : 0) || a.nom.localeCompare(b.nom, "fr"));
+    return lignes;
+  };
+  const resume = () => {
+    const n = options.filter(([v]) => v).map(([v, t]) => [t, lignes.filter((l) => valeur(l) === v).length]).filter(([, k]) => k).map(([t, k]) => `${t.toLowerCase()} : ${k}`);
+    return n.length ? "Réglage propre · " + n.join(", ") : "Aucun réglage propre à une personne.";
+  };
+  const dessiner = () => {
+    const q = sansAccents($("[data-pers-q]", racine).value.trim()), vus = lignes.filter((l) => !q || sansAccents(l.nom + " " + l.email).includes(q));
+    $("[data-pers-l]", racine).innerHTML = vus.map((l) => `<label class="pers-ligne"><span>${esc(l.nom)}<small>${esc(l.email || "e-mail inconnu")}</small></span><select class="champ" data-uid="${esc(l.uid)}"${valeur(l) ? " data-propre" : ""}>${options.map(([v, t]) => `<option value="${v}"${v === valeur(l) ? " selected" : ""}>${t}</option>`).join("")}</select></label>`).join("") || `<p class="sub">Aucun compte.</p>`;
+    $("[data-pers-n]", racine).textContent = resume();
+    racine.querySelectorAll("select[data-uid]").forEach((x) => (x.onchange = () => { choix[x.dataset.uid] = x.value; x.toggleAttribute("data-propre", !!x.value); $("[data-pers-n]", racine).textContent = resume(); surChange(); }));
+  };
+  return {
+    html: `<span class="champ-lab">Pour certaines personnes</span><div class="pers" data-pers><input class="champ" data-pers-q type="search" placeholder="Chercher un nom ou un e-mail" aria-label="Chercher un compte" autocomplete="off"><div class="pers-liste" data-pers-l><p class="sub">Chargement…</p></div><p class="sub" data-pers-n></p></div>`,
+    brancher(m, cb) {
+      racine = $("[data-pers]", m);
+      if (cb) surChange = cb;
+      $("[data-pers-q]", racine).oninput = () => lignes && dessiner();
+      charger().then(() => { dessiner(); surChange(); }).catch((e) => { $("[data-pers-l]", racine).innerHTML = `<p class="erreur">${esc(C.messageErreur(e) || "Comptes illisibles")}</p>`; });
+    },
+    charger,
+    lignes: () => lignes || [],
+    lire: valeur,
+    nb: (v) => (lignes || []).filter((l) => valeur(l) === v).length,
+    /** Écrit les changements, un compte à la fois. */
+    async enregistrer() { for (const l of lignes || []) if (l.uid in choix) await C.definirEtats(l, { [cible]: choix[l.uid] }); },
+  };
 }
 
 /* ---------- Écran de connexion : le site est réservé aux membres connectés ---------- */
@@ -965,7 +1139,7 @@ function vuePorte() {
         <li>${ICONE_REVOIR}<span><b>Répétition espacée</b><small>Chaque question revient juste avant d'être oubliée</small></span></li>
       </ul>
     </section>
-    <div>${refus ? carteRefus(u, refus) : formulaireConnexion(true)}</div>
+    <div>${refus ? carteRefus(u, refus) : formulaireConnexion()}</div>
   </div>`;
   if (refus) $("#btn-sortir-porte").onclick = async () => { await C.deconnexion(); route(); };
   else brancherConnexion(vuePorte);
@@ -979,7 +1153,7 @@ function carteRefus(u, r) {
     <button class="btn btn-plein" type="button" id="btn-sortir-porte">Se déconnecter</button></section>`;
 }
 
-function formulaireConnexion(porte = false) {
+function formulaireConnexion() {
   const ins = modeInscription;
   return `<section class="carte connexion" aria-labelledby="t-connexion">
     <h2 id="t-connexion">${ins ? "Créer un compte" : "Se connecter"}</h2>
@@ -998,9 +1172,7 @@ function formulaireConnexion(porte = false) {
     <p class="erreur" id="erreur" role="alert" hidden></p>
     <p class="bascule">${ins ? "Déjà un compte ?" : "Pas encore de compte ?"}
       <button class="lien" type="button" id="btn-bascule">${ins ? "Se connecter" : "Créer un compte"}</button></p>
-  </section>
-  ${porte ? `<p class="porte-note">Le site est réservé aux membres connectés. Votre progression, vos favoris et vos révisions vous suivent sur tous vos appareils.</p>`
-    : `<p class="note connexion-note">Sans compte, la progression reste enregistrée sur cet appareil.</p>`}`;
+  </section>`;
 }
 
 function brancherConnexion(redessiner = vueProfil) {
@@ -1280,7 +1452,6 @@ function vueReglages() {
       <div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span>${texte("Vos données", "Sans compte, tout reste sur cet appareil. Avec un compte, la progression est enregistrée dans une base hébergée à Paris et seul l'administrateur du site voit la liste des membres. Tout peut être effacé depuis cette page.")}</div>
       <div class="ligne"><span class="ligne-ico" aria-hidden="true"><span class="marque-eo marque-eo-mini">EO</span></span>${texte("EOPour les nuls", "Version 19 · plateforme de révision entre étudiants")}</div>
     </div>
-    <p class="note">Les réglages sont enregistrés sur cet appareil.</p>
   </div></div></div>`;
 
   vue.querySelectorAll("[data-reglage]").forEach((b) => (b.onclick = () => {
@@ -1527,7 +1698,7 @@ async function vueComptes(onglets) {
       <div class="segmente" role="group" aria-label="Qui peut entrer"><button type="button" data-mode="libre" aria-pressed="${d.mode === "libre"}">Inscription libre</button><button type="button" data-mode="invitation" aria-pressed="${d.mode === "invitation"}">Sur invitation</button></div>
       <small>${d.mode === "invitation" ? "Seuls les comptes que vous créez ou validez entrent ; une nouvelle inscription arrive « en attente » ci-dessous." : "Toute personne qui crée un compte entre, sauf les comptes suspendus ou dont l'accès temporaire a expiré."}</small>
     </div>
-    <button class="ligne" type="button" data-acte="maintenance"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Maintenance</b><small>${C.etatMaintenance() ? "Active : les membres voient l'écran de maintenance" : "Fermer tout le site derrière un mot de passe, avec un message"}</small></span>${C.etatMaintenance() ? `<span class="acces-badge acces-suspendu">Active</span>` : ""}<span class="chevron" aria-hidden="true">›</span></button>
+    <button class="ligne" type="button" data-acte="maintenance"><span class="ligne-ico" aria-hidden="true">${ICONE_MAINT}</span><span class="ligne-txt"><b>Maintenance</b><small>${C.etatMaintenance() ? "Active : les membres voient l'écran de maintenance" : "Fermer le site pour tout le monde ou pour certaines personnes, avec un message et une image"}</small></span>${C.etatMaintenance() ? `<span class="acces-badge acces-suspendu">Active</span>` : ""}<span class="chevron" aria-hidden="true">›</span></button>
     ${sansAcces.length ? `<button class="ligne" type="button" data-acte="valider"><span class="ligne-ico" aria-hidden="true">${ICONES.badge}</span><span class="ligne-txt"><b>Valider ${pluriel(sansAcces.length, "compte")} sans accès défini</b><small>Accès permanent, à faire avant de passer « sur invitation » pour ne bloquer personne</small></span><span class="chevron" aria-hidden="true">›</span></button>` : ""}</div>
     <h2>Comptes</h2>
     <div class="groupe"><button class="ligne" type="button" data-acte="creer"><span class="ligne-ico" aria-hidden="true">${ICO.plus}</span><span class="ligne-txt"><b>Créer un compte</b><small>Permanent ou temporaire, avec un mot de passe à transmettre à la personne</small></span><span class="chevron" aria-hidden="true">›</span></button></div>
@@ -1540,7 +1711,7 @@ async function vueComptes(onglets) {
     const q = sansAccents(filtreComptes.trim());
     const vus = lignes.filter((l) => !q || sansAccents(l.nom + " " + l.email).includes(q));
     $("#cpt-liste").innerHTML = vus.map((l) => { const [cl, lib] = etatAcces(l, d.mode); return `<button class="ligne" type="button" data-cpt="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
-      <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${esc(l.email || "e-mail inconnu")}${l.vu ? " · vu " + depuis(l.vu) : " · jamais connecté"}${l.compte && l.compte.note ? " · " + esc(l.compte.note) : ""}</small></span>
+      <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${esc(l.email || "e-mail inconnu")}${l.vu ? " · vu " + depuis(l.vu) : " · jamais connecté"}${resumeCompte(l.compte) ? " · " + esc(resumeCompte(l.compte)) : ""}${l.compte && l.compte.note ? " · " + esc(l.compte.note) : ""}</small></span>
       <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">›</span></button>`; }).join("") || `<div class="ligne"><span class="ligne-txt"><small>Aucun compte ne correspond.</small></span></div>`;
     vue.querySelectorAll("[data-cpt]").forEach((b) => (b.onclick = () => gererCompte(lignes.find((l) => l.uid === b.dataset.cpt), d.mode)));
   };
@@ -1570,7 +1741,7 @@ function gererCompte(l, mode) {
   ouvrirModal(`<h3>${esc(l.nom)}</h3><p>${esc(l.email || "e-mail inconnu")} · ${esc(etatAcces(l, mode)[1])}</p>
     <form id="f-acces" novalidate>
       ${champDuree(c.expire)}
-      ${(c.contenus || []).length ? `<p class="sub">Accès direct : ${esc(c.contenus.map(nomCible).join(", "))}</p>` : ""}
+      <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Réglages par défaut : rien de masqué ni en maintenance")}</small></span><span class="chevron" aria-hidden="true">›</span></button>
       <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par vous seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer l'accès</button>
@@ -1579,6 +1750,7 @@ function gererCompte(l, mode) {
         <button class="btn" type="button" data-fermer>Annuler</button></div>
     </form>`, (m) => {
     const duree = brancherDuree(m), susp = $("#cpt-susp", m);
+    $("#cpt-contenus", m).onclick = () => (mode === "invitation" && !l.compte ? toast("Compte en attente : à valider d'abord") : contenusCompte(l));
     susp.onclick = () => susp.setAttribute("aria-checked", String(susp.getAttribute("aria-checked") !== "true"));
     $("#f-acces", m).onsubmit = async (e) => {
       e.preventDefault();
@@ -1597,6 +1769,57 @@ function gererCompte(l, mode) {
       catch (err) { toast(C.messageErreur(err) || "Suppression impossible"); }
       vueAdmin();
     });
+  });
+}
+/** Réglages propres à un compte, en une ligne (vide s'il n'en a pas). */
+function resumeCompte(compte) {
+  const n = { ouvert: 0, maint: 0, cache: 0 };
+  for (const k of new Set([...((compte && compte.contenus) || []), ...Object.keys((compte && compte.etats) || {})])) { const v = C.etatCompte(compte, k); if (v) n[v]++; }
+  return [n.maint && n.maint + " en maintenance", n.cache && pluriel(n.cache, "contenu") + " masqué" + (n.cache > 1 ? "s" : ""), n.ouvert && n.ouvert + " ouvert" + (n.ouvert > 1 ? "s" : "") + " malgré une restriction"].filter(Boolean).join(", ");
+}
+/** Admin : ce que ce compte voit (site, années, matières, outils, catégories), un réglage par ligne. */
+function contenusCompte(l) {
+  const OPT = [["", "Par défaut"], ["ouvert", "Ouvert"], ["maint", "En maintenance"], ["cache", "Masqué"]];
+  const ligne = (cible, nom, niveau, opts = OPT, detail = C.verrouDe(CAT, cible) ? resumeVerrou(cible) : "") => {
+    const v = C.etatCompte(l.compte, cible);
+    return `<label class="pers-ligne niv${niveau}"><span>${esc(nom)}${detail ? `<small>${esc(detail)}</small>` : ""}</span><select class="champ" data-cible="${esc(cible)}"${v ? " data-propre" : ""}>${opts.map(([k, t]) => `<option value="${k}"${k === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  };
+  const outil = (o) => {
+    const cats = (o.categories || []).filter(([id]) => !(CAT.masques[o.id] || []).includes(id));
+    return ligne("o:" + o.id, o.titre, 2) + (cats.length ? `<details class="cc-cats niv2"><summary>${CHEVRON}${esc(o.titre)} : ${pluriel(cats.length, "catégorie")}</summary>${cats.map(([id, nom]) => ligne("c:" + o.id + ":" + id, nom, 3)).join("")}</details>` : "");
+  };
+  const presents = OUTILS.filter((o) => { const p = place(o); return !p.supprime && !p.cache; });
+  const annees = CAT.annees.filter((a) => !a.verrou).map((a) => {
+    const ms = matieresAnnee(a), outils = presents.filter((o) => place(o).annee === a.id);
+    if (!ms.length && !outils.length) return "";
+    return `<details class="cc-annee" open><summary>${CHEVRON}${esc(a.nom)}${a.sous ? ` <small>${esc(a.sous)}</small>` : ""}</summary>${ligne("a:" + a.id, "Toute l'année " + a.nom, 0)}${ms.map((m) => ligne("m:" + m.id, m.complet || m.nom, 1) + outils.filter((o) => place(o).matiere?.id === m.id).map(outil).join("")).join("")}${outils.filter((o) => !place(o).matiere).map(outil).join("")}</details>`;
+  }).join("");
+  ouvrirModal(`<h3>Contenus de ${esc(l.nom)}</h3><p>« Par défaut » : réglage commun à tous. « Masqué » : n'apparaît plus pour ce compte. « En maintenance » : reste affiché, fermé, avec le message de maintenance. « Ouvert » : accessible même si le contenu est fermé aux autres.</p>
+    <form id="f-contenus" class="adm-form" novalidate>
+      <div class="pers-liste cc-liste">${ligne(C.CIBLE_SITE, "Site entier", 0, [["", "Par défaut"], ["ouvert", "Ouvert"], ["maint", "En maintenance"]], C.etatMaintenance() ? "Maintenance active pour tout le monde" : "")}${annees}</div>
+      <p class="erreur" id="cc-err" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    const champs = [...m.querySelectorAll("select[data-cible]")];
+    champs.forEach((x) => (x.onchange = () => x.toggleAttribute("data-propre", !!x.value)));
+    $("#f-contenus", m).onsubmit = async (e) => {
+      e.preventDefault();
+      const choix = Object.fromEntries(champs.map((x) => [x.dataset.cible, x.value])), b = $('button[type="submit"]', m);
+      const vide = presents.find((o) => (o.categories || []).length && !resteUneCategorie(o, (cible) => (cible in choix ? choix[cible] : "")));
+      if (vide) { const p = $("#cc-err", m); p.textContent = `${vide.titre} : une catégorie au moins doit rester ouverte, sinon régler l'outil entier.`; p.hidden = false; return; }
+      b.disabled = true;
+      try { const change = await C.definirEtats(l, choix); fermerModal(); toast(change ? `Contenus de ${l.nom} enregistrés` : "Aucun changement"); }
+      catch (x) { b.disabled = false; const p = $("#cc-err", m); p.textContent = C.messageErreur(x) || "Enregistrement impossible"; p.hidden = false; return; }
+      vueAdmin();
+    };
+  });
+}
+/** Une catégorie de l'outil au moins se lit encore (etat(cible) : réglage d'une personne, "" = comme tout le monde). */
+function resteUneCategorie(o, etat = () => "") {
+  return o.categories.some(([id]) => {
+    if ((CAT.masques[o.id] || []).includes(id)) return false;
+    const cible = "c:" + o.id + ":" + id, e = etat(cible);
+    return e === "ouvert" || (!e && !C.verrouDe(CAT, cible));
   });
 }
 function creerCompteModal() {
@@ -1825,7 +2048,7 @@ function vueOrganisation(onglets) {
     </div>
     ${a ? `<div class="groupe">
       <div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${a.verrou ? ICONE_VERROU : ICONES.calendrier}</span>
-        <span class="ligne-txt"><b>${esc(a.nom)}</b><small>${esc(a.sous || "")}${a.verrou ? " · verrouillée" : C.verrouDe(CAT, "a:" + a.id) ? " · accès restreint" : ""}</small></span>
+        <span class="ligne-txt"><b>${esc(a.nom)}</b><small>${esc(a.sous || "")}${a.verrou ? " · verrouillée" : C.verrouDe(CAT, "a:" + a.id) ? " · " + esc(resumeVerrou("a:" + a.id).toLowerCase()) : ""}</small></span>
         ${CAT.annees.indexOf(a) ? btnAdm("monter-annee", a.id, ICO.haut, "Monter " + a.nom) : ""}${btnAdm("modifier-annee", a.id, ICO.crayon, "Modifier " + a.nom)}${btnAdm("suppr-annee", a.id, ICO.poubelle, "Supprimer " + a.nom, "danger")}</div>
       <button class="ligne" type="button" role="switch" data-adm="verrou" data-id="${esc(a.id)}" aria-checked="${!!a.verrou}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Verrouiller</b><small>Bulle grisée avec un cadenas : ni la page ni ses outils ne s'ouvrent</small></span><span class="interrupteur"></span></button>
       <button class="ligne" type="button" data-adm="acces" data-id="a:${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Accès</b><small>${esc(resumeVerrou("a:" + a.id))}</small></span><span class="chevron" aria-hidden="true">›</span></button>
@@ -1921,14 +2144,14 @@ function imageCategorie(o, cid) {
   });
 }
 
-/** Champ « image » d'un formulaire (année, matière) : renvoie { html, brancher(m), valeur() }. */
-function champImage(actuelle, cote, nom) {
+/** Champ « image » d'un formulaire (année, matière, maintenance) : renvoie { html, brancher(m), valeur() }. */
+function champImage(actuelle, cote, nom, { titre = "Image de la bulle (facultatif)", vide = "Aucune image : l'emoji est utilisé", classe = "" } = {}) {
   let val = actuelle || "";
-  const dessin = () => `${val ? `<img class="champ-img-apercu" data-media="${esc(val)}" alt="">` : `<span class="champ-img-vide">Aucune image : l'emoji est utilisé</span>`}
+  const dessin = () => `${val ? `<img class="champ-img-apercu ${classe}" data-media="${esc(val)}" alt="">` : `<span class="champ-img-vide">${vide}</span>`}
     <button class="btn" type="button" data-img-choisir>${val ? "Changer" : "Choisir une image"}</button>
     ${val ? `<button class="btn" type="button" data-img-retirer>Retirer</button>` : ""}`;
   return {
-    html: `<span class="sub">Image de la bulle (facultatif)</span><div class="champ-img" data-champ-img>${dessin()}</div>`,
+    html: `<span class="sub">${titre}</span><div class="champ-img" data-champ-img>${dessin()}</div>`,
     brancher(m) {
       const box = $("[data-champ-img]", m);
       const lier = () => {
@@ -1944,6 +2167,7 @@ function champImage(actuelle, cote, nom) {
 /* Formulaires (fenêtre maison) */
 /** Nom lisible d'une cible d'accès (« a:p2 », « m:m-p2-m-e », « o:duodenum », « c:duodenum:clinique »). */
 function nomCible(cible) {
+  if (cible === C.CIBLE_SITE) return "Site entier";
   const [t, x, y] = cible.split(":");
   if (t === "a") return anneeDe(x)?.nom || x;
   if (t === "m") { const m = matiereDe(x); return m ? `${m.nom} (${anneeDe(m.annee)?.nom || m.annee})` : x; }
@@ -1951,75 +2175,85 @@ function nomCible(cible) {
   return (o?.titre || x) + (t === "c" ? " › " + ((o?.categories || []).find(([c]) => c === y)?.[1] || y) : "");
 }
 function resumeVerrou(cible) {
-  const v = C.verrouDe(CAT, cible);
-  if (!v) return "Ouvert à tous les membres";
+  const v = C.verrouDe(CAT, cible), mode = modeVerrou(v);
+  if (mode === "ouvert") return "Ouvert à tous les membres";
+  if (mode === "maint") return "En maintenance";
+  if (mode === "cache") return "Masqué";
   return (v.mdp && v.comptes ? "Mot de passe ou comptes choisis" : v.mdp ? "Mot de passe" : "Comptes choisis") + (v.cache ? ", masqué aux autres" : "");
 }
-/** Admin : accès à une année, une matière, un outil ou une catégorie : ouvert, mot de passe, comptes choisis. */
+/** Admin : accès à une année, une matière, un outil ou une catégorie, pour tout le monde (ouvert, restreint, en maintenance, masqué) et par personne. */
 async function formVerrou(cible) {
-  const v = C.verrouDe(CAT, cible) || {}, nom = nomCible(cible), [t, oid, cid] = cible.split(":");
-  let lignes = null, restreint = !!(v.mdp || v.comptes), choisis = new Set();
-  const charger = async () => {
-    if (lignes) return lignes;
-    const d = await C.comptesAdmin(), moi = C.utilisateur(), uids = new Set([...d.membres.map((x) => x.uid), ...Object.keys(d.comptes)]);
-    lignes = [...uids].filter((u) => !moi || u !== moi.uid).map((uid) => {
-      const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
-      return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c };
-    }).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
-    choisis = new Set(lignes.filter((l) => l.compte && (l.compte.contenus || []).includes(cible)).map((l) => l.uid));
-    return lignes;
-  };
+  const v = C.verrouDe(CAT, cible) || {}, brut = CAT.verrous[cible] || {}, nom = nomCible(cible), [t, oid, cid] = cible.split(":");
+  let mode = modeVerrou(C.verrouDe(CAT, cible));
+  const MODES = [["ouvert", "Ouvert", "Tous les membres y accèdent."],
+    ["restreint", "Restreint", "Accès par mot de passe (une fois par appareil), ou pour les personnes réglées sur « Ouvert » ci-dessous."],
+    ["maint", "Maintenance", "Reste affiché avec la mention « En maintenance » ; s'ouvre seulement pour les personnes réglées sur « Ouvert »."],
+    ["cache", "Masqué", "N'apparaît nulle part, sauf pour les personnes réglées sur « Ouvert »."]];
+  const pers = champPersonnes(cible, [["", "Par défaut"], ["ouvert", "Ouvert"], ["maint", "En maintenance"], ["cache", "Masqué"]]);
+  const img = champImage(brut.img, 640, () => "maintenance " + nom, { titre: "Image de maintenance (facultatif)", vide: "Aucune image : dessin par défaut", classe: "champ-img-large" });
   ouvrirModal(`<h3>Accès : ${esc(nom)}</h3>
     <form id="f-verrou" class="adm-form" novalidate>
-      <div class="segmente" role="group" aria-label="Accès"><button type="button" data-acc="0" aria-pressed="${!restreint}">Ouvert à tous</button><button type="button" data-acc="1" aria-pressed="${restreint}">Restreint</button></div>
-      <div class="verrou-opts" id="vr-opts"${restreint ? "" : " hidden"}>
+      <span class="champ-lab">Pour tout le monde</span>
+      <div class="segmente quatre" role="group" aria-label="Pour tout le monde">${MODES.map(([k, l]) => `<button type="button" data-mode-acc="${k}" aria-pressed="${k === mode}">${l}</button>`).join("")}</div>
+      <p class="sub" id="vr-aide"></p>
+      <div class="verrou-opts" id="vr-opts" hidden>
         <label><input type="checkbox" id="vr-mdp"${v.mdp ? " checked" : ""}><span>Mot de passe</span></label>
         <input class="champ" id="vr-mdp-txt" type="text" maxlength="64" autocomplete="off" aria-label="Mot de passe" placeholder="${v.mdp ? "Laisser vide pour garder l'actuel" : "4 caractères au minimum"}"${v.mdp ? "" : " hidden"}>
-        <label><input type="checkbox" id="vr-cpt"${v.comptes ? " checked" : ""}><span>Comptes choisis</span></label>
-        <div id="vr-zone"${v.comptes ? "" : " hidden"}><input class="champ" id="vr-cherche" type="search" placeholder="Chercher un nom ou un e-mail" aria-label="Chercher un compte" autocomplete="off"><div class="verrou-liste" id="vr-liste"></div><p class="sub" id="vr-n"></p></div>
-        <label><input type="checkbox" id="vr-cache"${v.cache ? " checked" : ""}><span>Masquer aux personnes sans accès</span></label>
-        <p class="sub">Un compte choisi entre sans mot de passe ; pour les autres, le mot de passe suffit (une fois par appareil). Les restrictions d'une année, d'une matière et d'un outil s'additionnent.</p>
+        <label><input type="checkbox" id="vr-cache"${v.mdp && v.cache ? " checked" : ""}><span>Masquer aux personnes sans accès</span></label>
       </div>
+      ${pers.html}
+      <div class="verrou-opts" id="vr-maint" hidden>
+        <label class="champ-lab" for="vr-msg">Message de maintenance</label>
+        <textarea class="champ" id="vr-msg" rows="2" maxlength="300" placeholder="${esc(nom)} est momentanément en maintenance."></textarea>
+        ${img.html}
+      </div>
+      <p class="sub">Les réglages d'une année, d'une matière et d'un outil s'additionnent. Ils sont pris en compte quand la personne ouvre ou recharge une page.</p>
       <p class="erreur" id="vr-err" role="alert" hidden></p>
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div>
     </form>`, (m) => {
     const err = (x) => { const p = $("#vr-err", m); p.textContent = x || ""; p.hidden = !x; };
+    $("#vr-msg", m).value = brut.msg || "";
     const dessiner = () => {
-      const q = sansAccents($("#vr-cherche", m).value.trim());
-      $("#vr-liste", m).innerHTML = (lignes || []).filter((l) => !q || sansAccents(l.nom + " " + l.email).includes(q)).map((l) => `<label><input type="checkbox" value="${esc(l.uid)}"${choisis.has(l.uid) ? " checked" : ""}><span>${esc(l.nom)}<small>${esc(l.email || "e-mail inconnu")}</small></span></label>`).join("") || `<p class="sub">Aucun compte.</p>`;
-      $("#vr-n", m).textContent = pluriel(choisis.size, "compte") + " autorisé" + (choisis.size > 1 ? "s" : "");
-      $("#vr-liste", m).querySelectorAll("input").forEach((x) => (x.onchange = () => { if (x.checked) choisis.add(x.value); else choisis.delete(x.value); $("#vr-n", m).textContent = pluriel(choisis.size, "compte") + " autorisé" + (choisis.size > 1 ? "s" : ""); }));
+      m.querySelectorAll("[data-mode-acc]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modeAcc === mode)));
+      $("#vr-aide", m).textContent = MODES.find(([k]) => k === mode)[2];
+      $("#vr-opts", m).hidden = mode !== "restreint";
+      $("#vr-maint", m).hidden = mode !== "maint" && !pers.nb("maint");
     };
-    const ouvrirComptes = async () => { $("#vr-liste", m).innerHTML = `<p class="sub">Chargement…</p>`; try { await charger(); dessiner(); } catch (e) { $("#vr-liste", m).innerHTML = ""; err(C.messageErreur(e) || "Comptes illisibles"); } };
-    m.querySelectorAll("[data-acc]").forEach((b) => (b.onclick = () => { restreint = b.dataset.acc === "1"; m.querySelectorAll("[data-acc]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#vr-opts", m).hidden = !restreint; }));
+    m.querySelectorAll("[data-mode-acc]").forEach((b) => (b.onclick = () => { mode = b.dataset.modeAcc; dessiner(); }));
     $("#vr-mdp", m).onchange = (e) => { $("#vr-mdp-txt", m).hidden = !e.target.checked; if (e.target.checked) $("#vr-mdp-txt", m).focus(); };
-    $("#vr-cpt", m).onchange = (e) => { $("#vr-zone", m).hidden = !e.target.checked; if (e.target.checked && !lignes) ouvrirComptes(); };
-    $("#vr-cherche", m).oninput = dessiner;
-    if (v.comptes) ouvrirComptes();
+    img.brancher(m);
+    pers.brancher(m, dessiner);
+    dessiner();
     $("#f-verrou", m).onsubmit = async (e) => {
       e.preventDefault();
       err("");
-      const parMdp = restreint && $("#vr-mdp", m).checked, parCpt = restreint && $("#vr-cpt", m).checked, mdp = $("#vr-mdp-txt", m).value.trim();
-      if (restreint && !parMdp && !parCpt) return err("Choisir un mot de passe, des comptes, ou les deux.");
-      if (parMdp && !v.mdp && mdp.length < 4 || (parMdp && mdp && mdp.length < 4)) return err("4 caractères au minimum.");
-      if (restreint && t === "c") {
-        const o = OUTILS.find((x) => x.id === oid), libres = (o?.categories || []).filter(([x]) => x !== cid && !(CAT.masques[oid] || []).includes(x) && !C.verrouDe(CAT, "c:" + oid + ":" + x));
-        if (!libres.length) return err("Une catégorie au moins doit rester ouverte : régler plutôt l'accès de l'outil entier.");
-      }
-      const bouton = $('button[type="submit"]', m);
+      const parMdp = mode === "restreint" && $("#vr-mdp", m).checked, mdp = $("#vr-mdp-txt", m).value.trim(), bouton = $('button[type="submit"]', m);
+      if (parMdp && ((!v.mdp && mdp.length < 4) || (mdp && mdp.length < 4))) return err("4 caractères au minimum.");
       bouton.disabled = true;
       try {
+        await pers.charger();
+        const ouverts = pers.nb("ouvert"), maints = pers.nb("maint");
+        if (mode === "restreint" && !parMdp && !ouverts) throw Object.assign(new Error(), { texte: "Choisir un mot de passe, ou au moins une personne « Ouvert »." });
+        if (t === "c") {
+          const o = OUTILS.find((x) => x.id === oid), autres = { ...o, categories: (o?.categories || []).filter(([x]) => x !== cid) };
+          if (mode !== "ouvert" && !resteUneCategorie(autres)) throw Object.assign(new Error(), { texte: "Une catégorie au moins doit rester ouverte : régler plutôt l'accès de l'outil entier." });
+          const sans = pers.lignes().find((l) => ["maint", "cache"].includes(pers.lire(l)) && !resteUneCategorie(autres, (k) => C.etatCompte(l.compte, k)));
+          if (sans) throw Object.assign(new Error(), { texte: `${sans.nom} : une catégorie au moins doit rester ouverte, sinon régler l'outil entier.` });
+        }
         const emp = parMdp ? (mdp ? await C.empreinteMdp(mdp) : v.mdp) : null;
         // comptes d'abord : personne n'est bloqué entre les deux enregistrements
-        if (parCpt) await C.definirComptesAutorises(cible, [...choisis], await charger());
-        else if (v.comptes) await C.definirComptesAutorises(cible, [], await charger());
+        await pers.enregistrer();
         const c = copieCat();
         if (t === "a") { const a = c.annees.find((x) => x.id === oid); if (a) delete a.mdp; }
-        if (restreint) c.verrous[cible] = { ...(emp ? { mdp: { sel: emp.sel, hash: emp.hash } } : {}), ...(parCpt ? { comptes: true } : {}), ...($("#vr-cache", m).checked ? { cache: true } : {}) };
-        else delete c.verrous[cible];
+        const n = {};
+        if (mode === "restreint") Object.assign(n, emp ? { mdp: { sel: emp.sel, hash: emp.hash } } : {}, ouverts || !parMdp ? { comptes: true } : {}, $("#vr-cache", m).checked ? { cache: true } : {});
+        if (mode === "maint") Object.assign(n, { maint: true, comptes: true });
+        if (mode === "cache") Object.assign(n, { cache: true, comptes: true });
+        if (mode === "maint" || maints) { const msg = $("#vr-msg", m).value.trim(), image = img.valeur(); Object.assign(n, msg ? { msg } : {}, image ? { img: image } : {}); }
+        if (Object.keys(n).length) c.verrous[cible] = n; else delete c.verrous[cible];
         fermerModal();
-        await publierCat(c, restreint ? `${nom} : accès restreint` : `${nom} : ouvert à tous`);
-      } catch (x) { bouton.disabled = false; err(C.messageErreur(x) || "Enregistrement impossible"); }
+        await publierCat(c, `${nom} : ${{ ouvert: "ouvert à tous", restreint: "accès restreint", maint: "en maintenance", cache: "masqué" }[mode]}`);
+      } catch (x) { bouton.disabled = false; err(x.texte || C.messageErreur(x) || "Enregistrement impossible"); }
     };
   });
 }
@@ -2523,19 +2757,22 @@ function route() {
     });
     return vueEditeur(nom.slice(5));
   }
-  const annee = anneeDe(nom) ? nom : null;
+  const [idAnnee, idMatiere] = nom.split("/");
+  const annee = anneeDe(idAnnee) ? idAnnee : null;
+  const matiere = !annee || !idMatiere ? null : idMatiere === AUTRES.id ? AUTRES : matieresAnnee(anneeDe(annee)).find((m) => m.id === idMatiere) || null;
+  if (annee && nom !== routePrecedente && ouverte(anneeDe(annee))) deplierArbre(anneeDe(annee), matiere);
   const cle = annee ? "cours" : Object.prototype.hasOwnProperty.call(VUES, nom) ? nom : "accueil";
   const onglet = cle === "reglages" ? "profil" : cle;
   classeVue(annee ? "large" : LARGEUR_VUE[cle] || "large", nom);
-  document.title = `${annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · EOPour les nuls`;
-  majBarreLaterale(annee || cle);
+  document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · EOPour les nuls`;
+  majBarreLaterale(annee || cle, matiere && matiere.id);
   if (annee) {
     document.querySelectorAll(".tab").forEach((t) => {
       const actif = t.dataset.vue === "cours";
       t.classList.toggle("actif", actif);
       if (actif) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
     });
-    return vueAnnee(annee);
+    return matiere ? vueMatiere(annee, matiere) : vueAnnee(annee);
   }
   document.querySelectorAll(".tab").forEach((t) => {
     const actif = t.dataset.vue === onglet;

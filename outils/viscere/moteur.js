@@ -825,7 +825,9 @@ function demarrageDirect() {
 /* ---------- navigation ---------- */
 const vueOuverte = (v) => { const s = $('v-' + v); return !!s && (!s.dataset.ch || visible(s.dataset.ch)); };
 function route() {
-  const h = decodeURIComponent((location.hash || '').slice(1));
+  let h = decodeURIComponent((location.hash || '').slice(1));
+  // #cat-<catégorie> (menu du site) : la page de cette catégorie, sinon son premier bloc de la fiche
+  if (h.startsWith('cat-')) { const k = CSS.escape(h.slice(4)), b = document.querySelector('.dview[data-ch="' + k + '"]') || document.querySelector('.dbloc[data-ch="' + k + '"]'); h = b ? b.id.replace(/^v-/, '') : ''; }
   let v = VUES.includes(h) ? h : vueDe(h) || VUES[0];
   if (!vueOuverte(v)) v = VUES[0];
   VUES.forEach((x) => { $('v-' + x).hidden = x !== v; });
