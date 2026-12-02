@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=23";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=24";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -68,7 +68,7 @@ function viderAppareil() {
     // progression des modules (duodénum, estomac, T.O.G.…) : elle est dans le compte, on ne la laisse pas à un autre membre
     for (const id of listeModules()) localStorage.removeItem(id);
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques"
+      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques" || cle === "droits"
         || cle.startsWith("score:outils/") || cle.startsWith("maitrise:")) localStorage.removeItem(cle);
     }
   } catch {}
@@ -107,9 +107,10 @@ function notifier() {
 const CLE_SESSION = "session";
 let authConnue = false; // Firebase Auth a répondu (ou ne répondra pas : comptes désactivés, réseau absent)
 const sessionConnue = () => { try { return localStorage.getItem(CLE_SESSION) === "1"; } catch { return false; } };
-/** "ok" : la page peut s'afficher ; "attente" : on ne sait pas encore ; "refuse" : personne n'est connecté. */
+/** "ok" : la page peut s'afficher ; "attente" : on ne sait pas encore ; "refuse" : personne n'est connecté ; "maintenance" : site fermé. */
 export function acces() {
   if (!comptesActifs) return "ok";
+  if (maintenanceFerme()) return maintenanceLue || authConnue ? "maintenance" : "attente";
   if (courant) return refus ? "refuse" : "ok";
   if (!authConnue) return sessionConnue() ? "ok" : "attente";
   if (!fb) return sessionConnue() ? "ok" : "refuse"; // Firebase injoignable (hors ligne) : l'appareil d'un membre reste ouvert
@@ -118,8 +119,11 @@ export function acces() {
 function appliquerAcces() {
   const etat = acces(), html = document.documentElement;
   if (etat !== "attente") {
-    if (etat === "ok" || html.hasAttribute("data-public") || html.hasAttribute("data-porte")) html.removeAttribute("data-acces");
-    else {
+    if (etat === "ok" || html.hasAttribute("data-public") || html.hasAttribute("data-porte")) {
+      // page d'outil : les verrous sont vérifiés avant l'affichage
+      if (etat === "ok") verifierContenu().catch(() => {}).finally(() => html.removeAttribute("data-acces"));
+      else html.removeAttribute("data-acces");
+    } else {
       try { sessionStorage.setItem("retour", location.href); } catch {}
       location.replace(new URL("./index.html", import.meta.url).href);
       return;
@@ -135,6 +139,7 @@ function surAuth() {
     else if (fb) localStorage.removeItem(CLE_SESSION);
   } catch {}
   appliquerAcces();
+  if (courant && !refus && outilDeLaPage(null)) chargerCatalogue();
 }
 /* Accès géré par l'admin (Admin ▸ Comptes) : comptes/{uid} = { email, nom, statut: "actif" | "suspendu",
    type: "permanent" | "temporaire", expire (date ou null), note, creePar, creeLe, majLe } ; site/acces = { mode: "libre" | "invitation" }.
@@ -145,11 +150,12 @@ const cleEtat = (uid) => "acces-compte:" + uid;
 async function verifierCompte() {
   refus = null;
   if (!fb || !courant) return;
-  if (await testerAdmin()) return;
+  if (await testerAdmin()) { ecrireDroits(true, []); return; }
   try {
     const { F, db } = fb;
     const [c, m] = await Promise.all([F.getDoc(F.doc(db, "comptes", courant.uid)), F.getDoc(F.doc(db, "site", "acces"))]);
     const invitation = m.exists() && m.data().mode === "invitation";
+    ecrireDroits(false, c.exists() ? c.data().contenus : []);
     if (c.exists()) {
       const d = c.data(), exp = d.expire && d.expire.toMillis ? d.expire.toMillis() : null;
       if (d.statut === "suspendu") refus = { raison: "suspendu" };
@@ -164,6 +170,196 @@ async function verifierCompte() {
 }
 /** Pourquoi un compte connecté n'entre pas (null s'il entre) : { raison: "attente" | "suspendu" | "expire", expire }. */
 export const refusAcces = () => refus;
+
+/* ---------- Contenus à accès restreint (Admin ▸ Organisation ▸ Accès) ----------
+   site/catalogue.verrous = { <cible>: { mdp?: { sel, hash }, comptes?: true, cache?: true } } ; cible : « a:<année> », « m:<matière> »,
+   « o:<outil> » ou « c:<outil>:<catégorie> ». Ancien format annees[].mdp encore lu.
+   Entrent : l'admin ; un compte choisi (comptes/{uid}.contenus contient la cible) ; un appareil où le mot de passe a été saisi
+   (« mdp-ok:<cible> » = hash, un nouveau mot de passe referme). Tous les verrous du chemin (année, matière, outil) doivent être ouverts.
+   Seul le hash PBKDF2 est publié. Limite : les fichiers du site restent lisibles par leur adresse ; les contenus écrits dans
+   l'admin (contenus/{id}) réservés à des comptes sont aussi protégés par firestore.rules. */
+const CLE_DROITS = "droits"; // { uid, admin, contenus } du dernier compte vérifié ici : affichage immédiat, puis vérification
+let droits = lire(CLE_DROITS, null);
+function ecrireDroits(admin, contenus) {
+  droits = { uid: courant.uid, admin: !!admin, contenus: Array.isArray(contenus) ? contenus.filter((x) => typeof x === "string").slice(0, 300) : [] };
+  ecrire(CLE_DROITS, droits);
+}
+function droitsActuels() {
+  const d = droits && typeof droits === "object" && (!courant || droits.uid === courant.uid) ? droits : null;
+  return { admin: adminCache === true || (adminCache === null && !!(d && d.admin)), contenus: d && Array.isArray(d.contenus) ? d.contenus : [] };
+}
+const mdpSur = (m) => !!(m && typeof m.hash === "string" && typeof m.sel === "string");
+function verrousSurs(v) {
+  const r = {};
+  if (v && typeof v === "object" && !Array.isArray(v)) {
+    for (const [k, x] of Object.entries(v)) {
+      if (!/^[amoc]:[a-z0-9:_-]{1,90}$/.test(k) || !x || typeof x !== "object") continue;
+      const e = {};
+      if (mdpSur(x.mdp)) e.mdp = { sel: x.mdp.sel, hash: x.mdp.hash };
+      if (x.comptes === true) e.comptes = true;
+      if (x.cache === true) e.cache = true;
+      if (e.mdp || e.comptes) r[k] = e;
+    }
+  }
+  return r;
+}
+/** Empreinte d'un mot de passe : PBKDF2-SHA-256, 150 000 tours (seule donnée publiée). */
+export async function hacherMdp(mdp, sel) {
+  const enc = new TextEncoder();
+  const cle = await crypto.subtle.importKey("raw", enc.encode(mdp), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(sel), iterations: 150000, hash: "SHA-256" }, cle, 256);
+  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+export async function empreinteMdp(mdp) {
+  const sel = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return { sel, hash: await hacherMdp(mdp, sel) };
+}
+/** Verrou d'une cible dans un catalogue, ou null. */
+export function verrouDe(c, cible) {
+  const v = { ...((c && c.verrous && c.verrous[cible]) || {}) };
+  if (cible.startsWith("a:")) { const a = ((c && c.annees) || []).find((x) => "a:" + x.id === cible); if (a && mdpSur(a.mdp)) v.mdp = a.mdp; }
+  return v.mdp || v.comptes ? v : null;
+}
+const cleMdpOk = (cible) => "mdp-ok:" + (cible.startsWith("a:") ? cible.slice(2) : cible);
+/** La cible se lit sur cet appareil, avec ce compte. */
+export function cibleOuverte(c, cible) {
+  const v = verrouDe(c, cible);
+  if (!v) return true;
+  const d = droitsActuels();
+  if (d.admin || (v.comptes && d.contenus.includes(cible))) return true;
+  try { return !!v.mdp && localStorage.getItem(cleMdpOk(cible)) === v.mdp.hash; } catch { return false; }
+}
+/** Essaie un mot de passe ; s'il est bon, la cible reste ouverte sur cet appareil. */
+export async function deverrouiller(c, cible, mdp) {
+  const v = verrouDe(c, cible);
+  if (!v || !v.mdp) return false;
+  if ((await hacherMdp(String(mdp || "").trim(), v.mdp.sel)) !== v.mdp.hash) return false;
+  try { localStorage.setItem(cleMdpOk(cible), v.mdp.hash); } catch {}
+  return true;
+}
+/** Catégories d'outil verrouillées : ajoutées aux catégories masquées (les modules les masquent sans rien changer). */
+function avecVerrous(c) {
+  if (!c) return c;
+  const ids = Object.keys(c.verrous || {}).filter((k) => k.startsWith("c:") && !cibleOuverte(c, k));
+  if (!ids.length) return c;
+  const masques = { ...c.masques };
+  for (const k of ids) { const [, o, cat] = k.split(":"); masques[o] = [...new Set([...(Array.isArray(masques[o]) ? masques[o] : []), cat])]; }
+  return { ...c, masques };
+}
+/** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
+export async function verrousFermes(c, id) {
+  if (!c) return [];
+  let p = c.outils[id];
+  if (!p || !p.annee) {
+    try {
+      const { OUTILS } = await import("./outils.js?v=24");
+      const o = OUTILS.find((x) => x.id === id);
+      if (o) {
+        const an = o.annee.toLowerCase(), slug = (t) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "x";
+        p = { annee: an, matiere: "m-" + slug(an + "-" + o.matiere) };
+      }
+    } catch {}
+  }
+  const a = p && c.annees.find((x) => x.id === p.annee);
+  if (a && a.verrou && !droitsActuels().admin) return ["a:" + a.id];
+  return [p && p.annee && "a:" + p.annee, p && p.matiere && "m:" + p.matiere, "o:" + id].filter((x) => x && !cibleOuverte(c, x));
+}
+/** Outil de la page ouverte (null : page sans verrou possible). */
+function outilDeLaPage(c) {
+  const f = location.pathname.split("/").pop().replace(/\.html$/, ""), q = new URLSearchParams(location.search);
+  if (!/\/outils\//.test(location.pathname) || f === "revision") return null;
+  if (f === "contenu") return q.get("id");
+  if (f !== "tog") return f;
+  const an = String(q.get("annee") || "").toLowerCase(), ch = q.get("ch");
+  const perso = Object.entries((c && c.outils) || {}).find(([, p]) => p && p.perso && p.type === "tog" && (ch ? p.ch === ch : p.annee === an));
+  return perso ? perso[0] : an === "p1" ? "tog-p1" : "tog";
+}
+/** Page d'outil : écran « accès restreint » à la place du contenu tant qu'un verrou est fermé. */
+let verifContenu = 0;
+async function verifierContenu(catalogue) {
+  const html = document.documentElement, n = ++verifContenu;
+  if (html.hasAttribute("data-porte") || html.hasAttribute("data-public")) return;
+  const c = catalogue || catalogueBrut(), id = outilDeLaPage(c);
+  const fermes = id ? await verrousFermes(c, id) : [];
+  if (n !== verifContenu) return;
+  const ecran = document.getElementById("ecran-verrou");
+  if (!fermes.length) { if (ecran) ecran.remove(); html.removeAttribute("data-verrou"); return; }
+  html.setAttribute("data-verrou", "");
+  const cible = fermes[0], v = verrouDe(c, cible) || {};
+  const bientot = !v.mdp && !v.comptes;
+  const zone = ecran || document.createElement("div");
+  zone.id = "ecran-verrou";
+  zone.innerHTML = `<section class="carte acces-mdp" aria-labelledby="t-verrou"><span class="acces-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
+    <h2 id="t-verrou">${bientot ? "Pas encore ouvert" : "Accès restreint"}</h2>
+    <p class="sub">${bientot ? "Ce contenu sera ouvert prochainement." : v.mdp ? "Ce contenu est protégé par un mot de passe." : "Ce contenu est réservé aux comptes autorisés."}${v.mdp && v.comptes ? " Les comptes autorisés y accèdent directement." : ""}</p>
+    ${v.mdp ? `<form id="form-verrou"><label class="champ-lab" for="mdp-verrou">Mot de passe</label><input class="champ" id="mdp-verrou" type="password" autocomplete="off" required><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}
+    <a class="lien" href="${new URL("./index.html", import.meta.url).href}">Retour à l'accueil</a></section>`;
+  if (!ecran) document.body.append(zone);
+  const form = zone.querySelector("form");
+  if (!form) return;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const err = form.querySelector(".erreur"), b = form.querySelector("button"), champ = form.querySelector("input");
+    b.disabled = true;
+    let ok = false;
+    try { ok = await deverrouiller(c, cible, champ.value); err.textContent = "Mot de passe incorrect."; } catch { err.textContent = "Vérification impossible sur ce navigateur."; }
+    b.disabled = false;
+    if (ok) return location.reload();
+    err.hidden = false;
+    champ.select();
+  };
+}
+
+/* ---------- Maintenance (Admin ▸ Comptes ▸ Accès au site) ----------
+   site/maintenance = { actif, message, sel, hash } : lu par tous avant la connexion, écrit par l'admin. Active : seuls l'admin et les
+   appareils où le mot de passe a été saisi (« maintenance-ok » = hash) entrent ; l'accueil affiche l'écran de maintenance. */
+const maintenanceSure = (m) => (m && typeof m === "object" && m.actif === true && typeof m.hash === "string" && typeof m.sel === "string"
+  ? { actif: true, message: String(m.message || "").slice(0, 400), sel: m.sel, hash: m.hash } : null);
+let maintenance = maintenanceSure(lire("maintenance", null)), maintenanceLue = false;
+function maintenanceFerme() {
+  if (!maintenance || droitsActuels().admin) return false;
+  try { return localStorage.getItem("maintenance-ok") !== maintenance.hash; } catch { return true; }
+}
+function ecouterMaintenance() {
+  return new Promise((ok) => {
+    const fin = () => { maintenanceLue = true; ok(); };
+    setTimeout(fin, 3000);
+    try {
+      fb.F.onSnapshot(fb.F.doc(fb.db, "site", "maintenance"), (snap) => {
+        if (!snap.exists() && snap.metadata.fromCache) return; // hors ligne : dernier état connu
+        maintenance = snap.exists() ? maintenanceSure(snap.data()) : null;
+        try { if (maintenance) localStorage.setItem("maintenance", JSON.stringify(maintenance)); else localStorage.removeItem("maintenance"); } catch {}
+        fin();
+        if (authConnue) appliquerAcces();
+      }, fin); // règles pas encore publiées : pas de maintenance
+    } catch { fin(); }
+  });
+}
+/** Maintenance en cours : { message, sel, hash }, ou null. */
+export const etatMaintenance = () => maintenance;
+export async function ouvrirMaintenance(mdp) {
+  if (!maintenance) return true;
+  if ((await hacherMdp(String(mdp || "").trim(), maintenance.sel)) !== maintenance.hash) return false;
+  try { localStorage.setItem("maintenance-ok", maintenance.hash); } catch {}
+  appliquerAcces();
+  return true;
+}
+/** Admin : active ou désactive la maintenance. o = { actif, message, mdp (vide : mot de passe gardé) }. */
+export async function definirMaintenance(o) {
+  exigerComptes();
+  const { F, db } = fb, ref = F.doc(db, "site", "maintenance");
+  const snap = await F.getDoc(ref), d = snap.exists() ? snap.data() : {};
+  const e = o.mdp ? await empreinteMdp(String(o.mdp).trim()) : { sel: d.sel || "", hash: d.hash || "" };
+  if (o.actif && !e.hash) throw Object.assign(new Error("Mot de passe requis"), { code: "app/mdp-maintenance" });
+  await F.setDoc(ref, { actif: !!o.actif, message: String(o.message || "").slice(0, 400), sel: e.sel, hash: e.hash, majLe: F.serverTimestamp() });
+}
+/** Admin : réglage enregistré (même désactivé), pour l'afficher dans l'admin. */
+export async function lireMaintenance() {
+  exigerComptes();
+  const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "maintenance"));
+  const d = snap.exists() ? snap.data() : {};
+  return { actif: d.actif === true, message: String(d.message || ""), aMdp: !!d.hash };
+}
 
 /** Page à rouvrir après la connexion (outil ouvert avant de se connecter), sur ce site seulement ; lue une seule fois. */
 export function adresseRetour() {
@@ -185,6 +381,7 @@ async function demarrer() {
     const auth = A.getAuth(app);
     auth.languageCode = "fr";
     fb = { auth, db: F.getFirestore(app), A, F, App };
+    const maintenancePrete = ecouterMaintenance();
     A.onAuthStateChanged(auth, async (u) => {
       adminCache = null;
       courant = u ? {
@@ -195,7 +392,8 @@ async function demarrer() {
         image: null,
         avatar: null,
       } : null;
-      if (u) await verifierCompte(); // compte suspendu, expiré ou en attente : écran adapté
+      if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} }
+      await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
       if (u) {
         try { await synchroniser(); }
@@ -211,6 +409,7 @@ async function demarrer() {
     finPret();
   }
 }
+Promise.resolve().then(() => { if (comptesActifs && !authConnue && acces() === "ok") appliquerAcces(); }); // session connue : page affichée tout de suite, puis vérifiée
 demarrer();
 
 /* Fusionne l'appareil et le compte puis réécrit tout le document du membre.
@@ -630,7 +829,20 @@ export async function majAcces(uid, o) {
     type: o.expire ? "temporaire" : "permanent",
     expire: o.expire ? F.Timestamp.fromMillis(Number(o.expire)) : null,
     creePar: p.creePar || courant.uid, creeLe: p.creeLe || F.serverTimestamp(), majLe: F.serverTimestamp(),
+    ...(Array.isArray(p.contenus) && p.contenus.length ? { contenus: p.contenus } : {}),
   });
+}
+/** Admin : seuls les comptes de la liste gardent l'accès direct à une cible. membres = [{ uid, email, nom, compte }] (tous les comptes). */
+export async function definirComptesAutorises(cible, uids, membres) {
+  exigerComptes();
+  const { F, db } = fb, voulus = new Set(uids);
+  for (const m of membres) {
+    const avant = !!(m.compte && Array.isArray(m.compte.contenus) && m.compte.contenus.includes(cible)), apres = voulus.has(m.uid);
+    if (avant === apres) continue;
+    if (!m.compte) { await majAcces(m.uid, { statut: "actif", expire: null, email: m.email, nom: m.nom }); m.compte = { contenus: [] }; }
+    await F.updateDoc(F.doc(db, "comptes", m.uid), { contenus: apres ? F.arrayUnion(cible) : F.arrayRemove(cible), majLe: F.serverTimestamp() });
+    m.compte.contenus = apres ? [...(m.compte.contenus || []), cible] : (m.compte.contenus || []).filter((x) => x !== cible);
+  }
 }
 /** Admin : « libre » (tout compte connecté entre) ou « invitation » (seulement les comptes créés ou validés). */
 export async function definirModeAcces(mode) {
@@ -682,8 +894,8 @@ export async function membres() {
 /* ---------- Catalogue du site (modifiable par l'admin) ----------
    Document public site/catalogue = { annees: [{ id, nom, sous, verrou, mdp?: { sel, hash } }],
    matieres: [{ id, annee, nom, emoji, complet, prof }], outils: { <id>: { annee, matiere, cache } },
-   masques: { <id d'outil>: [catégories masquées] } }. Absent : l'accueil suit outils.js. */
-const CLE_CATALOGUE = "catalogue";
+   masques: { <id d'outil>: [catégories masquées] }, verrous: { <cible>: accès restreint } }. Absent : l'accueil suit outils.js. */
+const CLE_CATALOGUE = "catalogue", CLE_CATALOGUE_COMPLET = "catalogue-complet";
 function catalogueSur(c) {
   if (!c || typeof c !== "object" || !Array.isArray(c.annees)) return null;
   return {
@@ -693,6 +905,7 @@ function catalogueSur(c) {
     masques: c.masques && typeof c.masques === "object" ? c.masques : {},
     annonce: annonceSure(c.annonce),
     images: c.images && typeof c.images === "object" && !Array.isArray(c.images) ? c.images : {},
+    verrous: verrousSurs(c.verrous),
   };
 }
 /** Annonce de l'admin affichée en haut de l'accueil (lien : une année « #p2 » ou un outil du site). */
@@ -702,17 +915,32 @@ function annonceSure(a) {
   return { id: String(a.id || "").slice(0, 20), titre: String(a.titre || "").slice(0, 60), texte: a.texte.slice(0, 400), lien };
 }
 /** Dernier catalogue connu sur cet appareil (affichage immédiat, hors ligne). */
-export function catalogueLocal() { return catalogueSur(lire(CLE_CATALOGUE, null)); }
-/** Catalogue publié par l'admin, ou null s'il n'a jamais été publié. */
-export async function chargerCatalogue() {
+export function catalogueLocal() { return avecVerrous(catalogueBrut()); }
+function catalogueBrut() { return catalogueSur(lire(CLE_CATALOGUE_COMPLET, null)) || catalogueSur(lire(CLE_CATALOGUE, null)); }
+/** Garde le catalogue sur l'appareil : complet (verrous compris) pour la vérification, et tel que les modules le lisent. */
+function garderCatalogue(c) {
+  try {
+    if (!c) { localStorage.removeItem(CLE_CATALOGUE); localStorage.removeItem(CLE_CATALOGUE_COMPLET); localStorage.removeItem("verrous"); return; }
+    ecrire(CLE_CATALOGUE_COMPLET, c);
+    ecrire(CLE_CATALOGUE, avecVerrous(c));
+    if (Object.keys(c.verrous || {}).length || c.annees.some((a) => mdpSur(a.mdp))) localStorage.setItem("verrous", "1"); else localStorage.removeItem("verrous");
+  } catch {}
+}
+/** Catalogue publié par l'admin, ou null s'il n'a jamais été publié (une seule lecture à la fois). */
+let catalogueEnCours = null;
+export function chargerCatalogue() {
+  return catalogueEnCours || (catalogueEnCours = lireCatalogue().finally(() => { catalogueEnCours = null; }));
+}
+async function lireCatalogue() {
   await pret;
   if (!fb) return catalogueLocal();
   try {
     const { F, db } = fb;
     const snap = await F.getDoc(F.doc(db, "site", "catalogue"));
     const c = snap.exists() ? catalogueSur(snap.data()) : null;
-    if (c) ecrire(CLE_CATALOGUE, c); else { try { localStorage.removeItem(CLE_CATALOGUE); } catch {} }
-    return c;
+    garderCatalogue(c);
+    if (acces() === "ok") verifierContenu(c);
+    return avecVerrous(c);
   } catch (e) {
     console.warn("Catalogue illisible :", e.code || e.message);
     return catalogueLocal();
@@ -724,7 +952,7 @@ export async function enregistrerCatalogue(c) {
   const propre = catalogueSur(c);
   const { F, db } = fb;
   await F.setDoc(F.doc(db, "site", "catalogue"), { ...propre, majLe: F.serverTimestamp() });
-  ecrire(CLE_CATALOGUE, propre);
+  garderCatalogue(propre);
   return propre;
 }
 
@@ -1072,6 +1300,7 @@ const MESSAGES = {
   "auth/user-mismatch": "Ce compte Google n'est pas celui qui est connecté au site.",
   "permission-denied": "Action refusée par les règles de sécurité (les dernières règles Firestore sont-elles publiées ?).",
   "app/email-requis": "Saisissez votre adresse e-mail, puis choisissez « Mot de passe oublié ? ».",
+  "app/mdp-maintenance": "Choisissez un mot de passe pour activer la maintenance.",
   "app/nom-requis": "Indiquez un prénom ou un pseudo.",
   "app/comptes-indisponibles": "Les comptes ne sont pas disponibles pour le moment.",
   "app/image": "Ce fichier n'est pas une image lisible (JPEG, PNG ou WebP).",

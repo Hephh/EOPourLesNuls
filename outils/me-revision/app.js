@@ -152,7 +152,7 @@ function vHub(){
  return `<section class="prof"><span class="ring on"><span class="face"><b>M.E.</b></span></span>
  <div class="pstats"><div><b>${bAll}</b><span>blocs compris</span></div><div><b>${kAll}</b><span>termes connus</span></div><div><b>${qOk}</b><span>QCM réussis</span></div></div>
  <div class="bio"><h2>Modèles explicatifs</h2><p>M. Boucherat · P2 · ${esc(C.meta.sub)}${cd!==null?` · <span class="cd">${cd>0?`<b>J-${cd}</b> avant le CC`:cd===0?'<b>Jour J</b>':'CC passé'}</span>`:` · <button class="tl" data-act="settings">ajouter la date du CC</button>`}</p></div></section>
- <section aria-label="Catégories"><div class="sec-h"><h3>Catégories à réviser</h3></div>${bubbles(false)}<p class="selnote">${custom()?`Révision limitée à : <b>${esc(topicLabel())}</b>. <button class="tl" data-act="alltopics">Tout réviser</button>`:'Sélectionnez une catégorie pour ne réviser qu\'elle, puis ajoutez-en d\'autres au besoin.'}</p></section>
+ <section aria-label="Catégories"><div class="sec-h"><h3>Catégories à réviser</h3></div>${bubbles(false)}<p class="selnote">${custom()?`Révision limitée à : <b>${esc(topicLabel())}</b>. <button class="tl" data-act="alltopics">Tout réviser</button>`:'Sélection d\'une ou de plusieurs catégories.'}</p></section>
  <div class="hub" style="margin-top:22px">
  <section class="card"><div class="sec-h"><h3>Parcours</h3><p>${st.reduce((a,x)=>a+(x.done?0:x.min),0)} min restantes</p></div><div class="storybar" aria-hidden="true">${story}</div><ol class="sched">${rows}</ol>${cta}</section>
  <section class="card"><div class="sec-h"><h3>L'essentiel en 2 minutes</h3></div><ul class="ess">${ess}</ul></section>
@@ -191,7 +191,7 @@ function vLexique(){
  if(LEX.term&&(!TERM[LEX.term]||!sel().includes(TERM[LEX.term].ch)))LEX.term=null;
  return `<div class="lex-tools">${bubbles(true)}<input type="search" id="lexq" placeholder="Chercher un terme, ex. arthrodie" value="${esc(LEX.q)}" aria-label="Chercher un terme">
  <div class="row"><div class="chips">${[['all','Tous',ts.length],['rev','À revoir',nr],['new','Jamais vus',nn]].map(([f,l,n])=>`<button class="chip" data-act="lexf" data-f="${f}" aria-pressed="${LEX.f===f}">${l} <span class="n">${n}</span></button>`).join('')}</div><button class="mb" data-act="cards">${ic('cards')}Réviser en cartes</button></div></div>
- <div class="lex"><div class="terms" id="terms">${lexList()}</div><div class="detail" id="detail">${LEX.term?termCard(TERM[LEX.term]):`<div class="empty">${ic('book')}<p>Sélectionnez un terme pour afficher sa définition et son schéma.</p></div>`}</div></div>`}
+ <div class="lex"><div class="terms" id="terms">${lexList()}</div><div class="detail" id="detail">${LEX.term?termCard(TERM[LEX.term]):`<div class="empty">${ic('book')}<p>Sélectionner un terme : définition et schéma.</p></div>`}</div></div>`}
 function termCard(t){
  const o={seen:new Set(),skip:[t.id]};const see=(t.see||[]).filter(id=>TERM[id]);const qs=QS.filter(q=>(q.t||[]).includes(t.id));
  return `<div class="tc">${HIST.length?`<button class="tback" data-act="tback">${ic('left')}${esc(TERM[HIST[HIST.length-1]].t)}</button>`:''}<h2>${esc(t.t)}</h2>${t.syn?`<p class="syn">${esc(t.syn)}</p>`:''}<p class="chap">${esc(CH[t.ch].name)}</p>
@@ -236,7 +236,7 @@ function vSetup(){
   return `<div class="perf-l"><span><b>${esc(chName(c.ch))}</b><em>${c.v?`${c.ok}/${c.v} juste${c.ok>1?'s':''}`:'pas commencé'}</em></span><span class="perf-b" aria-hidden="true"><i style="width:${pc}%;background:${col}"></i></span></div>`}).join('');
  const lib=P.prefs.src==='an'?'annales':P.prefs.src==='cl'?'variantes et entraînement':'annales et variantes';
  return `<div class="qcompo">
- <section class="card qcompo-main" aria-labelledby="qc-t"><h2 class="qcompo-t" id="qc-t">Composer une série</h2><p class="intro">Comme au CC : une ou plusieurs réponses justes par question. Ne vous fiez pas aux pluriels de l'énoncé.</p>
+ <section class="card qcompo-main" aria-labelledby="qc-t"><h2 class="qcompo-t" id="qc-t">Composer une série</h2><p class="intro">Une ou plusieurs réponses justes par question, comme au CC. Le pluriel d'un énoncé n'est pas un indice.</p>
  <div class="field"><span class="lab">Catégories</span>${bubbles(true)}</div>
  <div class="qcompo-grille">
   <div class="field"><span class="lab">Questions</span><div class="seg" role="group">${segSrc(pool('an').length,pool('mix').length,pool('cl').length)}</div></div>
@@ -248,7 +248,7 @@ function vSetup(){
  <div class="qcompo-pied"><p>${p.length?`<b>${p.length}</b> question${p.length>1?'s':''} disponible${p.length>1?'s':''} · ${lib} · ${esc(topicLabel())}`:'Aucune question avec ces filtres.'}</p>
   <button class="mb ig" data-act="launch"${n?'':' disabled'}>${ic('play')}${n?`Lancer ${n} question${n>1?'s':''}`:'Rien à lancer'}</button></div>
  </section>
- <aside class="qcompo-aside" aria-label="Vos résultats">
+ <aside class="qcompo-aside" aria-label="Résultats">
   <section class="card"><h3 class="qcompo-h3">Réussite par catégorie</h3><div class="perf">${perf}</div><small class="muted">D'après la dernière réponse à chaque question. Les QCM manqués reviennent aussi dans « À revoir » et « Mes erreurs » de l'accueil.</small></section>
   <div class="qquick"><button class="qq" data-act="wrong"${wr?'':' disabled'}><span class="ic">${ic('redo')}</span><span><b>Refaire mes erreurs</b><span>${wr} question${wr>1?'s':''}</span></span></button>
   ${custom()?`<button class="qq" data-act="quick" data-v="an"${an?'':' disabled'}><span class="ic b">${ic('stamp')}</span><span><b>Annales des catégories choisies</b><span>${an} sur ${ANT}</span></span></button><button class="qq" data-act="quickall"><span class="ic b">${ic('stamp')}</span><span><b>Les ${ANT} annales</b><span>tout le sujet du CC</span></span></button>`:`<button class="qq" data-act="quick" data-v="an"><span class="ic b">${ic('stamp')}</span><span><b>Les ${ANT} annales</b><span>les questions des sujets A et B</span></span></button>`}</div>
@@ -341,7 +341,7 @@ document.addEventListener('click',e=>{
  case'src':P.prefs.src=b.dataset.v;save();render();break;
  case'set':{const k=b.dataset.k,v=b.dataset.v;P.prefs[k]=k==='n'?+v:v;save();render();break}
  case'launch':launch(P.prefs.src);break;
- case'tomorrow':{const w=wrongIds();if(w.length)startQuiz(shuffle(w),'Mes erreurs');else if(termsSel().some(t=>toReview(t.id))){buildDeck('rev');go('cartes')}else toast('Rien à revoir pour l\'instant : commencez par les QCM');break}
+ case'tomorrow':{const w=wrongIds();if(w.length)startQuiz(shuffle(w),'Mes erreurs');else if(termsSel().some(t=>toReview(t.id))){buildDeck('rev');go('cartes')}else toast('Rien à revoir pour l\'instant');break}
  case'quick':{const src=b.dataset.v;const p=pool(src);startQuiz(src==='an'?orderIds(p,'course'):orderIds(p,P.prefs.order).slice(0,P.prefs.n||999),src==='an'?(custom()?'Annales · '+topicLabel():'Annales'):'Variantes');break}
  case'quickall':startQuiz(orderIds(QS.filter(q=>q.src==='an'),'course'),'Les '+ANT+' annales');break;
  case'wrong':startQuiz(shuffle(wrongIds()),'Mes erreurs');break;

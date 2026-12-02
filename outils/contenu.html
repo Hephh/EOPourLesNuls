@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>EOPour les nuls</title>
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=23"></script>
+<script src="../reglages.js?v=24"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=23">
+<link rel="stylesheet" href="../style.css?v=24">
 <style>
   .qcm { max-width: 560px; margin: 0 auto; padding: max(8px, env(safe-area-inset-top)) 14px 0; }
   /* Barre segmentée façon stories : un segment par question */
@@ -159,7 +159,7 @@
 </div>
 
 <script type="module">
-import { enregistrerScore, noterActivite, comptesActifs, contenu, chargerCatalogue, catalogueLocal, media, noterReponse, planifierRevision } from "../compte.js?v=23";
+import { enregistrerScore, noterActivite, comptesActifs, contenu, chargerCatalogue, catalogueLocal, media, noterReponse, planifierRevision } from "../compte.js?v=24";
 // Page commune des outils écrits depuis l'admin (Admin ▸ Organisation ▸ Créer un outil) : outils/contenu.html?id=…
 
 let QUESTIONS = [];
@@ -358,7 +358,7 @@ function afficherRevue() {
       const coche = r.choisis.has(j);
       const item = document.createElement("li");
       item.className = [o.bonne ? "bonne" : "", coche ? "cochee" : "", coche && !o.bonne ? "fausse" : ""].join(" ").trim();
-      item.textContent = `${"ABCDEFGH"[j]}. ${o.texte}${coche ? "  ← votre réponse" : ""}`;
+      item.textContent = `${"ABCDEFGH"[j]}. ${o.texte}${coche ? "  ← réponse donnée" : ""}`;
       ul.append(item);
     });
     li.append(ul);
@@ -385,7 +385,7 @@ async function terminer() {
   $("#fin").hidden = false;
   $("#score").textContent = `${score} / ${total}`;
   $("#pct").textContent = `${pct} % de bonnes réponses`;
-  $("#msg").textContent = pct >= 80 ? "Excellent résultat." : pct >= 50 ? "Bon résultat : une nouvelle série permettra de consolider." : "Refaire les erreurs reste la meilleure façon de retenir.";
+  $("#msg").textContent = pct >= 80 ? "Objectif atteint." : pct >= 50 ? "Questions manquées à reprendre." : "Notions à revoir avant une nouvelle série.";
   const r = $("#refaire");
   r.hidden = erreurs.length === 0;
   r.textContent = `Refaire mes erreurs (${erreurs.length})`;

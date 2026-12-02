@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Révision · EOPour les nuls</title>
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=23"></script>
+<script src="../reglages.js?v=24"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=23">
+<link rel="stylesheet" href="../style.css?v=24">
 <style>
   /* Révision : « À revoir » (répétition espacée) et « Mes erreurs », toutes sources mélangées */
   .rv-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -28,6 +28,7 @@
   .rv-puces span { padding: 5px 12px; border-radius: 99px; background: var(--bg-2); font-size: 13px; font-weight: 600; }
   .rv-puces .src { background: var(--accent-soft); color: var(--accent-ink); }
   #rv-question { margin: 0; font: 600 clamp(1.2rem, 3.4vw, 1.5rem)/1.35 "Space Grotesk", Inter, sans-serif; }
+  .rv-contexte { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--bg-2); line-height: 1.5; }
   .rv-consigne { margin: 0; color: var(--muted); font-size: 14px; }
   #rv-image { display: block; max-width: 100%; max-height: 340px; margin: 0 auto; border-radius: 12px; background: var(--bg-2); object-fit: contain; }
   .rv-opts { display: flex; flex-direction: column; gap: 10px; }
@@ -81,7 +82,7 @@
 <div id="rv-page"><p class="rv-etat-page">Chargement…</p></div>
 
 <script type="module">
-import * as C from "../compte.js?v=23";
+import * as C from "../compte.js?v=24";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -125,6 +126,16 @@ async function questions(entrees) {
         res.set(o + "|" + q.id, { q: q.q, opts, ex: q.e || "",
           ch: q.ch, chNom: D.chapitres[q.ch] || "", source: q.g === "verif" ? "Point à vérifier" : "Entraînement", outilNom: D.titre });
       }
+    } else if (o === "hematologie") {
+      if (!window.HEMATO) await charger("hematologie/donnees.js?v=1");
+      if (window.HEMATO && !window.HEMATO.questions) await charger("hematologie/cas.js?v=1");
+      const H = window.HEMATO;
+      for (const q of H?.questions ? H.questions() : []) {
+        const opts = q.o.map(([texte, bonne, pourquoi]) => ({ texte, bonne: !!bonne, pourquoi: pourquoi || "" }));
+        for (let k = opts.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; }
+        res.set(o + "|" + q.id, { q: q.q, contexte: q.cas ? q.cas.t + ". " + q.cas.sc : "", opts, ex: [q.r && "Réponse attendue : " + q.r, q.e, q.m && "Mnémo : " + q.m].filter(Boolean).join("\n"),
+          ch: q.ch, chNom: H.chapitres[q.ch] || "", source: (q.multi ? "QCM" : "Choix unique") + (q.cas ? " · cas clinique" : ""), outilNom: H.titre });
+      }
     } else if (cat.outils?.[o]?.perso) {
       const d = await C.contenu(o);
       for (const q of d?.questions || []) {
@@ -157,6 +168,7 @@ function afficher() {
   $("#rv-page").innerHTML = `<div class="rv-corps">
     <main class="rv-main">
       <div class="rv-puces"><span class="src">${esc(it.source)}</span><span>${esc(it.outilNom)}${it.chNom ? " · " + esc(it.chNom) : ""}</span></div>
+      ${it.contexte ? `<p class="rv-contexte">${esc(it.contexte)}</p>` : ""}
       <h1 id="rv-question">${esc(it.q)}</h1>
       <img id="rv-image" alt="" hidden>
       <p class="rv-consigne">Une ou plusieurs réponses justes<span class="rv-aide"> · touches 1 à ${it.opts.length} pour cocher, Entrée pour valider</span></p>
@@ -210,7 +222,7 @@ function valider() {
       ${it.ex ? `<p>${esc(it.ex)}</p>` : ""}
     </section>
     <section class="rv-quand" aria-label="Quand la revoir">
-      <span>Quand la revoir ? Ce choix règle la répétition espacée.</span>
+      <span>Prochaine révision de cette question</span>
       <button class="btn" type="button" data-quand="bientot" aria-pressed="false">Bientôt</button>
       <button class="btn" type="button" data-quand="jours" aria-pressed="false">Dans quelques jours</button>
       <button class="btn" type="button" data-quand="sue" aria-pressed="false">Je la connais</button>
@@ -242,7 +254,7 @@ function bilan() {
   $("#rv-page").innerHTML = `<div class="rv-etat-page">
     <h1>Série terminée</h1>
     <p class="rv-score">${ok} / ${serie.length}</p>
-    <p>${ok === serie.length ? "Tout juste : ces questions reviendront plus tard." : "Les questions manquées reviennent demain et restent dans « Mes erreurs »."}${reste ? ` Il en reste ${reste} ${MODE === "erreurs" ? "dans vos erreurs" : "à revoir aujourd'hui"}.` : ""}</p>
+    <p>${ok === serie.length ? "Toutes les réponses sont exactes." : "Les questions manquées reviennent demain et restent dans « Mes erreurs »."}${reste ? ` Il en reste ${reste} ${MODE === "erreurs" ? "dans vos erreurs" : "à revoir aujourd'hui"}.` : ""}</p>
     <div class="btns">${reste ? `<a class="btn btn-primary" href="revision.html?mode=${MODE}">Continuer (${reste})</a>` : ""}<a class="btn${reste ? "" : " btn-primary"}" href="../index.html#accueil">Retour à Aujourd'hui</a></div>
   </div>`;
 }
@@ -256,12 +268,19 @@ document.addEventListener("keydown", (e) => {
 async function demarrer() {
   let entrees = MODE === "erreurs" ? C.erreurs() : C.aRevoir();
   if (FILTRE) entrees = entrees.filter((e) => e.o === FILTRE);
+  // outils à accès restreint sans accès, catégories masquées ou verrouillées : écartés de la série
+  const cat = (await C.chargerCatalogue()) || C.catalogueLocal();
+  if (cat) {
+    const fermes = new Set();
+    for (const o of new Set(entrees.map((e) => e.o))) if ((await C.verrousFermes(cat, o)).length) fermes.add(o);
+    entrees = entrees.filter((e) => !fermes.has(e.o) && !(e.ch && (cat.masques?.[e.o] || []).includes(e.ch)));
+  }
   const banque = await questions(entrees);
   serie = entrees.map((e) => ({ ...banque.get(e.o + "|" + e.q), outil: e.o, qid: e.q, ch: e.ch })).filter((x) => x.q);
   if (MODE === "erreurs") serie = serie.slice(0, 20);
   if (!serie.length) {
     $("#rv-page").innerHTML = `<div class="rv-etat-page"><h1>${MODE === "erreurs" ? "Aucune erreur à refaire" : "Rien à revoir aujourd'hui"}</h1>
-      <p>${MODE === "erreurs" ? "Les questions manquées dans les QCM s'ajoutent ici automatiquement." : "Faites des QCM : chaque question reviendra ici au bon moment."}</p>
+      <p>${MODE === "erreurs" ? "Les questions manquées apparaissent ici." : "Les questions travaillées apparaîtront ici à l'échéance prévue."}</p>
       <div class="btns"><a class="btn btn-primary" href="../index.html#cours">Mes cours</a><a class="btn" href="../index.html#accueil">Aujourd'hui</a></div></div>`;
     return;
   }

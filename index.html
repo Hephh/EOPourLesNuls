@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=23"></script>
+<script src="reglages.js?v=24"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=23">
+<link rel="stylesheet" href="style.css?v=24">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=23";
-import * as C from "./compte.js?v=23";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=24";
+import * as C from "./compte.js?v=24";
 
 const R = window.Reglages;
 
@@ -165,7 +165,7 @@ function catalogueDeBase() {
     }
     outils[o.id] = { annee: an, matiere: m.id, cache: false };
   }
-  return { annees, matieres, outils, masques: {}, annonce: null, images: {} };
+  return { annees, matieres, outils, masques: {}, annonce: null, images: {}, verrous: {} };
 }
 const ID_BASE = new Set(OUTILS.map((o) => o.id));                                   // outils de outils.js
 const ORIG = new Map(OUTILS.map((o) => [o.id, { titre: o.titre, emoji: o.emoji }])); // avant retouche par l'admin
@@ -178,7 +178,7 @@ function appliquerCatalogue(c) {
   // Outil ajouté dans outils.js après la dernière publication : sa matière apparaît aussi si l'admin ne l'a pas encore créée
   const nouvelles = c ? base.matieres.filter((m) => !c.matieres.some((x) => x.id === m.id || (x.annee === m.annee && x.nom === m.nom))
     && Object.entries(base.outils).some(([id, p]) => !(c.outils && c.outils[id]) && p.matiere === m.id)) : [];
-  CAT = c ? { annees: c.annees, matieres: c.matieres.concat(nouvelles), outils: { ...base.outils, ...c.outils }, masques: c.masques || {}, annonce: c.annonce || null, images: c.images || {} } : base;
+  CAT = c ? { annees: c.annees, matieres: c.matieres.concat(nouvelles), outils: { ...base.outils, ...c.outils }, masques: c.masques || {}, annonce: c.annonce || null, images: c.images || {}, verrous: c.verrous || {} } : base;
   for (const o of OUTILS) {
     const p = CAT.outils[o.id] || {}, d = ORIG.get(o.id);
     o.titre = (typeof p.titre === "string" && p.titre) || d.titre;
@@ -211,26 +211,54 @@ function place(o) {
   if (m && m.annee !== annee) m = null;
   return { annee, matiere: m, cache: !!p.cache || !!p.supprime, nouveau: !!p.nouveau, supprime: !!p.supprime };
 }
-/* ---------- Années protégées par un mot de passe ----------
-   a.mdp = { sel, hash } : PBKDF2-SHA-256 (150 000 tours) du mot de passe, jamais le mot de passe lui-même.
-   Une fois saisi, le déverrouillage reste sur l'appareil (clé « mdp-ok:<id> » = hash ; un nouveau mot de passe referme).
-   L'admin voit tout sans le saisir. Ce n'est qu'une porte : les fichiers des outils restent publics par leur adresse. */
-const aMdp = (a) => !!(a && a.mdp && typeof a.mdp.hash === "string" && typeof a.mdp.sel === "string");
-async function hacherMdp(mdp, sel) {
-  const enc = new TextEncoder();
-  const cle = await crypto.subtle.importKey("raw", enc.encode(mdp), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: enc.encode(sel), iterations: 150000, hash: "SHA-256" }, cle, 256);
-  return [...new Uint8Array(bits)].map((b) => b.toString(16).padStart(2, "0")).join("");
+/* ---------- Accès restreint : années, matières, outils, catégories ----------
+   Réglé dans Admin ▸ Organisation ▸ Accès (CAT.verrous, voir compte.js) : mot de passe, comptes choisis, ou les deux.
+   L'admin voit tout. Les fichiers des outils restent lisibles par leur adresse ; la page, elle, affiche « Accès restreint ». */
+const accesCible = (cible) => jeSuisAdmin || C.cibleOuverte(CAT, cible);
+/** L'année se lit : ni verrouillée (« bientôt »), ni restreinte sans accès. */
+const ouverte = (a) => !!a && !a.verrou && accesCible("a:" + a.id);
+const fermeeParMdp = (a) => !!a && !a.verrou && !ouverte(a);
+const matiereOuverte = (m) => !m || accesCible("m:" + m.id);
+/** Verrou fermé d'un outil (sa matière d'abord), ou null. */
+function verrouOutil(o) {
+  const m = place(o).matiere;
+  return m && !matiereOuverte(m) ? "m:" + m.id : accesCible("o:" + o.id) ? null : "o:" + o.id;
 }
-/** L'année se lit : ni verrouillée (« bientôt »), ni protégée sans le mot de passe. */
-function ouverte(a) {
-  if (!a || a.verrou) return false;
-  if (!aMdp(a) || jeSuisAdmin) return true;
-  try { return localStorage.getItem("mdp-ok:" + a.id) === a.mdp.hash; } catch { return false; }
-}
-const fermeeParMdp = (a) => aMdp(a) && !a.verrou && !ouverte(a);
-const outilsVisibles = () => OUTILS.filter((o) => { const p = place(o); return !p.cache && !fermeeParMdp(anneeDe(p.annee)); });
+const outilsVisibles = () => OUTILS.filter((o) => { const p = place(o); return !p.cache && !fermeeParMdp(anneeDe(p.annee)) && !verrouOutil(o); });
 const outilsAnnee = (a) => outilsVisibles().filter((o) => place(o).annee === a.id);
+/** Outils d'une année, cadenas compris (sauf ceux que l'admin masque aux personnes sans accès). */
+const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || !(CAT.verrous[k] || {}).cache; });
+const chapitresFermes = (o) => (o.categories || []).filter(([id]) => C.verrouDe(CAT, "c:" + o.id + ":" + id) && !accesCible("c:" + o.id + ":" + id) && !(CAT.verrous["c:" + o.id + ":" + id] || {}).cache);
+/** Carte « Accès restreint » (mot de passe ou comptes autorisés), et son formulaire. */
+function carteVerrou(cible, nom) {
+  const v = C.verrouDe(CAT, cible) || {};
+  return `<section class="carte acces-mdp"><span class="acces-ico" aria-hidden="true">${ICONE_VERROU}</span><h2>Accès restreint</h2>
+    <p class="sub">${v.mdp ? `${esc(nom)} est protégé par un mot de passe.` : `${esc(nom)} est réservé aux comptes autorisés.`}</p>
+    ${v.mdp ? `<form data-verrou="${esc(cible)}" data-nom="${esc(nom)}"><label class="champ-lab">Mot de passe<input class="champ" type="password" autocomplete="off" required></label><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}</section>`;
+}
+function brancherVerrous(racine, apres) {
+  racine.querySelectorAll("form[data-verrou]").forEach((f) => (f.onsubmit = async (e) => {
+    e.preventDefault();
+    const champ = $("input", f), err = $(".erreur", f), b = $("button", f);
+    b.disabled = true;
+    let ok = false;
+    try { ok = await C.deverrouiller(CAT, f.dataset.verrou, champ.value); err.textContent = "Mot de passe incorrect."; } catch { err.textContent = "Vérification impossible sur ce navigateur."; }
+    b.disabled = false;
+    if (!ok) { err.hidden = false; champ.select(); return; }
+    toast(`${f.dataset.nom} : accès ouvert sur cet appareil`);
+    C.chargerCatalogue().then((c) => { if (c) appliquerCatalogue(c); apres(); });
+  }));
+}
+function modalVerrou(cible, nom) {
+  ouvrirModal(carteVerrou(cible, nom) + `<div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    brancherVerrous(m, () => { fermerModal(); route(); });
+    $("input", m)?.focus();
+  });
+}
+/** Chapitres d'un outil à accès restreint : un formulaire chacun. */
+function modalChapitres(o) {
+  ouvrirModal(`<h3>${esc(o.titre)} : chapitres à accès restreint</h3>${chapitresFermes(o).map(([id, nom]) => carteVerrou("c:" + o.id + ":" + id, nom)).join("")}<div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => brancherVerrous(m, () => { fermerModal(); route(); }));
+}
 const matieresAnnee = (a) => CAT.matieres.filter((m) => m.annee === a.id);
 /** Image de l'admin (médiathèque) si elle existe, sinon l'emoji. */
 const visuel = (x, defaut) => (x?.image ? `<img class="visuel" data-media="${esc(x.image)}" alt="">` : esc(x?.emoji || defaut));
@@ -263,10 +291,10 @@ function carteExamen() {
   const mods = outilsVisibles().filter((o) => o.apprendre);
   if (!mods.length) return "";
   const h = new Date().getHours(), soir = h >= 17 || h < 4, matin = h >= 4 && h < 12;
-  const titre = soir ? "Un examen demain ?" : matin ? "Un examen ce matin ?" : "Un examen bientôt ?";
-  const sous = soir ? "Ce soir : un diagnostic express, puis seulement ce qui n'est pas su, et un examen blanc. Ensuite, dormez : le sommeil consolide."
-    : matin ? "Ce matin : rien de nouveau. Un échauffement de 15 minutes sur vos points faibles, puis l'antisèche."
-    : "Diagnostic express, points faibles, examen blanc au format du CC : chaque module a sa séance prête.";
+  const titre = "Avant un examen";
+  const sous = soir ? "Veille : diagnostic express, travail des points non sus, examen blanc."
+    : matin ? "Matin : échauffement de 15 minutes sur les points faibles, puis antisèche."
+    : "Diagnostic express, points faibles, examen blanc au format du CC.";
   return `<section class="bloc" aria-labelledby="t-exam"><div class="bloc-tete"><h2 id="t-exam">${titre}</h2></div><p class="sub">${sous}</p>
     <div class="exam-mods">${mods.map((o) => {
       const m = maitriseModule(o.id);
@@ -326,8 +354,8 @@ function blocMaitrise() {
 function cartesAnnees() {
   return `<div class="annees-cartes">${CAT.annees.map((a) => {
     if (a.verrou) return `<div class="annee-carte verrou"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous || "Bientôt")}</small></div>`;
-    if (fermeeParMdp(a)) return `<a class="annee-carte protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous ? a.sous + " · " : "")}Accès par mot de passe</small></a>`;
-    const mats = matieresAnnee(a), nbO = outilsAnnee(a).length;
+    if (fermeeParMdp(a)) return `<a class="annee-carte protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous ? a.sous + " · " : "")}Accès restreint</small></a>`;
+    const mats = matieresAnnee(a).filter((m) => matiereOuverte(m) || !(CAT.verrous["m:" + m.id] || {}).cache), nbO = outilsAnnee(a).length;
     return `<a class="annee-carte" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};">
       <span class="annee-carte-tete"><b>${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="">` : esc(a.nom)}</b><small>${esc(a.sous || "")}</small></span>
       ${mats.length ? `<span class="puces-mat">${mats.slice(0, 4).map((m) => `<span>${esc(m.nom)}</span>`).join("")}</span>` : ""}
@@ -347,6 +375,13 @@ function chargerLexique() {
     s.onerror = () => ok([]);
     document.head.append(s);
   });
+}
+/* Lexique d'hématologie, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
+let LEXIQUE_HEM = null;
+function chargerLexiqueHem() {
+  if (LEXIQUE_HEM) return Promise.resolve(LEXIQUE_HEM);
+  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
+  return script("outils/hematologie/donnees.js?v=1").then(() => script("outils/hematologie/lexique.js?v=1")).then(() => (LEXIQUE_HEM = (window.HEMATO && window.HEMATO.lexique) || []));
 }
 /* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE_DUO = null;
@@ -402,6 +437,7 @@ function vueAccueil() {
   vue.innerHTML = `<div class="page">
     <div class="page-corps">
       <header class="page-tete"><span class="page-sur">${dateDuJour()}</span><h1>${prenom ? "Bonjour, " + esc(prenom) : "Bonjour"}</h1></header>
+      ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
       ${carteAnnonce()}${carteBienvenue()}
       ${carteExamen()}
       ${blocMaitrise()}
@@ -409,6 +445,7 @@ function vueAccueil() {
     </div>
     ${railAujourdhui()}
   </div>`;
+  $("#accueil-maint")?.addEventListener("click", formMaintenance);
   $("#fermer-annonce")?.addEventListener("click", () => { try { localStorage.setItem("annonce-vue", CAT.annonce.id); } catch {} $("#annonce").remove(); });
   $("#fermer-bienvenue")?.addEventListener("click", () => { try { localStorage.setItem("bienvenue-vue", "1"); } catch {} $("#bienvenue").remove(); });
   $("#hero-inscription")?.addEventListener("click", () => { modeInscription = true; });
@@ -434,38 +471,13 @@ function vueAnnee(id) {
   const page = (html) => `<div class="page"><div class="page-corps">${tete}${html}</div></div>`;
   if (a.verrou) { vue.innerHTML = page(`<div class="vide">${ICONE_VERROU}<h2>${esc(a.nom)} est verrouillé</h2><p>Ce parcours sera ouvert prochainement.</p></div>`); return; }
   if (!ouverte(a)) {
-    vue.innerHTML = page(`<form class="carte acces-mdp" id="form-mdp">
-      <span class="acces-ico" aria-hidden="true">${ICONE_VERROU}</span>
-      <h2>Accès protégé</h2>
-      <p class="sub">${esc(a.nom)} est réservé aux personnes qui ont reçu le mot de passe.</p>
-      <label class="champ-lab" for="mdp-annee">Mot de passe</label>
-      <input class="champ" id="mdp-annee" type="password" autocomplete="off" required>
-      <p class="erreur" id="erreur-mdp" role="alert" hidden></p>
-      <button class="btn btn-primary" type="submit">Déverrouiller</button>
-    </form>`);
-    const champ = $("#mdp-annee"), err = $("#erreur-mdp");
-    champ.focus();
-    $("#form-mdp").onsubmit = async (e) => {
-      e.preventDefault();
-      const bouton = e.target.querySelector("button");
-      bouton.disabled = true;
-      try {
-        if ((await hacherMdp(champ.value.trim(), a.mdp.sel)) === a.mdp.hash) {
-          try { localStorage.setItem("mdp-ok:" + a.id, a.mdp.hash); } catch {}
-          toast(`${a.nom} déverrouillée sur cet appareil`);
-          route();
-          return;
-        }
-        err.textContent = "Mot de passe incorrect.";
-      } catch { err.textContent = "Vérification impossible sur ce navigateur."; }
-      err.hidden = false;
-      bouton.disabled = false;
-      champ.select();
-    };
+    vue.innerHTML = page(carteVerrou("a:" + a.id, a.nom));
+    brancherVerrous(vue, route);
+    $("form input", vue)?.focus();
     return;
   }
-  const outils = outilsAnnee(a);
-  const matieres = matieresAnnee(a).slice();
+  const outils = outilsAffiches(a);
+  const matieres = matieresAnnee(a).filter((m) => matiereOuverte(m) || !(CAT.verrous["m:" + m.id] || {}).cache);
   if (outils.some((o) => !place(o).matiere)) matieres.push(AUTRES);
   if (!matieres.length) {
     vue.innerHTML = page(vide(ICONE.grille, `Pas encore de matière en ${a.nom}`, "Les matières s'ajouteront ici au fil des cours.")
@@ -479,13 +491,14 @@ function vueAnnee(id) {
         <span class="matiere-visuel">${visuel(m, "📚")}</span>
         <div><h2>${esc(m.complet || m.nom)}</h2><p class="sub">${[m.complet ? m.nom : "", m.prof, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div>
       </div>
-      ${liste.length ? `<div class="lignes">${liste.map(ligneOutil).join("")}</div>` : `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`}
+      ${!matiereOuverte(m === AUTRES ? null : m) ? carteVerrou("m:" + m.id, m.complet || m.nom) : liste.length ? `<div class="lignes">${liste.map(ligneOutil).join("")}</div>` : `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`}
       ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
     </section>`;
   }).join(""));
   const mat = (x) => (x === AUTRES.id ? null : x);
   vue.querySelectorAll("[data-placer-m]").forEach((b) => (b.onclick = () => placerOutil(id, mat(b.dataset.placerM))));
   vue.querySelectorAll("[data-creer-m]").forEach((b) => (b.onclick = () => formNouvelOutil(id, mat(b.dataset.creerM))));
+  brancherVerrous(vue, route);
   brancherLignes();
 }
 
@@ -523,7 +536,7 @@ function vueRevoir() {
   vue.innerHTML = `<div class="page"><div class="page-corps">
     <header class="page-tete"><h1>À revoir</h1><p class="sub">La répétition espacée repropose chaque question juste avant qu'elle ne soit oubliée : le lendemain, puis après 2, 4, 7, 15 et 30 jours tant que la réponse est juste. Au maximum 20 questions par jour.</p></header>
     ${dus.length ? `<div class="carte bandeau-action"><span><b>${pluriel(dus.length, "question")} pour aujourd'hui</b><small>≈ ${Math.max(1, Math.round(dus.length * 0.5))} min</small></span><a class="btn btn-primary" href="${lienRevision("revoir")}">${ICONE_JOUER}Commencer</a></div>${listeParOutil(dus, "revoir")}`
-      : vide(ICONE_REVOIR, "Rien à revoir aujourd'hui", total ? "Tout est à jour. Revenez demain, ou avancez dans un cours." : "Faites des QCM dans un outil : les questions reviendront ici au bon moment.")}
+      : vide(ICONE_REVOIR, "Rien à revoir aujourd'hui", total ? "Tout est à jour." : "Les questions travaillées dans les outils apparaîtront ici à l'échéance prévue.")}
   </div></div>`;
 }
 function vueErreurs() {
@@ -545,12 +558,13 @@ function ouvrirPalette() {
     const champ = $("#pal-q", m), liste = $("#pal-liste", m);
     const entrees = [
       ...outilsVisibles().map((o) => ({ titre: o.titre, sous: [o.type, o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), href: o.fichier, ico: esc(o.emoji || "📝"), outil: o.id })),
-      ...CAT.matieres.filter((x) => ouverte(anneeDe(x.annee))).map((x) => ({ titre: x.complet || x.nom, sous: `Matière · ${anneeDe(x.annee).nom}${x.prof ? " · " + x.prof : ""}`, href: "#" + x.annee, ico: visuel(x, "📚") })),
+      ...CAT.matieres.filter((x) => ouverte(anneeDe(x.annee)) && matiereOuverte(x)).map((x) => ({ titre: x.complet || x.nom, sous: `Matière · ${anneeDe(x.annee).nom}${x.prof ? " · " + x.prof : ""}`, href: "#" + x.annee, ico: visuel(x, "📚") })),
       ...CAT.annees.filter((a) => !a.verrou).map((a) => ({ titre: `${a.nom}${a.sous ? " · " + a.sous : ""}`, sous: "Année", href: "#" + a.id, ico: ICONES.calendrier })),
       ...outilsVisibles().flatMap((o) => (o.categories || []).filter(([id]) => !(CAT.masques[o.id] || []).includes(id))
         .map(([, nom]) => ({ titre: nom, sous: `Catégorie · ${o.titre}`, href: o.fichier, ico: esc(o.emoji || "📝"), outil: o.id }))),
       ...(LEXIQUE || []).map((t) => ({ titre: t.t, sous: "Lexique M.E. · " + String(t.d || "").slice(0, 70), href: "outils/me-revision.html#lexique", ico: "Aa", outil: "me-revision" })),
       ...((CAT.masques.duodenum || []).includes("digestion") ? [] : LEXIQUE_DUO || []).map(([t, , d]) => ({ titre: t, sous: "Lexique duodénum · " + String(d || "").slice(0, 70), href: "outils/duodenum.html#lexique", ico: "Aa", outil: "duodenum" })),
+      ...(LEXIQUE_HEM || []).filter((t) => !(CAT.masques.hematologie || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique hématologie · " + String(t.d || "").slice(0, 70), href: "outils/hematologie.html#lexique/" + t.id, ico: "Aa", outil: "hematologie" })),
       { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
@@ -586,12 +600,13 @@ function ouvrirPalette() {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirPaletteAvecLexique(); }
 });
-/** Les lexiques (M.E., duodénum) sont chargés à la première ouverture, puis la recherche s'ouvre. */
+/** Les lexiques (M.E., duodénum, hématologie) sont chargés à la première ouverture, puis la recherche s'ouvre. */
 function ouvrirPaletteAvecLexique() {
   const vis = (id) => outilsVisibles().some((o) => o.id === id);
   const attentes = [];
   if (!LEXIQUE && vis("me-revision")) attentes.push(chargerLexique());
   if (!LEXIQUE_DUO && vis("duodenum")) attentes.push(chargerLexiqueDuo());
+  if (!LEXIQUE_HEM && vis("hematologie")) attentes.push(chargerLexiqueHem());
   if (!attentes.length) return ouvrirPalette();
   Promise.all(attentes).then(ouvrirPalette);
 }
@@ -607,9 +622,9 @@ function majBarreLaterale(actif) {
   arbre.innerHTML = `<a class="arbre-titre${actif === "cours" ? " actif" : ""}" href="#cours">Mes cours</a>` + CAT.annees.map((a) => {
     if (a.verrou) return `<span class="arbre-annee verrou">${ICONE_VERROU}${esc(a.nom)} · bientôt</span>`;
     if (fermeeParMdp(a)) return `<a class="arbre-annee protegee${actif === a.id ? " actif" : ""}" href="#${esc(a.id)}">${ICONE_VERROU}${esc(a.nom)}${a.sous ? `<small>${esc(a.sous)}</small>` : ""}</a>`;
-    const mats = matieresAnnee(a);
+    const mats = matieresAnnee(a).filter((m) => matiereOuverte(m) || !(CAT.verrous["m:" + m.id] || {}).cache);
     return `<a class="arbre-annee${actif === a.id ? " actif" : ""}" href="#${esc(a.id)}"${actif === a.id ? ` aria-current="page"` : ""}><i style="background: ${couleurAnnee(a)};"></i>${esc(a.nom)}${a.sous ? `<small>${esc(a.sous)}</small>` : ""}</a>`
-      + mats.map((m) => `<a class="arbre-matiere" href="#${esc(a.id)}">${esc(m.nom)}</a>`).join("");
+      + mats.map((m) => `<a class="arbre-matiere" href="#${esc(a.id)}">${matiereOuverte(m) ? "" : ICONE_VERROU}${esc(m.nom)}</a>`).join("");
   }).join("");
 }
 
@@ -617,6 +632,14 @@ function majBarreLaterale(actif) {
 /** Maîtrise d'un module de révision (calculée et gardée par le module lui-même), ou null. */
 function maitriseModule(id) { try { const m = localStorage.getItem("maitrise:" + id); return m == null ? null : Math.max(0, Math.min(100, Number(m) || 0)); } catch { return null; } }
 function ligneOutil(o) {
+  const ferme = verrouOutil(o);
+  if (ferme) {
+    const v = C.verrouDe(CAT, ferme) || {};
+    return `<div class="ligne-outil ferme"><button class="lo-lien" type="button" data-deverrouiller="${esc(ferme)}" data-nom="${esc(o.titre)}">
+      <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
+      <span class="lo-txt"><b>${esc(o.titre)}</b><small>${esc(o.type || "Outil")}</small><span class="lo-cadenas">${ICONE_VERROU}${v.mdp ? "Accès par mot de passe" : "Réservé aux comptes autorisés"}</span></span></button></div>`;
+  }
+  const chaps = chapitresFermes(o);
   const s = C.scoreLocal(o.id);
   const mm = maitriseModule(o.id);
   const fav = C.favorisLocaux().has(o.id);
@@ -631,11 +654,14 @@ function ligneOutil(o) {
       <button class="action com" type="button" data-com="${esc(o.id)}" aria-label="Commentaires sur ${esc(o.titre)}">${ICONE_BULLE}<span class="com-n"></span></button>
       <button class="action like${fav ? " on" : ""}" type="button" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${ICONE.coeur}</button>
     </span>
+    ${chaps.length ? `<button class="lien lo-chapitres" type="button" data-chapitres="${esc(o.id)}">${pluriel(chaps.length, "chapitre")} à accès restreint</button>` : ""}
   </div>`;
 }
 
 function brancherLignes() {
-  vue.querySelectorAll(".ligne-outil").forEach((el) => {
+  vue.querySelectorAll("[data-deverrouiller]").forEach((b) => (b.onclick = () => modalVerrou(b.dataset.deverrouiller, b.dataset.nom)));
+  vue.querySelectorAll("[data-chapitres]").forEach((b) => (b.onclick = () => modalChapitres(OUTILS.find((o) => o.id === b.dataset.chapitres))));
+  vue.querySelectorAll(".ligne-outil:not(.ferme)").forEach((el) => {
     const id = el.dataset.id;
     const like = $(".like", el);
     like.onclick = () => {
@@ -677,7 +703,7 @@ function ouvrirCommentaires(o) {
     m.classList.add("modal-com");
     const liste = $("#com-liste", m), champ = $("#com-texte", m);
     const dessiner = (coms) => {
-      if (!coms.length) { liste.innerHTML = `<div class="com-vide">${ICONE_BULLE}<b>Pas encore de commentaire</b><p>Partagez une astuce, posez une question ou signalez une erreur.</p></div>`; return; }
+      if (!coms.length) { liste.innerHTML = `<div class="com-vide">${ICONE_BULLE}<b>Pas encore de commentaire</b><p>Question, précision ou erreur à signaler.</p></div>`; return; }
       liste.innerHTML = coms.map((c) => `<div class="com" data-id="${esc(c.id)}">
         ${petitAvatar({ nom: c.nom, photo: c.photo, avatar: c.avatar })}
         <div class="com-corps"><p><b>${esc(c.nom)}</b> ${esc(c.texte)}</p>
@@ -725,7 +751,7 @@ function vueRecherche() {
     recherche = champ.value;
     const q = sansAccents(recherche.trim());
     const liste = outilsVisibles().filter((o) => !q || sansAccents(`${o.titre} ${o.matiere} ${o.description}`).includes(q));
-    $("#resultats").innerHTML = liste.length ? `<div class="lignes">${liste.map(ligneOutil).join("")}</div>` : vide(ICONE.loupe, "Aucun résultat", "Essayez un autre mot-clé.");
+    $("#resultats").innerHTML = liste.length ? `<div class="lignes">${liste.map(ligneOutil).join("")}</div>` : vide(ICONE.loupe, "Aucun résultat", "Aucun outil ne correspond à cette recherche.");
     brancherLignes();
   };
   champ.addEventListener("input", maj);
@@ -862,6 +888,68 @@ function modalProfil() {
 }
 
 const LOGO_GOOGLE = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>`;
+
+/* ---------- Maintenance : écran affiché à la place du site (réglée dans Admin ▸ Comptes ▸ Accès au site) ---------- */
+let connexionAdmin = false; // « Connexion administrateur » ouverte depuis l'écran de maintenance
+function vueMaintenance() {
+  const m = C.etatMaintenance() || {}, u = C.utilisateur();
+  if (connexionAdmin && !u) {
+    vue.innerHTML = `<div class="maintenance"><div>${formulaireConnexion(true)}<button class="lien" type="button" id="maint-retour">Retour</button></div></div>`;
+    brancherConnexion(vueMaintenance);
+    $("#maint-retour").onclick = () => { connexionAdmin = false; vueMaintenance(); };
+    return;
+  }
+  vue.innerHTML = `<div class="maintenance"><section class="carte acces-mdp" aria-labelledby="t-maint">
+    <span class="marque" aria-hidden="true"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></span>
+    <h2 id="t-maint">Site en maintenance</h2>
+    <p>${esc(m.message || "Le site est momentanément fermé.")}</p>
+    <form id="form-maint"><label class="champ-lab" for="maint-mdp">Mot de passe</label><input class="champ" id="maint-mdp" type="password" autocomplete="off" required>
+      <p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Entrer</button></form>
+    <div class="maintenance-pied">${u ? `<button class="lien" type="button" id="maint-sortir">Se déconnecter (${esc(u.nom)})</button>` : `<button class="lien" type="button" id="maint-admin">Connexion administrateur</button>`}</div>
+  </section></div>`;
+  $("#maint-sortir")?.addEventListener("click", async () => { await C.deconnexion(); route(); });
+  $("#maint-admin")?.addEventListener("click", () => { connexionAdmin = true; vueMaintenance(); });
+  const f = $("#form-maint");
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const err = $(".erreur", f), b = $("button", f), champ = $("input", f);
+    b.disabled = true;
+    let ok = false;
+    try { ok = await C.ouvrirMaintenance(champ.value); err.textContent = "Mot de passe incorrect."; } catch { err.textContent = "Vérification impossible sur ce navigateur."; }
+    b.disabled = false;
+    if (!ok) { err.hidden = false; champ.select(); }
+  };
+}
+/** Admin : activer, régler ou arrêter la maintenance. */
+async function formMaintenance() {
+  let d;
+  try { d = await C.lireMaintenance(); } catch (e) { toast(C.messageErreur(e) || "Lecture impossible"); return; }
+  ouvrirModal(`<h3>Maintenance du site</h3>
+    <form id="f-maint" class="adm-form" novalidate>
+      <p class="sub">Pendant la maintenance, seuls l'admin et les personnes qui saisissent le mot de passe entrent (une fois par appareil). Les autres voient le message.</p>
+      <label class="champ-lab" for="fm-msg">Message affiché</label>
+      <textarea class="champ" id="fm-msg" rows="3" maxlength="400" placeholder="Le site est momentanément fermé."></textarea>
+      <label class="champ-lab" for="fm-mdp">Mot de passe</label>
+      <input class="champ" id="fm-mdp" type="text" maxlength="64" autocomplete="off" placeholder="${d.aMdp ? "Laisser vide pour garder l'actuel" : "6 caractères au minimum"}">
+      <p class="erreur" id="fm-err" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">${d.actif ? "Enregistrer" : "Activer la maintenance"}</button>
+        ${d.actif ? `<button class="btn btn-danger" type="button" id="fm-stop">Arrêter la maintenance</button>` : ""}
+        <button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    $("#fm-msg", m).value = d.message;
+    const err = (t) => { const p = $("#fm-err", m); p.textContent = t; p.hidden = false; };
+    const enregistrer = async (actif, msg) => {
+      const mdp = $("#fm-mdp", m).value.trim();
+      if (actif && mdp && mdp.length < 6) return err("6 caractères au minimum.");
+      if (actif && !mdp && !d.aMdp) return err("Choisissez un mot de passe.");
+      try { await C.definirMaintenance({ actif, message: $("#fm-msg", m).value.trim(), mdp }); fermerModal(); toast(msg); }
+      catch (e) { return err(C.messageErreur(e) || "Enregistrement impossible"); }
+      if (location.hash === "#admin") vueAdmin();
+    };
+    $("#f-maint", m).onsubmit = (e) => { e.preventDefault(); enregistrer(true, d.actif ? "Maintenance mise à jour" : "Maintenance activée"); };
+    $("#fm-stop", m)?.addEventListener("click", () => enregistrer(false, "Maintenance arrêtée"));
+  });
+}
 
 /* ---------- Écran de connexion : le site est réservé aux membres connectés ---------- */
 function vuePorte() {
@@ -1439,6 +1527,7 @@ async function vueComptes(onglets) {
       <div class="segmente" role="group" aria-label="Qui peut entrer"><button type="button" data-mode="libre" aria-pressed="${d.mode === "libre"}">Inscription libre</button><button type="button" data-mode="invitation" aria-pressed="${d.mode === "invitation"}">Sur invitation</button></div>
       <small>${d.mode === "invitation" ? "Seuls les comptes que vous créez ou validez entrent ; une nouvelle inscription arrive « en attente » ci-dessous." : "Toute personne qui crée un compte entre, sauf les comptes suspendus ou dont l'accès temporaire a expiré."}</small>
     </div>
+    <button class="ligne" type="button" data-acte="maintenance"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Maintenance</b><small>${C.etatMaintenance() ? "Active : les membres voient l'écran de maintenance" : "Fermer tout le site derrière un mot de passe, avec un message"}</small></span>${C.etatMaintenance() ? `<span class="acces-badge acces-suspendu">Active</span>` : ""}<span class="chevron" aria-hidden="true">›</span></button>
     ${sansAcces.length ? `<button class="ligne" type="button" data-acte="valider"><span class="ligne-ico" aria-hidden="true">${ICONES.badge}</span><span class="ligne-txt"><b>Valider ${pluriel(sansAcces.length, "compte")} sans accès défini</b><small>Accès permanent, à faire avant de passer « sur invitation » pour ne bloquer personne</small></span><span class="chevron" aria-hidden="true">›</span></button>` : ""}</div>
     <h2>Comptes</h2>
     <div class="groupe"><button class="ligne" type="button" data-acte="creer"><span class="ligne-ico" aria-hidden="true">${ICO.plus}</span><span class="ligne-txt"><b>Créer un compte</b><small>Permanent ou temporaire, avec un mot de passe à transmettre à la personne</small></span><span class="chevron" aria-hidden="true">›</span></button></div>
@@ -1472,6 +1561,7 @@ async function vueComptes(onglets) {
   }));
   $('[data-acte="creer"]').onclick = creerCompteModal;
   $('[data-acte="mon-mdp"]')?.addEventListener("click", changerMonMotDePasse);
+  $('[data-acte="maintenance"]')?.addEventListener("click", formMaintenance);
 }
 function gererCompte(l, mode) {
   if (!l) return;
@@ -1480,6 +1570,7 @@ function gererCompte(l, mode) {
   ouvrirModal(`<h3>${esc(l.nom)}</h3><p>${esc(l.email || "e-mail inconnu")} · ${esc(etatAcces(l, mode)[1])}</p>
     <form id="f-acces" novalidate>
       ${champDuree(c.expire)}
+      ${(c.contenus || []).length ? `<p class="sub">Accès direct : ${esc(c.contenus.map(nomCible).join(", "))}</p>` : ""}
       <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par vous seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer l'accès</button>
@@ -1619,7 +1710,7 @@ function ficheMembre(m) {
 }
 
 /* ---------- Admin ▸ Organisation : annonce, années, matières, outils, images, sauvegarde ---------- */
-const copieCat = () => JSON.parse(JSON.stringify({ annees: CAT.annees, matieres: CAT.matieres, outils: CAT.outils, masques: CAT.masques, annonce: CAT.annonce || null, images: CAT.images || {} }));
+const copieCat = () => JSON.parse(JSON.stringify({ annees: CAT.annees, matieres: CAT.matieres, outils: CAT.outils, masques: CAT.masques, annonce: CAT.annonce || null, images: CAT.images || {}, verrous: CAT.verrous || {} }));
 
 /** Publie une nouvelle organisation : visible tout de suite par tout le monde. */
 async function publierCat(c, message) {
@@ -1682,8 +1773,8 @@ function vueOrganisation(onglets) {
   const matieres = a ? matieresAnnee(a) : [];
   const nbOutils = (m) => OUTILS.filter((o) => place(o).matiere?.id === m.id).length;
   const ligneMat = (m, i) => `<div class="ligne adm-ligne"><span class="ligne-ico adm-visuel" aria-hidden="true">${visuel(m, "📚")}</span>
-      <span class="ligne-txt"><b>${esc(m.nom)}</b><small>${esc([m.complet, m.prof].filter(Boolean).join(" · ") || "—")} · ${nbOutils(m)} outil(s)</small></span>
-      ${i ? btnAdm("monter-mat", m.id, ICO.haut, "Monter " + m.nom) : ""}${btnAdm("modifier-mat", m.id, ICO.crayon, "Modifier " + m.nom)}${btnAdm("suppr-mat", m.id, ICO.poubelle, "Supprimer " + m.nom, "danger")}</div>`;
+      <span class="ligne-txt"><b>${esc(m.nom)}</b><small>${esc([m.complet, m.prof].filter(Boolean).join(" · ") || "—")} · ${nbOutils(m)} outil(s)${C.verrouDe(CAT, "m:" + m.id) ? " · " + esc(resumeVerrou("m:" + m.id)) : ""}</small></span>
+      ${i ? btnAdm("monter-mat", m.id, ICO.haut, "Monter " + m.nom) : ""}${btnAdm("acces", "m:" + m.id, ICONE_VERROU, "Accès à " + m.nom)}${btnAdm("modifier-mat", m.id, ICO.crayon, "Modifier " + m.nom)}${btnAdm("suppr-mat", m.id, ICO.poubelle, "Supprimer " + m.nom, "danger")}</div>`;
   const ligneOut = (o) => {
     const p = place(o);
     const an = anneeDe(p.annee);
@@ -1704,12 +1795,13 @@ function vueOrganisation(onglets) {
         <button class="puce" type="button" data-champ="visible" aria-pressed="${!p.cache}">${ICO.oeil} ${p.cache ? "Caché" : "Visible"}</button>
         <button class="puce" type="button" data-champ="nouveau" aria-pressed="${p.nouveau}">${ICONES.etoile} Badge « Nouveau »</button>
         ${o.typePerso === "tog" ? `<a class="puce" href="${esc(o.fichier)}">${ICO.crayon} Modifier les techniques</a>` : o.perso ? `<a class="puce" href="#edit-${esc(o.id)}">${ICO.crayon} Modifier le contenu</a>` : `<button class="puce" type="button" data-champ="affichage">${ICO.crayon} Titre et emoji</button>`}
+        <button class="puce" type="button" data-champ="acces" aria-pressed="${!!C.verrouDe(CAT, "o:" + o.id)}">${ICONE_VERROU} ${C.verrouDe(CAT, "o:" + o.id) ? esc(resumeVerrou("o:" + o.id)) : "Accès"}</button>
         <button class="puce" type="button" data-champ="commentaires">${ICONE_BULLE} Commentaires</button>
         <a class="puce" href="${esc(o.fichier)}" target="_blank" rel="noopener">↗ Ouvrir</a>
         <button class="puce danger" type="button" data-champ="supprimer">${ICO.poubelle} Supprimer</button>
       </div>
-      ${(o.categories || []).length ? `<span class="sub adm-cat-titre">Catégories : le nom masque ou affiche la catégorie, 🖼 change son image</span>
-      <div class="adm-cats">${o.categories.map(([cid, nom]) => { const off = (CAT.masques[o.id] || []).includes(cid); return `<span class="adm-cat-paire"><button type="button" class="adm-cat${off ? " off" : ""}" data-cat="${esc(cid)}" aria-pressed="${!off}">${esc(nom)}</button><button type="button" class="adm-cat-img" data-catimg="${esc(cid)}" aria-label="Image de ${esc(nom)}" title="Image de ${esc(nom)}">${imgs[cid] ? `<img data-media="${esc(imgs[cid])}" alt="">` : "🖼"}</button></span>`; }).join("")}</div>` : ""}
+      ${(o.categories || []).length ? `<span class="sub adm-cat-titre">Catégories : le nom masque ou affiche la catégorie, 🖼 change son image, le cadenas règle son accès</span>
+      <div class="adm-cats">${o.categories.map(([cid, nom]) => { const off = (CAT.masques[o.id] || []).includes(cid); return `<span class="adm-cat-paire"><button type="button" class="adm-cat${off ? " off" : ""}" data-cat="${esc(cid)}" aria-pressed="${!off}">${esc(nom)}</button><button type="button" class="adm-cat-img" data-catimg="${esc(cid)}" aria-label="Image de ${esc(nom)}" title="Image de ${esc(nom)}">${imgs[cid] ? `<img data-media="${esc(imgs[cid])}" alt="">` : "🖼"}</button><button type="button" class="adm-cat-verrou" data-catverrou="${esc(cid)}" aria-pressed="${!!C.verrouDe(CAT, "c:" + o.id + ":" + cid)}" aria-label="Accès à ${esc(nom)}" title="Accès à ${esc(nom)}">${ICONE_VERROU}</button></span>`; }).join("")}</div>` : ""}
     </div>`;
   };
   const ann = CAT.annonce;
@@ -1733,12 +1825,10 @@ function vueOrganisation(onglets) {
     </div>
     ${a ? `<div class="groupe">
       <div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${a.verrou ? ICONE_VERROU : ICONES.calendrier}</span>
-        <span class="ligne-txt"><b>${esc(a.nom)}</b><small>${esc(a.sous || "")}${a.verrou ? " · verrouillée" : aMdp(a) ? " · mot de passe" : ""}</small></span>
+        <span class="ligne-txt"><b>${esc(a.nom)}</b><small>${esc(a.sous || "")}${a.verrou ? " · verrouillée" : C.verrouDe(CAT, "a:" + a.id) ? " · accès restreint" : ""}</small></span>
         ${CAT.annees.indexOf(a) ? btnAdm("monter-annee", a.id, ICO.haut, "Monter " + a.nom) : ""}${btnAdm("modifier-annee", a.id, ICO.crayon, "Modifier " + a.nom)}${btnAdm("suppr-annee", a.id, ICO.poubelle, "Supprimer " + a.nom, "danger")}</div>
       <button class="ligne" type="button" role="switch" data-adm="verrou" data-id="${esc(a.id)}" aria-checked="${!!a.verrou}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Verrouiller</b><small>Bulle grisée avec un cadenas : ni la page ni ses outils ne s'ouvrent</small></span><span class="interrupteur"></span></button>
-      ${aMdp(a) ? `<div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Mot de passe actif</b><small>Les membres le saisissent une fois par appareil ; vous accédez à tout sans le saisir</small></span>
-        ${btnAdm("mdp-annee", a.id, ICO.crayon, "Changer le mot de passe")}${btnAdm("suppr-mdp", a.id, ICO.poubelle, "Retirer le mot de passe", "danger")}</div>`
-      : `<button class="ligne" type="button" data-adm="mdp-annee" data-id="${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Protéger par un mot de passe</b><small>La page et ses outils ne s'affichent qu'après la saisie du mot de passe</small></span><span class="chevron" aria-hidden="true">›</span></button>`}
+      <button class="ligne" type="button" data-adm="acces" data-id="a:${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Accès</b><small>${esc(resumeVerrou("a:" + a.id))}</small></span><span class="chevron" aria-hidden="true">›</span></button>
     </div>
 
     <h2>Matières de ${esc(a.nom)}</h2>
@@ -1791,6 +1881,8 @@ function vueOrganisation(onglets) {
     $('[data-champ="nouveau"]', el).onclick = () => maj(() => ({ nouveau: !place(o).nouveau }), place(o).nouveau ? "Badge retiré" : "Badge « Nouveau » ajouté");
     $('[data-champ="affichage"]', el)?.addEventListener("click", () => formOutil(o));
     $('[data-champ="commentaires"]', el).onclick = () => ouvrirCommentaires(o);
+    $('[data-champ="acces"]', el).onclick = () => formVerrou("o:" + id);
+    el.querySelectorAll("[data-catverrou]").forEach((b) => (b.onclick = () => formVerrou("c:" + id + ":" + b.dataset.catverrou)));
     $('[data-champ="supprimer"]', el).onclick = () => (o.perso ? supprimerOutilPerso(o) : mettreALaCorbeille(o));
     el.querySelectorAll("[data-cat]").forEach((b) => (b.onclick = () => {
       const c = copieCat();
@@ -1850,32 +1942,84 @@ function champImage(actuelle, cote, nom) {
 }
 
 /* Formulaires (fenêtre maison) */
-/** Admin : choisir (ou changer) le mot de passe d'une année. Seul son hash est publié. */
-function formMdpAnnee(a) {
-  ouvrirModal(`<h3>${aMdp(a) ? "Changer le mot de passe" : "Protéger par un mot de passe"}</h3>
-    <form id="form-mdp-annee" class="adm-form">
-      <p class="sub">${esc(a.nom)} ne s'affichera qu'après la saisie de ce mot de passe. Notez-le : il ne pourra pas être réaffiché, seulement remplacé.${aMdp(a) ? " Les appareils déjà déverrouillés devront saisir le nouveau." : ""}</p>
-      <label class="sub" for="mdp-nouveau">Mot de passe</label>
-      <input class="champ" id="mdp-nouveau" type="text" minlength="4" maxlength="64" autocomplete="off" required>
-      <p class="erreur" id="erreur-mdp-annee" role="alert" hidden></p>
-      <div class="modal-btns">
-        <button class="btn btn-primary" type="submit">Enregistrer</button>
-        <button class="btn" type="button" data-fermer>Annuler</button>
+/** Nom lisible d'une cible d'accès (« a:p2 », « m:m-p2-m-e », « o:duodenum », « c:duodenum:clinique »). */
+function nomCible(cible) {
+  const [t, x, y] = cible.split(":");
+  if (t === "a") return anneeDe(x)?.nom || x;
+  if (t === "m") { const m = matiereDe(x); return m ? `${m.nom} (${anneeDe(m.annee)?.nom || m.annee})` : x; }
+  const o = OUTILS.find((k) => k.id === x);
+  return (o?.titre || x) + (t === "c" ? " › " + ((o?.categories || []).find(([c]) => c === y)?.[1] || y) : "");
+}
+function resumeVerrou(cible) {
+  const v = C.verrouDe(CAT, cible);
+  if (!v) return "Ouvert à tous les membres";
+  return (v.mdp && v.comptes ? "Mot de passe ou comptes choisis" : v.mdp ? "Mot de passe" : "Comptes choisis") + (v.cache ? ", masqué aux autres" : "");
+}
+/** Admin : accès à une année, une matière, un outil ou une catégorie : ouvert, mot de passe, comptes choisis. */
+async function formVerrou(cible) {
+  const v = C.verrouDe(CAT, cible) || {}, nom = nomCible(cible), [t, oid, cid] = cible.split(":");
+  let lignes = null, restreint = !!(v.mdp || v.comptes), choisis = new Set();
+  const charger = async () => {
+    if (lignes) return lignes;
+    const d = await C.comptesAdmin(), moi = C.utilisateur(), uids = new Set([...d.membres.map((x) => x.uid), ...Object.keys(d.comptes)]);
+    lignes = [...uids].filter((u) => !moi || u !== moi.uid).map((uid) => {
+      const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
+      return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c };
+    }).sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+    choisis = new Set(lignes.filter((l) => l.compte && (l.compte.contenus || []).includes(cible)).map((l) => l.uid));
+    return lignes;
+  };
+  ouvrirModal(`<h3>Accès : ${esc(nom)}</h3>
+    <form id="f-verrou" class="adm-form" novalidate>
+      <div class="segmente" role="group" aria-label="Accès"><button type="button" data-acc="0" aria-pressed="${!restreint}">Ouvert à tous</button><button type="button" data-acc="1" aria-pressed="${restreint}">Restreint</button></div>
+      <div class="verrou-opts" id="vr-opts"${restreint ? "" : " hidden"}>
+        <label><input type="checkbox" id="vr-mdp"${v.mdp ? " checked" : ""}><span>Mot de passe</span></label>
+        <input class="champ" id="vr-mdp-txt" type="text" maxlength="64" autocomplete="off" aria-label="Mot de passe" placeholder="${v.mdp ? "Laisser vide pour garder l'actuel" : "4 caractères au minimum"}"${v.mdp ? "" : " hidden"}>
+        <label><input type="checkbox" id="vr-cpt"${v.comptes ? " checked" : ""}><span>Comptes choisis</span></label>
+        <div id="vr-zone"${v.comptes ? "" : " hidden"}><input class="champ" id="vr-cherche" type="search" placeholder="Chercher un nom ou un e-mail" aria-label="Chercher un compte" autocomplete="off"><div class="verrou-liste" id="vr-liste"></div><p class="sub" id="vr-n"></p></div>
+        <label><input type="checkbox" id="vr-cache"${v.cache ? " checked" : ""}><span>Masquer aux personnes sans accès</span></label>
+        <p class="sub">Un compte choisi entre sans mot de passe ; pour les autres, le mot de passe suffit (une fois par appareil). Les restrictions d'une année, d'une matière et d'un outil s'additionnent.</p>
       </div>
+      <p class="erreur" id="vr-err" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div>
     </form>`, (m) => {
-    $("#mdp-nouveau", m).focus();
-    $("#form-mdp-annee", m).onsubmit = async (e) => {
+    const err = (x) => { const p = $("#vr-err", m); p.textContent = x || ""; p.hidden = !x; };
+    const dessiner = () => {
+      const q = sansAccents($("#vr-cherche", m).value.trim());
+      $("#vr-liste", m).innerHTML = (lignes || []).filter((l) => !q || sansAccents(l.nom + " " + l.email).includes(q)).map((l) => `<label><input type="checkbox" value="${esc(l.uid)}"${choisis.has(l.uid) ? " checked" : ""}><span>${esc(l.nom)}<small>${esc(l.email || "e-mail inconnu")}</small></span></label>`).join("") || `<p class="sub">Aucun compte.</p>`;
+      $("#vr-n", m).textContent = pluriel(choisis.size, "compte") + " autorisé" + (choisis.size > 1 ? "s" : "");
+      $("#vr-liste", m).querySelectorAll("input").forEach((x) => (x.onchange = () => { if (x.checked) choisis.add(x.value); else choisis.delete(x.value); $("#vr-n", m).textContent = pluriel(choisis.size, "compte") + " autorisé" + (choisis.size > 1 ? "s" : ""); }));
+    };
+    const ouvrirComptes = async () => { $("#vr-liste", m).innerHTML = `<p class="sub">Chargement…</p>`; try { await charger(); dessiner(); } catch (e) { $("#vr-liste", m).innerHTML = ""; err(C.messageErreur(e) || "Comptes illisibles"); } };
+    m.querySelectorAll("[data-acc]").forEach((b) => (b.onclick = () => { restreint = b.dataset.acc === "1"; m.querySelectorAll("[data-acc]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); $("#vr-opts", m).hidden = !restreint; }));
+    $("#vr-mdp", m).onchange = (e) => { $("#vr-mdp-txt", m).hidden = !e.target.checked; if (e.target.checked) $("#vr-mdp-txt", m).focus(); };
+    $("#vr-cpt", m).onchange = (e) => { $("#vr-zone", m).hidden = !e.target.checked; if (e.target.checked && !lignes) ouvrirComptes(); };
+    $("#vr-cherche", m).oninput = dessiner;
+    if (v.comptes) ouvrirComptes();
+    $("#f-verrou", m).onsubmit = async (e) => {
       e.preventDefault();
-      const mdp = $("#mdp-nouveau", m).value.trim();
-      const err = $("#erreur-mdp-annee", m);
-      if (mdp.length < 4) { err.textContent = "4 caractères au minimum."; err.hidden = false; return; }
-      const sel = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
-      let hash;
-      try { hash = await hacherMdp(mdp, sel); } catch { err.textContent = "Chiffrement impossible sur ce navigateur."; err.hidden = false; return; }
-      const c = copieCat();
-      c.annees.find((x) => x.id === a.id).mdp = { sel, hash };
-      fermerModal();
-      publierCat(c, `${a.nom} protégée par un mot de passe`);
+      err("");
+      const parMdp = restreint && $("#vr-mdp", m).checked, parCpt = restreint && $("#vr-cpt", m).checked, mdp = $("#vr-mdp-txt", m).value.trim();
+      if (restreint && !parMdp && !parCpt) return err("Choisir un mot de passe, des comptes, ou les deux.");
+      if (parMdp && !v.mdp && mdp.length < 4 || (parMdp && mdp && mdp.length < 4)) return err("4 caractères au minimum.");
+      if (restreint && t === "c") {
+        const o = OUTILS.find((x) => x.id === oid), libres = (o?.categories || []).filter(([x]) => x !== cid && !(CAT.masques[oid] || []).includes(x) && !C.verrouDe(CAT, "c:" + oid + ":" + x));
+        if (!libres.length) return err("Une catégorie au moins doit rester ouverte : régler plutôt l'accès de l'outil entier.");
+      }
+      const bouton = $('button[type="submit"]', m);
+      bouton.disabled = true;
+      try {
+        const emp = parMdp ? (mdp ? await C.empreinteMdp(mdp) : v.mdp) : null;
+        // comptes d'abord : personne n'est bloqué entre les deux enregistrements
+        if (parCpt) await C.definirComptesAutorises(cible, [...choisis], await charger());
+        else if (v.comptes) await C.definirComptesAutorises(cible, [], await charger());
+        const c = copieCat();
+        if (t === "a") { const a = c.annees.find((x) => x.id === oid); if (a) delete a.mdp; }
+        if (restreint) c.verrous[cible] = { ...(emp ? { mdp: { sel: emp.sel, hash: emp.hash } } : {}), ...(parCpt ? { comptes: true } : {}), ...($("#vr-cache", m).checked ? { cache: true } : {}) };
+        else delete c.verrous[cible];
+        fermerModal();
+        await publierCat(c, restreint ? `${nom} : accès restreint` : `${nom} : ouvert à tous`);
+      } catch (x) { bouton.disabled = false; err(C.messageErreur(x) || "Enregistrement impossible"); }
     };
   });
 }
@@ -2075,16 +2219,7 @@ function actionAdmin(act, id) {
     case "modifier-annee": formAnnee(anneeDe(id)); break;
     case "monter-annee": monter(c.annees, c.annees.findIndex((x) => x.id === id)); publierCat(c, "Ordre des années modifié"); break;
     case "verrou": { const a = c.annees.find((x) => x.id === id); a.verrou = !a.verrou; publierCat(c, a.verrou ? `${a.nom} verrouillée` : `${a.nom} déverrouillée`); break; }
-    case "mdp-annee": formMdpAnnee(anneeDe(id)); break;
-    case "suppr-mdp": {
-      const a = anneeDe(id);
-      confirmer(`Retirer le mot de passe de ${a.nom} ?`, `${a.nom} redeviendra visible par tous les membres.`, "Retirer", async () => {
-        const d = copieCat();
-        delete d.annees.find((x) => x.id === id).mdp;
-        publierCat(d, "Mot de passe retiré");
-      });
-      break;
-    }
+    case "acces": formVerrou(id); break;
     case "suppr-annee": {
       const a = anneeDe(id);
       confirmer(`Supprimer ${a.nom} ?`, `Ses matières sont supprimées aussi. Ses outils ne sont pas effacés : ils restent dans la recherche et pourront être replacés (Outils ▸ Année).`, "Supprimer", async () => {
@@ -2372,9 +2507,9 @@ function route() {
   document.body.classList.toggle("porte", etat !== "ok");
   if (etat !== "ok") {
     classeVue("porte", "porte");
-    document.title = "Connexion · EOPour les nuls";
+    document.title = (etat === "maintenance" ? "Maintenance" : "Connexion") + " · EOPour les nuls";
     if (etat === "attente") { vue.innerHTML = ""; return; }
-    return vuePorte();
+    return etat === "maintenance" ? vueMaintenance() : vuePorte();
   }
   const nom = location.hash.slice(1) || "accueil";
   if (nom.startsWith("edit-")) {
@@ -2439,7 +2574,7 @@ C.surChangement(async (u) => {
 
 /** Première connexion sur cet appareil : fun ou sobre ? (modifiable ensuite dans Réglages) */
 function demanderModeFun() {
-  ouvrirModal(`<h3>Comment souhaitez-vous réviser ?</h3>
+  ouvrirModal(`<h3>Mode de révision</h3>
     <p class="sub">Ce choix reste modifiable dans Réglages ▸ Mode ludique.</p>
     <div class="choix-mode">
       <button class="choix-carte" type="button" data-fun="1"><span aria-hidden="true">${ICONES.trophee}</span><b>Mode ludique</b><small>Série de jours, objectif quotidien et graphique de la semaine</small></button>

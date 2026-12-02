@@ -9,11 +9,11 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui : maîtrise par catégorie, cours, colonne de droite),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E. et duodénum).
+  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum et hématologie).
   Nouveau visiteur (rien de commencé) : présentation du site en tête d'Aujourd'hui (`carteBienvenue`). Pied de page
   commun (À propos, Réglages). Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
-  (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; outils créés dans l'admin :
+  (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; hématologie : `H.questions()` de `cas.js` ; outils créés dans l'admin :
   `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon.
 - `outils.js` — **liste des outils** (`OUTILS`, avec leur `annee`), années (`ANNEES`), emoji des matières (`MATIERES`),
   nom complet et enseignant d'une matière (`INFOS_MATIERES`). Seul endroit à modifier pour qu'un outil apparaisse.
@@ -75,6 +75,22 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     mobilite, indications, reperage, tests, ligaments, techniques.
   Écarts entre les notes de cours et les manuels (activation des protéases, stéatose, ananas, néoglucogenèse) : signalés
   en « À vérifier », jamais corrigés en silence ; la version du cours reste celle qu'on fait apprendre pour l'examen.
+- **Hématologie** (P1, programme du contrôle continu : QCM et choix unique sur toutes les synthèses ; cas cliniques à partir de la
+  plasmaphérèse incluse, ceux du plasma sont hors contrôle) : `outils/hematologie.html` + dossier `outils/hematologie/` :
+  `donnees.js` (`window.HEMATO` : chapitres, 101 QCM), `cas.js` (39 cas : situation `sc`, questions `qs` avec déclencheur `d`,
+  réponse attendue `r`, mots-clés `k` (variantes séparées par « | »), propositions `o`, mnémo `m` ; `mq` = question à plusieurs
+  réponses ; `H.questions()` donne les 203 questions sous une même forme), `lexique.js` (217 termes), `schemas.js` (27 schémas SVG
+  originaux, dont 3 en étapes : plasmaphérèse, Rhésus, hémostase), `fiches.js` (blocs par chapitre, `H.chiffres`), `app.js`, `style.css`
+  (en plus de `viscere/style.css`). Onglets : Programme, Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
+  réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
+  chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Lexique. « Séance du jour » : cas, QCM et définitions mélangés,
+  le moins su d'abord. Les mots du lexique sont soulignés une fois par bloc (`data-lex`, fonction `lier`) et ouvrent une définition
+  (bulle sur ordinateur, feuille en bas sur téléphone) ; un sigle n'est reconnu qu'en majuscules. Notes de fiche : memo, piege, verif, hors.
+  Progression : localStorage `hematologie` (b = blocs, f = cartes en répétition espacée, ex = examens blancs), synchronisée par
+  `enregistrerModule`. Écarts du cours signalés « À vérifier » (AVK et PPSB, ferritine en µg/L, plaquettes en G/L, urobiline,
+  pulpes de la rate 80 + 25 %, t-PA et urokinase, albumine en plasmaphérèse, sites de la moelle, paludisme et Chagas).
+  Textes au style nominal, sans tutoiement ni adresse au lecteur. Nouveau terme : l'ajouter à `lexique.js` (une forme ne peut
+  appartenir qu'à un terme) ; nouvelle question : id jamais réutilisé.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
@@ -152,7 +168,11 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   fiches. Le site est présenté comme un vrai service de révision proposé à des camarades.
 - Boutons et liens à l'infinitif ou en nom (« Commencer », « Se connecter », « Créer un compte ») ; « Mes cours »,
   « Mes erreurs », « Mes QCM » pour les espaces personnels. Consignes impersonnelles possibles (« cocher puis valider »).
-- Ton sobre : pas de « Bien joué », « Pas mal », « Pas de panique », « Ça… » ; préférer « Série terminée », « Bon résultat ».
+- Pas de texte qui parle au lecteur ou l'encourage (« Levez-vous, buvez un verre d'eau », « Conseillé si vous avez du mal… »,
+  « Un examen demain ? », « Pourquoi cette méthode ? ») : style nominal ou infinitif, comme un service de révision professionnel
+  (« Avant un examen », « Méthode », « Pause sans écran. », « Appuyer pour dévoiler »). Contenus de cours : définitions, listes,
+  tableaux, sans question rhétorique ni formule d'assistant.
+- Ton sobre : pas de « Bien joué », « Pas mal », « Pas de panique », « Ça… » ; préférer « Série terminée », « Objectif atteint ».
   « Manquée » plutôt que « ratée ». Éviter les accords qui supposent le genre du membre (« Déconnexion effectuée », pas « Déconnecté »).
 - Pas d'emoji dans l'interface (menus, réglages, titres, toasts, boutons) : icônes SVG au trait (`ICONE`, `ICONES` dans
   `index.html`). Les emojis restent seulement pour le contenu choisi par l'admin (outils, matières) et les avatars.
@@ -170,6 +190,20 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 - Firestore : toutes les lectures exigent un membre valide, fonction `membre()` des règles (catalogue, médias, contenus,
   techniques, vidéos, profils, commentaires) = connecté ET (admin, ou fiche `comptes/{uid}` active et non expirée, ou pas
   de fiche tant que le mode est « libre »). Limite : les fichiers statiques du site restent lisibles par leur adresse.
+- **Maintenance** (Admin ▸ Comptes ▸ Accès au site ▸ Maintenance) : `site/maintenance` = `{ actif, message, sel, hash, majLe }`, lu par
+  tous avant la connexion, écrit par l'admin. Active : `acces()` = « maintenance », l'accueil affiche `vueMaintenance()` (message, mot de
+  passe, connexion administrateur) et les autres pages y renvoient ; l'admin et les appareils où le mot de passe a été saisi
+  (`maintenance-ok` = hash) entrent. Écoutée en direct (`ecouterMaintenance`), dernier état gardé (localStorage `maintenance`).
+  compte.js : `etatMaintenance()`, `ouvrirMaintenance(mdp)`, `definirMaintenance({ actif, message, mdp })`, `lireMaintenance()`.
+- **Accès restreint à un contenu** (Admin ▸ Organisation ▸ « Accès » d'une année, d'une matière, d'un outil, ou cadenas d'une catégorie) :
+  `site/catalogue.verrous` = `{ <cible>: { mdp?: { sel, hash }, comptes?: true, cache?: true } }`, cible = `a:<année>`, `m:<matière>`,
+  `o:<outil>`, `c:<outil>:<catégorie>`. Entrent : l'admin, les comptes choisis (`comptes/{uid}.contenus` contient la cible) et les
+  appareils où le mot de passe a été saisi (`mdp-ok:<cible>`). Les verrous du chemin s'additionnent ; `cache` = masqué aux autres.
+  compte.js : `verrouDe`, `cibleOuverte`, `deverrouiller`, `verrousFermes(c, outil)`, `definirComptesAutorises`, `hacherMdp`,
+  `empreinteMdp`. Les pages d'outils affichent « Accès restreint » (`verifierContenu`, `html[data-verrou]`), une catégorie verrouillée
+  est ajoutée aux catégories masquées (`avecVerrous`), `revision.html` écarte ces questions, T.O.G. retire les années fermées.
+  Année « verrouillée » (bientôt) : ses outils ne s'ouvrent plus non plus par leur adresse. Les contenus écrits dans l'admin
+  réservés à des comptes (sans mot de passe) sont aussi bloqués par firestore.rules (`contenuOuvert`). Ancien `annees[].mdp` encore lu.
 
 ## Comptes (Firebase, plan gratuit Spark)
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
@@ -180,7 +214,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   autorisent la lecture de tous les profils. Il a quatre parties : Tableau de bord, Organisation, Comptes et Membres.
 - Admin ▸ Comptes (accès au site et mots de passe) :
   - `comptes/{uid}` = `{ email, nom, statut: actif | suspendu, type: permanent | temporaire, expire (date ou null), note (≤ 120),
-    creePar, creeLe, majLe }` : écrit par l'admin seul, lu par le membre concerné. Un compte temporaire perd l'accès à la fin
+    contenus? (accès directs aux contenus restreints), creePar, creeLe, majLe }` : écrit par l'admin seul, lu par le membre concerné. Un compte temporaire perd l'accès à la fin
     du jour choisi (`expire`), sans rien effacer ; le prolonger lui rend l'accès.
   - `site/acces` = `{ mode: libre | invitation, majLe }`. « Inscription libre » : tout compte créé entre, sauf suspendu ou
     expiré. « Sur invitation » : seuls les comptes créés ou validés par l'admin (fiche `comptes/{uid}` active) ; les autres
@@ -197,14 +231,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   - Limites de Firebase (sans serveur) : personne ne peut lire ni imposer le mot de passe d'un autre compte (seulement
     l'e-mail de réinitialisation) ; la connexion elle-même (Authentication) ne s'efface que dans la console Firebase, le site
     bloque l'accès et efface les données. La création par e-mail exige le fournisseur « Adresse e-mail/Mot de passe » activé.
-- Années protégées par mot de passe (Admin ▸ Organisation ▸ « Protéger par un mot de passe ») : `annee.mdp = { sel, hash }`
-  (PBKDF2-SHA-256, 150 000 tours, jamais le mot de passe en clair) ; déverrouillage gardé par appareil (`mdp-ok:<id>`),
-  l'admin voit tout. `ouverte(a)` / `fermeeParMdp(a)` ; `outilsVisibles()` exclut les outils d'une année fermée.
-  Limite : simple porte, les fichiers des outils restent publics par leur adresse.
 - Organisation (Admin ▸ Organisation) : années (ajouter, renommer, monter, verrouiller, supprimer), matières d'une
   année (nom, emoji, nom complet, enseignant), place et visibilité de chaque outil, catégories internes masquées
   (champ `categories` d'un outil dans `outils.js`). Tout est publié dans le document public `site/catalogue`
-  (`{ annees, matieres, outils, masques, majLe }`, lu par tous, écrit par l'admin seul) via `chargerCatalogue()` /
+  (`{ annees, matieres, outils, masques, verrous, majLe }`, lu par les membres, écrit par l'admin seul) via `chargerCatalogue()` /
   `enregistrerCatalogue()` de `compte.js`. Tant que rien n'est publié, l'accueil suit `ANNEES` et `OUTILS` de `outils.js`.
   Un nouvel outil (nouvelle page) s'ajoute toujours dans `outils.js` ; l'admin choisit ensuite où il s'affiche.
   Si sa matière n'existe pas encore dans l'organisation publiée, `appliquerCatalogue()` la crée à l'affichage (tant que

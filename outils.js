@@ -19,6 +19,17 @@ export const OUTILS = [
     emoji: "🩸"
   },
   {
+    id: "hematologie",
+    titre: "Hématologie",
+    annee: "P1",
+    matiere: "Hématologie",
+    type: "Fiches, cas cliniques, 203 questions",
+    description: "Programme du contrôle continu : dix fiches illustrées, cas cliniques (tableau, cartes réflexes, rappel actif), QCM et choix unique, examen blanc, cartes et lexique.",
+    fichier: "outils/hematologie.html",
+    emoji: "🩸",
+    categories: [["plasma", "Plasma"], ["proprietes", "Propriétés et usages"], ["plasmapherese", "Plasmaphérèse"], ["hematopoiese", "Hématopoïèse"], ["globule-rouge", "Globule rouge"], ["anemies", "Anémies et transfusion"], ["dons", "Produits sanguins et don"], ["leucocytes", "Leucocytes"], ["hemostase", "Hémostase"], ["organes", "Organes et clinique"]]
+  },
+  {
     id: "me-revision",
     titre: "Révision M.E.",
     annee: "P2",
@@ -72,7 +83,7 @@ export const OUTILS = [
     annee: "P2",
     matiere: "T.O.G.",
     type: "24 techniques, vidéos de l'école, tirage au sort",
-    description: "Épaule, coude, poignet et main, thorax et rachis dorsal : fiches, séance guidée et tirage au sort comme à l'examen pratique, avec la P1 si vous le souhaitez.",
+    description: "Épaule, coude, poignet et main, thorax et rachis dorsal : fiches, séance guidée et tirage au sort comme à l'examen pratique, avec la P1 en option.",
     fichier: "outils/tog.html?annee=p2",
     emoji: "🤲"
   },

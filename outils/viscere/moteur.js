@@ -209,7 +209,7 @@ function finirQuiz() {
   /* site : activité du jour à chaque série, meilleur score pour une série complète */
   try { const C = window.Compte; if (C) { C.noterActivite(); if (complet) C.enregistrerScore(ID, sc, n); } } catch (e) {}
   $('qe-score').textContent = sc + '/' + n;
-  $('qe-msg').textContent = r >= 0.85 ? 'Très bon résultat.' : r >= 0.6 ? 'Bon résultat. Relisez les bonnes réponses ci-dessous, puis refaites les questions manquées.' : 'Reprenez la fiche sur ces points, puis refaites le quiz.';
+  $('qe-msg').textContent = r >= 0.85 ? 'Objectif atteint.' : r >= 0.6 ? 'Questions manquées ci-dessous.' : 'Points de la fiche à reprendre ci-dessous.';
   $('qe-redo').hidden = !w; $('qe-redo').textContent = w > 1 ? 'Refaire les ' + w + ' questions manquées' : 'Refaire la question manquée';
   $('qe-wh').hidden = !w;
   $('qe-list').innerHTML = manquees.map((i) => '<li><b>' + esc(QUEST[i].q) + '</b><br>' + esc(QUEST[i].o[0]) + '</li>').join('');
@@ -523,14 +523,14 @@ function rappelAgenda(seance) {
   a.download = 'revision-' + ID + '.ics';
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  toast('Rappel prêt : ouvrez le fichier pour l\'ajouter à votre agenda');
+  toast('Rappel téléchargé (fichier d\'agenda)');
 }
 /* antisèche : l'essentiel du parcours et les moyens mnémotechniques des cartes, à lire ou à écouter */
 function antisecheHtml() {
   const ess = [...document.querySelectorAll('#v-plan .ess li')].filter((li) => !li.hidden).map((li) => '<li>' + li.innerHTML + '</li>').join('');
   const mn = cartes().filter((c) => c.t).map((c) => '<li><span class="sub">' + esc(c.q) + '</span><br>' + esc(c.t) + '</li>').join('');
   const fb = S.ap.faibles.filter((b) => blocs().includes(b)).map((b) => '<li>' + esc(titreBloc(b)) + '</li>').join('');
-  return '<div class="anti">' + (fb ? '<h4>À surveiller : vos points faibles</h4><ul>' + fb + '</ul>' : '') + '<h4>L\'essentiel</h4><ul>' + ess + '</ul>' + (mn ? '<h4>Moyens mnémotechniques</h4><ul class="anti-mn">' + mn + '</ul>' : '') + '</div>'
+  return '<div class="anti">' + (fb ? '<h4>Points faibles</h4><ul>' + fb + '</ul>' : '') + '<h4>L\'essentiel</h4><ul>' + ess + '</ul>' + (mn ? '<h4>Moyens mnémotechniques</h4><ul class="anti-mn">' + mn + '</ul>' : '') + '</div>'
     + ('speechSynthesis' in window ? '<button class="btn" type="button" data-ap="ecouter">' + ICO_AUDIO + '<span>Écouter l\'antisèche</span></button>' : '');
 }
 function arreterAudio() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
@@ -555,50 +555,50 @@ const SEANCES_EXAMEN = [['veille', 'Veille d\'examen', '45 min · diagnostic, bl
 function apAccueil() {
   const B = blocs(), n = B.filter(appris).length, dues = cartesDues().length, cc = catConseillee(), F = FORMATS[S.ap.duree], abs = joursAbsence(), mo = moment(), pf = pointsFaibles();
   const puces = [['auto', cc ? 'Suite conseillée : ' + (D.chapitres[cc] || cc) : 'Révision espacée']].concat(catsAp().map((ch) => [ch, (D.chapitres[ch] || ch) + ' · ' + blocsCat(ch).filter(appris).length + '/' + blocsCat(ch).length]));
-  const retour = abs != null && abs >= 3 && n ? '<div class="ap-retour"><div><b>Dernière séance il y a ' + abs + ' jours.</b><span>Une remise à niveau de 5 minutes vérifie ce qui est resté ; ce qui est oublié sera réappris, et cela va beaucoup plus vite que la première fois.</span></div><button class="btn btn-primary" type="button" data-ap="seance" data-v="remise">' + ICO_CHRONO + 'Remise à niveau (5 min)</button></div>' : '';
-  const examen = '<h3 class="ap-h">' + (mo === 'veille' ? 'Un examen demain ?' : mo === 'matin' ? 'Un examen ce matin ?' : 'Un examen approche ?') + '</h3><div class="ap-durees ap-examen" role="group" aria-label="Séances d\'examen">'
+  const retour = abs != null && abs >= 3 && n ? '<div class="ap-retour"><div><b>Dernière séance il y a ' + abs + ' jours.</b><span>Remise à niveau : contrôle des blocs appris, reprise de ceux qui sont oubliés.</span></div><button class="btn btn-primary" type="button" data-ap="seance" data-v="remise">' + ICO_CHRONO + 'Remise à niveau (5 min)</button></div>' : '';
+  const examen = '<h3 class="ap-h">' + 'Avant un examen' + '</h3><div class="ap-durees ap-examen" role="group" aria-label="Séances d\'examen">'
     + SEANCES_EXAMEN.map(([v, nom, sous]) => '<button type="button" data-ap="seance" data-v="' + v + '"' + (mo === v ? ' class="conseille"' : '') + '><b>' + nom + '</b><span>' + sous + '</span>' + (mo === v ? '<em>Conseillé maintenant</em>' : '') + '</button>').join('') + '</div>';
-  const faibles = pf.length ? '<h3 class="ap-h">Vos points faibles</h3><div class="ap-faibles">' + pf.slice(0, 4).map((x) => '<span>' + esc(D.chapitres[x.ch]) + ' · ' + x.justes + '/' + x.vues + ' justes</span>').join('') + '</div><button class="btn btn-plein" type="button" data-ap="seance" data-v="faibles">Travailler mes points faibles (15 min)</button>' : '';
-  AP.innerHTML = '<div class="pband"><p class="sur">Mode apprentissage</p><h2>' + (mo === 'veille' ? 'Révision de la veille' : mo === 'matin' ? 'Révision du matin' : 'Une séance guidée, à la durée de votre choix') + '</h2>'
-    + '<p class="sub">Une question avant de lire, un seul bloc à la fois, puis vous retrouvez l\'information vous-même : QCM, vrai ou faux, remise dans l\'ordre, associations, schéma à légender. Les erreurs reviennent en fin de séance.</p>'
+  const faibles = pf.length ? '<h3 class="ap-h">Points faibles</h3><div class="ap-faibles">' + pf.slice(0, 4).map((x) => '<span>' + esc(D.chapitres[x.ch]) + ' · ' + x.justes + '/' + x.vues + ' justes</span>').join('') + '</div><button class="btn btn-plein" type="button" data-ap="seance" data-v="faibles">Séance points faibles (15 min)</button>' : '';
+  AP.innerHTML = '<div class="pband"><p class="sur">Mode apprentissage</p><h2>' + (mo === 'veille' ? 'Révision de la veille' : mo === 'matin' ? 'Révision du matin' : 'Séance guidée') + '</h2>'
+    + '<p class="sub">Question avant lecture, un bloc à la fois, rappel actif (QCM, vrai ou faux, remise dans l\'ordre, associations, schéma à légender), erreurs reprises en fin de séance.</p>'
     + retour
     + '<div class="ap-stats"><div><b>' + maitrisePct() + ' %</b><span>maîtrise du module</span></div><div><b>' + n + '/' + B.length + '</b><span>blocs appris</span></div><div><b>' + dues + '</b><span>cartes à revoir aujourd\'hui</span></div></div>'
     + '<div class="meter"><i style="width:' + maitrisePct() + '%"></i></div>'
     + examen + faibles
-    + '<h3 class="ap-h">Ou une séance libre</h3><div class="ap-durees" role="group" aria-label="Durée de la séance">' + DUREES.map((v) => '<button type="button" data-ap="duree" data-v="' + v + '" aria-pressed="' + (S.ap.duree === +v) + '"><b>' + FORMATS[v].nom + '</b><span>' + FORMATS[v].sous + '</span></button>').join('') + '</div>'
+    + '<h3 class="ap-h">Séance libre</h3><div class="ap-durees" role="group" aria-label="Durée de la séance">' + DUREES.map((v) => '<button type="button" data-ap="duree" data-v="' + v + '" aria-pressed="' + (S.ap.duree === +v) + '"><b>' + FORMATS[v].nom + '</b><span>' + FORMATS[v].sous + '</span></button>').join('') + '</div>'
     + '<div class="lchips ap-cats">' + puces.map(([v, l]) => '<button type="button" data-ap="cat" data-v="' + esc(v) + '" aria-pressed="' + (apCat === v) + '">' + esc(l) + '</button>').join('') + '</div>'
     + '<button class="btn btn-primary btn-plein ap-go" type="button" data-ap="go">' + ICO_CHRONO + 'Commencer : ' + F.nom + '</button>'
-    + '<p class="sub petit">Peu de temps ? 2 minutes suffisent pour garder le fil. Vous pouvez vous arrêter à tout moment : ce qui est fait reste enregistré' + (window.Compte && window.Compte.utilisateur && window.Compte.utilisateur() ? ' et suit votre compte sur vos autres appareils' : '') + '.</p></div>'
+    + '<p class="sub petit">Arrêt possible à tout moment : la progression est enregistrée' + (window.Compte && window.Compte.utilisateur && window.Compte.utilisateur() ? ' et synchronisée avec le compte' : '') + '.</p></div>'
     + '<details class="ap-pourquoi ap-anti-d"><summary>Antisèche du module : lire ou écouter</summary>' + antisecheHtml() + '</details>'
-    + '<details class="ap-pourquoi"><summary>Pourquoi cette méthode ?</summary><ul>'
-    + '<li><b>La veille</b> : se tester d\'abord permet de ne travailler que ce qui n\'est pas su ; relire ce que l\'on sait déjà fait perdre du temps. Puis dormir : le sommeil consolide ce qui vient d\'être revu, une nuit blanche fait perdre plus qu\'elle ne fait gagner.</li>'
-    + '<li><b>Le matin</b> : réactiver par quelques questions vaut mieux que relire ; on n\'apprend rien de nouveau, on consolide.</li>'
-    + '<li><b>Question avant de lire</b> : essayer de répondre, même sans savoir, prépare la mémoire à retenir la réponse.</li>'
-    + '<li><b>Rappel actif</b> : retrouver l\'information sans la relire fixe bien plus que la relecture.</li>'
-    + '<li><b>Formats variés</b> : ordonner, associer, situer sur un schéma obligent à manipuler la notion autrement.</li>'
-    + '<li><b>Niveau de certitude</b> : une erreur faite avec assurance, une fois corrigée, est particulièrement bien retenue.</li>'
-    + '<li><b>« Pourquoi ? »</b> : expliquer avec ses mots relie la notion à ce que l\'on sait déjà.</li>'
-    + '<li><b>Mélange et révisions espacées</b> : alterner les thèmes et revenir sur une notion à intervalles croissants rend le souvenir durable.</li>'
-    + '<li><b>Rythme pomodoro</b> : une durée fixée à l\'avance aide à se lancer ; une courte pause sans écran laisse la mémoire consolider.</li>'
+    + '<details class="ap-pourquoi"><summary>Méthode</summary><ul>'
+    + '<li><b>La veille</b> : autoévaluation, travail des seuls blocs manqués, sommeil préservé.</li>'
+    + '<li><b>Le matin</b> : réactivation par questions, sans nouvelle notion.</li>'
+    + '<li><b>Question avant lecture</b> : une tentative de réponse préalable améliore la rétention.</li>'
+    + '<li><b>Rappel actif</b> : récupération de l\'information sans relecture.</li>'
+    + '<li><b>Formats variés</b> : ordre, association, localisation sur un schéma.</li>'
+    + '<li><b>Niveau de certitude</b> : repérage des erreurs commises avec assurance.</li>'
+    + '<li><b>« Pourquoi ? »</b> : explication libre du mécanisme.</li>'
+    + '<li><b>Mélange et révisions espacées</b> : alternance des thèmes, intervalles croissants.</li>'
+    + '<li><b>Rythme pomodoro</b> : durée fixée à l\'avance, pause courte sans écran.</li>'
     + '</ul></details>';
 }
 function etapeHtml(e) {
   const q = e.q ? QUEST[e.q] : null;
   const pre = (txt) => '<p class="sur">' + (e.defi ? 'Défi · ' : '') + (e.remise && e.t === 'vf' ? 'Remise à niveau · ' : '') + txt + '</p>';
   if (e.t === 'pre') {
-    return pre((e.decouverte ? 'Découverte' : 'Avant de lire') + ' · ' + esc(titreBloc(e.b))) + '<h3 class="ap-q">' + esc(q.q) + '</h3><p class="sub petit">Répondez même sans savoir : essayer d\'abord aide à retenir la réponse.</p>' + optionsHtml(q, SE.rep)
-      + (SE.rep != null ? (e.decouverte ? '<p class="fb bien"><b>La réponse est en vert.</b> ' + esc(q.e) + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>'
-        : '<p class="fb bien"><b>La réponse est en vert.</b> Le bloc qui suit l\'explique.</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Lire le bloc</button>') : '');
+    return pre((e.decouverte ? 'Découverte' : 'Avant de lire') + ' · ' + esc(titreBloc(e.b))) + '<h3 class="ap-q">' + esc(q.q) + '</h3><p class="sub petit">Question posée avant la lecture du bloc.</p>' + optionsHtml(q, SE.rep)
+      + (SE.rep != null ? (e.decouverte ? '<p class="fb bien"><b>Réponse exacte en vert.</b> ' + esc(q.e) + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>'
+        : '<p class="fb bien"><b>Réponse exacte en vert.</b> Explication dans le bloc suivant.</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Lire le bloc</button>') : '');
   }
-  if (e.t === 'lire') return pre('Lecture') + '<h3 class="ap-q">' + esc(titreBloc(e.b)) + '</h3><div class="ap-lecture">' + contenuBloc(e.b) + '</div><button class="btn btn-primary btn-plein" type="button" data-ap="suite">J\'ai lu : vérifier sans regarder</button>';
+  if (e.t === 'lire') return pre('Lecture') + '<h3 class="ap-q">' + esc(titreBloc(e.b)) + '</h3><div class="ap-lecture">' + contenuBloc(e.b) + '</div><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Vérifier sans la fiche</button>';
   if (e.t === 'rappel' || e.t === 'mix') {
-    const lab = e.diag ? 'Diagnostic express · ' + esc(titreBloc(e.b)) : e.matin ? 'Échauffement' : e.remise ? 'Vérification : est-ce resté ?' : e.t === 'rappel' ? 'Rappel actif · sans regarder' : (e.retry ? 'Nouvel essai' : 'Mélange · autre thème');
+    const lab = e.diag ? 'Diagnostic express · ' + esc(titreBloc(e.b)) : e.matin ? 'Échauffement' : e.remise ? 'Vérification' : e.t === 'rappel' ? 'Rappel actif · sans la fiche' : (e.retry ? 'Nouvel essai' : 'Mélange · autre thème');
     let h = pre(lab) + '<h3 class="ap-q">' + esc(q.q) + '</h3>';
-    if (!SE.conf && !e.rapide) return h + '<p class="ap-conf-t">Avant de répondre : quel est votre niveau de certitude ?</p><div class="seg ap-conf">' + CONF.map(([v, l]) => '<button type="button" data-ap="conf" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
+    if (!SE.conf && !e.rapide) return h + '<p class="ap-conf-t">Niveau de certitude avant la réponse</p><div class="seg ap-conf">' + CONF.map(([v, l]) => '<button type="button" data-ap="conf" data-v="' + v + '">' + l + '</button>').join('') + '</div>';
     h += optionsHtml(q, SE.rep);
     if (SE.rep != null) {
       const ok = SE.ordre[SE.rep].ok;
-      const msg = ok ? (SE.conf === 'hasard' ? '<b>Juste, mais au hasard.</b> Cette question reviendra.' : '<b>Exact.</b>') : (SE.conf === 'sur' ? '<b>Erreur faite avec assurance.</b> Lisez bien l\'explication : c\'est le type d\'erreur que l\'on corrige le mieux.' : e.diag ? '<b>Inexact.</b> Ce bloc sera travaillé juste après le diagnostic.' : e.remise ? '<b>Inexact.</b> Ce bloc repasse « à réapprendre ».' : e.matin ? '<b>Inexact.</b> Relisez bien la correction : c\'est elle qui comptera tout à l\'heure.' : '<b>Inexact.</b> Elle reviendra en fin de séance.');
+      const msg = ok ? (SE.conf === 'hasard' ? '<b>Juste, mais au hasard.</b> Cette question reviendra.' : '<b>Exact.</b>') : (SE.conf === 'sur' ? '<b>Erreur commise avec certitude.</b>' : e.diag ? '<b>Inexact.</b> Ce bloc sera travaillé juste après le diagnostic.' : e.remise ? '<b>Inexact.</b> Ce bloc repasse « à réapprendre ».' : e.matin ? '<b>Inexact.</b>' : '<b>Inexact.</b> Elle reviendra en fin de séance.');
       h += '<p class="fb ' + (ok ? 'bien' : 'mal') + '">' + msg + ' ' + esc(q.e) + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
     }
     return h;
@@ -612,8 +612,8 @@ function etapeHtml(e) {
   if (e.t === 'triage') {
     const diag = SE.etapes.filter((x) => x.diag).length, sus = diag - SE.faibles.length;
     return pre('Diagnostic terminé') + '<h3 class="ap-q">' + sus + ' bloc' + (sus > 1 ? 's' : '') + ' sur ' + diag + ' déjà su' + (sus > 1 ? 's' : '') + '</h3>'
-      + (SE.faibles.length ? '<p>Inutile de relire ce que vous savez : on travaille seulement ' + (SE.faibles.length > 1 ? 'ces ' + SE.faibles.length + ' blocs' : 'ce bloc') + ', puis un examen blanc.</p><ul class="ap-liste">' + SE.faibles.map((b) => '<li>' + esc(titreBloc(b)) + '</li>').join('') + '</ul><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Travailler ' + (SE.faibles.length > 1 ? 'ces blocs' : 'ce bloc') + '</button>'
-        : '<p>Tout est su : place à l\'examen blanc pour vous mettre en conditions.</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Passer à l\'examen blanc</button>');
+      + (SE.faibles.length ? '<p>Suite de la séance : ' + (SE.faibles.length > 1 ? 'ces ' + SE.faibles.length + ' blocs' : 'ce bloc') + ', puis examen blanc.</p><ul class="ap-liste">' + SE.faibles.map((b) => '<li>' + esc(titreBloc(b)) + '</li>').join('') + '</ul><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Travailler ' + (SE.faibles.length > 1 ? 'ces blocs' : 'ce bloc') + '</button>'
+        : '<p>Tous les blocs sont sus. Étape suivante : examen blanc.</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Passer à l\'examen blanc</button>');
   }
   if (e.t === 'antiseche') return pre('Antisèche') + '<h3 class="ap-q">À parcourir avant l\'épreuve</h3>' + antisecheHtml() + '<button class="btn btn-primary btn-plein" type="button" data-ap="suite">Terminer</button>';
   if (e.t === 'exam') {
@@ -635,7 +635,7 @@ function etapeHtml(e) {
     let h = pre('Remettre dans l\'ordre') + '<h3 class="ap-q">' + esc(e.ex.titre) + '</h3><ol class="ap-ordre">' + SE.ord.map((i, k) => '<li class="' + (SE.ordFini ? (i === k ? 'juste' : 'fausse') : '') + '"><button type="button" data-ap="ord-retire" data-k="' + k + '"' + (SE.ordFini ? ' disabled' : '') + '>' + esc(it[i]) + '</button></li>').join('') + '</ol>';
     if (!SE.ordFini) {
       return h + '<div class="ap-items">' + SE.ordMel.filter((i) => !SE.ord.includes(i)).map((i) => '<button type="button" class="btn" data-ap="ord-ajout" data-i="' + i + '">' + esc(it[i]) + '</button>').join('') + '</div>'
-        + '<p class="sub petit">Touchez les éléments dans l\'ordre ; touchez un élément placé pour le retirer.</p><button class="btn btn-primary btn-plein" type="button" data-ap="ord-valider"' + (SE.ord.length < it.length ? ' disabled' : '') + '>Valider</button>';
+        + '<p class="sub petit">Sélectionner les éléments dans l\'ordre ; sélectionner un élément placé pour le retirer.</p><button class="btn btn-primary btn-plein" type="button" data-ap="ord-valider"' + (SE.ord.length < it.length ? ' disabled' : '') + '>Valider</button>';
     }
     const ok = SE.ord.every((i, k) => i === k);
     return h + '<p class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? '<b>Ordre exact.</b>' : '<b>Pas tout à fait.</b> L\'ordre correct : ' + it.map(esc).join(' → ') + '.') + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
@@ -647,7 +647,7 @@ function etapeHtml(e) {
     let h = pre('Associations') + '<h3 class="ap-q">' + esc(e.ex.titre) + '</h3><div class="ap-paires"><div>'
       + SE.pg.map((i) => '<button type="button" class="ap-pg' + (SE.trouve.includes(i) ? ' trouve' : '') + '" data-ap="p-g" data-i="' + i + '" aria-pressed="' + (SE.sel === i) + '"' + (SE.trouve.includes(i) ? ' disabled' : '') + '>' + esc(P[i][0]) + '</button>').join('') + '</div><div>'
       + SE.pd.map((i) => '<button type="button" class="ap-pd' + (SE.trouve.includes(i) ? ' trouve' : '') + (SE.flash === i ? ' erreur' : '') + '" data-ap="p-d" data-i="' + i + '"' + (SE.trouve.includes(i) ? ' disabled' : '') + '>' + esc(P[i][1]) + '</button>').join('') + '</div></div>';
-    if (!fini) return h + '<p class="sub petit">Touchez un élément à gauche, puis son correspondant à droite.</p>';
+    if (!fini) return h + '<p class="sub petit">Sélectionner un élément à gauche, puis son correspondant à droite.</p>';
     return h + '<p class="fb ' + (SE.err ? 'mal' : 'bien') + '"><b>' + (SE.err ? 'Associations terminées avec ' + pl(SE.err, 'erreur') + '.' : 'Toutes les associations sont justes du premier coup.') + '</b>' + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
   }
   if (e.t === 'legende') {
@@ -656,40 +656,40 @@ function etapeHtml(e) {
     const marques = SE.res.map((r, k) => { const [nom, x, y] = SE.cibles[k]; return (r.ok ? '' : '<circle class="ap-m-faux" cx="' + r.x + '" cy="' + r.y + '" r="7"/>') + '<circle class="ap-m-' + (r.ok ? 'ok' : 'cible') + '" cx="' + x + '" cy="' + y + '" r="9"/><text class="ap-m" x="' + x + '" y="' + (y - 14) + '" text-anchor="middle">' + esc(nom) + '</text>'; }).join('');
     const fig = schemaBloc(e.b).replace(/<\/svg>\s*$/, '<g class="ap-marques">' + marques + '</g></svg>');
     const nbOk = SE.res.filter((r) => r.ok).length;
-    return pre('Schéma à légender') + '<h3 class="ap-q">' + (fini ? esc(e.ex.titre) : 'Touchez sur le schéma : ' + esc(cur[0])) + '</h3><p class="sub petit">' + (fini ? '' : (SE.res.length + 1) + ' sur ' + SE.cibles.length + ' · les légendes sont masquées') + '</p>'
+    return pre('Schéma à légender') + '<h3 class="ap-q">' + (fini ? esc(e.ex.titre) : 'À situer sur le schéma : ' + esc(cur[0])) + '</h3><p class="sub petit">' + (fini ? '' : (SE.res.length + 1) + ' sur ' + SE.cibles.length + ' · les légendes sont masquées') + '</p>'
       + '<div class="ap-leg sans-legende" data-ap="leg">' + fig + '</div>'
-      + (fini ? '<p class="fb ' + (nbOk === SE.cibles.length ? 'bien' : 'mal') + '"><b>' + nbOk + ' sur ' + SE.cibles.length + ' bien situés.</b> Les bonnes positions sont en vert' + (nbOk < SE.cibles.length ? ', vos touches erronées en rouge' : '') + '.' + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>' : '');
+      + (fini ? '<p class="fb ' + (nbOk === SE.cibles.length ? 'bien' : 'mal') + '"><b>' + nbOk + ' sur ' + SE.cibles.length + ' bien situés.</b> Les bonnes positions sont en vert' + (nbOk < SE.cibles.length ? ', les erreurs en rouge' : '') + '.' + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>' : '');
   }
   if (e.t === 'pourquoi') {
     const [qq, rr] = POURQUOI[e.b];
-    return pre('Expliquer avec vos mots') + '<h3 class="ap-q">' + esc(qq) + '</h3><textarea class="ap-texte" rows="4" placeholder="Votre explication, en une ou deux phrases (rien n\'est enregistré)"></textarea>'
-      + (SE.vu ? '<div class="tip"><b>Réponse modèle</b> : ' + esc(rr) + '</div><p class="sub petit">Votre explication contenait-elle l\'idée principale ?</p><div class="btns"><button class="btn" type="button" data-ap="suite">Oui</button><button class="btn" type="button" data-ap="suite">En partie</button><button class="btn" type="button" data-ap="suite" data-relire="' + esc(e.b) + '">Non, à relire</button></div>'
+    return pre('Explication libre') + '<h3 class="ap-q">' + esc(qq) + '</h3><textarea class="ap-texte" rows="4" placeholder="Une ou deux phrases (texte non enregistré)"></textarea>'
+      + (SE.vu ? '<div class="tip"><b>Réponse modèle</b> : ' + esc(rr) + '</div><p class="sub petit">Idée principale présente dans la réponse</p><div class="btns"><button class="btn" type="button" data-ap="suite">Oui</button><button class="btn" type="button" data-ap="suite">En partie</button><button class="btn" type="button" data-ap="suite" data-relire="' + esc(e.b) + '">Non, à relire</button></div>'
         : '<button class="btn btn-primary btn-plein" type="button" data-ap="voir">Comparer avec la réponse modèle</button>');
   }
   if (e.t === 'carte') {
     const c = CARTE[e.id], neuve = !S.ap.c[e.id];
     return pre((neuve ? 'Nouvelle carte' : 'Carte à revoir') + ' · ' + esc(D.chapitres[c.ch] || '')) + '<h3 class="ap-q">' + esc(c.q) + '</h3>'
       + (SE.vu ? '<div class="ca ap-rep">' + esc(c.a).split('\n').join('<br>') + (c.t ? '<span class="ct"><b>Moyen mnémotechnique</b> : ' + esc(c.t) + '</span>' : '') + '</div><div class="judge ap-juge"><button class="btn rev" type="button" data-ap="carte" data-v="0">À revoir</button><button class="btn" type="button" data-ap="carte" data-v="1">Difficile</button><button class="btn kn" type="button" data-ap="carte" data-v="2">Facile</button></div>'
-        : '<p class="sub petit">Formulez la réponse dans votre tête, puis vérifiez.</p><button class="btn btn-primary btn-plein" type="button" data-ap="voir">Afficher la réponse</button>');
+        : '<p class="sub petit">Réponse mentale, puis vérification.</p><button class="btn btn-primary btn-plein" type="button" data-ap="voir">Afficher la réponse</button>');
   }
   if (e.t === 'fin') {
     if (!SE.fini) terminer();
     const apres = maitrisePct(), dem = Object.keys(S.ap.c).filter((k) => S.ap.c[k].d <= jour(1)).length;
     let bilan = '';
-    if (SE.remise) bilan = SE.oublies.length ? '<p>' + pl(SE.oublies.length, 'bloc') + ' à réapprendre : ' + (SE.oublies.length > 1 ? 'ils seront proposés' : 'il sera proposé') + ' dans la prochaine séance. C\'est normal après une pause, et cela revient vite.</p>' : '<p>Tout ce qui avait été appris est resté.</p>';
-    else if (SE.absence != null && SE.absence >= 3) bilan = '<p>Reprendre après ' + SE.absence + ' jours compte autant qu\'une séance de plus : le fil est repris.</p>';
-    let conseil = '<p>La régularité fait retenir : une courte séance par jour vaut mieux qu\'une longue de temps en temps.' + (dem ? ' Demain : ' + pl(dem, 'carte') + ' à revoir.' : '') + '</p>';
+    if (SE.remise) bilan = SE.oublies.length ? '<p>' + pl(SE.oublies.length, 'bloc') + ' à réapprendre : ' + (SE.oublies.length > 1 ? 'ils seront proposés' : 'il sera proposé') + ' dans la prochaine séance.</p>' : '<p>Tous les blocs appris sont conservés.</p>';
+    else if (SE.absence != null && SE.absence >= 3) bilan = '<p>Reprise après ' + SE.absence + ' jours.</p>';
+    let conseil = '<p>Rythme conseillé : une courte séance par jour.' + (dem ? ' Demain : ' + pl(dem, 'carte') + ' à revoir.' : '') + '</p>';
     let agenda = '<button class="btn" type="button" data-ap="ics">' + ICO_AGENDA + 'Ajouter la prochaine séance à mon agenda</button>';
     if (SE.type === 'veille') {
-      conseil = '<div class="tip"><b>Ce soir</b> : arrêtez-vous et dormez. Le sommeil consolide ce que vous venez de revoir ; une nuit blanche fait perdre plus qu\'elle ne fait gagner.<br><b>Demain matin</b> : la séance « Le matin même » (15 min) réactive l\'essentiel et vos points faibles.</div>';
+      conseil = '<div class="tip"><b>Ce soir</b> : fin des révisions, sommeil préservé.<br><b>Demain matin</b> : séance « Le matin même » (15 min), essentiel et points faibles.</div>';
       agenda = '<button class="btn" type="button" data-ap="ics" data-v="matin">' + ICO_AGENDA + 'Rappel demain matin (7 h)</button>';
     } else if (SE.type === 'matin') {
-      conseil = '<div class="tip"><b>Avant l\'épreuve</b> : plus de nouvelle notion. Relisez seulement l\'antisèche si besoin, respirez, et faites confiance à ce que vous venez de réactiver.</div>';
+      conseil = '<div class="tip"><b>Avant l\'épreuve</b> : antisèche seulement, aucune nouvelle notion.</div>';
       agenda = '';
     }
     return '<div class="cdone"><h3>Séance terminée</h3><p>' + SE.minutes + ' min · ' + (SE.appris.length ? pl(SE.appris.length, 'bloc') + ' appris · ' : '') + (SE.n ? SE.ok + ' bonne' + (SE.ok > 1 ? 's' : '') + ' réponse' + (SE.ok > 1 ? 's' : '') + ' sur ' + SE.n : 'aucune question') + '.</p>'
       + (SE.remise ? '<div class="ap-maitrise"><span>Blocs vérifiés et retenus</span><b>' + (SE.verifies - SE.oublies.length) + ' sur ' + SE.verifies + '</b><div class="meter"><i style="width:' + (SE.verifies ? (SE.verifies - SE.oublies.length) / SE.verifies * 100 : 0) + '%"></i></div></div>' : '<div class="ap-maitrise"><span>Maîtrise du module</span><b>' + SE.avant + ' % → ' + apres + ' %</b><div class="meter"><i style="width:' + apres + '%"></i></div></div>') + bilan
-      + '<div class="ap-pause ap-pause-fin"><p class="sur">Pause</p><p class="big ap-pause-t"></p><p>Levez-vous et faites une vraie pause, sans écran : la mémoire consolide ce qui vient d\'être appris.</p></div>'
+      + '<div class="ap-pause ap-pause-fin"><p class="sur">Pause</p><p class="big ap-pause-t"></p><p>Pause sans écran.</p></div>'
       + conseil
       + '<div class="btns"><button class="btn btn-primary" type="button" data-ap="nouvelle">Nouvelle séance</button>' + agenda + '<a class="btn" href="#plan">Retour au parcours</a></div></div>';
   }
@@ -701,7 +701,7 @@ function apEtape() {
   if (e.t === 'acquis' && !SE.enPause) { marquerAppris(e.b); apSuivant(); return; }
   const tete = '<div class="ap-barre"><button class="lienbtn" type="button" data-ap="stop" aria-label="Arrêter la séance">Arrêter</button><span class="ap-chrono">' + ICO_CHRONO + '<span class="ap-chrono-t"></span></span><span class="prog">' + Math.min(SE.i + 1, tot) + '/' + tot + '</span></div><div class="meter"><i style="width:' + (SE.i / tot * 100) + '%"></i></div>';
   const h = SE.enPause && !SE.fini
-    ? '<div class="ap-pause"><p class="sur">Pause · pomodoro ' + (SE.ph + 1) + '/' + SE.F.travail.length + ' terminé</p><p class="big ap-pause-t"></p><p>Levez-vous, bougez, regardez au loin, buvez un verre d\'eau. Une courte pause sans écran aide la mémoire à consolider ce qui vient d\'être appris.</p><button class="btn btn-plein" type="button" data-ap="reprendre">Reprendre : pomodoro ' + (SE.ph + 2) + '/' + SE.F.travail.length + '</button></div>'
+    ? '<div class="ap-pause"><p class="sur">Pause · pomodoro ' + (SE.ph + 1) + '/' + SE.F.travail.length + ' terminé</p><p class="big ap-pause-t"></p><p>Pause sans écran.</p><button class="btn btn-plein" type="button" data-ap="reprendre">Reprendre : pomodoro ' + (SE.ph + 2) + '/' + SE.F.travail.length + '</button></div>'
     : etapeHtml(e);
   AP.innerHTML = tete + '<div class="ap-carte">' + h + '</div>';
   chrono();

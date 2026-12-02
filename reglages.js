@@ -72,6 +72,9 @@
   // masquée jusqu'à la réponse du compte, puis s'affiche ou renvoie à l'écran de connexion. Page publique : <html data-public>.
   try {
     var racine = document.documentElement;
-    if (!racine.hasAttribute("data-public") && localStorage.getItem("session") !== "1") racine.setAttribute("data-acces", "attente");
+    // Maintenance en cours ou contenus à accès restreint (dernier état connu ici) : masquée aussi jusqu'à la vérification.
+    var outil = location.pathname.indexOf("/outils/") >= 0;
+    if (!racine.hasAttribute("data-public") && (localStorage.getItem("session") !== "1" || localStorage.getItem("maintenance")
+      || (outil && localStorage.getItem("verrous") === "1"))) racine.setAttribute("data-acces", "attente");
   } catch (e) {}
 })();

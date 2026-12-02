@@ -95,6 +95,7 @@ let DIST = { chapitres: [], techniques: {}, videos: {} };
 function prendreDist(d) { d = objet(d); DIST = { chapitres: Array.isArray(d.chapitres) ? d.chapitres : [], techniques: objet(d.techniques), videos: objet(d.videos) }; }
 try { prendreDist(JSON.parse(localStorage.getItem('techniques'))); } catch (e) {}
 let ADMIN = false;
+let FERMEES = new Set(); // années dont la ligne T.O.G. est à accès restreint pour ce compte (Admin ▸ Organisation ▸ Accès)
 let CHAP = [], TECH = [], TECHS = {};
 const texte = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
 const lignes = (x) => (Array.isArray(x) ? x.filter((v) => typeof v === 'string' && v.trim()).map((v) => v.trim().slice(0, 600)).slice(0, 20) : []);
@@ -125,7 +126,8 @@ function fusionner() {
   const dc = (DIST.chapitres || []).filter((c) => c && idOk(c.id));
   const parId = new Map(dc.map((c) => [c.id, c]));
   CHAP = BASE.chapitres.map((c) => Object.assign({}, c, parId.has(c.id) ? propreChap(parId.get(c.id)) : {}))
-    .concat(dc.filter((c) => !BASE_CH.has(c.id)).map((c) => Object.assign({ id: c.id, nom: 'Chapitre', emoji: '🤲', ajoute: true }, propreChap(c))));
+    .concat(dc.filter((c) => !BASE_CH.has(c.id)).map((c) => Object.assign({ id: c.id, nom: 'Chapitre', emoji: '🤲', ajoute: true }, propreChap(c))))
+    .filter((c) => !FERMEES.has(/^P[1-5]$/i.test(c.annee || '') ? c.annee.toUpperCase() : 'P2'));
   TECH = [];
   for (const t0 of BASE.techniques) {
     const pv = PAD.videos[t0.id];
@@ -571,22 +573,22 @@ function apAccueil() {
   const ts = scope(), mo = moment(), F = FORMATS[S.ap.duree];
   const dues = ts.filter((t) => due(t.id)).length, nv = ts.filter((t) => nouvelle(t.id)).length;
   $('v-apprendre').innerHTML = '<div class="pband"><p class="sur">Mode apprentissage</p><h2>' + (mo === 'veille' ? 'Révision de la veille' : mo === 'matin' ? 'Révision du matin' : 'Apprendre les techniques') + '</h2>'
-    + '<p class="sub">On ne relit pas, on retrouve : le nom d\'une technique s\'affiche, vous la récitez ou faites le geste, puis vous comparez avec la fiche et cochez ce que vous aviez. Ce qui manque est retravaillé tout de suite, et chaque technique revient juste avant d\'être oubliée.</p>'
+    + '<p class="sub">Rappel actif : le nom d\'une technique s\'affiche, à réciter ou à réaliser, puis à comparer avec la fiche. Les éléments manquants sont retravaillés aussitôt ; chaque technique revient à intervalles croissants.</p>'
     + puces() + stats(ts)
-    + '<h3 class="ap-h">' + (mo === 'veille' ? 'Un examen pratique demain ?' : mo === 'matin' ? 'Un examen pratique ce matin ?' : 'Un examen pratique approche ?') + '</h3>'
+    + '<h3 class="ap-h">' + 'Avant l\'examen pratique' + '</h3>'
     + '<div class="ap-durees ap-examen" role="group" aria-label="Séances d\'examen">' + SEANCES_EXAMEN.map(([v, nom, sous]) => '<button type="button" data-ap="seance" data-v="' + v + '"' + (mo === v ? ' class="conseille"' : '') + '><b>' + nom + '</b><span>' + sous + '</span>' + (mo === v ? '<em>Conseillé maintenant</em>' : '') + '</button>').join('') + '</div>'
-    + '<h3 class="ap-h">Ou une séance libre</h3><div class="ap-durees" role="group" aria-label="Durée de la séance">' + DUREES.map((v) => '<button type="button" data-ap="duree" data-v="' + v + '" aria-pressed="' + (S.ap.duree === v) + '"><b>' + FORMATS[v].nom + '</b><span>' + FORMATS[v].sous + '</span></button>').join('') + '</div>'
+    + '<h3 class="ap-h">Séance libre</h3><div class="ap-durees" role="group" aria-label="Durée de la séance">' + DUREES.map((v) => '<button type="button" data-ap="duree" data-v="' + v + '" aria-pressed="' + (S.ap.duree === v) + '"><b>' + FORMATS[v].nom + '</b><span>' + FORMATS[v].sous + '</span></button>').join('') + '</div>'
     + '<button class="btn btn-primary btn-plein ap-go" type="button" data-ap="go"' + (ts.length ? '' : ' disabled') + '>' + ICO.chrono + 'Commencer : ' + F.nom + '</button>'
-    + '<p class="sub petit">' + (dues ? pluriel(dues, 'technique') + ' à revoir aujourd\'hui. ' : '') + (nv ? nv + ' jamais ' + (nv > 1 ? 'vues' : 'vue') + '. ' : '') + 'Vous pouvez vous arrêter à tout moment : ce qui est fait reste enregistré et suit votre compte.</p></div>'
-    + '<details class="ap-pourquoi"><summary>Pourquoi cette méthode ?</summary><ul>'
-    + '<li><b>Rappel actif</b> : réciter la technique sans la lire fixe bien mieux que relire la fiche.</li>'
-    + '<li><b>Grille en 4 éléments</b> : on sait exactement ce qui manque (souvent les prises ou l\'ordre des temps) et on ne retravaille que cela.</li>'
+    + '<p class="sub petit">' + (dues ? pluriel(dues, 'technique') + ' à revoir aujourd\'hui. ' : '') + (nv ? nv + ' jamais ' + (nv > 1 ? 'vues' : 'vue') + '. ' : '') + 'Arrêt possible à tout moment : la progression est enregistrée.</p></div>'
+    + '<details class="ap-pourquoi"><summary>Méthode</summary><ul>'
+    + '<li><b>Rappel actif</b> : récitation sans la fiche.</li>'
+    + '<li><b>Grille en 4 éléments</b> : repérage de ce qui manque, seul retravaillé.</li>'
     + '<li><b>Répétition espacée</b> : une technique sue revient dans 1, 2, 4, 8, 16 puis 32 jours ; une technique manquée revient le lendemain.</li>'
-    + '<li><b>Répétition mentale</b> : se représenter le geste étape par étape améliore son exécution, surtout en complément de la pratique réelle.</li>'
-    + '<li><b>Pratique</b> : refaire le geste, sur un partenaire ou à vide, en nommant chaque temps, ancre la séquence.</li>'
-    + '<li><b>Animations et vidéos</b> : voir ce qui bouge et ce qui reste fixe aide à comprendre le rôle de chaque prise.</li>'
-    + '<li><b>Mélange des chapitres</b> : alterner les techniques apprend à les distinguer, comme à l\'examen où elles sont tirées au hasard.</li>'
-    + '<li><b>La veille</b> : se tester d\'abord, ne travailler que ce qui manque, puis dormir : le sommeil consolide aussi les gestes.</li>'
+    + '<li><b>Répétition mentale</b> : représentation du geste étape par étape, en complément de la pratique.</li>'
+    + '<li><b>Pratique</b> : geste refait sur un partenaire ou à vide, chaque temps nommé.</li>'
+    + '<li><b>Animations et vidéos</b> : ce qui bouge, ce qui reste fixe, rôle de chaque prise.</li>'
+    + '<li><b>Mélange des chapitres</b> : alternance des techniques, tirées au hasard comme à l\'examen.</li>'
+    + '<li><b>La veille</b> : autoévaluation, travail de ce qui manque, sommeil préservé.</li>'
     + '</ul></details>';
 }
 function construireSeance(type, cible) {
@@ -708,15 +710,15 @@ function optionsHtml(o, rep) {
   }).join('') + '</div>';
 }
 function grilleHtml(sus, attr) {
-  return '<p class="ap-conf-t">Cochez ce que vous aviez retrouvé, sans indulgence :</p><div class="grille" role="group" aria-label="Éléments retrouvés">'
+  return '<p class="ap-conf-t">Éléments retrouvés</p><div class="grille" role="group" aria-label="Éléments retrouvés">'
     + ELEMENTS.map(([k, nom, sous], i) => '<button type="button" data-' + attr + '="el" data-i="' + i + '" aria-pressed="' + !!sus[i] + '"><b>' + nom + '</b><span>' + sous + '</span></button>').join('') + '</div>';
 }
 function bilanRappel(id, nb, sus, tirage) {
   const manque = ELEMENTS.filter((x, i) => !sus[i]).map((x) => x[1].toLowerCase());
   const e = etat(id);
   if (nb === 4) return '<div class="fb bien">Les 4 éléments. Prochaine révision : ' + esc(dateFr(e.d)) + '.' + serieHtml() + '</div>';
-  if (nb === 3) return '<div class="fb mal">Presque : il manquait ' + esc(manque.join(', ')) + '. La technique revient demain.</div>';
-  return '<div class="fb mal">À reprendre : ' + esc(manque.join(', ')) + (tirage ? '. La technique revient demain dans vos révisions (onglet Apprendre).' : '. Des exercices ciblés suivent, et la technique revient en fin de séance.') + '</div>';
+  if (nb === 3) return '<div class="fb mal">Manquant : ' + esc(manque.join(', ')) + '. La technique revient demain.</div>';
+  return '<div class="fb mal">À reprendre : ' + esc(manque.join(', ')) + (tirage ? '. La technique revient demain (onglet Apprendre).' : '. Des exercices ciblés suivent, et la technique revient en fin de séance.') + '</div>';
 }
 function etapeHtml(e) {
   const t = TECHS[e.id];
@@ -724,12 +726,12 @@ function etapeHtml(e) {
   switch (e.t) {
     case 'decouvrir':
       return sur('Découverte · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p class="sub">' + esc(t.art) + '</p>'
-        + '<p class="sub petit">Lisez la fiche' + (aVideo(t) ? ' et regardez la vidéo de l\'école' : aAnim(t.id) ? ' et regardez l\'animation' : '') + ' : dans quelques minutes, il faudra la réciter sans la voir.</p>'
-        + ficheHtml(t, true) + zoneVideo(t, false) + suite('J\'ai lu, je continue');
+        + '<p class="sub petit">Fiche' + (aVideo(t) ? ' et vidéo de l\'école' : aAnim(t.id) ? ' et animation' : '') + ' à étudier avant la récitation.</p>'
+        + ficheHtml(t, true) + zoneVideo(t, false) + suite('Continuer');
     case 'rappel': {
-      let h = sur((e.examen ? 'Tirage blanc · ' : e.reprise || e.suite ? 'Encore une fois · ' : 'Rappel · ') + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p class="sub">' + esc(t.art) + '</p>';
+      let h = sur((e.examen ? 'Tirage blanc · ' : e.reprise || e.suite ? 'Nouvel essai · ' : 'Rappel · ') + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p class="sub">' + esc(t.art) + '</p>';
       if (!SE.vu) {
-        return h + '<p>' + (e.rapide ? 'En quelques secondes : installation, prise clé, mouvement, action.' : e.examen ? 'Comme devant l\'examinateur : installez, placez-vous, réalisez et expliquez l\'action.' : 'Sans regarder, récitez-la à voix haute ou faites le geste : installation (patient, praticien), prises des deux mains, réalisation dans l\'ordre, action.') + '</p>'
+        return h + '<p>' + (e.rapide ? 'En quelques secondes : installation, prise clé, mouvement, action.' : e.examen ? 'Installation, placement, réalisation, explication de l\'action.' : 'Sans la fiche, à voix haute ou en réalisant le geste : installation (patient, praticien), prises des deux mains, réalisation dans l\'ordre, action.') + '</p>'
           + (SE.indice ? '<p class="indice">' + picto(t.pos) + '<span><b>' + esc(POSITIONS[t.pos] || '') + '.</b> ' + esc(t.patient) + '</span></p>' : '<button class="btn" type="button" data-ap="indice">Un indice : l\'installation</button>')
           + '<button class="btn btn-primary btn-plein" type="button" data-ap="voir">' + ICO.oeil + 'Voir la fiche et comparer</button>';
       }
@@ -756,7 +758,7 @@ function etapeHtml(e) {
     }
     case 'ordre': {
       if (!e.mel) { let m; do { m = shuf(t.temps.map((x, i) => i)); } while (t.temps.length > 1 && m.every((k, i) => k === i)); e.mel = m; }
-      let h = sur((e.reprise ? 'Erreur reprise · ' : 'Dans l\'ordre · ') + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + ' : remettez les temps dans l\'ordre</h3><p class="sub petit">Touchez les étapes de la première à la dernière ; touchez une étape placée pour la retirer.</p>'
+      let h = sur((e.reprise ? 'Erreur reprise · ' : 'Dans l\'ordre · ') + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + ' : temps à remettre dans l\'ordre</h3><p class="sub petit">Sélectionner les étapes de la première à la dernière ; sélectionner une étape placée pour la retirer.</p>'
         + '<ol class="ap-ordre">' + SE.ord.map((k, j) => '<li class="' + (SE.ordFini ? (k === j ? 'juste' : 'fausse') : '') + '"><button type="button" data-ap="ord-retirer" data-j="' + j + '"' + (SE.ordFini ? ' disabled' : '') + '>' + esc(t.temps[k]) + '</button></li>').join('') + '</ol>';
       if (!SE.ordFini) return h + '<div class="ap-items">' + e.mel.filter((k) => !SE.ord.includes(k)).map((k) => '<button class="btn" type="button" data-ap="ord" data-k="' + k + '">' + esc(t.temps[k]) + '</button>').join('') + '</div>';
       const ok = SE.ord.every((k, j) => k === j);
@@ -765,28 +767,28 @@ function etapeHtml(e) {
     case 'pourquoi': {
       e.p = e.p || shuf(t.pq)[0];
       let h = sur('Pourquoi ? · ' + esc(t.titre)) + '<h3 class="ap-q">' + esc(e.p[0]) + '</h3>';
-      if (!SE.pqVu) return h + '<textarea class="ap-texte" aria-label="Votre réponse (facultatif)" placeholder="Votre explication, avec vos mots (facultatif)"></textarea><button class="btn btn-primary btn-plein" type="button" data-ap="pq-voir">Voir la réponse</button>';
+      if (!SE.pqVu) return h + '<textarea class="ap-texte" aria-label="Réponse (facultative)" placeholder="Explication libre (facultative)"></textarea><button class="btn btn-primary btn-plein" type="button" data-ap="pq-voir">Voir la réponse</button>';
       h += '<div class="tip"><b>Réponse.</b> ' + esc(e.p[1]) + '</div>';
       if (SE.pqNote == null) return h + '<div class="ap-vf"><button class="btn" type="button" data-ap="pq-note" data-v="1">Je l\'avais</button><button class="btn" type="button" data-ap="pq-note" data-v="0">À revoir</button></div>';
       return h + suite();
     }
     case 'pratique': {
-      let h = sur('À vous · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3>';
-      if (!SE.pratique) return h + '<p>Le geste s\'apprend en le faisant. Maintenant :</p><div class="choix2">'
-        + '<button type="button" data-ap="pratique" data-v="reel"><b>Je la fais</b><span>Sur un partenaire ou à vide : 3 fois lentement, en nommant chaque temps</span></button>'
-        + '<button type="button" data-ap="pratique" data-v="mental"><b>Répétition mentale</b><span>Les yeux fermés, guidé étape par étape (environ une minute)</span></button></div>'
-        + '<button class="lienbtn" type="button" data-ap="suite">Passer pour cette fois</button>';
+      let h = sur('Pratique · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3>';
+      if (!SE.pratique) return h + '<p>Mode de répétition</p><div class="choix2">'
+        + '<button type="button" data-ap="pratique" data-v="reel"><b>Pratique réelle</b><span>Sur un partenaire ou à vide : 3 fois lentement, en nommant chaque temps</span></button>'
+        + '<button type="button" data-ap="pratique" data-v="mental"><b>Répétition mentale</b><span>Yeux fermés, guidée étape par étape (environ une minute)</span></button></div>'
+        + '<button class="lienbtn" type="button" data-ap="suite">Passer</button>';
       if (SE.pratique === 'reel') return h + '<ol class="pratique-l">' + t.temps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>'
         + '<div class="fois" role="group" aria-label="Répétitions faites">' + [1, 2, 3].map((n) => '<button type="button" data-ap="fois" data-v="' + n + '" aria-pressed="' + (SE.fois >= n) + '">' + n + (n === 1 ? 're' : 'e') + ' fois</button>').join('') + '</div>'
-        + suite(SE.fois >= 3 ? 'C\'est fait' : 'Continuer');
+        + suite(SE.fois >= 3 ? 'Terminé' : 'Continuer');
       const M = SE.mental;
-      return h + '<div class="mental"><p class="mental-n">' + (M && M.fini ? 'Répétition terminée' : 'Étape ' + ((M ? M.k : 0) + 1) + ' sur ' + (M ? M.etapes.length : 1)) + '</p><p class="mental-t" aria-live="polite">' + esc(M ? (M.fini ? 'Rouvrez les yeux. Refaites-la en vrai dès que possible.' : M.etapes[M.k]) : '') + '</p><div class="meter"><i></i></div>'
+      return h + '<div class="mental"><p class="mental-n">' + (M && M.fini ? 'Répétition terminée' : 'Étape ' + ((M ? M.k : 0) + 1) + ' sur ' + (M ? M.etapes.length : 1)) + '</p><p class="mental-t" aria-live="polite">' + esc(M ? (M.fini ? 'Fin de la répétition. À refaire en pratique réelle.' : M.etapes[M.k]) : '') + '</p><div class="meter"><i></i></div>'
         + '<div class="btns"><button class="btn btn-sm" type="button" data-ap="m-pause">' + (M && M.pause ? 'Reprendre' : 'Pause') + '</button><button class="btn btn-sm" type="button" data-ap="m-suivant">Étape suivante</button>'
         + (voixDispo() ? '<button class="btn btn-sm" type="button" data-ap="m-voix" aria-pressed="' + !!(M && M.voix) + '">' + ICO.audio + 'Voix</button>' : '') + '</div></div>' + suite('Terminé');
     }
     case 'diag':
-      return sur('Diagnostic express · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p>Sauriez-vous la faire maintenant, du début à la fin ? Répondez franchement, sans vérifier : la suite de la soirée en dépend.</p>'
-        + '<div class="ap-diag"><button class="btn" type="button" data-ap="diag" data-v="2">Je sais la faire</button><button class="btn" type="button" data-ap="diag" data-v="1">J\'hésite</button><button class="btn" type="button" data-ap="diag" data-v="0">Je ne sais pas</button></div>';
+      return sur('Diagnostic express · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p>Réalisation possible maintenant, du début à la fin, sans vérifier.</p>'
+        + '<div class="ap-diag"><button class="btn" type="button" data-ap="diag" data-v="2">Sue</button><button class="btn" type="button" data-ap="diag" data-v="1">Hésitante</button><button class="btn" type="button" data-ap="diag" data-v="0">Non sue</button></div>';
     case 'triage': {
       const ids = Object.keys(SE.diag), z = ids.filter((i) => SE.diag[i] === 0), u = ids.filter((i) => SE.diag[i] === 1), d = ids.filter((i) => SE.diag[i] === 2);
       const liste = z.concat(u).slice(0, FORMATS.veille.tech);
@@ -796,7 +798,7 @@ function etapeHtml(e) {
     }
     case 'antiseche': {
       const ts = scope(), faibles = ts.filter((x) => S.ap.faibles.includes(x.id) || (etat(x.id) && etat(x.id).b < 3));
-      return sur('Antisèche') + '<h3 class="ap-q">L\'essentiel, à lire ou à écouter</h3><p class="sub">Rien de nouveau ce matin : une dernière lecture, en commençant par vos points faibles.</p>'
+      return sur('Antisèche') + '<h3 class="ap-q">L\'essentiel, à lire ou à écouter</h3><p class="sub">Dernière lecture, points faibles d\'abord.</p>'
         + antisecheHtml(faibles.length ? faibles.concat(ts.filter((x) => !faibles.includes(x))) : ts, '') + suite('Terminer');
     }
     case 'fin': return finHtml();
@@ -811,8 +813,8 @@ function finHtml() {
     + '<div class="ap-maitrise"><span>Maîtrise de la sélection</span><b>' + SE.avant + ' % → ' + apres + ' %</b><div class="meter"><i style="width:' + apres + '%"></i></div></div>'
     + (SE.n ? '<p>' + SE.ok + ' réponse' + (SE.ok > 1 ? 's' : '') + ' juste' + (SE.ok > 1 ? 's' : '') + ' sur ' + SE.n + ' aux exercices.</p>' : '')
     + (faites.length ? '<ul class="ap-liste res-liste">' + faites.map((f) => '<li><span>' + esc((TECHS[f.id] || {}).titre || '') + '</span><b class="note n' + f.nb + '">' + f.nb + '/4</b></li>').join('') + '</ul>' : '')
-    + (SE.type === 'veille' ? '<div class="tip"><b>Maintenant, dormez.</b> Le sommeil consolide aussi les gestes travaillés ce soir. Demain matin : 15 minutes de rappel express, sans rien de nouveau.</div>' : '')
-    + (SE.type === 'matin' ? '<div class="tip"><b>C\'est prêt.</b> Juste avant l\'examen, refaites mentalement une ou deux techniques, sans relire.</div>' : '')
+    + (SE.type === 'veille' ? '<div class="tip"><b>Ce soir</b> : fin des révisions. <b>Demain matin</b> : rappel express de 15 minutes.</div>' : '')
+    + (SE.type === 'matin' ? '<div class="tip"><b>Avant l\'examen</b> : une ou deux techniques en répétition mentale, sans relecture.</div>' : '')
     + '<p class="sub">' + (prochaine ? 'Prochaine révision prévue : ' + esc(dateFr(prochaine)) + '.' : '') + ' Pause conseillée : ' + Math.round(SE.F.pause[0] / 60 * 10) / 10 + ' min, loin de l\'écran.</p>'
     + '<div class="btns"><button class="btn" type="button" data-ap="agenda">' + ICO.agenda + (SE.type === 'veille' ? 'Rappel pour demain matin' : 'Rappel dans l\'agenda') + '</button><button class="btn btn-primary" type="button" data-ap="accueil">Nouvelle séance</button><a class="btn" href="#tirage">' + ICO.de + 'Tirage au sort</a></div>';
 }
@@ -820,7 +822,7 @@ function rendreEtape() {
   const AP = $('v-apprendre');
   if (!SE) { apAccueil(); return; }
   if (SE.enPause) {
-    AP.innerHTML = '<div class="ap-carte ap-pause"><p class="sur">Pause</p><p class="big ap-pause-t">' + mmss((SE.finPh - Date.now()) / 1000) + '</p><p>Levez-vous, buvez un verre d\'eau, regardez au loin. Sans écran : la mémoire consolide pendant la pause.</p><button class="btn btn-primary btn-plein" type="button" data-ap="reprendre">Reprendre</button></div>';
+    AP.innerHTML = '<div class="ap-carte ap-pause"><p class="sur">Pause</p><p class="big ap-pause-t">' + mmss((SE.finPh - Date.now()) / 1000) + '</p><p>Pause sans écran.</p><button class="btn btn-primary btn-plein" type="button" data-ap="reprendre">Reprendre</button></div>';
     chrono();
     return;
   }
@@ -837,8 +839,8 @@ function rendreEtape() {
 /* répétition mentale guidée : une étape à la fois, avance seule (et lue à voix haute si demandé) */
 const dureeMental = (s) => Math.max(4500, Math.min(15000, String(s).length * 70));
 function demarrerMental(t) {
-  const etapes = ['Fermez les yeux et respirez calmement. Imaginez la table et le patient.', 'Le patient : ' + t.patient, 'Vous : ' + t.praticien]
-    .concat(t.mains.map((m) => 'Vos mains. ' + m), t.temps.map((x, i) => 'Temps ' + (i + 1) + '. ' + x), ['Action : ' + t.action, 'Revoyez le geste en entier, d\'un seul trait, puis rouvrez les yeux.']);
+  const etapes = ['Yeux fermés, respiration calme. La table, puis le patient.', 'Le patient : ' + t.patient, 'Le praticien : ' + t.praticien]
+    .concat(t.mains.map((m) => 'Les mains. ' + m), t.temps.map((x, i) => 'Temps ' + (i + 1) + '. ' + x), ['Action : ' + t.action, 'Le geste en entier, d\'un seul trait.']);
   SE.mental = { etapes, k: 0, debut: Date.now(), pause: false, ecoule: 0, voix: false, fini: false };
   tickMental();
 }
@@ -858,7 +860,7 @@ function etapeMentale(pas) {
   else { M.k += pas; M.debut = Date.now(); if (M.voix) parler(M.etapes[M.k]); }
   const z = document.querySelector('.mental'); if (!z) return;
   z.querySelector('.mental-n').textContent = M.fini ? 'Répétition terminée' : 'Étape ' + (M.k + 1) + ' sur ' + M.etapes.length;
-  z.querySelector('.mental-t').textContent = M.fini ? 'Rouvrez les yeux. Refaites-la en vrai dès que possible.' : M.etapes[M.k];
+  z.querySelector('.mental-t').textContent = M.fini ? 'Fin de la répétition. À refaire en pratique réelle.' : M.etapes[M.k];
 }
 function majBarreMental() {
   const M = SE && SE.mental, i = document.querySelector('.mental .meter i');
@@ -908,7 +910,7 @@ function rappelAgenda() {
   a.download = 'revision-techniques.ics';
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
-  toast('Rappel prêt : ouvrez le fichier pour l\'ajouter à votre agenda');
+  toast('Rappel téléchargé (fichier d\'agenda)');
 }
 function actionAp(a, b) {
   const e = SE ? SE.etapes[SE.i] : null;
@@ -993,7 +995,7 @@ function rendreTirage() {
   const ts = scope(), dispo = S.tir.sac.filter((id) => ts.some((t) => t.id === id)).length;
   const hist = S.tir.hist.filter((x) => TECHS[x.id]).slice(0, 8);
   V.innerHTML = '<div class="pband"><p class="sur">Tirage au sort · comme à l\'examen pratique</p><h2>Tirer une technique au hasard</h2>'
-    + '<p class="sub">À l\'examen, une technique est tirée au sort : il faut installer le patient, se placer, réaliser et expliquer. Ici, le hasard pioche parmi les chapitres choisis, et une technique ne revient pas avant que toutes soient passées. À deux, l\'un tire et lit la fiche, l\'autre réalise.</p>'
+    + '<p class="sub">Tirage parmi les chapitres choisis, sans répétition avant que toutes les techniques soient passées. En binôme : l\'un tire et lit la fiche, l\'autre réalise.</p>'
     + puces() + optionsTirage()
     + '<button class="btn btn-primary btn-plein tir-go" type="button" data-tir="tirer"' + (ts.length ? '' : ' disabled') + '>' + ICO.de + 'Tirer au sort</button>'
     + '<p class="sub petit">' + pluriel(ts.length, 'technique') + ' dans la sélection' + (S.tir.prio === 'hasard' && dispo ? ' · encore ' + dispo + ' avant que le tirage ne recommence' : '') + '.</p></div>'
@@ -1065,13 +1067,13 @@ function spoilerHtml(t) {
   if (!video && !ecole && !padlet && !anim) return '';
   if (!TIR.devoile) {
     return '<button type="button" class="spoiler" data-tir="devoiler"><span class="spoiler-fond" aria-hidden="true"></span><span class="spoiler-txt">' + ICO.oeil
-      + '<b>' + (video || ecole || padlet ? 'Vidéo masquée' : 'Animation masquée') + '</b><small>Essayez d\'abord sans regarder, puis touchez pour dévoiler</small></span></button>';
+      + '<b>' + (video || ecole || padlet ? 'Vidéo masquée' : 'Animation masquée') + '</b><small>Appuyer pour dévoiler</small></span></button>';
   }
   return '<div class="spoiler-ouvert">' + (ecole ? videoEcole(t, true) : anim && !TIR.vu ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '') + zoneVideo(t, false) + '</div>';
 }
 function corpsTirage(t) {
   if (!TIR.vu) {
-    return '<p>Installez le patient, placez-vous, réalisez la technique et expliquez son action, comme devant l\'examinateur.</p>'
+    return '<p>Installation du patient, placement, réalisation, explication de l\'action.</p>'
       + '<button class="btn btn-primary btn-plein" type="button" data-tir="voir">' + ICO.oeil + 'Voir la fiche et m\'évaluer</button><button class="lienbtn" type="button" data-tir="passer">Passer cette technique</button>';
   }
   const h = ficheHtml(t, !aVideo(t));
@@ -1523,6 +1525,11 @@ window.addEventListener('compte-pret', async () => {
   if (Cp) {
     try { prendreDist(await Cp.chargerTechniques()); } catch (e) {}
     try { ADMIN = !!(await Cp.estAdmin()); } catch (e) { ADMIN = false; }
+    try {
+      const cat = await Cp.chargerCatalogue(), f = new Set();
+      for (const a of ['P1', 'P2', 'P3', 'P4', 'P5']) if (cat && (await Cp.verrousFermes(cat, a === 'P1' ? 'tog-p1' : a === 'P2' ? 'tog' : 'tog-' + a.toLowerCase())).length) f.add(a);
+      FERMEES = f;
+    } catch (e) {}
   }
   fusionner();
   publierMaitrise();

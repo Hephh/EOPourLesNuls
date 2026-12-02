@@ -1386,3 +1386,30 @@ body.porte .tabbar, body.porte #ouvrir-recherche, body.porte .pied a { display: 
 .duree-raccourcis { display: flex; flex-wrap: wrap; gap: 6px; }
 .identifiants { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); color: var(--text); font: 600 14px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-all; user-select: all; }
 #cpt-liste .av-s { margin-right: 2px; }
+
+/* ---------- Accès restreint (compte.js) et maintenance (accueil) ---------- */
+html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
+#ecran-verrou { display: grid; min-height: 100vh; place-items: center; padding: 24px 16px; }
+#ecran-verrou .acces-mdp { width: 100%; margin: 0; padding: 26px 24px; }
+#ecran-verrou form, .maintenance form { display: grid; gap: 8px; }
+.maintenance { display: grid; place-items: center; min-height: 80vh; padding: 24px 16px; }
+.maintenance .acces-mdp { width: 100%; max-width: 440px; margin: 0; padding: 28px 24px; }
+.maintenance .marque { margin-bottom: 6px; }
+.maintenance-pied { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.ligne-outil.ferme { opacity: 1; }
+.ligne-outil.ferme .lo-emoji { filter: grayscale(1); opacity: .7; }
+.ligne-outil .lo-lien[type="button"] { width: 100%; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lo-cadenas { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .85rem; font-weight: 600; }
+.lo-cadenas svg { width: 15px; height: 15px; }
+.lo-chapitres { margin: 6px 0 0; }
+.adm-cat-verrou { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--surface); color: var(--muted); cursor: pointer; }
+.adm-cat-verrou svg { width: 16px; height: 16px; }
+.adm-cat-verrou[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); }
+.verrou-opts { display: grid; gap: 12px; margin: 12px 0; }
+.verrou-opts > label, .verrou-liste label { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.verrou-opts input[type="checkbox"], .verrou-liste input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.verrou-liste { display: grid; max-height: 34vh; overflow: auto; padding: 4px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg-2); }
+.verrou-liste label + label { border-top: 1px solid var(--line-2); }
+.verrou-liste small { display: block; color: var(--muted); }
+.annonce.alerte { border-color: var(--ko); }
+@media (max-width: 480px) { .admin-onglets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); } }

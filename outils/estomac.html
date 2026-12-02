@@ -6,12 +6,12 @@
 <title>Estomac · EOPour les nuls</title>
 <meta name="description" content="Révision de l'estomac (P2, viscéral, pratique) : mobilité, repérage, tests, moyens d'union, techniques, cartes et quiz.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=23"></script>
+<script src="../reglages.js?v=24"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=23">
+<link rel="stylesheet" href="../style.css?v=24">
 <link rel="stylesheet" href="viscere/style.css?v=7">
 </head>
 <body>
@@ -84,7 +84,7 @@
 </ol>
 <a class="btn btn-primary btn-plein" id="go" href="#fiche">Commencer : la fiche</a>
 <div class="more">
-<a href="#apprendre" class="ap-lien"><b>Mode apprentissage : une séance guidée de 10 minutes</b><span>Conseillé si vous avez du mal à retenir ou à vous lancer : une question avant de lire, un bloc à la fois, rappel actif, erreurs reprises et révisions espacées.</span></a>
+<a href="#apprendre" class="ap-lien"><b>Mode apprentissage : séance guidée de 10 minutes</b><span>Question avant lecture, un bloc à la fois, rappel actif, erreurs reprises, révisions espacées.</span></a>
 <a href="#ligaments" data-ch="ligaments"><b>Le tableau des 4 moyens d'union</b><span>Ce que relie chaque ligament, dans quel sens il tire l'estomac, et la dysfonction s'il est raccourci.</span></a>
 <a href="#praticien" data-ch="techniques"><b>Où se place le praticien ?</b><span>Patient et praticien pour chaque test et chaque technique.</span></a>
 </div>
@@ -483,7 +483,7 @@
 <span class="ctag" id="c-tag" hidden></span>
 <span class="cq" id="c-q"></span>
 <span class="ca" id="c-a" hidden></span>
-<span class="chint" id="c-hint">Touchez la carte pour afficher la réponse</span>
+<span class="chint" id="c-hint">Appuyer pour afficher la réponse</span>
 </button>
 <div class="judge" id="judge" hidden>
 <button class="btn rev" id="b-rev" type="button">À revoir</button>
@@ -526,10 +526,10 @@
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
 <script src="estomac/donnees.js?v=3"></script>
 <script>window.MODULE = window.ESTOMAC;</script>
-<script src="viscere/moteur.js?v=5"></script>
+<script src="viscere/moteur.js?v=6"></script>
 <script type="module">
 // Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
-import * as Compte from "../compte.js?v=23";
+import * as Compte from "../compte.js?v=24";
 window.Compte = Compte;
 // Catégories masquées par l'admin (Admin ▸ Organisation)
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));

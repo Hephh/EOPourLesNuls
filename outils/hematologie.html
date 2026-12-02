@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hématologie · EOPour les nuls</title>
+<meta name="description" content="Révision d'hématologie (P1) : fiches illustrées, cas cliniques, QCM et choix unique, cartes et lexique.">
+<meta name="theme-color" content="#ffffff">
+<script src="../reglages.js?v=24"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../style.css?v=24">
+<link rel="stylesheet" href="viscere/style.css?v=7">
+<link rel="stylesheet" href="hematologie/style.css?v=1">
+</head>
+<body>
+<svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
+<defs>
+<radialGradient id="g-sto" cx=".42" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--sto-c)"/><stop offset="1" style="stop-color:var(--sto-f)"/></radialGradient>
+<radialGradient id="g-foie" cx=".3" cy=".25" r=".9"><stop offset="0" style="stop-color:var(--foie-c)"/><stop offset="1" style="stop-color:var(--foie-f)"/></radialGradient>
+<radialGradient id="g-rate" cx=".35" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--rate-c)"/><stop offset="1" style="stop-color:var(--rate-f)"/></radialGradient>
+<radialGradient id="g-rein" cx=".35" cy=".35" r=".8"><stop offset="0" style="stop-color:var(--rein-c)"/><stop offset="1" style="stop-color:var(--rein-f)"/></radialGradient>
+<marker id="fl" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="m-fl"/></marker>
+<marker id="fl-a" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="m-a"/></marker>
+<marker id="fl-ko" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="m-ko"/></marker>
+<marker id="fl-ok" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="m-ok"/></marker>
+<marker id="fl-gr" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="m-gr"/></marker>
+<marker id="fl-pl" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="m-pl"/></marker>
+<marker id="fl-e" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="m-e"/></marker>
+</defs>
+</svg>
+<div class="app" id="duo">
+<nav class="mtabs" aria-label="Sections du module">
+<a href="#programme" data-v="programme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Programme</span></a>
+<a href="#fiches" data-v="fiches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Fiches</span></a>
+<a href="#cas" data-v="cas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H5v6a4 4 0 0 0 8 0V3h-1"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/></svg><span>Cas</span></a>
+<a href="#qcm" data-v="qcm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>QCM</span></a>
+<a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
+<a href="#lexique" data-v="lexique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h9"/><circle cx="17.5" cy="14.5" r="3.5"/><path d="M20 17l2 2"/></svg><span>Lexique</span></a>
+</nav>
+<header class="top">
+<a class="ib" href="../index.html#p1" aria-label="Retour aux matières de P1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="ttl"><h1>Hématologie</h1><nav class="crumb" aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a> › <a href="../index.html#p1">P1</a> › Hématologie</nav></div>
+</header>
+<main id="vue" tabindex="-1">
+<section class="dview" id="v-programme" aria-label="Programme"></section>
+<section class="dview" id="v-fiches" aria-label="Fiches" hidden></section>
+<section class="dview" id="v-cas" aria-label="Cas cliniques" hidden></section>
+<section class="dview" id="v-qcm" aria-label="QCM" hidden></section>
+<section class="dview" id="v-cartes" aria-label="Cartes" hidden></section>
+<section class="dview" id="v-lexique" aria-label="Lexique" hidden></section>
+<footer class="foot">
+<p>Fiches rédigées à partir des synthèses et des cas du TD d'hématologie (P1), reformulés pour réviser. Les schémas sont dessinés pour ce site. Les points où le cours et les ouvrages de référence divergent sont signalés « À vérifier ». La progression suit le compte sur tous les appareils.</p>
+</footer>
+</main>
+</div>
+<div id="defpop" role="dialog" tabindex="-1" hidden></div>
+<div class="mtoast" id="toast" role="status" aria-live="polite"></div>
+<script src="hematologie/donnees.js?v=1"></script>
+<script src="hematologie/cas.js?v=1"></script>
+<script src="hematologie/lexique.js?v=1"></script>
+<script src="hematologie/schemas.js?v=1"></script>
+<script src="hematologie/fiches.js?v=1"></script>
+<script src="hematologie/app.js?v=1"></script>
+<script type="module">
+// Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
+import * as Compte from "../compte.js?v=24";
+window.Compte = Compte;
+Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
+Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
+</script>
+</body>
+</html>
