@@ -20,9 +20,13 @@ const BT = (cx, cy, w, lignes, c) => { const h = 16 * lignes.length + 14; return
 
 let nTube = 0;
 const tube = (x, y, w, h, couches, bouchon) => {
-  const id = "ht" + (++nTube), r = w / 2, d = `M${x},${y} V${y + h - r} a${r},${r} 0 0 0 ${w},0 V${y} Z`;
-  return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${couches.map(([a, b, c]) => `<rect class="${c}" x="${x}" y="${(y + h * a).toFixed(1)}" width="${w}" height="${(h * (b - a)).toFixed(1)}"/>`).join("")}</g>
-  <path class="s-verre" d="${d}"/>${bouchon ? RC(x - 4, y - 14, w + 8, 18, bouchon, 5) : ""}`;
+  const id = "ht" + (++nTube), r = w / 2, d = `M${x},${y} V${y + h - r} a${r},${r} 0 0 0 ${w},0 V${y} Z`, m = Math.min(10, h * .06);
+  const verre = `<linearGradient id="${id}v"><stop offset="0" stop-color="#000" stop-opacity=".16"/><stop offset=".16" stop-color="#fff" stop-opacity="0"/><stop offset=".27" stop-color="#fff" stop-opacity=".42"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>`;
+  const cap = `<linearGradient id="${id}b" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>`;
+  const bornes = couches.slice(1).map(([a]) => `<rect class="s-interf" x="${x}" y="${(y + h * a - .6).toFixed(1)}" width="${w}" height="1.2"/>`).join("");
+  return `<defs>${verre}${bouchon ? cap : ""}<clipPath id="${id}"><path d="${d}"/></clipPath></defs><ellipse class="s-ombre" cx="${x + r}" cy="${y + h + 4}" rx="${(w * .55).toFixed(1)}" ry="3.5"/>
+  <g clip-path="url(#${id})">${couches.map(([a, b, c]) => `<rect class="${c}" x="${x}" y="${(y + h * a).toFixed(1)}" width="${w}" height="${(h * (b - a)).toFixed(1)}"/>`).join("")}${bornes}<path class="s-air" d="M${x},${y} H${x + w} V${(y + m).toFixed(1)} Q${x + r},${(y + m * 1.8).toFixed(1)} ${x},${(y + m).toFixed(1)} Z"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}v)"/></g>
+  <path class="s-verre" d="${d}"/><path class="s-reflet" d="M${(x + w * .2).toFixed(1)},${(y + m + 8).toFixed(1)} V${(y + h - r - 2).toFixed(1)}"/>${bouchon ? RC(x - 4, y - 16, w + 8, 20, bouchon, 5) + `<rect x="${x - 4}" y="${y - 16}" width="${w + 8}" height="20" rx="5" fill="url(#${id}b)"/>` + [1, 2, 3, 4, 5].map(k => `<path class="s-strie" d="M${(x - 4 + (w + 8) * k / 6).toFixed(1)},${y - 12} V${y}"/>`).join("") : ""}`;
 };
 
 /* Noyaux des globules blancs */
@@ -56,11 +60,11 @@ svg: svg(360, 292, T(137, 22, "Tube citraté", "tb") + T(223, 22, "Tube sec", "t
   + tube(198, 48, 50, 190, [[0, .5, "s-ser"], [.5, 1, "s-caillot"]], "s-bch-s")
   + `<path class="s-caillot-h" d="M198,146 q8,-9 16,-2 t16,-1 t18,0"/>`
   + `<g class="s-fibres"><path d="M203,166 q20,-10 40,6 M203,190 q22,10 40,-8 M208,214 q14,-12 32,2 M206,178 q18,16 36,30"/></g>`
-  + L(104, 92, 113, 92) + T(102, 78, "Plasma", "tb", "end") + T(102, 95, "55 %", "", "end") + T(102, 113, "fibrinogène", "tm ts2", "end") + T(102, 128, "présent", "tm ts2", "end")
-  + L(104, 156, 113, 156) + T(102, 153, "globules blancs,", "ts tm", "end") + T(102, 167, "plaquettes", "ts tm", "end")
-  + L(104, 204, 113, 204) + T(102, 201, "Globules", "", "end") + T(102, 218, "rouges", "", "end")
-  + L(247, 92, 256, 92) + T(258, 84, "Sérum", "tb", "start") + T(258, 102, "fibrinogène", "tm ts2", "start") + T(258, 117, "absent", "tm ts2", "start")
-  + L(247, 192, 256, 192) + T(258, 185, "Caillot", "tb", "start") + T(258, 203, "fibrine", "tm ts2", "start") + T(258, 218, "+ cellules", "tm ts2", "start")
+  + L(104, 92, 113, 92) + C(113, 92, 2.4, "lead-pt") + T(102, 78, "Plasma", "tb", "end") + T(102, 95, "55 %", "", "end") + T(102, 113, "fibrinogène", "tm ts2", "end") + T(102, 128, "présent", "tm ts2", "end")
+  + L(104, 156, 113, 156) + C(113, 156, 2.4, "lead-pt") + T(102, 153, "globules blancs,", "ts tm", "end") + T(102, 167, "plaquettes", "ts tm", "end")
+  + L(104, 204, 113, 204) + C(113, 204, 2.4, "lead-pt") + T(102, 201, "Globules", "", "end") + T(102, 218, "rouges", "", "end")
+  + L(247, 92, 256, 92) + C(247, 92, 2.4, "lead-pt") + T(258, 84, "Sérum", "tb", "start") + T(258, 102, "fibrinogène", "tm ts2", "start") + T(258, 117, "absent", "tm ts2", "start")
+  + L(247, 192, 256, 192) + C(247, 192, 2.4, "lead-pt") + T(258, 185, "Caillot", "tb", "start") + T(258, 203, "fibrine", "tm ts2", "start") + T(258, 218, "+ cellules", "tm ts2", "start")
   + T(137, 264, "Hémostase", "tc") + T(137, 281, "TP, TCA", "tm ts2") + T(223, 264, "Biochimie", "tc") + T(223, 281, "ionogramme", "tm ts2"), "Comparaison d'un tube de plasma et d'un tube de sérum") };
 
 S.composition = { l: "Du plasma aux protéines, puis aux globulines : chaque barre détaille une partie de la précédente.",

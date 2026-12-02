@@ -50,7 +50,7 @@
 .s-gb{fill:url(#g-gb);stroke:var(--gbl-o);stroke-width:1.4} .s-noy,.s-noy circle,.s-noy ellipse{fill:url(#g-noy)} .s-noyl{fill:none;stroke:var(--noy);stroke-width:3}
 .s-roses circle{fill:#e8746a} .s-bleus circle{fill:#3d4fa8} :root[data-theme="dark"] .s-bleus circle{fill:#8ea0ff}
 .s-csh{fill:url(#g-csh);stroke:var(--csh-o);stroke-width:1.8} .s-csh-n{fill:var(--csh-o);opacity:.45}
-.s-verre{fill:none;stroke:var(--verre);stroke-width:2} .s-pl{fill:var(--pl)} .s-ser{fill:var(--ser)} .s-buffy{fill:var(--buffy)} .s-sang{fill:var(--sang)} .s-caillot,.s-caillot-h{fill:var(--caillot)}
+.s-verre{fill:none;stroke:var(--verre);stroke-width:2} .s-ombre{fill:#000;opacity:.1} :root[data-theme="dark"] .s-ombre{opacity:.35} .s-air{fill:var(--surface);opacity:.8} .s-interf{fill:#fff;opacity:.4} .s-reflet{fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;opacity:.5} .s-strie{stroke:#000;stroke-opacity:.16;stroke-width:1.2} .lead-pt{fill:var(--muted)} .s-pl{fill:var(--pl)} .s-ser{fill:var(--ser)} .s-buffy{fill:var(--buffy)} .s-sang{fill:var(--sang)} .s-caillot,.s-caillot-h{fill:var(--caillot)}
 .s-fibres path{fill:none;stroke:#fff;stroke-width:1.3;opacity:.55}
 .s-bch-c{fill:#7db3e8} .s-bch-s{fill:#c94f4b} .s-bch-n{fill:var(--verre)}
 .s-as-n{fill:#f3d980} .s-as-i{fill:#e09a15} .s-as-l{fill:#f7f2e6} .s-as-h{fill:#ef8f87}
