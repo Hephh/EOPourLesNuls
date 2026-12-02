@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>T.O.G. · EOPour les nuls</title>
-<meta name="description" content="Techniques de palpation, mobilisation et TOG (P1 et P2) : fiches, animations 3D, vidéos, tirage au sort et séance guidée.">
+<meta name="description" content="Techniques de palpation, mobilisation et TOG (P1 et P2) : fiches, vidéos de démonstration de l'école, tirage au sort et séance guidée.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=21"></script>
+<script src="../reglages.js?v=22"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=21">
-<link rel="stylesheet" href="tog/style.css?v=1">
+<link rel="stylesheet" href="../style.css?v=22">
+<link rel="stylesheet" href="tog/style.css?v=2">
 </head>
 <body>
 <div class="app" id="tog">
@@ -36,14 +36,15 @@
 </div>
 <dialog class="modal" id="modal"></dialog>
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
-<script src="tog/techniques.js?v=1"></script>
-<script src="tog/techniques-p1.js?v=1"></script>
+<script src="tog/techniques.js?v=2"></script>
+<script src="tog/techniques-p1.js?v=2"></script>
+<script src="tog/videos-padlet.js?v=1"></script>
 <script src="tog/anim.js?v=1"></script>
 <script src="tog/anim3d.js?v=1"></script>
-<script src="tog/app.js?v=1"></script>
+<script src="tog/app.js?v=2"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, progression synchronisée, contenu et vidéos publiés par l'admin.
-import * as Compte from "../compte.js?v=21";
+import * as Compte from "../compte.js?v=22";
 window.Compte = Compte;
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
 </script>

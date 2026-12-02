@@ -7,7 +7,7 @@
 (function () {
 const B = window.TOG_BASE;
 if (!B) return;
-const PADLET = "https://padlet.com/EOParis/p1-6da3iub9shz13flp/wish/";
+// Padlet de la promo P1, section TOG (lien général ; la vidéo de chaque technique est dans tog/videos-padlet.js)
 B.padletP1 = "https://padlet.com/EOParis/p1-6da3iub9shz13flp/slideshow/section/376744895?locale=fr";
 B.chapitres.unshift(
   { id: "bassin", nom: "Bassin et hanche", annee: "P1", partie: "bassin", emoji: "🦴", source: "Polycopié Bassin (coxo-fémorale et sacro-iliaque)" },
@@ -19,7 +19,7 @@ B.chapitres.unshift(
 const cravate = "Main interne : face interne de la cuisse, au-dessus du genou, après avoir cravaté le membre inférieur ; hanche à 90°, genou fléchi calé dans le sillon delto-pectoral du praticien.";
 B.techniques.push(
   /* ---------------- Bassin et hanche ---------------- */
-  { id: "ba-circ-iliaque", ch: "bassin", titre: "Circumductions de hanche avec contrôle sur l'iliaque", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd", padlet: PADLET + "yEPVZk7do7v2Zb0Y",
+  { id: "ba-circ-iliaque", ch: "bassin", titre: "Circumductions de hanche avec contrôle sur l'iliaque", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd",
     patient: "Décubitus dorsal, en bord de table.",
     praticien: "Debout du côté traité, en fente avant ouverte vers le patient, à hauteur du bassin.",
     mains: ["Main externe : sur l'iliaque, paume étalée sur l'aile iliaque et débordant sur le grand trochanter ; pouce sur la face externe de l'EIAS, index et majeur dirigés vers l'EIPS.", cravate],
@@ -30,7 +30,7 @@ B.techniques.push(
     resume: "DD bord de table ; fente avant à hauteur du bassin ; main externe sur l'aile iliaque (pouce sur l'EIAS), membre cravaté, hanche à 90°, genou au sillon delto-pectoral : circumductions avec le corps, iliaque fixe.",
     vf: [["L'iliaque accompagne le mouvement de la hanche.", false, "Il reste fixe : on ne dépasse pas la barrière motrice de la hanche."]],
     pq: [["Pourquoi contrôler l'iliaque ?", "Pour que le travail reste sur la hanche : si l'iliaque bouge, on a dépassé la barrière motrice coxo-fémorale."]] },
-  { id: "ba-circ-berceau", ch: "bassin", titre: "Circumductions de hanche avec prise en berceau", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd", padlet: PADLET + "e9YpQNn3pnEAQxjM",
+  { id: "ba-circ-berceau", ch: "bassin", titre: "Circumductions de hanche avec prise en berceau", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd",
     patient: "Décubitus dorsal, en bord de table.",
     praticien: "Debout du côté traité, en fente avant ouverte vers le patient, à hauteur du genou, décollé de la table.",
     mains: ["L'avant-bras interne s'est d'abord placé en berceau sous la jambe : hanche et genou à 90° de flexion.", "Main externe sur la face externe du genou, main interne sur la face interne ; les doigts se touchent au-dessus de la patella."],
@@ -40,7 +40,7 @@ B.techniques.push(
     resume: "DD bord de table ; fente avant à hauteur du genou ; avant-bras interne en berceau sous la jambe (90°/90°), mains de part et d'autre du genou, doigts au-dessus de la patella : circumductions avec le corps, contrôle visuel du bassin.",
     vf: [["Cette technique est plus précise que celle avec contrôle sur l'iliaque.", false, "Elle est moins précise, mais évite l'hyperflexion du genou."], ["Le thorax du praticien est en contact avec le genou du patient.", false, "Aucun contact : le genou est tenu par les mains et le berceau."]],
     pq: [["Quel est l'intérêt de la prise en berceau ?", "Elle évite l'hyperflexion du genou, parfois douloureuse, au prix d'une moindre précision."]] },
-  { id: "ba-cuillere-long", ch: "bassin", titre: "Pompage de hanche en cuillère, axe du fémur", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd", padlet: PADLET + "1xkVaqdvodj9Wl0e",
+  { id: "ba-cuillere-long", ch: "bassin", titre: "Pompage de hanche en cuillère, axe du fémur", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd",
     patient: "Décubitus dorsal, en bord de table.",
     praticien: "Debout du côté traité, en fente avant ouverte vers le patient, à hauteur du bassin.",
     mains: ["Le membre inférieur a d'abord été cravaté avec le membre supérieur caudal : hanche et genou fléchis, genou placé dans le sillon delto-pectoral interne du praticien.", "Les deux mains superposées sur la face antérieure de la cuisse, au plus près du pli de l'aine."],
@@ -50,7 +50,7 @@ B.techniques.push(
     repere: "La cuillère : les mains tirent la tête du fémur vers les pieds pendant que l'épaule pousse le genou vers la tête.",
     resume: "DD bord de table ; fente avant à hauteur du bassin ; membre cravaté, genou au sillon delto-pectoral ; mains superposées sur l'avant de la cuisse au pli de l'aine : traction caudale + poussée céphalique sur le genou, en rythme (axe de la diaphyse).",
     vf: [["Les mains tirent vers les pieds pendant que l'épaule pousse le genou vers la tête.", true, "Ce couple de forces fait bras de levier."]] },
-  { id: "ba-cuillere-col", ch: "bassin", titre: "Pompage de hanche en cuillère, axe du col", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd", padlet: PADLET + "zV61Q6n9xnj1QO98",
+  { id: "ba-cuillere-col", ch: "bassin", titre: "Pompage de hanche en cuillère, axe du col", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd",
     patient: "Décubitus dorsal, en bord de table.",
     praticien: "Debout du côté traité, à hauteur du bassin, en fente avant orientée vers lui.",
     mains: ["Le membre a d'abord été cravaté avec le membre supérieur caudal : hanche et genou fléchis ; genou posé sur le sternum du praticien ou sur la face antérieure de son épaule caudale.", "Les deux mains superposées sur la face interne de la cuisse, au plus près du pli de l'aine."],
@@ -60,7 +60,7 @@ B.techniques.push(
     resume: "DD bord de table ; fente avant orientée vers le bassin ; membre cravaté, genou sur le sternum ou l'épaule caudale ; mains superposées à la face interne de la cuisse au pli de l'aine : traction latérale + poussée médiale du genou, vers l'EIAS opposée, légère adduction.",
     vf: [["Le travail se fait exactement dans l'axe transversal.", false, "On s'oriente vers l'EIAS controlatérale pour respecter l'angle du col fémoral."], ["Les mains sont sur la face antérieure de la cuisse.", false, "Sur la face interne (la face antérieure, c'est pour l'axe du fémur)."]],
     pq: [["Pourquoi viser l'EIAS opposée ?", "Pour suivre l'orientation du col fémoral, qui n'est pas parfaitement transversal."]] },
-  { id: "ba-triple-flex", ch: "bassin", titre: "Pompage de hanche, membre en triple flexion", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd", padlet: PADLET + "wKmOZ52R72nVWzMA",
+  { id: "ba-triple-flex", ch: "bassin", titre: "Pompage de hanche, membre en triple flexion", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd",
     patient: "Décubitus dorsal, en bord de table ; membre inférieur traité en triple flexion, pied à plat sur la table.",
     praticien: "En bord de table, du côté traité, assis d'une fesse sur le pied du patient (ce qui fixe la jambe), un pied au sol, face au patient.",
     mains: ["Les deux mains sur la face antérieure de la cuisse, au-dessus de la patella, doigts entrelacés."],
@@ -69,7 +69,7 @@ B.techniques.push(
     pieges: ["Contrôle visuel de l'EIAS controlatérale.", "Assis sur le pied, le praticien fixe la jambe."],
     resume: "DD bord de table, triple flexion, pied à plat ; assis d'une fesse sur le pied du patient ; mains entrelacées au-dessus de la patella : se laisser tomber en arrière (coudes presque tendus), puis petites tractions rythmées ; regard sur l'EIAS opposée.",
     vf: [["On surveille l'EIAS homolatérale.", false, "L'EIAS controlatérale (l'homolatérale, c'est pour la traction à grand bras de levier)."]] },
-  { id: "ba-grand-levier", ch: "bassin", titre: "Traction de hanche à grand bras de levier", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd", padlet: PADLET + "x5A7arD3oD00Zwr6",
+  { id: "ba-grand-levier", ch: "bassin", titre: "Traction de hanche à grand bras de levier", art: "Coxo-fémorale", type: "Mobilisation", pos: "dd",
     patient: "Décubitus dorsal, en bord de table.",
     praticien: "Debout en légère fente, au pied du patient, décalé du côté traité.",
     mains: ["Main externe sous le calcanéus.", "Main interne sur le dos du pied, débordant sur le tibia, pour verrouiller la tibio-tarsienne."],
@@ -87,7 +87,7 @@ B.techniques.push(
     pieges: ["Extension limitée à 10-15°.", "La rotule reste libre.", "Dos vertical : le mouvement vient des jambes du praticien."],
     resume: "Procubitus bord de table ; debout du côté opposé, à hauteur du genou ; main céphalique sur le grand trochanter, avant-bras caudal en berceau (main au-dessus de la patella, pli du coude sous le genou) : extension 10-15°, légère traction, circumductions.",
     vf: [["Le praticien se place du côté traité.", false, "Du côté opposé (controlatéral), au plus près du patient."], ["On peut monter la hanche à 30° d'extension.", false, "10 à 15° au maximum."]] },
-  { id: "ba-rot-pv", ch: "bassin", titre: "Rotations de hanche en procubitus", art: "Coxo-fémorale", type: "Mobilisation", pos: "pv", padlet: PADLET + "yEPVZk7do7p2Zb0Y",
+  { id: "ba-rot-pv", ch: "bassin", titre: "Rotations de hanche en procubitus", art: "Coxo-fémorale", type: "Mobilisation", pos: "pv",
     patient: "Procubitus, au plus près du praticien.",
     praticien: "Debout du côté opposé, à hauteur du genou.",
     mains: ["Main céphalique sur le grand trochanter : rôle sensitif.", "Main caudale : prise bimalléolaire sur l'extrémité inférieure de la jambe, sans déborder sur la cheville ; elle amène le genou à 90° de flexion."],

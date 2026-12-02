@@ -61,7 +61,7 @@ export const OUTILS = [
     titre: "Bassin et hanche",
     annee: "P1",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
+    type: "Techniques, vidéos de l'école, tirage au sort",
     description: "Coxo-fémorale (circumductions, pompages en cuillère, tractions, rotations) et sacro-iliaque (procubitus, décubitus dorsal, volant).",
     fichier: "outils/tog.html?ch=bassin",
     emoji: "🦴"
@@ -71,7 +71,7 @@ export const OUTILS = [
     titre: "Genou",
     annee: "P1",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
+    type: "Techniques, vidéos de l'école, tirage au sort",
     description: "Tire-fesse, essorage, patella, tête fibulaire et fémoro-tibiale en procubitus.",
     fichier: "outils/tog.html?ch=genou",
     emoji: "🦵"
@@ -81,7 +81,7 @@ export const OUTILS = [
     titre: "Cheville et pied",
     annee: "P1",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
+    type: "Techniques, vidéos de l'école, tirage au sort",
     description: "Tibio-fibulaire inférieure, tibio-tarsienne (décoaptations, tire-botte, triangle), sous-talienne, Chopart, cunéiformes, Lisfranc et métatarsiens.",
     fichier: "outils/tog.html?ch=cheville",
     emoji: "🦶"
@@ -91,7 +91,7 @@ export const OUTILS = [
     titre: "Rachis lombaire",
     annee: "P1",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
+    type: "Techniques, vidéos de l'école, tirage au sort",
     description: "Rolling, mobilisations par la hanche, psoas, étirements des paravertébraux, décubitus latéral et position assise.",
     fichier: "outils/tog.html?ch=lombaire",
     emoji: "🧍"
@@ -101,7 +101,7 @@ export const OUTILS = [
     titre: "Épaule",
     annee: "P1",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
+    type: "Techniques, vidéos de l'école, tirage au sort",
     description: "Dénoyautage, gléno-humérale en décubitus dorsal et ventral, scapula en décubitus ventral et latéral (1re partie).",
     fichier: "outils/tog.html?ch=epaule-p1",
     emoji: "💪"
@@ -122,7 +122,7 @@ export const OUTILS = [
     annee: "P1",
     matiere: "T.O.G.",
     type: "Séance guidée, répétition espacée",
-    description: "Rappel actif, répétition mentale, animations et quiz, à la durée choisie, sur les parties du corps choisies.",
+    description: "Rappel actif, répétition mentale, vidéos de l'école et quiz, à la durée choisie, sur les parties du corps choisies.",
     fichier: "outils/tog.html?annee=p1#apprendre",
     emoji: "🧠"
   },
@@ -131,8 +131,8 @@ export const OUTILS = [
     titre: "Épaule",
     annee: "P2",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
-    description: "Gléno-humérale (bras de levier, locomotive) et sterno-claviculaire : installation, prises, réalisation et action, en animation.",
+    type: "Techniques, vidéos de l'école, tirage au sort",
+    description: "Gléno-humérale (bras de levier, locomotive) et sterno-claviculaire : installation, prises, réalisation et action, avec la vidéo de l'école.",
     fichier: "outils/tog.html?ch=epaule",
     emoji: "💪"
   },
@@ -141,7 +141,7 @@ export const OUTILS = [
     titre: "Coude",
     annee: "P2",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
+    type: "Techniques, vidéos de l'école, tirage au sort",
     description: "Circumductions, flexions-extensions, tête radiale (postériorisation, antériorisation) et membrane interosseuse.",
     fichier: "outils/tog.html?ch=coude",
     emoji: "🦾"
@@ -151,7 +151,7 @@ export const OUTILS = [
     titre: "Poignet et main",
     annee: "P2",
     matiere: "T.O.G.",
-    type: "Techniques, animations, tirage au sort",
+    type: "Techniques, vidéos de l'école, tirage au sort",
     description: "Radio-ulnaire inférieure, rangées du carpe, carpe en compression et en ouverture, trapézo-métacarpienne, métacarpes et doigts.",
     fichier: "outils/tog.html?ch=poignet",
     emoji: "✋"
@@ -182,7 +182,7 @@ export const OUTILS = [
     annee: "P2",
     matiere: "T.O.G.",
     type: "Séance guidée, répétition espacée",
-    description: "Rappel actif, répétition mentale, animations et quiz, à la durée choisie ; chaque technique revient juste avant d'être oubliée.",
+    description: "Rappel actif, répétition mentale, vidéos de l'école et quiz, à la durée choisie ; chaque technique revient juste avant d'être oubliée.",
     fichier: "outils/tog.html?annee=p2#apprendre",
     emoji: "🧠"
   },

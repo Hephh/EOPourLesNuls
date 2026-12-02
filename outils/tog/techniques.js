@@ -6,10 +6,10 @@
    Les id ne changent jamais (clés de progression et des vidéos).
    pos : installation du patient (dd décubitus dorsal, pv procubitus, assis fond de table, chaise face à la table).
    vf : [affirmation, vraie ?, explication] ; pq : [question « pourquoi », réponse] ; repere : image pour s'en souvenir ;
-   resume : une ligne pour l'antisèche ; padlet : vidéo de démonstration de l'école (Padlet de la promo, section TOG).
+   resume : une ligne pour l'antisèche. Vidéo de démonstration de l'école de chaque technique : tog/videos-padlet.js.
    ===================================================================== */
 window.TOG_BASE = {
-  // vidéos de démonstration de l'école : Padlet de la promo P2, section TOG (lien ouvert dans un nouvel onglet)
+  // Padlet de la promo P2, section TOG (lien général ; la vidéo de chaque technique est dans tog/videos-padlet.js)
   padlet: "https://padlet.com/EOParis/p2-npolc175r5iopod0/slideshow/section/376764959?locale=fr",
   chapitres: [
     { id: "epaule", nom: "Épaule, 2e partie", annee: "P2", partie: "epaule", emoji: "💪", source: "Polycopié Épaule (partie 2 sur 2)" },
@@ -21,7 +21,6 @@ window.TOG_BASE = {
     /* ---------------- Épaule ---------------- */
     {
       id: "ep-gh-levier", ch: "epaule", titre: "Abduction avec bras de levier", art: "Gléno-humérale", type: "Mobilisation", pos: "assis",
-      padlet: "https://padlet.com/EOParis/p2-npolc175r5iopod0/wish/do3MQJYzd3Rda15w",
       patient: "Assis en fond de table.",
       praticien: "Assis du côté traité, sur une fesse, derrière le patient, un pied au sol. Le patient pose son coude et son avant-bras sur l'épaule antérieure du praticien.",
       mains: ["Doigts entrelacés, les deux mains sur le moignon de l'épaule, en dehors de l'acromion."],
@@ -43,7 +42,6 @@ window.TOG_BASE = {
     },
     {
       id: "ep-gh-locomotive", ch: "epaule", titre: "Manivelle « locomotive »", art: "Gléno-humérale", type: "Mobilisation", pos: "dd",
-      padlet: "https://padlet.com/EOParis/p2-npolc175r5iopod0/wish/E1P8aXb5r4lyZwA9",
       patient: "Décubitus dorsal, au bord de la table.",
       praticien: "Debout du côté traité, à hauteur de l'épaule, le regard tourné vers les pieds du patient (caudal).",
       mains: [
@@ -69,7 +67,6 @@ window.TOG_BASE = {
     },
     {
       id: "ep-sc-clavicule", ch: "epaule", titre: "Mobilisation de la clavicule", art: "Sterno-claviculaire", type: "Mobilisation", pos: "dd",
-      padlet: "https://padlet.com/EOParis/p2-npolc175r5iopod0/wish/KxJvagrGRyoLWAg0",
       patient: "Décubitus dorsal, au bord de la table.",
       praticien: "Debout du côté traité, à hauteur de l'épaule, en légère fente céphalique ouverte vers le patient.",
       mains: [
@@ -95,7 +92,6 @@ window.TOG_BASE = {
     /* ---------------- Coude ---------------- */
     {
       id: "co-circum", ch: "coude", titre: "Circumductions du coude", art: "Huméro-ulnaire et huméro-radiale", type: "Mobilisation", pos: "dd",
-      padlet: "https://padlet.com/EOParis/p2-npolc175r5iopod0/wish/do3MQJdOmvvXW15w",
       patient: "Assis ou en décubitus dorsal.",
       praticien: "Debout du côté traité, en dedans du coude, en légère fente.",
       mains: [
@@ -117,7 +113,6 @@ window.TOG_BASE = {
     },
     {
       id: "co-flex-ext", ch: "coude", titre: "Flexions-extensions du coude", art: "Huméro-ulnaire et huméro-radiale", type: "Mobilisation", pos: "dd",
-      padlet: "https://padlet.com/EOParis/p2-npolc175r5iopod0/wish/MbejW1KeM3JxQNkG",
       patient: "Décubitus dorsal, au bord de la table, membre supérieur sorti de la table.",
       praticien: "Debout du côté traité, en fente céphalique ouverte vers le patient, à hauteur du coude.",
       mains: [
@@ -140,7 +135,6 @@ window.TOG_BASE = {
     },
     {
       id: "co-tr-post", ch: "coude", titre: "Postériorisation de la tête radiale", art: "Radio-ulnaire supérieure", type: "Mobilisation", pos: "dd",
-      padlet: "https://padlet.com/EOParis/p2-npolc175r5iopod0/wish/NvylWEx9n3PLZ0OX",
       patient: "Décubitus dorsal, bras en supination posé sur la table.",
       praticien: "Debout du côté traité, en dehors du coude, en fente céphalique ouverte vers le patient.",
       mains: [

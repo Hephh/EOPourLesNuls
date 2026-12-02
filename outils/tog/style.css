@@ -1,5 +1,5 @@
 /* =====================================================================
-   T.O.G. (P2) — styles de outils/tog.html (avec tog/app.js et tog/anim.js).
+   T.O.G. (P1 et P2) — styles de outils/tog.html (avec tog/app.js, tog/anim.js et tog/anim3d.js).
    Interface : variables de ../style.css (thème choisi dans les réglages du site, via reglages.js).
    Même coque que les modules viscéraux (barre du haut, onglets en bas ou à gauche).
    ===================================================================== */
@@ -253,6 +253,37 @@ main:focus{outline:none}
 .ed-form textarea{resize:vertical;min-height:48px;font:inherit}
 .ed-form .champ-lab small{color:var(--muted);font-weight:500}
 .modal .modal-corps{max-height:min(88vh,900px);overflow:auto}
+
+/* ---------- vidéo de l'école : affiche, puis lecteur de Padlet au clic ---------- */
+.pvid{margin:12px 0 6px}
+.pvid-affiche{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:14px;overflow:hidden;background:#101114;cursor:pointer}
+.pvid-affiche img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
+.pvid-affiche:hover img{transform:scale(1.015)}
+.pvid-affiche::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.42))}
+.pvid-affiche:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.pvid-lire{position:absolute;left:50%;top:50%;z-index:1;display:grid;place-items:center;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--accent);color:var(--accent-text);box-shadow:0 6px 22px rgba(0,0,0,.35);transition:transform .2s ease}
+.pvid-affiche:hover .pvid-lire{transform:scale(1.06)}
+.pvid-lire svg{width:28px;height:28px;margin-left:3px;fill:currentColor}
+.pvid-duree{position:absolute;right:10px;bottom:10px;z-index:1;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.pvid figcaption{margin-top:6px;font-size:.8125rem;color:var(--muted)}
+.pvid figcaption a{color:inherit}
+.spoiler-ouvert .pvid{margin:0}
+.spoiler-ouvert .pvid+.tech-videos{margin-top:12px}
+@media (prefers-reduced-motion:reduce){.pvid-affiche img,.pvid-lire{transition:none}}
+/* admin : vidéos du Padlet */
+.adm-pad-h{margin-top:22px}
+.pad-h{margin:18px 0 8px;font-size:1rem}
+.pad-liste{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.pad-liste li{display:grid;gap:8px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.pad-t b{display:block;line-height:1.35}
+.pad-t small{color:var(--muted)}
+.pad-c{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pad-c select{flex:1 1 100%;min-width:0;margin:0}
+.pad-c .btn{margin-left:auto}
+.pad-ok{font-weight:700;color:var(--ok)}
+.pad-sans{margin:14px 0}
+.pad-sans summary{cursor:pointer;font-weight:650}
+.pad-sans ul{margin:8px 0 0;padding-left:18px;font-size:.875rem}
 
 /* ---------- animations (tog/anim.js) ---------- */
 .anim{margin:12px 0 6px;padding:10px 10px 8px;border-radius:16px;background:var(--bg);border:1px solid var(--line-2)}

@@ -1,10 +1,11 @@
 /* =====================================================================
-   T.O.G. (P2) — techniques de palpation, mobilisation et TOG.
+   T.O.G. (P1 et P2) — techniques de palpation, mobilisation et TOG.
    Page unique outils/tog.html : ?ch=<chapitre> pour un chapitre (Épaule, Coude…), sinon tous les chapitres, à cocher.
-   Onglets : #techniques (fiches, animations, vidéos, antisèche), #apprendre (séance guidée), #tirage (comme à l'examen).
-   Contenu : tog/techniques.js (window.TOG_BASE), corrigé ou complété par l'admin depuis cette page (site/techniques,
-   via window.Compte) ; animations : tog/anim.js (window.TOG_ANIM) ; vidéos : envoyées par l'admin (compressées ici,
-   stockées par compte.js) ou liens (YouTube, Google Drive, Padlet de l'école).
+   Onglets : #techniques (fiches, vidéos, antisèche), #apprendre (séance guidée), #tirage (comme à l'examen).
+   Contenu : tog/techniques.js et techniques-p1.js (window.TOG_BASE), corrigé ou complété par l'admin depuis cette page
+   (site/techniques, via window.Compte). Vidéos : celle de l'école (tog/videos-padlet.js, window.TOG_PADLET : lecteur de
+   Padlet intégré, fichiers jamais recopiés) à la place de l'animation ; sans elle, animation 3D ou 2D (tog/anim3d.js,
+   tog/anim.js) ; en plus, vidéos envoyées par l'admin (compressées ici, stockées par compte.js) ou liens (YouTube, Drive).
    Méthodes : rappel actif (le nom s'affiche, on récite, puis grille de 4 éléments), répétition espacée par technique
    (1, 2, 4, 8, 16, 32 jours), exercices ciblés sur ce qui manque, répétition mentale guidée, pratique du geste,
    chapitres mélangés, tirage au sort chronométré comme à l'examen ; séances Veille et Matin.
@@ -78,6 +79,14 @@ const BASE = window.TOG_BASE || { chapitres: [], techniques: [] };
 const BASE_IDS = new Set(BASE.techniques.map((t) => t.id));
 const BASE_CH = new Set(BASE.chapitres.map((c) => c.id));
 const PADLET = lienOk(BASE.padlet) ? BASE.padlet : '';
+/* vidéos de l'école (Padlet de la promo, section TOG) : on affiche le lecteur de Padlet, sans recopier les fichiers */
+const PAD = Object.assign({ lecteur: '', compte: '', tableaux: {}, videos: {} }, window.TOG_PADLET || {});
+const SID = /^[0-9a-f]{32}$/;
+const postPadlet = (annee, h) => (PAD.tableaux[annee] && lienOk(PAD.tableaux[annee].url) ? PAD.tableaux[annee].url + '/wish/' + h : '');
+const lecteurPadlet = (sid, auto) => PAD.lecteur + encodeURIComponent('https://api.cloudflare.com/client/v4/accounts/' + PAD.compte + '/stream/' + sid) + (auto ? '&autoplay=true' : '');
+const miniature = (sid) => 'https://videodelivery.net/' + sid + '/thumbnails/thumbnail.jpg?time=6s&height=360';
+const aVideo = (t) => !!(t && lienOk(PAD.lecteur) && /^[0-9a-f]{32}$/.test(PAD.compte) && SID.test(t.padletVideo || ''));
+const dureeTxt = (s) => (s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') : s > 0 ? s + ' s' : '');
 const POSITIONS = { dd: 'Décubitus dorsal', pv: 'Procubitus', dl: 'Décubitus latéral', assis: 'Assis en fond de table', chaise: 'Assis face à la table' };
 const TYPES = ['Mobilisation', 'Étirement', 'Technique globale'];
 const ELEMENTS = [['inst', 'Installation', 'patient et praticien'], ['prises', 'Prises', 'les deux mains'], ['real', 'Réalisation', 'les temps, dans l\'ordre'], ['action', 'Action', 'le but de la technique']];
@@ -97,6 +106,8 @@ function propreTech(o) {
   if (idOk(o.ch)) r.ch = o.ch;
   if (POSITIONS[o.pos]) r.pos = o.pos;
   if (typeof o.padlet === 'string') r.padlet = lienOk(o.padlet) ? o.padlet : '';
+  if (typeof o.padletVideo === 'string') r.padletVideo = SID.test(o.padletVideo) ? o.padletVideo : '';
+  if (typeof o.padletDuree === 'number' && o.padletDuree >= 0 && o.padletDuree < 36000) r.padletDuree = Math.round(o.padletDuree);
   if (o.supprime === true) r.supprime = true;
   return r;
 }
@@ -116,9 +127,13 @@ function fusionner() {
   CHAP = BASE.chapitres.map((c) => Object.assign({}, c, parId.has(c.id) ? propreChap(parId.get(c.id)) : {}))
     .concat(dc.filter((c) => !BASE_CH.has(c.id)).map((c) => Object.assign({ id: c.id, nom: 'Chapitre', emoji: '🤲', ajoute: true }, propreChap(c))));
   TECH = [];
-  for (const t of BASE.techniques) {
+  for (const t0 of BASE.techniques) {
+    const pv = PAD.videos[t0.id];
+    const t = Array.isArray(pv) && SID.test(pv[2] || '') ? Object.assign({}, t0, { padlet: postPadlet(pv[0], pv[1]) || t0.padlet, padletVideo: pv[2], padletDuree: Number(pv[3]) || 0 }) : t0;
     const o = DIST.techniques[t.id];
     const m = o && typeof o === 'object' ? propreTech(o) : null;
+    // lien Padlet changé par l'admin sans vidéo lue : plus de lecteur (il montrerait la vidéo de l'ancien post)
+    if (m && 'padlet' in m && m.padlet !== (t.padlet || '') && !('padletVideo' in m)) m.padletVideo = '';
     const r = m ? Object.assign({}, t, m, { modifiee: true }) : Object.assign({}, t);
     if (r.supprime) { if (ADMIN) TECH.push(Object.assign(r, { masquee: true })); } else TECH.push(r);
   }
@@ -319,8 +334,21 @@ function monterUne(el, id, mode) {
   if (m === '3d') window.TOG_3D.monter(el, id, { reduit, basculer: deux ? () => { S.anim = '2d'; save(); monterUne(el, id, '2d'); } : null, repli: deux ? () => monterUne(el, id, '2d') : null });
   else if (m === '2d') window.TOG_ANIM.monter(el, id, { reduit, basculer: trois ? () => { S.anim = '3d'; save(); monterUne(el, id, '3d'); } : null });
 }
-function ficheHtml(t, avecAnim) {
-  return (avecAnim && aAnim(t.id) ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '')
+/* vidéo de l'école : une affiche (miniature) ; le lecteur de Padlet ne se charge qu'au clic, et démarre aussitôt.
+   auto : lecteur tout de suite (après « Dévoiler » au tirage, le clic vient d'avoir lieu). */
+const cadrePadlet = (t) => '<div class="video-cadre"><iframe src="' + esc(lecteurPadlet(t.padletVideo, true)) + '" title="Démonstration : ' + esc(t.titre) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+function videoEcole(t, auto) {
+  return '<figure class="pvid">' + (auto ? cadrePadlet(t)
+    : '<button type="button" class="pvid-affiche" data-act="pvid" data-id="' + esc(t.id) + '" aria-label="Lire la vidéo de démonstration' + (t.padletDuree ? ' (' + dureeTxt(t.padletDuree) + ')' : '') + '">'
+      + '<img src="' + esc(miniature(t.padletVideo)) + '" alt="" decoding="async">'
+      + '<span class="pvid-lire" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>'
+      + (t.padletDuree ? '<span class="pvid-duree">' + esc(dureeTxt(t.padletDuree)) + '</span>' : '') + '</button>')
+    + '<figcaption>Démonstration de l\'école' + (lienOk(t.padlet) ? ' · <a href="' + esc(t.padlet) + '" target="_blank" rel="noopener">voir sur Padlet</a>' : '') + '</figcaption></figure>';
+}
+/* média de la fiche : la vidéo de l'école, sinon l'animation (3D ou 2D) en attendant qu'elle soit publiée */
+const mediaHtml = (t) => (aVideo(t) ? videoEcole(t) : aAnim(t.id) ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '');
+function ficheHtml(t, avecMedia) {
+  return (avecMedia ? mediaHtml(t) : '')
     + '<div class="tech-grille">'
     + '<section class="tg-inst"><h4>Installation</h4><p><b>Patient.</b> ' + esc(t.patient) + '</p><p><b>Praticien.</b> ' + esc(t.praticien) + '</p></section>'
     + '<section class="tg-prises"><h4>Prises</h4><ul>' + t.mains.map((m) => '<li>' + esc(m) + '</li>').join('') + '</ul></section>'
@@ -353,7 +381,7 @@ function zoneVideo(t, avecAdmin) {
     h += e ? '<button class="btn" type="button" data-act="video" data-id="' + esc(t.id) + '">' + ICO.video + 'Voir la vidéo (' + e.nom + ')</button>'
       : '<a class="btn" href="' + esc(v.lien) + '" target="_blank" rel="noopener">' + ICO.ext + 'Voir la vidéo</a>';
   }
-  if (lienOk(t.padlet)) h += '<a class="btn" href="' + esc(t.padlet) + '" target="_blank" rel="noopener">' + ICO.ext + 'Démonstration de l\'école (Padlet)</a>';
+  if (lienOk(t.padlet) && !aVideo(t)) h += '<a class="btn" href="' + esc(t.padlet) + '" target="_blank" rel="noopener">' + ICO.ext + 'Démonstration de l\'école (Padlet)</a>';
   if (avecAdmin && ADMIN) {
     h += '<button class="btn adm" type="button" data-act="envoyer" data-id="' + esc(t.id) + '">' + ICO.envoi + (v && v.id ? 'Remplacer la vidéo' : 'Envoyer une vidéo') + '</button>'
       + '<button class="btn adm" type="button" data-act="lier" data-id="' + esc(t.id) + '">' + ICO.lien + 'Lien vidéo</button>'
@@ -419,11 +447,19 @@ function antisecheHtml(ts, titre) {
     + parCh.map((c) => '<h4>' + esc(c.nom) + '</h4><ul>' + ts.filter((t) => t.ch === c.id).map((t) => '<li><b>' + esc(t.titre) + '.</b> ' + esc(resumeDe(t)) + '</li>').join('') + '</ul>').join('')
     + '</div>' + (voixDispo() ? '<button class="btn" type="button" data-act="ecouter">' + ICO.audio + '<span>Écouter l\'antisèche</span></button>' : '');
 }
+function avecQuoi(ts) {
+  const n = ts.length, nv = ts.filter(aVideo).length, na = ts.filter((t) => !aVideo(t) && aAnim(t.id)).length;
+  if (!n) return 'à venir';
+  if (nv === n) return (n > 1 ? 'chacune ' : '') + 'avec la vidéo de démonstration de l\'école';
+  if (nv) return 'avec la vidéo de démonstration de l\'école pour ' + nv + ' sur ' + n + (na ? ', une animation pour ' + (na === n - nv ? 'les autres' : na) + ' en attendant leur vidéo' : '');
+  if (na === n) return (n > 1 ? 'chacune ' : '') + 'avec son animation';
+  return na ? 'avec une animation pour ' + na + ' sur ' + n : 'sans vidéo pour l\'instant';
+}
 function rendreTechniques(cible) {
   const f = chFixe(), ts = affichees(), act = ts.filter((t) => !t.masquee);
   if (cible && TECHS[cible]) OUVERTES.add(cible);
   let h = '<div class="pband"><p class="sur">T.O.G. · palpation, mobilisation et TOG</p><h2>' + (f ? esc(f.nom) : 'Les techniques') + '</h2>'
-    + '<p class="sub">' + (f && f.source ? esc(f.source) + ' · ' : '') + pluriel(act.length, 'technique') + ' : installation, prises, réalisation et action, chacune avec son animation.</p>'
+    + '<p class="sub">' + (f && f.source ? esc(f.source) + ' · ' : '') + pluriel(act.length, 'technique') + ' : installation, prises, réalisation et action, ' + avecQuoi(act) + '.</p>'
     + puces() + stats(act)
     + '<div class="btns"><a class="btn btn-primary" href="#apprendre">' + ICO.ampoule + 'Séance guidée</a><a class="btn" href="#tirage">' + ICO.de + 'Tirage au sort</a></div>'
     + '<div class="seg vue-fiche" role="group" aria-label="Affichage"><button type="button" data-fiche="fiches" aria-pressed="' + (S.vueFiche !== 'antiseche') + '">Fiches détaillées</button><button type="button" data-fiche="antiseche" aria-pressed="' + (S.vueFiche === 'antiseche') + '">Antisèche</button></div>'
@@ -678,7 +714,7 @@ function etapeHtml(e) {
   switch (e.t) {
     case 'decouvrir':
       return sur('Découverte · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p class="sub">' + esc(t.art) + '</p>'
-        + '<p class="sub petit">Lisez la fiche et regardez l\'animation : dans quelques minutes, il faudra la réciter sans la voir.</p>'
+        + '<p class="sub petit">Lisez la fiche' + (aVideo(t) ? ' et regardez la vidéo de l\'école' : aAnim(t.id) ? ' et regardez l\'animation' : '') + ' : dans quelques minutes, il faudra la réciter sans la voir.</p>'
         + ficheHtml(t, true) + zoneVideo(t, false) + suite('J\'ai lu, je continue');
     case 'rappel': {
       let h = sur((e.examen ? 'Tirage blanc · ' : e.reprise || e.suite ? 'Encore une fois · ' : 'Rappel · ') + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p class="sub">' + esc(t.art) + '</p>';
@@ -1012,22 +1048,23 @@ function tirageEnCours() {
     + (S.tir.chrono ? '<div class="tir-chrono">' + ICO.chrono + '<span class="tir-chrono-t">' + mmss(S.tir.chrono) + '</span><button class="btn btn-sm" type="button" data-tir="chrono">' + (TIR.pause ? 'Reprendre' : 'Pause') + '</button></div>' : '')
     + '<div class="tir-spoiler">' + spoilerHtml(t) + '</div><div class="tir-corps">' + corpsTirage(t) + '</div></div>';
 }
-/* vidéo (ou animation) de la technique tirée : présente, mais cachée tant qu'on ne touche pas pour la dévoiler */
+/* vidéo de l'école (ou animation) de la technique tirée : présente, mais cachée tant qu'on ne touche pas pour la dévoiler ;
+   la vidéo de l'école reste ici (elle démarre au dévoilement), l'animation passe dans la fiche quand on la voit */
 function spoilerHtml(t) {
-  const v = DIST.videos[t.id], video = !!(v && (v.id || lienOk(v.lien))), padlet = lienOk(t.padlet), anim = aAnim(t.id);
-  if (!video && !padlet && !anim) return '';
+  const v = DIST.videos[t.id], video = !!(v && (v.id || lienOk(v.lien))), ecole = aVideo(t), padlet = lienOk(t.padlet), anim = aAnim(t.id);
+  if (!video && !ecole && !padlet && !anim) return '';
   if (!TIR.devoile) {
     return '<button type="button" class="spoiler" data-tir="devoiler"><span class="spoiler-fond" aria-hidden="true"></span><span class="spoiler-txt">' + ICO.oeil
-      + '<b>' + (video || padlet ? 'Vidéo masquée' : 'Animation masquée') + '</b><small>Essayez d\'abord sans regarder, puis touchez pour dévoiler</small></span></button>';
+      + '<b>' + (video || ecole || padlet ? 'Vidéo masquée' : 'Animation masquée') + '</b><small>Essayez d\'abord sans regarder, puis touchez pour dévoiler</small></span></button>';
   }
-  return '<div class="spoiler-ouvert">' + (anim && !TIR.vu ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '') + zoneVideo(t, false) + '</div>';
+  return '<div class="spoiler-ouvert">' + (ecole ? videoEcole(t, true) : anim && !TIR.vu ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '') + zoneVideo(t, false) + '</div>';
 }
 function corpsTirage(t) {
   if (!TIR.vu) {
     return '<p>Installez le patient, placez-vous, réalisez la technique et expliquez son action, comme devant l\'examinateur.</p>'
       + '<button class="btn btn-primary btn-plein" type="button" data-tir="voir">' + ICO.oeil + 'Voir la fiche et m\'évaluer</button><button class="lienbtn" type="button" data-tir="passer">Passer cette technique</button>';
   }
-  const h = ficheHtml(t, true);
+  const h = ficheHtml(t, !aVideo(t));
   if (!TIR.valide) return h + grilleHtml(TIR.sus, 'tir') + '<button class="btn btn-primary btn-plein" type="button" data-tir="valider">Valider</button>';
   return h + bilanRappel(t.id, TIR.nb, TIR.sus, true) + '<button class="btn btn-primary btn-plein" type="button" data-tir="suivant">' + (TIR.i + 1 < TIR.ids.length ? 'Technique suivante' : 'Voir le résultat') + '</button>';
 }
@@ -1058,7 +1095,7 @@ function actionTir(a, b) {
       TIR.devoile = true;
       majPartieTirage('tir-spoiler', spoilerHtml(t));
       const bt = document.querySelector('#v-tirage .tir-spoiler [data-act="video"]');
-      if (bt) jouerVideo(id, bt);
+      if (bt && !aVideo(t)) jouerVideo(id, bt);
       return;
     }
     case 'el': { const i = Number(b.dataset.i); TIR.sus[i] = !TIR.sus[i]; b.setAttribute('aria-pressed', String(TIR.sus[i])); return; }
@@ -1086,7 +1123,93 @@ function actionTir(a, b) {
 function adminChapitres() {
   return '<div class="pband adm-ch"><h3 class="ap-h">Admin · chapitres</h3><p class="sub petit">Un nouveau polycopié ? Ajoutez son chapitre : il apparaît dans les choix de cette page et comme une ligne dans son année (T.O.G.) sur l\'accueil.</p>'
     + '<ul class="adm-liste">' + CHAP.map((c) => '<li><span>' + esc((c.emoji ? c.emoji + ' ' : '') + c.nom) + ' · ' + anneeCh(c) + (c.cache ? ' · masqué' : '') + '</span><span class="btns"><button class="btn btn-sm" type="button" data-act="ch-modifier" data-ch="' + esc(c.id) + '">Modifier</button><button class="btn btn-sm" type="button" data-act="ch-cacher" data-ch="' + esc(c.id) + '">' + (c.cache ? 'Afficher' : 'Masquer') + '</button></span></li>').join('') + '</ul>'
-    + '<button class="btn" type="button" data-act="ch-ajouter">' + ICO.plus + 'Ajouter un chapitre</button></div>';
+    + '<button class="btn" type="button" data-act="ch-ajouter">' + ICO.plus + 'Ajouter un chapitre</button>'
+    + '<h3 class="ap-h adm-pad-h">Admin · vidéos de l\'école</h3><p class="sub petit">' + pluriel(TECH.filter((t) => !t.masquee && aVideo(t)).length, 'technique') + ' avec la vidéo du Padlet de la promo. Une nouvelle vidéo publiée dans la section TOG d\'un Padlet ? Vérifiez ici et rattachez-la à sa technique.</p>'
+    + '<button class="btn" type="button" data-act="ch-padlet">' + ICO.video + 'Vidéos du Padlet</button></div>';
+}
+
+/* ---------- admin : vidéos des Padlet de la promo (API publique de Padlet, lue au moment de vérifier) ---------- */
+async function postsPadlet(tab, toutes) {
+  let tout = [], suite = '';
+  for (let g = 0; g < 30; g++) {
+    const r = await fetch('https://padlet.com/api/10/wishes?wall_hashid=' + encodeURIComponent(tab.id) + '&page_start=' + encodeURIComponent(suite), { credentials: 'omit' });
+    if (!r.ok) throw new Error('Padlet ne répond pas (' + r.status + ')');
+    const j = await r.json();
+    tout = tout.concat(Array.isArray(j.data) ? j.data : []);
+    suite = j.meta && j.meta.next ? String(j.meta.next) : '';
+    if (!suite) break;
+    if (suite.includes('page_start=')) suite = new URL(suite, 'https://padlet.com').searchParams.get('page_start') || '';
+  }
+  return tout.map((w) => (w && w.attributes) || {}).filter((a) => toutes || a.wall_section_id === tab.section).map((a) => {
+    const l = a.attachment_link || {}, m = /stream%2F([0-9a-f]{32})/.exec(l.embed_code || '');
+    return { h: String(a.hashid || '').replace(/^post_/, ''), titre: String(a.subject || a.headline || 'Sans titre').replace(/\s+/g, ' ').trim(), sid: m ? m[1] : '', duree: Math.round((l.metadata && l.metadata.duration) || 0) };
+  }).filter((p) => p.h && p.sid);
+}
+/* lien collé par l'admin (https://padlet.com/…/wish/<post>) : post cherché dans le Padlet connu qui a cette adresse */
+async function trouverPost(lien) {
+  const m = /^https:\/\/padlet\.com\/[^/?#]+\/[^/?#]+\/wish\/([A-Za-z0-9]+)/.exec(lien || '');
+  if (!m) return null;
+  for (const tab of Object.values(PAD.tableaux)) {
+    if (!tab || !lienOk(tab.url) || !lien.startsWith(tab.url + '/')) continue;
+    const p = (await postsPadlet(tab, true)).find((x) => x.h === m[1]);
+    if (p) return p;
+  }
+  return null;
+}
+/* rapprochement titre du post / technique, pour proposer la bonne technique en premier */
+const MOTS_VIDES = new Set(['mobilisation', 'mobilisations', 'technique', 'techniques', 'articulation', 'articulations', 'articulaire', 'avec', 'dans', 'pour', 'rapport', 'decubitus', 'position', 'musculaire', 'muscles']);
+const motsDe = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/procubitus/g, 'ventral').split(/[^a-z0-9]+/).filter((x) => x.length > 3 && !MOTS_VIDES.has(x));
+const proches = (p, ts) => { const a = new Set(motsDe(p.titre)); return ts.map((t) => ({ t, s: motsDe(t.titre + ' ' + t.art).filter((x) => a.has(x)).length })).sort((x, y) => y.s - x.s); };
+async function videosPadlet() {
+  const fin = '<div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>';
+  ouvrirModal('<h3>Vidéos du Padlet</h3><p class="sub">Lecture des sections TOG des Padlet de la promo…</p>' + fin);
+  let posts;
+  try {
+    posts = (await Promise.all(Object.entries(PAD.tableaux).map(async ([a, tab]) => (await postsPadlet(tab)).map((p) => Object.assign(p, { annee: a, lien: postPadlet(a, p.h) }))))).flat();
+  } catch (e) {
+    if (modal.open) ouvrirModal('<h3>Vidéos du Padlet</h3><p class="erreur">Padlet ne répond pas pour le moment. Réessayez dans quelques minutes.</p>' + fin);
+    return;
+  }
+  if (!modal.open) return;
+  const actives = TECH.filter((t) => !t.masquee);
+  const sids = new Set(posts.map((p) => p.sid)), prises = new Set(actives.filter(aVideo).map((t) => t.padletVideo));
+  const nouveaux = posts.filter((p) => !prises.has(p.sid));
+  const parties = actives.filter((t) => aVideo(t) && !sids.has(t.padletVideo));
+  const sans = actives.filter((t) => !aVideo(t));
+  const anneeT = (t) => anneeCh(CHAP.find((c) => c.id === t.ch) || {});
+  const choixTech = (p) => {
+    const ts = actives.filter((t) => anneeT(t) === p.annee);
+    const tri = proches(p, ts.filter((t) => !aVideo(t))).concat(proches(p, ts.filter(aVideo)));
+    const meilleur = tri.length && tri[0].s > 0 && !aVideo(tri[0].t) ? tri[0].t.id : '';
+    return '<select class="champ" data-pour="' + esc(p.sid) + '" aria-label="Technique de cette vidéo"><option value="">Choisir la technique…</option>'
+      + tri.map(({ t }) => '<option value="' + esc(t.id) + '"' + (t.id === meilleur ? ' selected' : '') + '>' + esc(nomCh(t.ch) + ' · ' + t.titre + (aVideo(t) ? ' (a déjà une vidéo)' : '')) + '</option>').join('') + '</select>';
+  };
+  const parAnnee = Object.keys(PAD.tableaux).map((a) => a + ' : ' + pluriel(posts.filter((p) => p.annee === a).length, 'vidéo')).join(' · ');
+  ouvrirModal('<h3>Vidéos du Padlet</h3><p class="sub">' + esc(parAnnee) + ' dans les sections TOG ; ' + pluriel(prises.size, 'technique') + ' en ont une.</p>'
+    + (nouveaux.length
+      ? '<h4 class="pad-h">' + (nouveaux.length > 1 ? nouveaux.length + ' vidéos à rattacher' : 'Une vidéo à rattacher') + '</h4><ul class="pad-liste">' + nouveaux.map((p) => '<li data-li="' + esc(p.sid) + '"><div class="pad-t"><b>' + esc(p.titre) + '</b><small>' + esc(p.annee) + (p.duree ? ' · ' + esc(dureeTxt(p.duree)) : '') + ' · <a href="' + esc(p.lien) + '" target="_blank" rel="noopener">voir sur Padlet</a></small></div>'
+        + '<div class="pad-c">' + choixTech(p) + '<button class="btn btn-primary btn-sm" type="button" data-rattacher="' + esc(p.sid) + '">Rattacher</button></div></li>').join('') + '</ul>'
+      : '<p class="fb bien">Toutes les vidéos des Padlet sont rattachées à leur technique.</p>')
+    + (parties.length ? '<h4 class="pad-h">Plus sur le Padlet</h4><p class="sub petit">Ces vidéos ont été retirées du Padlet : leur lecteur ne marche plus.</p><ul class="pad-liste">' + parties.map((t) => '<li data-li="' + esc(t.id) + '"><div class="pad-t"><b>' + esc(t.titre) + '</b><small>' + esc(nomCh(t.ch)) + '</small></div><div class="pad-c"><button class="btn btn-sm" type="button" data-retirer="' + esc(t.id) + '">Retirer la vidéo</button></div></li>').join('') + '</ul>' : '')
+    + (sans.length ? '<details class="pad-sans"><summary>' + pluriel(sans.length, 'technique') + ' sans vidéo de l\'école</summary><ul>' + sans.map((t) => '<li>' + esc(nomCh(t.ch) + ' · ' + t.titre) + '</li>').join('') + '</ul></details>' : '')
+    + '<p class="sub petit">La fiche affiche le lecteur de Padlet : les fichiers restent sur Padlet. Pour changer la vidéo d\'une technique, collez le lien de son post dans «&nbsp;Modifier&nbsp;».</p>' + fin, (m) => {
+    m.querySelectorAll('[data-rattacher]').forEach((b) => { b.onclick = async () => {
+      const p = posts.find((x) => x.sid === b.dataset.rattacher), sel = m.querySelector('select[data-pour="' + CSS.escape(b.dataset.rattacher) + '"]');
+      const id = sel && sel.value, t = id && TECHS[id];
+      if (!p || !t) { toast('Choisissez la technique de cette vidéo'); return; }
+      b.disabled = true; sel.disabled = true;
+      const ok = await publier({ ['techniques.' + id]: Object.assign({}, DIST.techniques[id] || {}, { padlet: p.lien, padletVideo: p.sid, padletDuree: p.duree }) }, 'Vidéo rattachée à « ' + t.titre + ' »');
+      const li = b.closest('li');
+      if (ok && li) li.querySelector('.pad-c').innerHTML = '<span class="pad-ok">Rattachée à « ' + esc(t.titre) + ' »</span>';
+      else { b.disabled = false; sel.disabled = false; }
+    }; });
+    m.querySelectorAll('[data-retirer]').forEach((b) => { b.onclick = async () => {
+      const id = b.dataset.retirer; if (!TECHS[id]) return;
+      b.disabled = true;
+      const ok = await publier({ ['techniques.' + id]: Object.assign({}, DIST.techniques[id] || {}, { padlet: '', padletVideo: '' }) }, 'Vidéo retirée');
+      if (ok) b.closest('.pad-c').innerHTML = '<span class="pad-ok">Retirée</span>'; else b.disabled = false;
+    }; });
+  });
 }
 async function publier(maj, message) {
   try {
@@ -1113,7 +1236,7 @@ function editer(id, ch) {
     + '<label class="champ-lab" for="ed-pos">Installation du patient (pictogramme)</label><select class="champ" id="ed-pos">' + Object.entries(POSITIONS).map(([k, l]) => '<option value="' + k + '"' + (k === v.pos ? ' selected' : '') + '>' + l + '</option>').join('') + '</select>'
     + zone('patient', 'Patient', 2) + zone('praticien', 'Praticien', 3) + zone('mains', 'Prises', 4, 'une par ligne') + zone('temps', 'Réalisation', 5, 'un temps par ligne, dans l\'ordre')
     + zone('action', 'Action', 2) + zone('pieges', 'Points d\'attention', 3, 'un par ligne') + zone('variante', 'Variante', 2) + zone('repere', 'Pour s\'en souvenir', 2) + zone('resume', 'Antisèche', 2, 'une ligne')
-    + '<label class="champ-lab" for="ed-padlet">Démonstration de l\'école <small>(lien Padlet, facultatif)</small></label><input class="champ" id="ed-padlet" type="url" placeholder="https://padlet.com/…" value="' + esc(v.padlet || '') + '">'
+    + '<label class="champ-lab" for="ed-padlet">Vidéo de l\'école <small>(lien du post sur le Padlet de la promo : sa vidéo s\'affiche dans la fiche)</small></label><input class="champ" id="ed-padlet" type="url" placeholder="https://padlet.com/…/wish/…" value="' + esc(v.padlet || '') + '">'
     + '<p class="erreur" id="ed-err" role="alert" hidden></p>'
     + '<div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button>'
     + (t && !t.ajoutee && t.modifiee && !t.masquee ? '<button class="btn" type="button" id="ed-orig">Rétablir la version d\'origine</button>' : '')
@@ -1131,8 +1254,18 @@ function editer(id, ch) {
       if (d.padlet && !lienOk(d.padlet)) return err('Le lien doit commencer par https://');
       const nid = t ? t.id : 'x-' + slug(d.titre) + '-' + Date.now().toString(36).slice(-4);
       const bouton = m.querySelector('[type="submit"]'); bouton.disabled = true;
+      // vidéo de l'école : gardée si le lien n'a pas changé, sinon lue sur le post Padlet collé
+      const avant = t ? t.padlet || '' : '';
+      let pv = t && d.padlet === avant ? { padletVideo: t.padletVideo || '', padletDuree: t.padletDuree || 0 } : { padletVideo: '', padletDuree: 0 }, sansLecteur = false;
+      if (d.padlet && d.padlet !== avant) {
+        bouton.textContent = 'Lecture du post Padlet…';
+        try { const p = await trouverPost(d.padlet); if (p) pv = { padletVideo: p.sid, padletDuree: p.duree }; } catch (e) {}
+        sansLecteur = !pv.padletVideo;
+      }
+      Object.assign(d, pv);
       fermerModal();
-      if (await publier({ ['techniques.' + nid]: d }, t ? 'Technique enregistrée' : 'Technique ajoutée')) { OUVERTES.add(nid); rendre(); }
+      const fait = t ? 'Technique enregistrée' : 'Technique ajoutée';
+      if (await publier({ ['techniques.' + nid]: d }, sansLecteur ? fait + ' ; sa vidéo s\'ouvrira sur Padlet' : fait)) { OUVERTES.add(nid); rendre(); }
     };
     const orig = m.querySelector('#ed-orig');
     if (orig) orig.onclick = () => confirmer('Rétablir la version d\'origine ?', 'Vos modifications de cette technique sont effacées pour tout le monde.', 'Rétablir', () => publier({ ['techniques.' + t.id]: null }, 'Version d\'origine rétablie'));
@@ -1309,7 +1442,7 @@ function modalVideo(id) {
 function modalLien(id) {
   const t = TECHS[id]; if (!t) return;
   const actuel = (DIST.videos[id] || {}).lien || '';
-  ouvrirModal('<h3>Lien vidéo : ' + esc(t.titre) + '</h3><p>Une vidéo hébergée ailleurs : YouTube (même non répertoriée) et Google Drive s\'affichent dans la page ; les autres liens (Padlet, Vimeo…) s\'ouvrent dans un nouvel onglet.</p>'
+  ouvrirModal('<h3>Lien vidéo : ' + esc(t.titre) + '</h3><p>Une vidéo de plus, hébergée ailleurs : YouTube (même non répertoriée) et Google Drive s\'affichent dans la page ; les autres liens (Vimeo…) s\'ouvrent dans un nouvel onglet. La vidéo de l\'école (Padlet de la promo) se règle dans «&nbsp;Modifier&nbsp;».</p>'
     + '<form id="f-lien" novalidate><label class="champ-lab" for="l-url">Adresse de la vidéo</label><input class="champ" id="l-url" type="url" placeholder="https://…" value="' + esc(actuel) + '"><p class="erreur" id="l-err" role="alert" hidden></p>'
     + '<div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div></form>', (m) => {
     m.querySelector('#f-lien').onsubmit = async (ev) => {
@@ -1327,6 +1460,8 @@ function action(a, b) {
   switch (a) {
     case 'entrainer': construireSeance('une', id); return;
     case 'video': jouerVideo(id, b); return;
+    case 'pvid': if (TECHS[id] && aVideo(TECHS[id])) b.outerHTML = cadrePadlet(TECHS[id]); return;
+    case 'ch-padlet': videosPadlet(); return;
     case 'envoyer': modalVideo(id); return;
     case 'lier': modalLien(id); return;
     case 'retirer': confirmer('Retirer la vidéo ?', 'Elle disparaît pour tous les membres. Une vidéo envoyée est effacée définitivement.', 'Retirer', async () => {

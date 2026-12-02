@@ -79,14 +79,15 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
   techniques { id, ch, titre, art, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action, pieges[],
-  variante, repere, resume, vf, pq, padlet }), `app.js` (moteur), `anim.js` (schémas 2D), `anim3d.js` (animations 3D Three.js
-  chargé depuis jsDelivr ; repli sur le 2D sans WebGL ni réseau), `style.css`. Les id ne changent jamais (progression, vidéos).
+  variante, repere, resume, vf, pq }), `videos-padlet.js` (vidéo de l'école de chaque technique, voir plus bas), `app.js`
+  (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js chargé depuis jsDelivr ; repli sur le 2D sans WebGL
+  ni réseau) : seulement pour les techniques qui n'ont pas encore de vidéo, `style.css`. Les id ne changent jamais (progression, vidéos).
   - `?ch=<chapitre>` : un chapitre (une ligne par chapitre dans outils.js : tog-<chapitre>) ; `?annee=p1|p2` : outils « Tirage au
     sort » et « Apprendre » de l'année (on y coche années et parties du corps, comme les catégories de M.E. ; choix gardé par entrée).
-  - Onglets : Techniques (fiches, animation, vidéos, antisèche), Apprendre (séance guidée : rappel actif + grille de 4 éléments
+  - Onglets : Techniques (fiches avec la vidéo de l'école, ou l'animation en attendant ; antisèche), Apprendre (séance guidée : rappel actif + grille de 4 éléments
     installation/prises/réalisation/action, exercices générés, répétition mentale, pratique, Veille/Matin, répétition espacée par
     technique), Tirage (comme l'examen pratique : chrono, grille, sans répétition ; la vidéo est présente mais cachée sous un cache
-    à dévoiler). Progression : localStorage `tog` synchronisé (`enregistrerModule`), maîtrise `maitrise:tog-<chapitre>`,
+    à dévoiler, et démarre au dévoilement ; elle reste au-dessus de la fiche, sans doublon). Progression : localStorage `tog` synchronisé (`enregistrerModule`), maîtrise `maitrise:tog-<chapitre>`,
     `maitrise:tog` (P2) et `maitrise:tog-p1`.
   - Admin, depuis la page : modifier, masquer, ajouter des techniques ; ajouter des chapitres (année + partie du corps ; la ligne
     de l'accueil est ajoutée au catalogue publié, type « tog ») ; vidéo par technique : envoi d'un fichier (compressé dans le
@@ -95,8 +96,19 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     ou lien (YouTube et Google Drive intégrés, autres liens dans un nouvel onglet). Tout est dans `site/techniques`
     (`chapitres`, `techniques.<id>`, `videos.<id>`) via compte.js (`chargerTechniques`, `enregistrerTechniques`,
     `envoyerVideo`, `lierVideo`, `retirerVideo`, `lireVideo`).
-  - Vidéos de démonstration de l'école : liens vers les Padlet de la promo (champ `padlet` de chaque technique, ouverts dans un
-    nouvel onglet, jamais recopiés). Les animations sont des dessins originaux (pas de reprise des vidéos ni des polycopiés).
+  - Vidéos de démonstration de l'école (demande du propriétaire, 02/12/2026 : « remplace les animations 3D par la véritable
+    vidéo du Padlet ») : celles des Padlet de la promo (sections TOG, publics), à la place de l'animation dans la fiche, la
+    découverte, le rappel et le tirage. Affichées par le lecteur de Padlet (iframe `mediagci.padlet.com/1/widget?url=…` : le flux
+    Cloudflare Stream de Padlet ; `&autoplay=true` après un clic) et une miniature `videodelivery.net/<vidéo>/thumbnails/…`,
+    le lecteur ne se charge qu'au clic. Les fichiers ne sont jamais téléchargés ni recopiés : si l'école retire un post, sa
+    vidéo disparaît. `tog/videos-padlet.js` (`window.TOG_PADLET`) : `tableaux` (P1, P2 : adresse, id `board_…`, section TOG)
+    et `videos` { technique: [année, post, vidéo, durée en s] } ; au 02/12 : 59 vidéos (P1 47 sur 47, P2 12 sur 24 : il manque
+    la fin du poignet et main, et le thorax). Fusionnées dans chaque technique : `padlet` (lien du post), `padletVideo`, `padletDuree`.
+  - Nouvelles vidéos : Admin · chapitres ▸ « Vidéos du Padlet » lit l'API publique de Padlet (`padlet.com/api/10/wishes?wall_hashid=…`,
+    sans identifiants), liste les vidéos non rattachées (technique proposée d'après le titre), les vidéos retirées du Padlet et
+    les techniques sans vidéo ; « Rattacher » écrit `padlet`, `padletVideo`, `padletDuree` dans `site/techniques.techniques.<id>`.
+    Ou « Modifier » ▸ Vidéo de l'école : coller le lien du post (la vidéo est lue sur Padlet à l'enregistrement ; lien vidé =
+    plus de vidéo). Les animations restantes sont des dessins originaux (pas de reprise des vidéos ni des polycopiés).
   - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).
 
