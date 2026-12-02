@@ -333,5 +333,103 @@ svg: svg(360, 322, `<path class="s-dia" d="M8,96 C60,52 150,36 206,44 C286,52 33
   + `<path class="rate" d="M246,124 C262,102 300,104 314,132 C326,160 314,200 288,214 C268,222 250,208 252,186 C256,168 236,146 246,124 Z"/>` + T(284, 166, "rate", "bt tb tw2")
   + T(252, 92, "phréno-splénique", "tc ts2", "end") + T(240, 126, "gastro-splénique", "tc ts2", "end") + T(178, 250, "spléno-rénal", "tc ts2", "end") + T(352, 286, "phrénico-colique", "tc ts", "end") + T(352, 301, "gauche", "tc ts", "end"), "Rate et ligaments") };
 
+/* ------------------------------------------------------------------ illustrations ajoutées le 03/12/2026 */
+const SAT = (x, y, r) => C(x, y, r || 26, "s-sat");
+S.constantes = { l: "pH tenu dans une fourchette étroite. Osmolarité : surtout le sodium ; pression oncotique : uniquement les protéines.",
+svg: svg(360, 252, T(180, 18, "pH du sang", "tb ts2") + RC(20, 36, 320, 22, "s-regle", 11) + `<rect class="s-zone" x="160" y="36" width="40" height="22"/><path class="s-pt-a" d="M172,26 H188 L180,35 Z"/>`
+  + [[20, "7,0"], [100, "7,2"], [260, "7,6"], [340, "7,8"]].map(([x, t]) => L(x, 58, x, 64, "s-axe") + T(x, 78, t, "ts tm")).join("")
+  + T(180, 80, "7,35 à 7,45", "tb ts2 to") + T(70, 100, "acidose", "ts tm") + T(290, 100, "alcalose", "ts tm")
+  + RC(8, 116, 166, 128, "s-cad", 14) + RC(186, 116, 166, 128, "s-cad", 14)
+  + T(91, 138, "Osmolarité", "tb ts2") + T(91, 155, "280 à 295 mOsm/L", "ts tm")
+  + [[52, 186], [78, 176], [104, 190], [130, 178], [66, 206], [94, 208], [122, 204]].map(([x, y]) => C(x, y, 7, "s-na")).join("") + T(91, 236, "le sodium (Na⁺)", "ts2 tb")
+  + T(269, 138, "Pression oncotique", "tb ts2") + T(269, 155, "≈ 25 mmHg", "ts tm")
+  + [[236, 184, 0], [270, 178, 20], [302, 190, -15], [250, 208, 10], [288, 208, -5]].map(([x, y, a]) => `<ellipse class="s-alb" cx="${x}" cy="${y}" rx="13" ry="8" transform="rotate(${a} ${x} ${y})"/>`).join("") + T(269, 236, "les protéines", "ts2 tb"), "Constantes du plasma : pH, osmolarité, pression oncotique") };
+
+S.fonctions = { l: "Les cinq fonctions du plasma, dans l'ordre du mnémo « THÉ DéTendu ».",
+svg: svg(360, 296, [[150, 46], [300, 104], [272, 226], [88, 226], [60, 104]].map(([x, y]) => L(180, 150, x, y, "s-rep")).join("") + `<path class="s-goutte-s" d="M180,104 C198,128 210,144 210,160 A30,30 0 0 1 150,160 C150,144 162,128 180,104 Z"/>` + T(180, 172, "plasma", "tb ts2")
+  + SAT(150, 46) + T(150, 52, "O₂", "tb ts2") + T(184, 42, "Transport", "ts2 tb", "start") + T(184, 58, "gaz, nutriments, déchets", "ts tm", "start")
+  + SAT(300, 104) + PQ(300, 104, 11) + T(300, 148, "Hémostase", "ts2 tb") + T(300, 164, "TP, TCA", "ts tm")
+  + SAT(272, 226) + `<path class="s-icone" d="M256,222 H288 M272,210 V240 M262,240 H282 M256,222 l-5,10 h10 Z M288,222 l-5,10 h10 Z"/>` + T(272, 270, "Équilibre", "ts2 tb") + T(272, 286, "eau, ions, pH", "ts tm")
+  + SAT(88, 226) + AC(88, 232, 0, 1.15) + T(88, 270, "Défense", "ts2 tb") + T(88, 286, "anticorps, complément", "ts tm")
+  + SAT(60, 104) + `<path class="s-icone" d="M60,88 V110"/><circle class="s-thermo" cx="60" cy="114" r="6"/><path class="s-thermo-l" d="M60,96 V112"/>` + T(62, 148, "Thermorégulation", "ts2 tb") + T(62, 164, "chaleur vers la peau", "ts tm"), "Cinq fonctions du plasma autour d'une goutte") };
+
+const myelMini = (x, y) => `<path class="s-axone" d="M${x - 34},${y} H${x + 34}" style="stroke-width:6"/>` + RC(x - 26, y - 10, 24, 20, "s-myel", 9) + RC(x + 2, y - 10, 24, 20, "s-myel", 9);
+S.indications = { l: "Toujours la même idée : retirer du plasma ce qui attaque la cible. « Guillain Mange Sans Huile ».",
+svg: svg(360, 310, T(70, 18, "Maladie", "ts tm") + T(196, 18, "on retire", "ts tm") + T(302, 18, "cible", "ts tm")
+  + [["Guillain-Barré", ""], ["Myasthénie", "grave"], ["Sclérose", "en plaques"], ["Hypercholest.", "familiale"]].map(([a, b], i) => { const y = 28 + i * 68; return RC(6, y, 348, 60, "s-cad", 12) + T(16, y + (b ? 26 : 35), a, "ts2 tb", "start") + (b ? T(16, y + 43, b, "ts2 tb", "start") : "") + FL(`M224,${y + 26} H254`); }).join("")
+  + AC(184, 50, 0, 1) + AC(206, 46, 20, 1) + T(196, 78, "auto-anticorps", "ts tm") + myelMini(302, 50) + T(302, 78, "myéline", "ts tm")
+  + AC(184, 118, 0, 1) + AC(206, 114, -20, 1) + T(196, 146, "anticorps", "ts tm") + `<path class="s-muscle" d="M272,116 H332 V132 H272 Z"/><path class="s-recep" d="M284,106 V116 M296,106 V116 M284,116 H296 M308,106 V116 M320,106 V116 M308,116 H320"/>` + T(302, 146, "récepteurs ACh", "ts tm")
+  + T(196, 192, "?", "tb ts2") + T(196, 206, "éléments de", "ts tm") + T(196, 219, "la poussée", "ts tm") + `<g transform="translate(302 184) scale(.72) translate(-302 -190)"><path class="s-cerveau" d="M276,192 C274,176 292,168 304,174 C316,166 334,176 330,190 C336,204 318,212 304,206 C290,212 270,206 276,192 Z"/><path class="s-icone" d="M290,180 q6,6 0,12 M306,178 q-6,8 2,14 M318,184 q-6,6 0,12" style="stroke-width:1.4"/></g>` + T(302, 207, "système nerveux", "ts tm") + T(302, 220, "central", "ts tm")
+  + [[184, 252], [200, 260], [212, 248]].map(([x, y]) => `<ellipse class="s-ldl" cx="${x}" cy="${y}" rx="8" ry="6"/>`).join("") + T(196, 282, "LDL", "ts tm") + `<path class="s-art" d="M272,242 H332 V266 H272 Z"/><path class="s-plaque" d="M290,266 C294,256 306,254 312,266 Z"/>` + T(302, 282, "artères", "ts tm")
+  + T(180, 304, "pas d'indication si rien n'est à retirer (carence en fer)", "ts tm"), "Quatre indications de la plasmaphérèse") };
+
+const REIN = (x, y, s) => `<path class="rein" transform="translate(${x} ${y}) scale(${s})" d="M-4,-34 C18,-46 44,-32 44,0 C44,32 20,46 0,36 C-12,28 0,16 0,2 C0,-12 -16,-22 -4,-34 Z"/>`;
+const FOIE = (x, y, s) => `<path class="foie" transform="translate(${x} ${y}) scale(${s})" d="M-52,-10 C-48,-24 -12,-28 32,-22 C54,-16 52,6 32,14 C2,26 -30,28 -44,18 C-52,10 -54,0 -52,-10 Z"/>`;
+S.regulation = { l: "Deux hormones commandent la moelle : l'EPO du rein pour les globules rouges, la TPO du foie pour les plaquettes. Les cellules souches vivent dans les niches.",
+svg: svg(360, 262, REIN(42, 52, .72) + T(54, 100, "rein", "ts2 tb") + FOIE(316, 46, .62) + T(316, 82, "foie", "ts2 tb")
+  + FL("M80,56 C108,64 124,82 136,104", "fl-a", "fl-a") + T(118, 66, "EPO", "tc", "start") + FL("M282,58 C252,66 236,82 224,104", "fl-a", "fl-a") + T(244, 66, "TPO", "tc", "end")
+  + RC(110, 106, 140, 84, "s-niche", 24) + [[126, 150, 60], [234, 150, -60], [134, 170, -25], [228, 170, 25], [180, 182, 0]].map(([x, y, a]) => `<ellipse class="s-endo" cx="${x}" cy="${y}" rx="13" ry="6" transform="rotate(${a} ${x} ${y})"/>`).join("") + CSH(180, 154, 18) + T(180, 159, "CSH", "bt tb ts")
+  + T(180, 124, "niche de la moelle", "ts tm")
+  + FL("M132,192 L98,214") + GR(70, 222, 11) + GR(90, 236, 11) + T(80, 258, "globules rouges", "ts2")
+  + FL("M228,192 L262,214") + PQ(276, 222, 7) + PQ(292, 230, 7) + PQ(280, 238, 6) + T(284, 258, "plaquettes", "ts2"), "Régulation de l'hématopoïèse : EPO, TPO et niches") };
+
+S.sources = { l: "Trois sources de cellules souches pour une greffe : « MSC », Moelle, Sang périphérique, Cordon.",
+svg: svg(360, 190, `<g class="s-os-r"><path d="M22,72 C30,44 92,38 104,62 C112,80 98,110 76,118 C62,122 52,112 48,102 C40,90 18,94 22,72 Z"/></g>` + [[48, 76], [64, 66], [80, 78], [62, 92], [88, 98]].map(([x, y]) => C(x, y, 4, "s-mo2")).join("") + `<path class="s-aig" d="M96,22 L70,82"/><path class="s-aig-p" d="M90,16 h14 l-4,12 h-8 Z"/>`
+  + T(60, 150, "Moelle osseuse", "ts2 tb") + T(60, 166, "dans l'os", "ts tm")
+  + `<path class="s-sil" d="M130,92 H226 C234,92 236,108 226,108 H130 Z"/><path class="s-tub" d="M188,92 C186,70 196,56 210,50"/>` + `<path class="s-poche p-sang" d="M206,30 h24 q6,0 6,8 v20 q0,6 -6,6 h-24 q-6,0 -6,-6 v-20 q0,-8 6,-8 Z"/>` + CSH(166, 100, 6)
+  + T(180, 150, "Sang périphérique", "ts2 tb") + T(180, 166, "après stimulation", "ts tm") + T(180, 181, "médicamenteuse", "ts tm")
+  + `<ellipse class="s-plac" cx="300" cy="96" rx="40" ry="24"/><path class="s-cordon" d="M300,72 C290,58 312,50 302,36 C294,26 310,20 304,10"/>` + CSH(284, 96, 7) + CSH(304, 104, 7) + CSH(318, 90, 7)
+  + T(300, 150, "Sang de cordon", "ts2 tb") + T(300, 166, "très riche en CSH", "ts tm"), "Trois sources de cellules souches") };
+
+const helice = (x, y) => { let a = "", b = "", r = ""; for (let i = 0; i <= 24; i++) { const t = i / 24, X = x - 30 + 60 * t, s = Math.sin(t * Math.PI * 3) * 9; a += (i ? "L" : "M") + X.toFixed(1) + "," + (y + s).toFixed(1); b += (i ? "L" : "M") + X.toFixed(1) + "," + (y - s).toFixed(1); if (i % 2) r += `M${X.toFixed(1)},${(y + s).toFixed(1)} V${(y - s).toFixed(1)}`; } return `<path class="s-adn-b" d="${r}"/><path class="s-adn" d="${a}"/><path class="s-adn s-adn2" d="${b}"/>`; };
+S.cofacteurs = { l: "Le fer sert à l'hème ; la B12 et la B9 servent à la division de l'ADN, la B12 aussi à la myéline.",
+svg: svg(360, 302, BT(68, 44, 116, ["Fer", "viande, végétaux"], "b2") + BT(68, 134, 116, ["Vitamine B12", "produits animaux"], "b4") + BT(68, 214, 116, ["Vitamine B9", "légumes verts"], "b3")
+  + FL("M128,44 H222") + C(258, 44, 20, "s-a") + `<rect class="s-heme" x="254" y="40" width="8" height="8" rx="1.5" transform="rotate(45 258 44)"/>` + T(258, 78, "hème (hémoglobine)", "ts2")
+  + FL("M128,124 C170,112 190,108 214,108") + `<path class="s-axone" d="M226,108 H330" style="stroke-width:6"/>` + RC(238, 98, 36, 20, "s-myel", 9) + RC(280, 98, 36, 20, "s-myel", 9) + T(278, 134, "myéline", "ts2")
+  + FL("M128,142 C170,154 196,166 220,170") + FL("M128,214 C170,206 196,190 220,180") + helice(262, 176) + T(262, 206, "division de l'ADN", "ts2")
+  + L(10, 240, 350, 240, "s-sep") + GR(96, 266, 11) + T(96, 296, "normal", "ts tm") + GR(232, 266, 22) + T(232, 298, "sans B12 : énorme, immature", "ts2 tk"), "Les trois cofacteurs du globule rouge") };
+
+S.crispr = { l: "BCL11A est le frein de l'HbF. CRISPR-Cas9 coupe ce frein dans les cellules souches du patient : l'HbF revient et compense le manque d'HbA.",
+svg: svg(360, 278, T(10, 22, "Avant", "tb", "start") + L(10, 56, 250, 56, "s-adn") + RC(24, 44, 82, 24, "s-gene-r", 8) + T(65, 61, "BCL11A", "bt tb ts tw2") + `<path class="s-inh" d="M108,56 H140 M140,46 V66"/>` + RC(146, 44, 72, 24, "s-gene-o", 8) + T(182, 61, "gène γ", "bt ts")
+  + T(300, 52, "pas d'HbF", "ts2 tm") + T(300, 68, "(frein serré)", "ts tm")
+  + L(10, 96, 350, 96, "s-sep") + T(10, 116, "Après CRISPR-Cas9", "tb", "start") + T(350, 116, "dans les CSH du patient", "ts tm", "end")
+  + L(10, 162, 250, 162, "s-adn") + RC(24, 150, 82, 24, "s-gene-x", 8) + T(65, 167, "BCL11A", "bt ts tk") + `<g class="s-cis"><path d="M58,134 L72,150 M72,134 L58,150"/><circle cx="56" cy="131" r="4"/><circle cx="74" cy="131" r="4"/></g>`
+  + RC(146, 150, 72, 24, "s-gene-v", 8) + T(182, 167, "gène γ", "bt tb ts tw2") + FL("M222,162 H262", "fl-ok", "fl-ok")
+  + HB(300, 150, 11, ["s-g", "γ"], "HbF", ["produite", "à nouveau"])
+  + T(180, 254, "BCL11A = le frein de l'HbF : on retire le frein", "ts2 tc") + T(180, 270, "approuvée en 2023", "ts tm"), "Thérapie génique par CRISPR-Cas9") };
+
+S.securite = { l: "Avant de transfuser : « 2-3-O-C ».",
+svg: svg(360, 190, L(50, 76, 310, 76, "s-rep")
+  + [[50, "2"], [137, "3"], [223, "O"], [310, "C"]].map(([x, t]) => SAT(x, 76, 30) + T(x, 30, t, "tb ts2 tc")).join("")
+  + RC(38, 60, 9, 32, "s-tubi", 4) + RC(53, 60, 9, 32, "s-tubi", 4) + RC(38, 60, 9, 8, "s-bch-c", 2) + RC(53, 60, 9, 8, "s-bch-c", 2)
+  + RC(121, 60, 32, 30, "s-cal", 4) + RC(121, 60, 32, 8, "s-cal-h", 3) + T(137, 86, "3 j", "tb ts")
+  + RC(209, 58, 28, 36, "s-cal", 3) + `<path class="s-icone" d="M215,68 h16 M215,76 h16 M215,84 h10" style="stroke-width:1.6"/>`
+  + GR(302, 76, 11) + `<circle class="s-cm" cx="318" cy="76" r="10"/>`
+  + [[50, "2 groupes", "deux", "déterminations"], [137, "RAI", "moins de", "3 jours"], [223, "Ordonnance", "", ""], [310, "Cross-match", "compatibilité", "au laboratoire"]].map(([x, a, b, c]) => T(x, 130, a, "ts2 tb") + (b ? T(x, 146, b, "ts tm") + T(x, 161, c, "ts tm") : "")).join(""), "Quatre vérifications avant une transfusion") };
+
+S.plaquettes = { l: "Fragments de mégacaryocytes, sans noyau, stimulés par la TPO du foie ; 8 à 10 jours de vie ; la rate en garde un tiers.",
+svg: svg(360, 262, FOIE(60, 24, .5) + T(112, 28, "foie", "ts tm", "start") + FL("M60,42 V66", "fl-a", "fl-a") + T(66, 58, "TPO", "tc", "start")
+  + `<g transform="translate(60 120)"><circle class="s-gb" r="40"/><g class="s-noy"><circle cx="-12" cy="-8" r="11"/><circle cx="6" cy="-12" r="10"/><circle cx="12" cy="6" r="11"/><circle cx="-6" cy="10" r="10"/></g></g>` + PQ(104, 104, 6) + PQ(108, 126, 6)
+  + T(60, 182, "mégacaryocyte", "ts2 tb") + T(60, 198, "dans la moelle", "ts tm")
+  + RC(120, 96, 130, 52, "s-vais", 26) + [[146, 116], [176, 130], [204, 114], [230, 128]].map(([x, y]) => PQ(x, y, 7)).join("") + FL("M112,116 H124")
+  + T(185, 86, "150 à 400 G/L", "ts2 tb") + T(185, 170, "2 à 4 µm, sans noyau", "ts tm") + T(185, 186, "vie : 8 à 10 jours", "ts2 tc")
+  + FL("M252,108 L278,82") + `<path class="rate" transform="translate(310 62)" d="M-20,-30 C-8,-46 26,-42 32,-14 C38,12 26,40 6,46 C-10,50 -22,38 -18,20 C-14,6 -30,-12 -20,-30 Z"/>` + T(310, 124, "rate : garde", "ts tm") + T(310, 139, "un tiers", "ts tm")
+  + FL("M252,138 L278,178") + `<path class="s-macro" transform="translate(310 198) scale(.6)" d="M-48,0 C-50,-24 -22,-30 0,-28 C24,-32 52,-20 48,2 C52,20 24,28 0,26 C-24,30 -50,20 -48,0 Z"/>` + T(310, 236, "macrophages :", "ts tm") + T(310, 251, "élimination", "ts tm"), "Vie d'une plaquette") };
+
+S.moelle = { l: "Adulte : moelle rouge (qui fabrique le sang) dans les os plats et courts et aux extrémités des os longs ; ailleurs, moelle jaune (graisse).",
+svg: svg(360, 232, `<g class="s-os-r"><path d="M40,32 C40,14 76,14 76,32 C78,48 70,58 66,64 V160 C70,166 80,176 78,190 C76,206 40,206 38,190 C36,176 46,166 50,160 V64 C46,58 38,48 40,32 Z"/></g>`
+  + `<ellipse class="s-mo" cx="58" cy="36" rx="13" ry="13"/><ellipse class="s-mo" cx="58" cy="188" rx="13" ry="12"/><rect class="s-mj" x="52" y="58" width="12" height="108" rx="6"/>`
+  + L(72, 36, 92, 36) + T(96, 32, "extrémités :", "ts2", "start") + T(96, 48, "moelle rouge", "ts2 tk", "start")
+  + L(64, 112, 92, 112) + T(96, 108, "diaphyse :", "ts2", "start") + T(96, 124, "moelle jaune (graisse)", "ts tm", "start")
+  + `<g class="s-os-r"><path d="M240,50 C250,24 326,18 344,42 C354,62 338,98 308,108 C292,114 280,104 274,94 C262,78 232,74 240,50 Z"/></g>` + [[262, 56], [282, 44], [304, 40], [326, 48], [292, 62], [316, 66], [298, 84], [334, 70], [276, 72]].map(([x, y]) => C(x, y, 5, "s-mo")).join("")
+  + T(292, 134, "os plats et courts", "ts2 tb") + T(292, 150, "bassin, sternum,", "ts tm") + T(292, 165, "vertèbres, côtes", "ts tm")
+  + L(10, 208, 350, 208, "s-sep") + T(180, 226, "Enfant : moelle rouge dans tous les os", "ts2"), "Moelle rouge et moelle jaune chez l'adulte") };
+
+S.don = { l: "Quatre piliers (« BAVoN ») et les critères à retenir (« 6-4-8 »). En France, le don est géré par l'EFS.",
+svg: svg(360, 286, `<path class="s-toit" d="M24,58 L180,14 L336,58 Z"/>` + T(180, 48, "Le don du sang", "tb ts2")
+  + [[60, "B", "Bénévolat"], [140, "A", "Anonymat"], [220, "V", "Volontariat"], [300, "N", "Non-profit"]].map(([x, l, t]) => RC(x - 13, 62, 26, 82, "s-col", 3) + T(x, 110, l, "tb ts2 tc") + T(x, 170, t, "ts tb")).join("")
+  + RC(24, 144, 312, 10, "s-socle", 3)
+  + [[6, 186, "18 à 70 ans", "65 ans : plaquettes, plasma"], [184, 186, "50 kg", "au moins"], [6, 236, "6 dons par an (H), 4 (F)", ""], [184, 236, "8 semaines", "entre deux dons de sang total"]].map(([x, y, a, b]) => RC(x, y, 170, 44, "s-cad", 12) + T(x + 85, y + (b ? 19 : 27), a, "ts2 tb") + (b ? T(x + 85, y + 35, b, "ts tm") : "")).join(""), "Principes et critères du don du sang") };
+
 H.schemaNoms = { plasmapherese: "Circuit de la plasmaphérèse", rhesus: "Allo-immunisation Rhésus", hemostase: "Étapes de l'hémostase" };
 })();

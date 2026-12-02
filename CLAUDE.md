@@ -81,7 +81,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   plasmaphérèse incluse, ceux du plasma sont hors contrôle) : `outils/hematologie.html` + dossier `outils/hematologie/` :
   `donnees.js` (`window.HEMATO` : chapitres, 101 QCM), `cas.js` (39 cas : situation `sc`, questions `qs` avec déclencheur `d`,
   réponse attendue `r`, mots-clés `k` (variantes séparées par « | »), propositions `o`, mnémo `m` ; `mq` = question à plusieurs
-  réponses ; `H.questions()` donne les 203 questions sous une même forme), `lexique.js` (217 termes), `schemas.js` (27 schémas SVG
+  réponses ; `H.questions()` donne les 203 questions sous une même forme), `lexique.js` (217 termes), `schemas.js` (38 schémas SVG
   originaux, dont 3 en étapes : plasmaphérèse, Rhésus, hémostase ; cellules en relief par les dégradés g-gr, g-gb, g-pq, g-csh, g-noy de hematologie.html ; sites de l'hématopoïèse sur silhouettes, myéline et antiplaquettaires/anticoagulants redessinés le 03/12/2026), `fiches.js` (blocs par chapitre, `H.chiffres`), `app.js`, `style.css`
   (en plus de `viscere/style.css`). Onglets : Programme, Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
   réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
