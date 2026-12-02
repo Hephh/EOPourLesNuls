@@ -81,7 +81,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   techniques { id, ch, titre, art, groupe, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action,
   pieges[], variante, repere, resume, vf, pq }), `videos-padlet.js` (vidéo de l'école de chaque technique, voir plus bas), `app.js`
   (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js chargé depuis jsDelivr ; repli sur le 2D sans WebGL
-  ni réseau) : seulement pour les techniques qui n'ont pas encore de vidéo, `style.css`. Les id ne changent jamais (progression, vidéos).
+  ni réseau) : seulement pour les techniques qui n'ont pas encore de vidéo, `style.css`. `anim3d.js` (02/12/2026, « réalistes et
+  fidèles ») : personnages aux proportions d'adulte (tronc au tour, mains articulées doigt par doigt, short ou polo et pantalon),
+  table à têtière, lumière d'ambiance ; le praticien place ses mains par prises (gâchette, pince pouce-index, berceau, main à cheval,
+  talon, thénar, hypothénar : `resoudre`), ses bras suivent par cinématique inverse ; os du poignet sous une peau translucide
+  (`mainPatient`). Prises et postures calées sur les vidéos de l'école des techniques voisines (images fixes, jamais recopiées).
+  Scènes : les 12 techniques sans vidéo (fin du poignet et main, thorax) ; les autres ont la vidéo de l'école. Les id ne changent jamais (progression, vidéos).
   - Accueil : une seule ligne « Révision T.O.G. » par année, comme M.E. (outils.js : `tog-p1` et `tog`, réorganisation du 02/12/2026 :
     « rearrange l'organisation de tog pour que ça soit mieux » ; avant, 13 lignes : une par chapitre + tirage + apprendre).
     Elle ouvre `?annee=p1|p2` sur l'onglet Techniques ; on y coche années et parties du corps (choix gardé par entrée).

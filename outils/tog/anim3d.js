@@ -1,26 +1,27 @@
 /* =====================================================================
-   T.O.G. (P2) — animations 3D des techniques (Three.js, chargé à la demande depuis jsDelivr).
-   Une scène par technique : le patient (mannequin) sur la table, le praticien en transparence (ses bras sont
-   recalculés à chaque image pour rejoindre ses mains), ses mains en orange, ce qui bouge en violet, ce qui reste
-   fixe en gris-bleu, le niveau vertébral travaillé en ambre, et des flèches. Les gestes fins (carpe, doigts,
-   tête radiale, membrane interosseuse) sont montrés en gros plan sur des os simplifiés.
-   Glisser pour tourner autour. Légendes synchronisées (reprises de tog/anim.js), pause, ralenti, vue de départ,
-   bascule vers le schéma 2D ; sans WebGL ou sans réseau, le schéma 2D s'affiche à la place.
+   T.O.G. — animations 3D des techniques qui n'ont pas encore la vidéo de l'école (Three.js, chargé à la demande
+   depuis jsDelivr ; sans WebGL ni réseau, le schéma 2D de tog/anim.js s'affiche à la place).
+   Personnages aux proportions d'adulte (bassin, thorax, épaules, mains articulées doigt par doigt, vêtements),
+   table à têtière, lumière d'une salle. Les prises suivent le vocabulaire du cours (gâchette, pince pouce-index,
+   berceau, main à cheval, talon de la main, éminences thénar et hypothénar), calées sur les vidéos de l'école des
+   techniques voisines : le praticien pose ses mains, ses bras suivent (cinématique inverse).
+   Pour comprendre : os du poignet et de la main sous une peau translucide (violet : ce qui bouge, bleu-gris : ce qui
+   reste fixe), épineuse travaillée en ambre, muscle étiré en rouge, flèches et légendes synchronisées (tog/anim.js).
+   Glisser pour tourner autour ; pause, ralenti, vue de départ, bascule vers le schéma 2D.
    Un seul moteur WebGL pour toute la page : chaque vue recopie son image dans son propre canevas.
-   Dessins originaux et simplifiés : les vidéos de démonstration de l'école restent la référence pour la posture.
+   Dessins originaux : les vidéos de démonstration de l'école restent la référence.
    ===================================================================== */
 (function () {
 'use strict';
 const URL_THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
-let T = null, chargement = null, R = null, M = null, Y = null;
+let T = null, chargement = null, R = null, M = null, ENV = null, SPH = null;
 const PI = Math.PI, PI2 = PI * 2;
 const rad = (d) => d * PI / 180;
-const seg = (p, a, b) => Math.max(0, Math.min(1, (p - a) / (b - a)));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const seg = (p, a, b) => clamp((p - a) / (b - a), 0, 1);
 const doux = (x) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
-const va = (p) => 0.5 - 0.5 * Math.cos(PI2 * p);
 const onde = (p, a, b, c) => (p < a ? doux(p / a) : p < b ? 1 : p < c ? 1 - doux((p - b) / (c - b)) : 0);
 const S = (p, n) => Math.sin(PI2 * (n || 1) * p);
-const Cs = (p, n) => Math.cos(PI2 * (n || 1) * p);
 
 let possible = null;
 function webgl() {
@@ -29,47 +30,88 @@ function webgl() {
   return possible;
 }
 function charger() {
-  if (!chargement) chargement = import(URL_THREE).then((m) => { T = m; Y = new T.Vector3(0, 1, 0); materiaux(); return m; }).catch((e) => { chargement = null; throw e; });
+  if (!chargement) chargement = import(URL_THREE).then((m) => { T = m; materiaux(); return m; }).catch((e) => { chargement = null; throw e; });
   return chargement;
 }
 function materiaux() {
-  const St = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0.02 }, o || {}));
+  const St = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0 }, o || {}));
   M = {
-    peau: St(0xe6c2ab, { roughness: 0.72 }),
-    mob: St(0x8b7ff6, { roughness: 0.45, emissive: 0x2a2080, emissiveIntensity: 0.25 }),
-    fixe: St(0x98a6bd, { roughness: 0.55 }),
-    os: St(0xf1e7d2, { roughness: 0.5 }),
-    main: St(0xf38a4a, { roughness: 0.5 }),
-    prat: St(0x8a95ab, { transparent: true, opacity: 0.2, depthWrite: false, roughness: 0.8 }),
-    table: St(0x4c5b72, { roughness: 0.85 }),
-    metal: St(0xb5bcc6, { metalness: 0.5, roughness: 0.35 }),
-    fleche: St(0x4f46e5, { emissive: 0x3730a3, emissiveIntensity: 0.7, roughness: 0.4 }),
-    actif: St(0xffae1a, { emissive: 0xb86e00, emissiveIntensity: 0.7 }),
-    muscle: St(0xe0796e, { transparent: true, opacity: 0.85, roughness: 0.55 }),
-    memb: St(0xe0796e, { transparent: true, opacity: 0.5, side: T.DoubleSide, depthWrite: false }),
-    chemin: new T.LineDashedMaterial({ color: 0x6b7280, dashSize: 0.02, gapSize: 0.016, transparent: true, opacity: 0.8 })
+    peau: St(0xe0ae8c, { roughness: 0.55 }),
+    peau2: St(0xc68f6e, { roughness: 0.55 }),
+    verre: St(0xeab99a, { transparent: true, opacity: 0.36, roughness: 0.35, depthWrite: false }),
+    cheveux: St(0x6a4a33, { roughness: 0.92 }),
+    cheveux2: St(0x2b2522, { roughness: 0.92 }),
+    yeux: St(0x26221f, { roughness: 0.25 }),
+    ongle: St(0xf1cdbb, { roughness: 0.3 }),
+    short: St(0x3c414c, { roughness: 0.85 }),
+    polo: St(0x1c2230, { roughness: 0.82 }),
+    pantalon: St(0x26292f, { roughness: 0.85 }),
+    chaussure: St(0xe7eaee, { roughness: 0.55 }),
+    semelle: St(0x9aa2ad, { roughness: 0.7 }),
+    table: St(0x2b62b5, { roughness: 0.48 }),
+    metal: St(0xb3bbc6, { metalness: 0.65, roughness: 0.32 }),
+    bois: St(0xb88a5a, { roughness: 0.7 }),
+    chaise: St(0x3d4452, { roughness: 0.6 }),
+    os: St(0xf0e4cc, { roughness: 0.45 }),
+    osFixe: St(0x98acc8, { roughness: 0.5 }),
+    osMob: St(0x8b7ff6, { roughness: 0.4, emissive: 0x3a2e9c, emissiveIntensity: 0.4 }),
+    epineuse: St(0xd6bf9c, { roughness: 0.5 }),
+    actif: St(0xffae1a, { roughness: 0.4, emissive: 0xb86e00, emissiveIntensity: 0.65 }),
+    muscle: St(0xd9584b, { transparent: true, opacity: 0.6, roughness: 0.5, depthWrite: false }),
+    lig: St(0xf2c64a, { transparent: true, opacity: 0.85, roughness: 0.4, side: T.DoubleSide, depthWrite: false }),
+    tendon: St(0xf4efe2, { roughness: 0.4 }),
+    fleche: St(0x4f46e5, { emissive: 0x3730a3, emissiveIntensity: 0.6, roughness: 0.4 }),
+    chemin: new T.LineDashedMaterial({ color: 0x4f46e5, dashSize: 0.008, gapSize: 0.006, transparent: true, opacity: 0.9 })
   };
+  SPH = new T.SphereGeometry(1, 32, 20);
 }
 
 /* ---------- briques de dessin ---------- */
-const V = (a) => new T.Vector3(a[0], a[1], a[2]);
+const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+const BAS = () => new T.Vector3(0, -1, 0);
 function ombre(m) { m.castShadow = true; m.receiveShadow = true; return m; }
-const capsule = (r, L, mat) => ombre(new T.Mesh(new T.CapsuleGeometry(r, Math.max(0.001, L - 2 * r), 6, 16), mat));
-function boule(r, mat, sx, sy, sz) { const m = ombre(new T.Mesh(new T.SphereGeometry(r, 26, 18), mat)); m.scale.set(sx || 1, sy || sx || 1, sz || sx || 1); return m; }
-const boite = (x, y, z, mat) => ombre(new T.Mesh(new T.BoxGeometry(x, y, z), mat));
-function groupe(parent, pos) { const g = new T.Group(); if (pos) g.position.set(pos[0], pos[1], pos[2]); parent.add(g); return g; }
-function membre(parent, pos, L, r, mat) { const piv = groupe(parent, pos); const c = capsule(r, L, mat); c.position.y = -L / 2; piv.add(c); piv.userData.c = c; return piv; }
+function grp(parent, pos, rot) {
+  const g = new T.Group();
+  if (pos) g.position.set(pos[0], pos[1], pos[2]);
+  if (rot) g.rotation.set(rot[0], rot[1], rot[2]);
+  if (parent) parent.add(g);
+  return g;
+}
+function maille(geo, mat, parent, pos, rot, sc) {
+  const m = ombre(new T.Mesh(geo, mat));
+  if (pos) m.position.set(pos[0], pos[1], pos[2]);
+  if (rot) m.rotation.set(rot[0], rot[1], rot[2]);
+  if (sc) m.scale.set(sc[0], sc[1], sc[2]);
+  if (mat && mat.transparent) { m.castShadow = false; m.receiveShadow = false; m.renderOrder = 2; }
+  if (parent) parent.add(m);
+  return m;
+}
+const ell = (parent, pos, r, mat, rot) => maille(SPH, mat, parent, pos, rot, r);
+// membre effilé : deux sphères (rayon r1 en haut, r2 en bas, à L sous le pivot) reliées par leur tangente commune
+function fuseauGeo(r1, r2, L) {
+  const a = Math.asin(clamp((r1 - r2) / L, -0.95, 0.95)), pts = [];
+  for (let i = 0; i <= 8; i++) { const t = -PI / 2 + (a + PI / 2) * i / 8; pts.push(new T.Vector2(Math.max(0, r2 * Math.cos(t)), -L + r2 * Math.sin(t))); }
+  for (let i = 1; i <= 8; i++) { const t = a + (PI / 2 - a) * i / 8; pts.push(new T.Vector2(Math.max(0, r1 * Math.cos(t)), r1 * Math.sin(t))); }
+  return new T.LatheGeometry(pts, 28);
+}
+const fuseau = (parent, pos, r1, r2, L, mat, rot, sc) => maille(fuseauGeo(r1, r2, L), mat, parent, pos, rot, sc);
+const tourGeo = (prof) => new T.LatheGeometry(prof.map(([r, y]) => new T.Vector2(r, y)), 40);
+// boîte aux arêtes arrondies (paume, plateaux) : normales calculées depuis la boîte intérieure, sans arêtes vives
+function boiteRondeGeo(w, h, d, r) {
+  const g = new T.BoxGeometry(w, h, d, 8, 8, 8), p = g.attributes.position, n = g.attributes.normal, v = new T.Vector3(), c = new T.Vector3();
+  const hx = w / 2 - r, hy = h / 2 - r, hz = d / 2 - r;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i); c.set(clamp(v.x, -hx, hx), clamp(v.y, -hy, hy), clamp(v.z, -hz, hz));
+    v.sub(c); if (v.lengthSq() < 1e-14) continue;
+    v.setLength(r); n.setXYZ(i, v.x / r, v.y / r, v.z / r); v.add(c); p.setXYZ(i, v.x, v.y, v.z);
+  }
+  return g;
+}
 function osEntre(parent, A, B, r, mat) {
-  const a = V(A), d = V(B).sub(a), L = d.length(), m = capsule(r, L, mat);
-  m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(Y, d.normalize()); parent.add(m); return m;
+  const a = V3(A), d = V3(B).sub(a), L = d.length(), m = maille(new T.CapsuleGeometry(r, Math.max(0.0005, L - r), 5, 12), mat, parent);
+  m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
+  return m;
 }
-function placer(m, A, B) {
-  const d = B.clone().sub(A), L = d.length();
-  m.position.copy(A).addScaledVector(d, 0.5);
-  if (L > 1e-6) m.quaternion.setFromUnitVectors(Y, d.multiplyScalar(1 / L));
-  m.scale.set(1, Math.max(L, 1e-4), 1);
-}
-const pastille = (parent, pos, sx, sy, sz) => { const b = boule(0.016, M.main, sx || 1.3, sy || 0.6, sz || 1); b.position.set(pos[0], pos[1], pos[2]); parent.add(b); return b; };
 function arc(c, r, a1, a2, plan, n) {
   const pts = []; n = n || 24;
   for (let i = 0; i <= n; i++) {
@@ -80,95 +122,281 @@ function arc(c, r, a1, a2, plan, n) {
 }
 function fleche(parent, pts, o) {
   o = o || {};
-  const courbe = new T.CatmullRomCurve3(pts.map(V)), mat = M.fleche.clone(), r = o.r || 0.009;
+  const courbe = new T.CatmullRomCurve3(pts.map(V3)), mat = M.fleche.clone(), r = o.r || 0.006;
   mat.transparent = true;
-  const g = groupe(parent);
+  const g = grp(parent);
   g.add(new T.Mesh(new T.TubeGeometry(courbe, Math.max(8, pts.length * 4), r, 8, false), mat));
-  const tete = (t, s) => { const p = courbe.getPointAt(t), tg = courbe.getTangentAt(t).multiplyScalar(s); const cone = new T.Mesh(new T.ConeGeometry(r * 2.7, r * 7, 16), mat); cone.position.copy(p).addScaledVector(tg, r * 2); cone.quaternion.setFromUnitVectors(Y, tg); g.add(cone); };
+  const tete = (t, s) => { const p = courbe.getPointAt(t), tg = courbe.getTangentAt(t).multiplyScalar(s); const cone = new T.Mesh(new T.ConeGeometry(r * 2.6, r * 6.5, 16), mat); cone.position.copy(p).addScaledVector(tg, r * 2); cone.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), tg); g.add(cone); };
   tete(1, 1); if (o.double) tete(0, -1);
   g.userData.mat = mat;
   return g;
 }
 function chemin(parent, pts) {
-  const geo = new T.BufferGeometry().setFromPoints(pts.map(V)), l = new T.Line(geo, M.chemin);
+  const l = new T.Line(new T.BufferGeometry().setFromPoints(pts.map(V3)), M.chemin);
   l.computeLineDistances(); parent.add(l); return l;
 }
-const opa = (f, v) => { if (f && f.userData.mat) { f.userData.mat.opacity = Math.max(0, Math.min(1, v)); f.visible = v > 0.04; } };
-function teindre(objs, mat) { (Array.isArray(objs) ? objs : [objs]).forEach((o) => { if (!o) return; o.traverse ? o.traverse((x) => { if (x.isMesh && x.material !== M.main && x.material !== M.fleche) x.material = mat; }) : (o.material = mat); }); }
+const opa = (f, v) => { if (f && f.userData.mat) { f.userData.mat.opacity = clamp(v, 0, 1); f.visible = v > 0.04; } };
 
-/* ---------- décor : lumières, sol, table ---------- */
-function decor(scene) {
-  scene.add(new T.HemisphereLight(0xffffff, 0x9aa1ad, 1.5));
-  const d = new T.DirectionalLight(0xffffff, 2.3);
-  d.position.set(1.6, 3.4, 2.2); d.castShadow = true; d.shadow.mapSize.set(1024, 1024);
-  Object.assign(d.shadow.camera, { left: -1.8, right: 1.8, top: 1.8, bottom: -1.8, near: 0.5, far: 8 }); d.shadow.camera.updateProjectionMatrix();
-  d.shadow.bias = -0.0006; d.shadow.normalBias = 0.02; scene.add(d);
-  const d2 = new T.DirectionalLight(0xdde3ff, 0.75); d2.position.set(-2, 1.6, -1.8); scene.add(d2);
-  const sol = new T.Mesh(new T.PlaneGeometry(12, 12), new T.ShadowMaterial({ opacity: 0.16 })); sol.rotation.x = -PI / 2; sol.receiveShadow = true; scene.add(sol);
+/* ---------- salle : lumière d'ambiance, éclairage, sol, mobilier ---------- */
+function environnement() {
+  if (ENV) return ENV;
+  const s = new T.Scene(), b = new T.BoxGeometry(1, 1, 1), mats = [];
+  const bloc = (x, y, z, sx, sy, sz, k, dos) => { const mt = new T.MeshBasicMaterial({ color: 0xffffff, side: dos ? T.BackSide : T.FrontSide }); mt.color.setScalar(k); mats.push(mt); const m = new T.Mesh(b, mt); m.position.set(x, y, z); m.scale.set(sx, sy, sz); s.add(m); };
+  bloc(0, 3.3, 0, 14, 7, 14, 0.36, true);
+  bloc(0, 6.7, 0, 6, 0.1, 4, 5);
+  bloc(-6.9, 3.2, 1.5, 0.1, 2.6, 4, 2.2);
+  bloc(6.9, 3, -2, 0.1, 2, 2.5, 1.3);
+  bloc(0, -0.15, 0, 14, 0.1, 14, 0.5);
+  const pm = new T.PMREMGenerator(moteur());
+  ENV = pm.fromScene(s, 0.04).texture;
+  pm.dispose(); b.dispose(); mats.forEach((m) => m.dispose());
+  return ENV;
 }
+function decor(scene, cible) {
+  scene.environment = environnement();
+  scene.add(new T.HemisphereLight(0xffffff, 0x8a8f99, 0.5));
+  const d = new T.DirectionalLight(0xfff6ec, 2.0);
+  d.position.set(cible.x + 1.4, cible.y + 2.8, cible.z + 1.9); d.target.position.copy(cible); scene.add(d.target);
+  d.castShadow = true; d.shadow.mapSize.set(1024, 1024);
+  Object.assign(d.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 0.5, far: 7 }); d.shadow.camera.updateProjectionMatrix();
+  d.shadow.bias = -0.0004; d.shadow.normalBias = 0.012; scene.add(d);
+  const d2 = new T.DirectionalLight(0xdfe6ff, 0.4); d2.position.set(cible.x - 2, cible.y + 1.2, cible.z - 1.6); scene.add(d2);
+  const sol = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: 0.18 })); sol.rotation.x = -PI / 2; sol.receiveShadow = true; scene.add(sol);
+}
+// table de massage : plateau rembourré, têtière percée côté tête (-X)
 function table(scene, o) {
   o = o || {};
-  const L = o.L || 2.1, l = o.l || 0.66, h = 0.78, g = groupe(scene, [o.x || 0, 0, o.z || 0]);
-  const plateau = boite(L, 0.08, l, M.table); plateau.position.y = h - 0.04; g.add(plateau);
-  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => { const p = capsule(0.025, h - 0.08, M.metal); p.position.set(a * (L / 2 - 0.12), (h - 0.08) / 2, b * (l / 2 - 0.08)); g.add(p); });
+  const L = o.L || 1.82, l = o.l || 0.66, h = 0.78, rr = 0.06, g = grp(scene, [o.x || 0, 0, o.z || 0]), f = new T.Shape();
+  f.moveTo(-L / 2 + rr, -l / 2); f.lineTo(L / 2 - rr, -l / 2); f.quadraticCurveTo(L / 2, -l / 2, L / 2, -l / 2 + rr);
+  f.lineTo(L / 2, l / 2 - rr); f.quadraticCurveTo(L / 2, l / 2, L / 2 - rr, l / 2); f.lineTo(-L / 2 + rr, l / 2);
+  f.quadraticCurveTo(-L / 2, l / 2, -L / 2, l / 2 - rr); f.lineTo(-L / 2, -l / 2 + rr); f.quadraticCurveTo(-L / 2, -l / 2, -L / 2 + rr, -l / 2);
+  if (o.trou !== false) { const t = new T.Path(); t.absellipse(-L / 2 + 0.15, 0, 0.085, 0.06, 0, PI2, true, 0); f.holes.push(t); }
+  const geo = new T.ExtrudeGeometry(f, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.018, bevelSegments: 5, curveSegments: 20 });
+  geo.rotateX(-PI / 2);
+  maille(geo, M.table, g, [0, h - 0.068, 0]);
+  maille(new T.BoxGeometry(L - 0.5, 0.05, l - 0.14), M.metal, g, [0.1, h - 0.1, 0]);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => maille(new T.CylinderGeometry(0.022, 0.022, h - 0.11, 14), M.metal, g, [a * (L / 2 - 0.16), (h - 0.11) / 2, b * (l / 2 - 0.1)]));
+  [1, -1].forEach((b) => maille(new T.CylinderGeometry(0.012, 0.012, L - 0.32, 10), M.metal, g, [0, 0.18, b * (l / 2 - 0.1)], [0, 0, PI / 2]));
+  return g;
+}
+function bureau(scene, o) {
+  const g = grp(scene, [o.x || 0, 0, o.z || 0]);
+  maille(boiteRondeGeo(0.9, 0.04, 0.62, 0.012), M.bois, g, [0, 0.74, 0]);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => maille(new T.CylinderGeometry(0.018, 0.018, 0.72, 12), M.metal, g, [a * 0.4, 0.36, b * 0.26]));
+  return g;
+}
+function chaise(scene, o) {
+  const g = grp(scene, [o.x || 0, 0, o.z || 0], [0, o.r || 0, 0]);
+  maille(boiteRondeGeo(0.42, 0.045, 0.4, 0.016), M.chaise, g, [0, 0.44, 0]);
+  maille(boiteRondeGeo(0.4, 0.32, 0.03, 0.012), M.chaise, g, [0, 0.7, -0.19]);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => maille(new T.CylinderGeometry(0.012, 0.012, 0.44, 10), M.metal, g, [a * 0.18, 0.22, b * 0.17]));
   return g;
 }
 
-/* ---------- le patient : mannequin articulé ----------
-   Repère « debout » : +Y vers la tête, +Z vers l'avant, côté droit du patient en -X.
-   Installations : dd (tête vers -X, côté droit vers +Z), pv (tête vers -X, côté droit vers -Z), assis (face à +Z). */
-function patient(scene, pose, o) {
+/* ---------- la main : paume, éminences, doigts à trois phalanges, pouce ----------
+   Repère : poignet à l'origine, doigts vers -Y, paume tournée vers +Z, pouce vers -X (main droite) ou +X (main gauche). */
+const DOIGTS = [
+  { x: 0.029, y: -0.094, L: [0.045, 0.027, 0.02], r: 0.0098, e: 1 },
+  { x: 0.0095, y: -0.096, L: [0.05, 0.031, 0.022], r: 0.0098, e: 0 },
+  { x: -0.01, y: -0.094, L: [0.047, 0.029, 0.021], r: 0.0093, e: -1 },
+  { x: -0.028, y: -0.088, L: [0.037, 0.023, 0.019], r: 0.0085, e: -2 }
+];
+// d : flexion MCP, IPP, IPD de chaque doigt (degrés) ; p : abduction, opposition, flexion MP et IP du pouce ; e : écart des doigts
+const POSES = {
+  repos: { d: [[16, 22, 10], [18, 25, 12], [20, 28, 13], [22, 30, 14]], p: [12, 14, 10, 12], e: 3 },
+  plat: { d: [[2, 3, 2], [2, 3, 2], [3, 4, 2], [4, 5, 3]], p: [6, 0, 4, 4], e: 2 },
+  talon: { d: [[-8, 4, 2], [-8, 4, 2], [-6, 5, 3], [-4, 6, 3]], p: [14, 0, 4, 4], e: 4 },
+  gachette: { d: [[60, 96, 40], [84, 100, 50], [88, 100, 52], [90, 100, 54]], p: [30, 20, 6, 2], e: 1 },
+  pince: { d: [[40, 56, 26], [74, 94, 48], [82, 98, 52], [88, 98, 54]], p: [38, 46, 14, 12], e: 1 },
+  empaume: { d: [[36, 46, 26], [38, 48, 27], [40, 50, 28], [42, 52, 28]], p: [48, 26, 14, 10], e: 4 },
+  berceau: { d: [[26, 34, 18], [28, 36, 18], [30, 38, 19], [32, 40, 20]], p: [22, 12, 8, 8], e: 2 },
+  entrelace: { d: [[60, 70, 30], [62, 72, 30], [64, 72, 32], [66, 74, 32]], p: [16, 4, 2, 2], e: 9 }
+};
+function main(parent, cote, peau) {
+  const ts = cote === 'D' ? -1 : 1, g = grp(parent), H = { g, ts, doigts: [] };
+  ell(g, [0, -0.004, 0], [0.032, 0.021, 0.022], peau);
+  maille(boiteRondeGeo(0.082, 0.09, 0.03, 0.013), peau, g, [0, -0.051, 0.002]);
+  ell(g, [ts * 0.02, -0.037, 0.012], [0.021, 0.032, 0.017], peau, [0, 0, ts * 0.25]);
+  ell(g, [-ts * 0.027, -0.05, 0.01], [0.016, 0.033, 0.013], peau);
+  DOIGTS.forEach((d) => {
+    ell(g, [ts * d.x, d.y + 0.004, -0.006], [0.0115, 0.011, 0.01], peau);
+    const ch = [];
+    let par = g;
+    d.L.forEach((l, k) => {
+      const piv = grp(par, k === 0 ? [ts * d.x, d.y, 0.001] : [0, -d.L[k - 1], 0]), r = d.r * (1 - 0.1 * k);
+      maille(new T.CapsuleGeometry(r, l, 5, 14), peau, piv, [0, -l / 2, 0]);
+      ch.push(piv); par = piv;
+    });
+    ell(ch[2], [0, -d.L[2] * 0.6, -d.r * 0.66], [d.r * 0.6, d.L[2] * 0.34, d.r * 0.2], M.ongle);
+    H.doigts.push({ ch, e: d.e, bout: grp(ch[2], [0, -d.L[2] - d.r * 0.2, d.r * 0.3]) });
+  });
+  const pb = grp(g, [ts * 0.024, -0.024, 0.011]);
+  pb.quaternion.setFromUnitVectors(BAS(), new T.Vector3(ts * 0.6, -0.72, 0.36).normalize());
+  const p0 = grp(pb), p1 = grp(p0, [0, -0.043, 0]), p2 = grp(p1, [0, -0.032, 0]);
+  maille(new T.CapsuleGeometry(0.0125, 0.043, 5, 14), peau, p0, [0, -0.0215, 0]);
+  maille(new T.CapsuleGeometry(0.0108, 0.032, 5, 14), peau, p1, [0, -0.016, 0]);
+  maille(new T.CapsuleGeometry(0.0099, 0.027, 5, 14), peau, p2, [0, -0.0135, 0]);
+  H.pouce = { p0, p1, p2 };
+  H.parties = {
+    paume: grp(g, [0, -0.056, 0.019]), talon: grp(g, [0, -0.016, 0.024]),
+    thenar: grp(g, [ts * 0.024, -0.038, 0.03]), hypo: grp(g, [-ts * 0.031, -0.052, 0.022]),
+    pouce: grp(p2, [0, -0.026, 0.004]), index: grp(H.doigts[0].ch[1], [ts * 0.007, -0.013, 0.005]),
+    indexBout: H.doigts[0].bout
+  };
+  H.poser = (nom) => {
+    const P0 = POSES[nom] || POSES.repos; H.pose = nom;
+    H.doigts.forEach((d, i) => { const a = P0.d[i]; d.ch[0].rotation.set(-rad(a[0]), 0, ts * rad(P0.e * d.e)); d.ch[1].rotation.x = -rad(a[1]); d.ch[2].rotation.x = -rad(a[2]); });
+    const p = P0.p; p0.rotation.set(-rad(p[1]), 0, ts * rad(p[0] - 20)); p1.rotation.x = -rad(p[2]); p2.rotation.x = -rad(p[3]);
+  };
+  H.poser('repos');
+  return H;
+}
+
+/* ---------- le corps ----------
+   Repère « debout » : +Y vers la tête, +Z vers l'avant, côté droit en -X ; origine : centre des hanches.
+   Tronc tourné au tour (bassin, thorax), épaules, cou, tête, membres effilés, mains articulées ; short (patient) ou
+   polo et pantalon (praticien). Épineuses de T1 à T12 en relief sur le dos. */
+const PROF_BASSIN = [[0, -0.125], [0.06, -0.121], [0.112, -0.104], [0.15, -0.07], [0.166, -0.025], [0.17, 0.025], [0.163, 0.075], [0.151, 0.12], [0.143, 0.165], [0.14, 0.205], [0.139, 0.245], [0.1, 0.258], [0, 0.262]];
+const PROF_THORAX = [[0, -0.065], [0.1, -0.06], [0.136, -0.04], [0.145, -0.005], [0.151, 0.055], [0.161, 0.125], [0.169, 0.195], [0.171, 0.25], [0.165, 0.292], [0.147, 0.326], [0.108, 0.35], [0.072, 0.36], [0.052, 0.368], [0, 0.372]];
+const ZB = 0.66, ZT = 0.64;
+const rayon = (prof, y) => { for (let i = 1; i < prof.length; i++) { const [r1, y1] = prof[i - 1], [r2, y2] = prof[i]; if (y <= y2) return r1 + (r2 - r1) * clamp((y - y1) / ((y2 - y1) || 1), 0, 1); } return 0; };
+const elargi = (prof, k) => prof.map(([r, y]) => [r ? r * k + 0.002 : 0, y]);
+function tete(g, peau, cheveux) {
+  ell(g, [0, 0.105, -0.006], [0.077, 0.1, 0.094], peau);
+  ell(g, [0, 0.056, 0.028], [0.062, 0.062, 0.07], peau);
+  ell(g, [0, 0.017, 0.058], [0.03, 0.026, 0.026], peau);
+  ell(g, [0, 0.088, 0.096], [0.011, 0.02, 0.016], peau, [-0.3, 0, 0]);
+  [-1, 1].forEach((s) => {
+    ell(g, [s * 0.077, 0.088, -0.008], [0.01, 0.026, 0.017], peau);
+    ell(g, [s * 0.028, 0.108, 0.081], [0.0085, 0.0085, 0.006], M.yeux);
+    ell(g, [s * 0.029, 0.124, 0.084], [0.017, 0.0035, 0.006], cheveux, [0, 0, -s * 0.1]);
+  });
+  maille(new T.SphereGeometry(1, 36, 18, 0, PI2, 0, PI * 0.54), cheveux, g, [0, 0.11, -0.012], [-0.42, 0, 0], [0.082, 0.106, 0.1]);
+}
+function pied(ch, mat, chaussure) {
+  ell(ch, [0, -0.046, -0.02], [0.033, 0.035, 0.044], mat);
+  ell(ch, [0, -0.06, 0.05], [0.043, 0.03, 0.1], mat);
+  ell(ch, [0, -0.066, 0.128], [0.047, 0.023, 0.045], mat);
+  if (chaussure) ell(ch, [0, -0.084, 0.054], [0.05, 0.011, 0.132], M.semelle);
+}
+function corps(scene, o) {
   o = o || {};
-  const P = {}, mat = M.peau, g1 = groupe(scene), g2 = groupe(g1), racine = groupe(g2);
-  P.g1 = g1; P.racine = racine;
-  P.bassin = boule(0.15, mat, 1.08, 0.62, 0.74); racine.add(P.bassin);
-  P.tronc = groupe(racine);
-  const lombes = capsule(0.135, 0.26, mat); lombes.position.y = 0.1; lombes.scale.set(1.12, 1, 0.74); P.tronc.add(lombes);
-  P.thorax = groupe(P.tronc, [0, 0.13, 0]);
-  P.torse = capsule(0.16, 0.44, mat); P.torse.position.y = 0.18; P.torse.scale.set(1.18, 1, 0.76); P.thorax.add(P.torse);
-  const cou = capsule(0.045, 0.13, mat); cou.position.y = 0.43; P.thorax.add(cou);
-  P.tete = groupe(P.thorax, [0, 0.47, 0]);
-  const t = boule(0.1, mat, 0.9, 1.1, 1); t.position.y = 0.1; P.tete.add(t);
-  const nez = boule(0.02, mat); nez.position.set(0, 0.1, 0.098); P.tete.add(nez);
+  const prat = o.role === 'praticien', peau = prat ? M.peau2 : M.peau, P = { prat, peau };
+  P.g = grp(scene); P.racine = grp(P.g);
+  maille(tourGeo(PROF_BASSIN), peau, P.racine, null, null, [1, 1, ZB]);
+  [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.08, 0.088, 0.066], peau));
+  P.tronc = grp(P.racine, [0, 0.12, 0]);
+  P.thorax = grp(P.tronc, [0, 0.1, 0]);
+  maille(tourGeo(PROF_THORAX), peau, P.thorax, null, null, [1, 1, ZT]);
+  [-1, 1].forEach((s) => {
+    const k = prat ? 1.08 : 1, mt = prat ? M.polo : peau;
+    if (prat) ell(P.thorax, [s * 0.082, 0.215, -0.083], [0.052 * k, 0.072 * k, 0.018 * k], mt, [0, 0, s * 0.14]);
+    ell(P.thorax, [s * 0.07, 0.21, 0.073], [0.068 * k, 0.054 * k, 0.028 * k], mt);
+  });
+  fuseau(P.thorax, [0, 0.458, 0.006], 0.047, 0.057, 0.1, peau);
+  P.tete = grp(P.thorax, [0, 0.452, 0.012]);
+  tete(P.tete, peau, prat ? M.cheveux2 : M.cheveux);
   for (const [c, s] of [['D', -1], ['G', 1]]) {
-    const ep = membre(P.thorax, [s * 0.215, 0.34, 0], 0.29, 0.05, mat); ep.rotation.order = 'ZXY'; P['epaule' + c] = ep;
-    const co = membre(ep, [0, -0.29, 0], 0.26, 0.042, mat); P['coude' + c] = co;
-    const po = groupe(co, [0, -0.26, 0]); P['poignet' + c] = po;
-    const m = boule(0.045, mat, 0.95, 1.7, 0.5); m.position.y = -0.07; po.add(m); P['main' + c] = m;
-    const ha = membre(racine, [s * 0.095, -0.05, 0], 0.44, 0.068, mat); P['hanche' + c] = ha;
-    const ge = membre(ha, [0, -0.44, 0], 0.42, 0.052, mat); P['genou' + c] = ge;
-    const pied = boite(0.085, 0.06, 0.22, mat); pied.position.set(0, -0.44, 0.06); ge.add(pied);
+    const ep = grp(P.thorax, [s * 0.178, 0.305, -0.008]); ep.rotation.order = 'ZXY'; P['epaule' + c] = ep;
+    ell(ep, [s * 0.006, -0.012, 0], [0.056, 0.064, 0.055], prat ? M.polo : peau);
+    if (!o.brasLibres) {
+      fuseau(ep, null, 0.05, 0.037, 0.28, peau);
+      const co = grp(ep, [0, -0.28, 0]); P['coude' + c] = co;
+      const avb = [ell(co, [0, 0, -0.004], [0.039, 0.039, 0.037], peau), fuseau(co, null, 0.041, 0.026, 0.25, peau), ell(co, [0, -0.07, 0.006], [0.043, 0.075, 0.036], peau)];
+      const po = grp(co, [0, -0.25, 0]); P['poignet' + c] = po;
+      P['main' + c] = main(po, c, peau);
+      P['avantBras' + c] = avb.concat([P['main' + c].g]);
+    }
+    const ha = grp(P.racine, [s * 0.088, -0.012, 0]); P['hanche' + c] = ha;
+    fuseau(ha, null, 0.087, 0.054, 0.43, peau);
+    const ge = grp(ha, [0, -0.43, 0]); P['genou' + c] = ge;
+    ell(ge, [0, 0.008, 0.043], [0.028, 0.032, 0.016], peau);
+    fuseau(ge, null, 0.054, 0.034, 0.41, peau);
+    ell(ge, [0, -0.12, -0.026], [0.05, 0.1, 0.05], peau);
+    const ch = grp(ge, [0, -0.41, 0]); P['cheville' + c] = ch;
+    pied(ch, prat ? M.chaussure : peau, prat);
   }
-  // épineuses de T1 (en haut) à T12 (niveau du pivot du thorax), et sacrum
+  if (prat) {
+    const haut = elargi(PROF_THORAX.filter(([, y]) => y <= 0.352), 1.04); haut.push([0.075, 0.362]);
+    maille(tourGeo(haut), M.polo, P.thorax, null, null, [1, 1, ZT]);
+    maille(tourGeo([[0.158, 0.01]].concat(elargi(PROF_BASSIN.filter(([, y]) => y > 0.02), 1.04))), M.polo, P.racine, null, null, [1, 1, ZB]);
+    maille(tourGeo(elargi(PROF_BASSIN.filter(([, y]) => y <= 0.05), 1.03).concat([[0, 0.06]])), M.pantalon, P.racine, null, null, [1, 1, ZB]);
+    [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.084, 0.092, 0.07], M.pantalon));
+    for (const c of ['D', 'G']) { fuseau(P['hanche' + c], null, 0.094, 0.062, 0.43, M.pantalon); fuseau(P['genou' + c], null, 0.063, 0.045, 0.39, M.pantalon); }
+  } else {
+    maille(tourGeo(elargi(PROF_BASSIN.filter(([, y]) => y <= 0.115), 1.03).concat([[0.152, 0.12], [0, 0.124]])), M.short, P.racine, null, null, [1, 1, ZB]);
+    [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.083, 0.091, 0.069], M.short));
+    for (const c of ['D', 'G']) fuseau(P['hanche' + c], [0, 0.004, 0], 0.094, 0.083, 0.17, M.short);
+  }
+  P.dosT = (y) => rayon(PROF_THORAX, y) * ZT;
+  P.dosB = (y) => rayon(PROF_BASSIN, y) * ZB;
+  P.yT = (n) => 0.33 - (n - 1) * 0.031;
   P.vert = [];
-  for (let i = 1; i <= 12; i++) { const v = boule(0.021, M.os, 1, 0.8, 0.8); v.position.set(0, 0.4 - (i - 1) * (0.4 / 11), -0.128); v.visible = !!o.rachis; P.thorax.add(v); P.vert[i] = v; }
-  P.sacrum = boule(0.04, M.os, 1, 1.3, 0.5); P.sacrum.position.set(0, -0.03, -0.1); P.sacrum.visible = !!o.rachis; racine.add(P.sacrum);
-  const h = 0.78;
-  if (pose === 'dd') { g1.rotation.y = PI / 2; g2.rotation.x = -PI / 2; g1.position.set(o.x == null ? 0 : o.x, h + 0.118, o.z || 0); }
-  else if (pose === 'pv') { g1.rotation.y = -PI / 2; g2.rotation.x = PI / 2; g1.position.set(o.x == null ? 0.2 : o.x, h + 0.118, o.z || 0); }
-  else {
-    g1.position.set(o.x || 0, h + 0.09, o.z || 0); if (o.face) g1.rotation.y = o.face;
-    P.hancheD.rotation.x = P.hancheG.rotation.x = -PI / 2; P.genouD.rotation.x = P.genouG.rotation.x = PI / 2;
-  }
+  for (let n = 1; n <= 12; n++) { const y = P.yT(n), e = ell(P.thorax, [0, y, -P.dosT(y) + 0.002], [0.0075, 0.0085, 0.006], M.epineuse); e.visible = !!o.rachis; P.vert[n] = e; }
   return P;
 }
-function activerVert(P, n) { for (let i = 1; i <= 12; i++) { const v = P.vert[i]; if (!v) continue; v.material = i === n ? M.actif : M.os; v.scale.set(i === n ? 1.7 : 1, i === n ? 1.4 : 0.8, i === n ? 1.4 : 0.8); } }
+function activerVert(P, n) {
+  for (let i = 1; i <= 12; i++) { const v = P.vert[i], k = i === n ? 1.7 : 1; v.material = i === n ? M.actif : M.epineuse; v.scale.set(0.0075 * k, 0.0085 * k, 0.006 * k); }
+}
+// installations : dd (tête vers -X, côté droit vers +Z), pv (tête vers -X, côté droit vers -Z), sinon debout ou assis
+function placer(P, pose, o) {
+  o = o || {};
+  const m = new T.Matrix4();
+  if (pose === 'dd') { m.makeBasis(V3([0, 0, -1]), V3([-1, 0, 0]), V3([0, 1, 0])); P.g.position.set(o.x || 0, 0.78 + 0.122, o.z || 0); }
+  else if (pose === 'pv') { m.makeBasis(V3([0, 0, 1]), V3([-1, 0, 0]), V3([0, -1, 0])); P.g.position.set(o.x || 0, 0.78 + 0.111, o.z || 0); }
+  else P.g.position.set(o.x || 0, 0, o.z || 0);
+  P.g.quaternion.setFromRotationMatrix(m);
+  if (pose !== 'dd' && pose !== 'pv') P.g.rotation.y = o.face || 0;
+}
+function poseCouche(P, pose) {
+  for (const [c, s] of [['D', -1], ['G', 1]]) {
+    const dd = pose === 'dd';
+    P['epaule' + c].rotation.set(dd ? 0.16 : -0.2, 0, s * 0.09);
+    P['coude' + c].rotation.x = -0.12;
+    P['poignet' + c].rotation.y = -s * rad(dd ? 160 : 172);
+    P['cheville' + c].rotation.x = dd ? 0.35 : 1.15;
+  }
+}
+// praticien debout, en fente : jambe avant fléchie, jambe arrière tendue, pieds au sol
+function debout(P, o) {
+  const f = o.fente || 0, a = rad(30) * f, b = rad(42) * f, av = o.avant || 'G', ar = av === 'G' ? 'D' : 'G';
+  const hy = 0.43 * Math.cos(a) + 0.41 * Math.cos(a - b) + 0.088, e = Math.acos(clamp((hy - 0.088) / 0.84, -1, 1));
+  P['hanche' + av].rotation.set(-a, 0, (av === 'G' ? 1 : -1) * 0.05); P['genou' + av].rotation.x = b; P['cheville' + av].rotation.x = a - b;
+  P['hanche' + ar].rotation.set(e, 0, (ar === 'G' ? 1 : -1) * 0.06); P['genou' + ar].rotation.x = 0.04; P['cheville' + ar].rotation.x = -e - 0.04;
+  P.racine.position.y = hy - 0.006;
+  P.racine.rotation.y = o.bassin || 0;
+  const pe = o.penche || 0; P.tronc.rotation.x = pe * 0.45; P.thorax.rotation.x = pe * 0.55; P.thorax.rotation.y = o.tourne || 0;
+}
+function assis(P, o) {
+  for (const c of ['D', 'G']) { P['hanche' + c].rotation.set(-PI / 2, 0, (c === 'G' ? 1 : -1) * 0.06); P['genou' + c].rotation.x = PI / 2; P['cheville' + c].rotation.x = 0.1; }
+  P.racine.position.y = (o.siege || 0.46) + 0.105;
+  const pe = o.penche || 0; P.tronc.rotation.x = pe * 0.45; P.thorax.rotation.x = pe * 0.55;
+}
+// oriente un pivot pour que son axe -Y pointe vers une direction du monde
+function orienter(g, dir) {
+  g.parent.updateMatrixWorld(true);
+  const q = g.parent.getWorldQuaternion(new T.Quaternion()).invert();
+  g.quaternion.setFromUnitVectors(BAS(), dir.clone().normalize().applyQuaternion(q));
+  g.updateMatrixWorld(true);
+}
+const monde = (o) => { o.updateMatrixWorld(true); return o.getWorldPosition(new T.Vector3()); };
 
-/* ---------- le praticien : silhouette transparente, bras par cinématique inverse ---------- */
+/* ---------- le praticien : corps, bras recalculés à chaque image pour amener ses mains sur les prises ---------- */
 function praticien(scene, o) {
-  const g = groupe(scene, [o.x, 0, o.z]); g.rotation.y = Math.atan2(o.face[0], o.face[1]);
-  const hy = o.assis ? (o.hy || 0.86) : 0.96, haut = groupe(g, [0, hy, 0]);
-  const torse = capsule(0.16, 0.52, M.prat); torse.position.y = 0.26; torse.scale.set(1.15, 1, 0.72); torse.castShadow = false; haut.add(torse);
-  const tete = boule(0.1, M.prat, 0.9, 1.1, 1); tete.position.y = 0.66; tete.castShadow = false; haut.add(tete);
-  const jambe = (A, B, r) => { const m = new T.Mesh(new T.CylinderGeometry(r, r, 1, 14), M.prat); placer(m, V(A), V(B)); g.add(m); };
-  if (o.assis) { [[-1, 0], [1, 0]].forEach(([s]) => { jambe([s * 0.1, hy - 0.02, 0], [-0.32 + s * 0.04, hy - 0.06, 0.14], 0.065); jambe([-0.32 + s * 0.04, hy - 0.06, 0.14], [-0.4 + s * 0.06, 0.04, 0.2], 0.05); }); }
-  else { const f = o.fente || 0; jambe([-0.1, hy - 0.02, 0], [-0.14, 0.04, f], 0.065); jambe([0.1, hy - 0.02, 0], [0.14, 0.04, -f * 0.6], 0.065); }
-  const bras = [-1, 1].map((s) => {
-    const a = new T.Mesh(new T.CylinderGeometry(0.045, 0.042, 1, 14), M.prat), b = new T.Mesh(new T.CylinderGeometry(0.04, 0.035, 1, 14), M.prat), coude = boule(0.044, M.prat);
-    [a, b, coude].forEach((x) => { x.castShadow = false; scene.add(x); });
-    return { s, epaule: new T.Vector3(s * 0.2, 0.46, 0.02), a, b, coude };
-  });
-  return { g, haut, bras, L1: 0.3, L2: 0.29 };
+  const P = corps(scene, { role: 'praticien', brasLibres: true });
+  P.g.position.set(o.x || 0, 0, o.z || 0); P.g.rotation.y = o.face || 0;
+  if (o.assis) assis(P, o); else debout(P, o);
+  P.bras = {};
+  for (const [c, s] of [['D', -1], ['G', 1]]) {
+    const haut = grp(scene), bas = grp(scene);
+    fuseau(haut, [0, -0.07, 0], 0.046, 0.038, 0.23, M.peau2);
+    fuseau(haut, [0, 0.012, 0], 0.061, 0.05, 0.16, M.polo);
+    ell(bas, [0, 0, 0], [0.04, 0.04, 0.038], M.peau2);
+    fuseau(bas, null, 0.041, 0.027, 0.27, M.peau2);
+    ell(bas, [0, -0.075, 0], [0.044, 0.08, 0.036], M.peau2);
+    P.bras[c] = { s, haut, bas, H: main(scene, c, M.peau2), L1: 0.3, L2: 0.27, epaule: P['epaule' + c] };
+  }
+  return P;
 }
 function ik(Sp, Tg, L1, L2, pole) {
   const d = Tg.clone().sub(Sp), dir = d.clone().normalize();
@@ -179,448 +407,423 @@ function ik(Sp, Tg, L1, L2, pole) {
   p.normalize();
   return Sp.clone().addScaledVector(dir, a).addScaledVector(p, h);
 }
-function mitaine(scene) {
-  const g = groupe(scene), paume = boule(0.044, M.main, 1, 0.45, 1.35); g.add(paume);
-  const pouce = capsule(0.014, 0.075, M.main); pouce.position.set(0.045, 0, 0.02); pouce.rotation.set(PI / 2, 0, -0.5); g.add(pouce);
-  return g;
+/* une prise :
+   - à un point : { ancre, partie (paume, talon, thenar, hypo, pouce, indexBout), paume: direction vers laquelle la paume
+     regarde, doigts: direction des doigts } (directions dans le repère de l'ancre, ou du monde avec monde: true) ;
+   - à deux points (pince pouce-index, gâchette) : { pouce: ancre, index: ancre, paume: direction indicative } ;
+   pose : forme de la main (POSES) ; coude : [latéral, bas, arrière] pour placer le coude. */
+function resoudre(pr, cote, s) {
+  const B = pr.bras[cote], H = B.H, Q = new T.Quaternion(), W = new T.Vector3(), m = new T.Matrix4();
+  if (H.pose !== (s.pose || 'plat')) { H.poser(s.pose || 'plat'); s._l = null; }
+  if (!s._l) {
+    H.g.position.set(0, 0, 0); H.g.quaternion.identity(); H.g.updateMatrixWorld(true);
+    const loc = (o) => o.getWorldPosition(new T.Vector3());
+    s._l = { a: loc(H.parties[s.partie || 'paume']), t: loc(H.parties.pouce), i: loc(H.parties.index) };
+  }
+  const dir = (v, ref) => (s.monde ? V3(v) : V3(v).applyQuaternion(ref.getWorldQuaternion(new T.Quaternion())));
+  if (s.pouce && s.index) {
+    const A = s.pouce.getWorldPosition(new T.Vector3()), Bp = s.index.getWorldPosition(new T.Vector3()), n = dir(s.paume || [0, 0, 1], s.pouce).normalize();
+    const e1 = A.clone().sub(Bp).normalize(), e2 = n.addScaledVector(e1, -n.dot(e1)).normalize(), e3 = new T.Vector3().crossVectors(e1, e2);
+    const l1 = s._l.t.clone().sub(s._l.i).normalize(), nl = new T.Vector3(0, 0, 1), l2 = nl.addScaledVector(l1, -nl.dot(l1)).normalize(), l3 = new T.Vector3().crossVectors(l1, l2);
+    const Mw = new T.Matrix4().makeBasis(e1, e2, e3), Ml = new T.Matrix4().makeBasis(l1, l2, l3);
+    Q.setFromRotationMatrix(Mw.multiply(Ml.transpose()));
+    W.copy(A).add(Bp).multiplyScalar(0.5).sub(s._l.t.clone().add(s._l.i).multiplyScalar(0.5).applyQuaternion(Q));
+  } else {
+    const C = s.ancre.getWorldPosition(new T.Vector3()), z = dir(s.paume, s.ancre).normalize(), f = dir(s.doigts, s.ancre);
+    const y = f.addScaledVector(z, -f.dot(z)).normalize().negate(), x = new T.Vector3().crossVectors(y, z);
+    Q.setFromRotationMatrix(m.makeBasis(x, y, z));
+    W.copy(C).sub(s._l.a.clone().applyQuaternion(Q));
+  }
+  const Sp = B.epaule.getWorldPosition(new T.Vector3()), tq = pr.thorax.getWorldQuaternion(new T.Quaternion()), k = s.coude || [0.55, 0.45, 0.3];
+  const pole = Sp.clone().addScaledVector(new T.Vector3(B.s, 0, 0).applyQuaternion(tq), k[0]).add(new T.Vector3(0, -k[1], 0)).addScaledVector(new T.Vector3(0, 0, -1).applyQuaternion(tq), k[2]);
+  const d = W.clone().sub(Sp), dist = d.length(), Lmax = B.L1 + B.L2 - 0.002;
+  let E, etire = 1;
+  if (dist >= Lmax) { E = Sp.clone().addScaledVector(d.normalize(), B.L1); etire = Math.min(1.15, (dist - B.L1) / B.L2); }
+  else E = ik(Sp, W, B.L1, B.L2, pole);
+  B.haut.position.copy(Sp); B.haut.quaternion.setFromUnitVectors(BAS(), E.clone().sub(Sp).normalize());
+  B.bas.position.copy(E); B.bas.quaternion.setFromUnitVectors(BAS(), W.clone().sub(E).normalize()); B.bas.scale.set(1, etire, 1);
+  H.g.position.copy(W); H.g.quaternion.copy(Q);
+}
+function regarder(P, obj) {
+  const l = P.thorax.worldToLocal(obj.getWorldPosition(new T.Vector3())).sub(P.tete.position);
+  const lacet = clamp(Math.atan2(l.x, l.z), -1, 1), tangage = clamp(Math.atan2(-l.y, Math.hypot(l.x, l.z)), -0.4, 0.95);
+  P.tete.rotation.set(tangage * 0.85, lacet * 0.85, 0, 'YXZ');
 }
 
-/* ---------- squelette de la main et du poignet (gros plans) ----------
-   Main droite en pronation (dos vers +Y), avant-bras vers -X, doigts vers +X, pouce du côté +Z. */
-function squelette(scene, o) {
+/* ---------- avant-bras et main du patient en détail : os sous une peau translucide (côté droit) ----------
+   Repère H : X vers les doigts, Y vers le dos de la main, Z vers le bord ulnaire (le pouce est en -Z). */
+function mainPatient(P, o) {
   o = o || {};
-  const K = { racine: groupe(scene, [o.x || 0, o.y || 0.86, o.z || 0]) }, g = K.racine;
-  K.gR = groupe(g); K.gU = groupe(g);
-  K.radius = osEntre(K.gR, [-0.62, 0, 0.055], [-0.1, 0.004, 0.06], 0.04, M.os);
-  K.ulna = osEntre(K.gU, [-0.62, 0, -0.055], [-0.118, 0, -0.06], 0.03, M.os);
-  const sty = boule(0.016, M.os); sty.position.set(-0.098, 0, 0.098); K.gR.add(sty);
-  const styU = boule(0.012, M.os); styU.position.set(-0.11, 0.004, -0.088); K.gU.add(styU);
-  K.carpe = groupe(g, [-0.06, 0, 0]);
-  K.r1 = groupe(K.carpe);
-  [[0, 0.072, 0.034], [0, 0.024, 0.03], [0, -0.022, 0.027], [0.014, -0.056, 0.017]].forEach(([x, z, r], i) => { const b = boule(r, M.os, 1.05, 0.8, 1); b.position.set(x, i === 3 ? -0.022 : 0, z); K.r1.add(b); });
-  K.mc = groupe(K.carpe, [0.055, 0, 0]);
-  K.r2 = groupe(K.mc);
-  K.r2os = [[0.01, 0.088, 0.03], [0.012, 0.047, 0.025], [0.012, 0.006, 0.033], [0.012, -0.042, 0.03]].map(([x, z, r]) => { const b = boule(r, M.os, 1.05, 0.85, 1); b.position.set(x, 0, z); K.r2.add(b); return b; });
-  K.metas = groupe(K.mc, [0.04, 0, 0]);
-  const base = [[-0.005, 0.1], [0, 0.046], [0.002, 0.013], [0, -0.02], [-0.004, -0.05]], tete = [[0.1, 0.17], [0.235, 0.05], [0.245, 0.013], [0.235, -0.024], [0.215, -0.058]];
-  K.m = base.map((b, i) => {
-    const gm = groupe(K.metas, [b[0], 0, b[1]]), dx = tete[i][0] - b[0], dz = tete[i][1] - b[1], L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
-    gm.userData.os = osEntre(gm, [0, 0, 0], [dx, 0, dz], i === 0 ? 0.017 : 0.014, M.os); gm.userData.axe = new T.Vector3(ux, 0, uz);
-    const Ls = i === 0 ? [0.062, 0.046] : [0.085, 0.055, 0.04], ph = [];
-    let parent = gm, off = [dx, 0, dz];
-    Ls.forEach((l, k) => { const gp = groupe(parent, off); gp.userData.os = osEntre(gp, [0, 0, 0], [ux * l, -0.006, uz * l], 0.011 - k * 0.0015, M.os); ph.push(gp); parent = gp; off = [ux * l, -0.006, uz * l]; });
-    gm.userData.ph = ph;
-    return gm;
+  P.avantBrasD.forEach((m) => { m.visible = false; });
+  const base = grp(P.coudeD);
+  base.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V3([0, -1, 0]), V3([0, 0, 1]), V3([-1, 0, 0])));
+  const pro = grp(base), K = { pro };
+  const g = K.os = grp(pro, [0.25, 0, 0]);
+  const os = (par, pos, r, rot) => { const m = ell(par, pos, r, M.os, rot); m.userData.os = true; return m; };
+  const osE = (par, A, B, r) => { const m = osEntre(par, A, B, r, M.os); m.userData.os = true; return m; };
+  const peau = (m) => { m.material = M.verre; m.castShadow = false; m.receiveShadow = false; m.renderOrder = 3; return m; };
+  // radius, ulna
+  osE(g, [-0.24, -0.002, -0.004], [-0.016, 0, -0.009], 0.0085);
+  os(g, [-0.013, 0, -0.01], [0.011, 0.0095, 0.016]);
+  os(g, [-0.003, -0.002, -0.024], [0.006, 0.005, 0.005]);
+  osE(g, [-0.25, 0.001, 0.012], [-0.02, 0, 0.015], 0.0065);
+  os(g, [-0.018, 0, 0.015], [0.0085, 0.008, 0.008]);
+  os(g, [-0.009, -0.003, 0.022], [0.0038, 0.0038, 0.0038]);
+  // carpe : 1re rangée (scaphoïde, lunatum, triquétrum, pisiforme) ; 2e rangée (trapèze, trapézoïde, capitatum, hamatum)
+  K.carpe = grp(g);
+  K.r1 = grp(K.carpe);
+  K.scaphoide = os(K.r1, [0.006, -0.001, -0.015], [0.0085, 0.0068, 0.0095], [0, 0, 0.3]);
+  os(K.r1, [0.005, 0, -0.002], [0.0075, 0.0072, 0.007]);
+  K.triquetrum = os(K.r1, [0.006, 0, 0.01], [0.0068, 0.0062, 0.0066]);
+  K.pisiforme = os(K.r1, [0.008, -0.009, 0.014], [0.0045, 0.0045, 0.0045]);
+  K.mid = grp(K.carpe, [0.014, 0, 0]);
+  K.r2 = grp(K.mid);
+  K.rangee2 = grp(K.r2);
+  K.trapeze = os(K.rangee2, [0.008, -0.003, -0.021], [0.0075, 0.0068, 0.0078]);
+  K.trapezoide = os(K.rangee2, [0.009, 0.001, -0.0105], [0.006, 0.0065, 0.0055]);
+  os(K.rangee2, [0.01, 0, 0.001], [0.0095, 0.0075, 0.0068]);
+  K.hamatum = os(K.rangee2, [0.009, 0, 0.0125], [0.0082, 0.007, 0.007]);
+  K.crochet = os(K.rangee2, [0.011, -0.0085, 0.013], [0.003, 0.003, 0.003]);
+  // métacarpiens et phalanges (doigts légèrement fléchis)
+  const MC = [
+    { b: [0.012, -0.006, -0.027], t: [0.048, -0.017, -0.046], r: 0.0062, ph: [0.03, 0.022], f: 8 },
+    { b: [0.02, 0.001, -0.0105], t: [0.082, 0, -0.016], r: 0.0052, ph: [0.038, 0.023, 0.017], f: 10 },
+    { b: [0.022, 0.001, 0.001], t: [0.085, 0, -0.001], r: 0.0052, ph: [0.043, 0.027, 0.018], f: 11 },
+    { b: [0.02, 0, 0.0115], t: [0.078, 0, 0.012], r: 0.0046, ph: [0.04, 0.026, 0.018], f: 12 },
+    { b: [0.018, -0.0005, 0.0195], t: [0.07, -0.001, 0.023], r: 0.0044, ph: [0.031, 0.019, 0.016], f: 13 }
+  ];
+  K.m = MC.map((d, i) => {
+    const gm = grp(K.r2, d.b), ax = V3(d.t).sub(V3(d.b)), L = ax.length(); ax.normalize();
+    osE(gm, [0, 0, 0], ax.clone().multiplyScalar(L).toArray(), d.r);
+    os(gm, ax.clone().multiplyScalar(L).toArray(), [d.r * 1.3, d.r * 1.25, d.r * 1.25]);
+    const ph = [];
+    let par = gm, off = ax.clone().multiplyScalar(L);
+    d.ph.forEach((l, k) => {
+      const gp = grp(par, off.toArray()), r = 0.0048 - k * 0.0006;
+      gp.rotation.z = -rad(d.f);
+      osE(gp, [0, 0, 0], ax.clone().multiplyScalar(l).toArray(), r);
+      peau(osEntre(gp, [0, 0, 0], ax.clone().multiplyScalar(l).toArray(), r + (i === 0 ? 0.0058 : 0.0046), M.verre));
+      ph.push(gp); par = gp; off = ax.clone().multiplyScalar(l);
+    });
+    if (i === 0) peau(osEntre(gm, ax.clone().multiplyScalar(L * 0.35).toArray(), ax.clone().multiplyScalar(L).toArray(), 0.012, M.verre));
+    return { g: gm, ax, L, ph, b: V3(d.b) };
   });
+  // peau translucide
+  const fa = grp(g, [-0.25, 0, 0.003], [0, 0, PI / 2]);
+  peau(fuseau(fa, null, 0.032, 0.0255, 0.238, M.verre, null, [0.72, 1, 1]));
+  peau(ell(K.carpe, [0.007, -0.001, 0], [0.017, 0.0165, 0.029], M.verre));
+  peau(maille(boiteRondeGeo(0.074, 0.024, 0.071, 0.01), M.verre, K.r2, [0.055, -0.001, 0.003]));
+  peau(ell(K.r2, [0.03, -0.011, -0.028], [0.025, 0.013, 0.015], M.verre, [0, -0.5, 0]));
+  peau(ell(K.r2, [0.045, -0.009, 0.027], [0.03, 0.0105, 0.011], M.verre));
+  K.ancre = (par, pos) => grp(par, pos);
+  K.teindre = (obj, mat) => obj.traverse((x) => { if (x.isMesh && x.userData.os) x.material = mat; });
   return K;
+}
+// fait tourner l'avant-bras sur son axe pour que la paume regarde une direction du monde
+function paumeVers(K, d) {
+  K.pro.rotation.x = 0; K.pro.updateMatrixWorld(true);
+  const q = K.os.getWorldQuaternion(new T.Quaternion()), axe = new T.Vector3(1, 0, 0).applyQuaternion(q), paume = new T.Vector3(0, -1, 0).applyQuaternion(q);
+  const a1 = paume.addScaledVector(axe, -paume.dot(axe)).normalize(), b = d.clone().addScaledVector(axe, -d.dot(axe)).normalize();
+  let a = Math.acos(clamp(a1.dot(b), -1, 1));
+  if (new T.Vector3().crossVectors(a1, b).dot(axe) < 0) a = -a;
+  K.pro.rotation.x = a;
 }
 
 /* ---------- les scènes : une par technique ----------
-   construire(c) installe la scène et renvoie { cam: position, cible, maj(p) } ; p va de 0 à 1 sur un cycle. */
+   construire(c) installe la scène et renvoie { cam, cible, maj(p) } ; p va de 0 à 1 sur un cycle (légendes de tog/anim.js). */
 const D = {};
 const H = 0.78;
-D['ep-gh-levier'] = (c) => {
+
+/* poignet et main : patient en décubitus dorsal, bras droit écarté, main tenue hors de la table par le praticien */
+function poignet(c, o) {
   c.table();
-  const P = c.patient('assis', { z: -0.02 });
-  teindre([P.epauleD, P.coudeD], M.mob);
-  const pr = c.praticien({ x: -0.2, z: -0.44, face: [0.3, 1], assis: true });
-  const a = c.ancre(P.thorax, [-0.205, 0.41, -0.03]), b = c.ancre(P.thorax, [-0.25, 0.4, 0.03]);
-  c.mains(pr, [a, b]);
-  P.epauleD.rotation.y = -0.7; P.coudeD.rotation.x = -rad(95);
-  const flBas = fleche(P.thorax, [[-0.235, 0.64, 0], [-0.235, 0.5, 0]]);
-  const flAbd = fleche(P.thorax, arc([-0.215, 0.34, 0.08], 0.42, -100, -152, 'xy'));
-  c.etiq(c.ancre(P.thorax, [-0.235, 0.68, 0]), 'appui vers le bas');
-  c.etiq(c.ancre(P.thorax, [-0.62, 0.22, 0.1]), 'abduction');
-  c.etiq(c.ancre(pr.haut, [0, 0.82, 0]), 'praticien assis derrière');
-  return { cam: [-1.65, 1.72, 0.55], cible: [-0.22, 1.2, -0.1], maj(p) {
-    const v = va(p);
-    P.epauleD.rotation.z = -rad(25 + 45 * v);
-    a.position.y = 0.41 - 0.022 * v; b.position.y = 0.4 - 0.022 * v;
-    pr.haut.rotation.x = -rad(9 * v);
-    opa(flBas, 0.3 + 0.7 * v); opa(flAbd, p < 0.5 ? 1 : 0.25);
-  } };
-};
-D['ep-gh-locomotive'] = (c) => {
-  c.table();
-  const P = c.patient('dd', { z: 0.1 });
-  teindre([P.epauleD, P.coudeD], M.mob);
-  P.epauleD.rotation.z = -PI / 2; P.coudeD.rotation.x = -PI / 2;
-  const pr = c.praticien({ x: -0.62, z: 0.92, face: [1, -0.25], fente: 0.22 });
-  const sous = c.ancre(P.thorax, [-0.215, 0.34, -0.15]), poignet = c.ancre(P.poignetD, [0, -0.02, 0]);
-  c.mains(pr, [poignet, sous]);
-  const cercle = fleche(P.thorax, arc([-0.505, 0.34, 0], 0.075, 30, 320, 'yz'));
-  const flHaut = fleche(P.thorax, [[-0.33, 0.34, -0.06], [-0.33, 0.34, 0.1]]);
-  c.etiq(c.ancre(P.thorax, [-0.215, 0.34, -0.22]), 'main interne sous l\'épaule');
-  c.etiq(c.ancre(P.poignetD, [0, -0.06, 0]), 'main externe : col de cygne');
-  c.etiq(c.ancre(P.thorax, [-0.505, 0.24, -0.05]), 'coude : circumduction');
-  return { cam: [0.35, 1.9, -1.25], cible: [-0.45, 0.98, 0.35], maj(p) {
-    const f = PI2 * p, lift = (1 + Math.sin(f)) / 2;
-    P.epauleD.rotation.z = -PI / 2 + rad(11) * Math.cos(f);
-    P.epauleD.rotation.x = rad(15) * Math.sin(f);
-    P.epauleD.position.z = 0.04 * lift; sous.position.z = -0.15 + 0.04 * lift;
-    opa(flHaut, lift); opa(cercle, 0.85);
-  } };
-};
-D['ep-sc-clavicule'] = (c) => {
-  c.table();
-  const P = c.patient('dd', { z: 0.1 });
-  const clav = groupe(P.thorax, [-0.03, 0.31, 0.112]);
-  osEntre(clav, [0, 0, 0], [-0.17, 0.045, -0.035], 0.017, M.mob);
-  teindre([P.epauleD, P.coudeD], M.mob);
-  P.epauleD.rotation.x = -rad(82); P.epauleD.rotation.z = -rad(14); P.coudeD.rotation.x = -rad(12);
-  const pr = c.praticien({ x: -0.42, z: 0.66, face: [-0.45, -1], fente: 0.2 });
-  const doigts = c.ancre(clav, [-0.09, 0.012, -0.03]), mainP = c.ancre(P.poignetD, [0, -0.07, 0]);
-  c.mains(pr, [mainP, doigts]);
-  const flHaut = fleche(P.thorax, [[-0.15, 0.37, 0.15], [-0.15, 0.37, 0.3]]);
-  const cercle = fleche(P.thorax, arc([-0.205, 0.36, 0.13], 0.045, 0, 300, 'xy'));
-  c.etiq(c.ancre(clav, [-0.1, 0.06, 0.02]), 'clavicule');
-  c.etiq(c.ancre(P.thorax, [-0.15, 0.37, 0.33]), 'traction vers le plafond');
-  c.etiq(c.ancre(P.poignetD, [0, -0.12, 0]), 'main du patient sur l\'épaule du praticien');
-  return { cam: [-1.0, 1.85, -0.75], cible: [-0.5, 1.02, 0.3], maj(p) {
-    const L = p < 0.9 ? doux(seg(p, 0, 0.28)) : 1 - doux(seg(p, 0.9, 1)), u = seg(p, 0.32, 0.9), k = u > 0 && u < 1 ? 1 : 0;
-    P.epauleD.rotation.x = -rad(82 + 7 * L) + k * rad(6) * Math.sin(PI2 * 2 * u);
-    P.epauleD.rotation.z = -rad(14) + k * rad(8) * Math.cos(PI2 * 2 * u);
-    P.epauleD.position.z = 0.03 * L;
-    clav.rotation.y = rad(10) * L + k * rad(6) * Math.sin(PI2 * 2 * u); clav.rotation.z = k * rad(6) * Math.cos(PI2 * 2 * u);
-    opa(flHaut, p < 0.34 ? 1 : 0.15); opa(cercle, k ? 1 : 0.1);
-  } };
-};
-D['co-circum'] = (c) => {
-  c.table();
-  const P = c.patient('dd', { z: 0.08 });
-  teindre(P.epauleD, M.fixe); teindre(P.coudeD, M.mob);
-  P.epauleD.rotation.z = -rad(25);
-  const pr = c.praticien({ x: -0.12, z: 0.86, face: [0, -1], fente: 0.15 });
-  const ext = c.ancre(P.coudeD, [-0.065, -0.01, 0]), int = c.ancre(P.coudeD, [0.065, -0.01, 0]);
-  c.mains(pr, [ext, int]);
-  const cercle = fleche(P.coudeD, arc([0, -0.22, 0], 0.055, 0, 300, 'xz'));
-  c.etiq(c.ancre(P.coudeD, [0, 0.03, 0.06]), 'pouces au pli du coude');
-  c.etiq(c.ancre(P.coudeD, [0, -0.29, 0]), 'circumductions');
-  return { cam: [0.3, 1.8, -1.05], cible: [-0.22, 0.95, 0.35], maj(p) {
-    const d = doux(seg(p, 0, 0.12)), u = seg(p, 0.15, 1), k = u > 0 ? 1 : 0;
-    P.coudeD.rotation.x = -rad(14 + 10 * d + k * 7 * Math.sin(PI2 * 2 * u));
-    P.coudeD.rotation.z = k * rad(8) * Math.cos(PI2 * 2 * u);
-    opa(cercle, k ? 0.9 : 0.15);
-  } };
-};
-D['co-flex-ext'] = (c) => {
-  c.table();
-  const P = c.patient('dd', { z: 0.1 });
-  teindre(P.epauleD, M.fixe); teindre(P.coudeD, M.mob);
-  P.epauleD.rotation.z = -rad(42);
-  const pr = c.praticien({ x: 0.08, z: 0.96, face: [-0.6, -1], fente: 0.25 });
-  const ext = c.ancre(P.coudeD, [0, 0.015, -0.055]), int = c.ancre(P.coudeD, [0, -0.21, 0.01]);
-  c.mains(pr, [int, ext]);
-  const fl = fleche(P.epauleD, arc([0, -0.29, 0], 0.2, 170, 95, 'yz'));
-  c.etiq(c.ancre(P.coudeD, [0, 0.03, -0.11]), 'prise à 3 doigts derrière le coude');
-  c.etiq(c.ancre(P.coudeD, [0, -0.3, 0]), 'jusqu\'en extension');
-  return { cam: [0.5, 1.75, -1.1], cible: [-0.16, 0.95, 0.45], maj(p) {
-    const f = onde(p, 0.45, 0.47, 0.9);
-    P.coudeD.rotation.x = -rad(100 * f);
-    pr.g.position.x = 0.08 - 0.07 * f;
-    opa(fl, p < 0.47 ? 1 : 0.35);
-  } };
-};
-// coude en gros plan : humérus, ulna, radius et tête radiale
-function coudeOs(c) {
-  const sc = c.scene, plan = boite(1.3, 0.04, 0.5, M.table); plan.position.set(0.1, H - 0.02, 0); sc.add(plan);
-  const hum = osEntre(sc, [-0.62, 0.9, 0], [-0.03, 0.9, 0], 0.045, M.fixe);
-  const cond = boule(0.055, M.fixe, 0.8, 0.8, 1.35); cond.position.set(0, 0.9, 0); sc.add(cond);
-  const fa = groupe(sc, [0, 0.9, 0]), pro = groupe(fa);
-  osEntre(pro, [0.04, 0.012, 0.036], [0.55, 0, 0.042], 0.021, M.mob);
-  osEntre(pro, [-0.035, -0.012, -0.03], [0.56, -0.004, -0.036], 0.022, M.os);
-  const ole = boule(0.03, M.os, 1, 1.1, 1); ole.position.set(-0.04, -0.02, -0.03); pro.add(ole);
-  const tete = new T.Mesh(new T.CylinderGeometry(0.036, 0.036, 0.034, 24), M.mob); ombre(tete); tete.rotation.z = PI / 2; tete.position.set(0.04, 0.012, 0.036); fa.add(tete);
-  const mainP = boule(0.048, M.os, 1.25, 0.55, 1.05); mainP.position.set(0.6, 0, 0); pro.add(mainP);
-  const pouceP = boule(0.016, M.os, 1, 1, 2); pouceP.position.set(0.58, 0, 0.06); pro.add(pouceP);
-  c.etiq(c.ancre(sc, [-0.4, 0.97, 0]), 'humérus'); c.etiq(c.ancre(fa, [0.05, -0.06, 0.07]), 'tête radiale');
-  return { fa, pro, tete, mainP };
+  const P = c.patient('dd', { x: 0.12 });
+  P.epauleD.rotation.set(0.04, 0, -rad(o.abd == null ? 55 : o.abd));
+  P.coudeD.rotation.x = -rad(o.coude == null ? 14 : o.coude);
+  const K = mainPatient(P);
+  paumeVers(K, V3(o.paume || [0, -1, 0]));
+  const Wp = monde(K.carpe), dir = V3(o.vers || [0.05, 0, 1]).normalize();
+  const pos = Wp.clone().addScaledVector(dir, o.dist || 0.37);
+  const pr = c.praticien({ x: pos.x, z: pos.z, face: Math.atan2(Wp.x - pos.x, Wp.z - pos.z), fente: o.fente == null ? 0.3 : o.fente, avant: o.avant || 'G', penche: o.penche == null ? 0.28 : o.penche });
+  c.regard(pr, K.carpe);
+  K.teindre(K.os, M.osFixe); K.teindre(K.r2, M.os);
+  return { P, K, pr, Wp };
 }
-D['co-tr-post'] = (c) => {
-  const K = coudeOs(c);
-  const m5 = boule(0.04, M.main, 1.2, 0.55, 1.1); m5.position.set(0.045, 0.98, 0.04); c.scene.add(m5);
-  const fl = fleche(c.scene, [[0.045, 1.13, 0.04], [0.045, 1.03, 0.04]]);
-  const rot = fleche(K.fa, arc([0.32, 0, 0], 0.085, 100, 10, 'yz'));
-  c.etiq(c.ancre(c.scene, [0.12, 1.07, 0.05]), 'M5 dans le pli du coude');
-  c.etiq(c.ancre(K.fa, [0.32, 0.12, 0]), 'pronation : 90° au plus');
-  return { cam: [0.42, 1.42, 0.82], cible: [0.12, 0.93, 0], maj(p) {
-    const f = onde(p, 0.45, 0.52, 0.92);
-    K.fa.rotation.z = rad(70 * f); K.pro.rotation.x = -rad(90 * f);
-    K.tete.position.y = 0.012 - 0.012 * f; m5.position.y = 0.98 - 0.02 * f;
-    opa(fl, 0.25 + 0.75 * f); opa(rot, 0.25 + 0.75 * f);
-  } };
-};
-D['co-tr-ant'] = (c) => {
-  const K = coudeOs(c);
-  const pouce = boule(0.022, M.main, 1, 0.6, 1.6); pouce.position.set(0.045, 0.85, 0.045); c.scene.add(pouce);
-  const fl = fleche(c.scene, [[0.045, 0.74, 0.045], [0.045, 0.83, 0.045]]);
-  const butee = capsule(0.04, 0.16, M.main); butee.rotation.x = PI / 2; butee.position.set(0.72, 0.9, 0.0); butee.material = M.prat; c.scene.add(butee);
-  c.etiq(c.ancre(c.scene, [0.05, 0.79, 0.1]), 'pouce derrière la tête radiale');
-  c.etiq(c.ancre(c.scene, [0.74, 0.99, 0]), 'butée : crête iliaque');
-  return { cam: [0.4, 1.4, 0.86], cible: [0.14, 0.92, 0], maj(p) {
-    const e = onde(p, 0.42, 0.62, 0.95);
-    K.fa.rotation.z = rad(70 * (1 - e)); K.pro.rotation.x = -rad(90 * e);
-    K.mainP.rotation.y = rad(16) * seg(e, 0.85, 1);
-    K.tete.position.y = 0.012 + 0.012 * e; pouce.position.y = 0.85 + 0.022 * e;
-    opa(fl, 0.25 + 0.75 * e);
-  } };
-};
-D['co-mio'] = (c) => {
-  const sc = c.scene, plan = boite(1.2, 0.04, 0.5, M.table); plan.position.set(0, H - 0.02, 0); sc.add(plan);
-  const gR = groupe(sc), gU = groupe(sc);
-  osEntre(gR, [-0.5, 0.86, 0.05], [0.3, 0.86, 0.056], 0.024, M.os); osEntre(gU, [-0.5, 0.86, -0.05], [0.3, 0.86, -0.054], 0.021, M.os);
-  const memb = new T.Mesh(new T.PlaneGeometry(0.8, 0.075), M.memb); memb.rotation.x = -PI / 2; memb.position.set(-0.1, 0.86, 0.001); sc.add(memb);
-  const gT = groupe(sc);
-  const th = [1, -1].map((s) => { const g = groupe(gT, [0, 0.89, s * 0.052]); const b = boule(0.024, M.main, 2.2, 0.5, 1); g.add(b); const f = boule(0.012, M.main, 2.4, 0.7, 1); f.position.set(0, -0.06, -s * 0.03); g.add(f); return g; });
-  const flG = fleche(gT, [[0, 0.92, 0.07], [0, 0.92, 0.14]]), flD = fleche(gT, [[0, 0.92, -0.07], [0, 0.92, -0.14]]);
-  c.etiq(c.ancre(sc, [0.32, 0.9, 0.08]), 'radius'); c.etiq(c.ancre(sc, [0.32, 0.9, -0.08]), 'ulna');
-  c.etiq(c.ancre(sc, [-0.42, 0.88, 0]), 'membrane interosseuse'); c.etiq(c.ancre(gT, [0, 0.98, 0]), 'pouces : face antérieure');
-  return { cam: [0.62, 1.32, 0.62], cible: [-0.02, 0.86, 0], maj(p) {
-    const s = Math.min(2, Math.floor(p * 3)), u = p * 3 - s, press = onde(u, 0.3, 0.7, 0.92), X = [0.18, 0.02, -0.14][s];
-    gR.position.z = 0.012 * press; gU.position.z = -0.012 * press; memb.scale.y = 1 + 0.32 * press;
-    gT.position.x = X; th[0].position.z = 0.052 + 0.012 * press; th[1].position.z = -0.052 - 0.012 * press;
-    th[0].rotation.x = -0.35 * press; th[1].rotation.x = 0.35 * press;
-    opa(flG, press); opa(flD, press);
-  } };
-};
-// poignet et main
-function zoomMain(c, o) {
-  const plan = boite(1.25, 0.04, 0.6, M.table); plan.position.set(o && o.planX || 0, H - 0.02, 0); c.scene.add(plan);
-  return squelette(c.scene, o);
-}
-D['po-rui'] = (c) => {
-  const K = zoomMain(c);
-  const pads = (g, z) => { pastille(g, [-0.2, 0.045, z]); pastille(g, [-0.2, -0.045, z]); };
-  pads(K.gR, 0.06); pads(K.gU, -0.06);
-  const flR = fleche(c.scene, [[-0.3, 0.86, 0.13], [-0.3, 0.94, 0.13]], { double: true }), flU = fleche(c.scene, [[-0.3, 0.86, -0.13], [-0.3, 0.94, -0.13]], { double: true });
-  c.etiq(c.ancre(K.gR, [-0.45, 0.05, 0.06]), 'radius'); c.etiq(c.ancre(K.gU, [-0.45, 0.05, -0.06]), 'ulna'); c.etiq(c.ancre(K.gR, [-0.2, 0.08, 0.06]), 'pouces dessus, index dessous');
-  return { cam: [0.1, 1.3, 0.72], cible: [-0.2, 0.86, 0], maj(p) {
-    const tension = doux(seg(p, 0, 0.06)) * (1 - doux(seg(p, 0.96, 1)));
-    let ry = 0, uy = 0;
-    if (p < 0.3) ry = 0.013 * S(p / 0.3, 2); else if (p < 0.6) uy = 0.013 * S((p - 0.3) / 0.3, 2); else if (p < 0.96) { const s = 0.011 * S((p - 0.6) / 0.36, 2); ry = s; uy = -s; }
-    K.gR.position.set(0, ry, 0.004 * tension); K.gU.position.set(0, uy, -0.004 * tension);
-    K.radius.material = ry !== 0 ? M.mob : M.fixe; K.ulna.material = uy !== 0 ? M.mob : M.fixe;
-    opa(flR, ry !== 0 ? 1 : 0.1); opa(flU, uy !== 0 ? 1 : 0.1);
-  } };
-};
-function glissement(c, rangee) {
-  const K = zoomMain(c);
-  teindre([K.gR, K.gU], M.fixe);
-  if (rangee === 2) teindre(K.r1, M.fixe);
-  teindre(rangee === 1 ? K.r1 : K.r2, M.mob);
-  const fixeX = rangee === 1 ? -0.13 : -0.06, mobX = rangee === 1 ? -0.06 : -0.005;
-  pastille(rangee === 1 ? K.gR : K.r1, [rangee === 1 ? fixeX : 0, 0.045, 0.01], 1.6, 0.6, 2.2); pastille(rangee === 1 ? K.gR : K.r1, [rangee === 1 ? fixeX : 0, -0.045, 0.01], 1.6, 0.6, 2.2);
-  const mob = rangee === 1 ? K.carpe : K.mc;
-  pastille(rangee === 1 ? K.r1 : K.r2, [0.01, 0.042, 0], 1.3, 0.6, 2.2); pastille(rangee === 1 ? K.r1 : K.r2, [0.01, -0.042, 0], 1.3, 0.6, 2.2);
-  const fl = fleche(c.scene, [[mobX, 0.8, 0.16], [mobX, 0.93, 0.16]], { double: true });
-  c.etiq(c.ancre(c.scene, [fixeX - 0.12, 0.94, 0]), rangee === 1 ? 'avant-bras fixé' : '1re rangée fixée');
-  c.etiq(c.ancre(c.scene, [mobX + 0.02, 0.97, 0.12]), rangee === 1 ? '1re rangée : avant ↔ arrière' : '2e rangée : avant ↔ arrière');
-  return { cam: [0.32, 1.28, 0.7], cible: [-0.06, 0.86, 0], maj(p) { mob.position.y = 0.012 * S(p, 3); opa(fl, 0.9); } };
-}
-D['po-rc-glis'] = (c) => glissement(c, 1);
-D['po-mc-glis'] = (c) => glissement(c, 2);
-function circum(c, rangee) {
-  const K = zoomMain(c);
-  teindre([K.gR, K.gU], M.fixe);
-  if (rangee === 2) teindre(K.r1, M.fixe);
-  teindre(rangee === 1 ? K.r1 : K.r2, M.mob);
-  const g = rangee === 1 ? K.carpe : K.mc, cible = rangee === 1 ? K.r1 : K.r2;
-  [0.04, -0.03].forEach((z) => { pastille(cible, [0.005, 0.04, z]); pastille(cible, [0.005, -0.04, z], 2, 0.6, 0.8); });
-  chemin(K.racine, arc([0.33, 0, 0], 0.06, 0, 360, 'yz', 40));
-  c.etiq(c.ancre(cible, [0, 0.08, 0]), (rangee === 1 ? '1re' : '2e') + ' rangée : traction puis circumductions');
-  return { cam: [0.62, 1.22, 0.62], cible: [0.05, 0.86, 0], maj(p) {
-    const tire = doux(seg(p, 0, 0.15)) * (1 - doux(seg(p, 0.95, 1))), u = seg(p, 0.2, 0.95), k = u > 0 && u < 1 ? 1 : 0;
-    g.position.x = (rangee === 1 ? -0.06 : 0.055) + 0.01 * tire;
-    g.rotation.z = k * rad(14) * Math.sin(PI2 * 2 * u); g.rotation.y = k * rad(7) * Math.cos(PI2 * 2 * u);
-  } };
-}
-D['po-rc-circ'] = (c) => circum(c, 1);
-D['po-mc-circ'] = (c) => circum(c, 2);
-D['po-carpe-compr'] = (c) => {
-  const sc = c.scene, plan = boite(1.0, 0.04, 0.7, M.table); plan.position.set(0, H - 0.02, 0); sc.add(plan);
-  const K = squelette(sc, { y: 1.38 }); K.racine.rotation.z = PI / 2;
-  teindre([K.r1, K.r2], M.mob); teindre([K.gR, K.gU], M.fixe);
-  const thA = boule(0.05, M.main, 0.45, 1.5, 1.7), thB = boule(0.05, M.main, 0.45, 1.5, 1.7); thA.position.set(0.03, 0.07, 0); thB.position.set(0.03, -0.07, 0); K.carpe.add(thA, thB);
-  const huit = []; for (let i = 0; i <= 60; i++) { const t = PI2 * i / 60; huit.push([0.42, 0.06 * Math.sin(t), -0.05 * Math.sin(2 * t)]); }
-  chemin(K.racine, huit);
-  c.etiq(c.ancre(K.carpe, [0.03, 0.15, 0]), 'éminences thénar devant et derrière le carpe');
-  c.etiq(c.ancre(K.racine, [0.48, 0, 0]), 'mouvements en 8');
-  c.etiq(c.ancre(sc, [0, H + 0.04, 0.2]), 'coude posé sur la table');
-  return { cam: [0.95, 1.6, 1.0], cible: [0, 1.32, 0], maj(p) {
-    const cp = doux(seg(p, 0, 0.12)) * (1 - doux(seg(p, 0.95, 1))), u = seg(p, 0.15, 0.95), t = PI2 * 2 * u, k = u > 0 && u < 1 ? 1 : 0;
-    thA.position.y = 0.07 - 0.012 * cp; thB.position.y = -0.07 + 0.012 * cp;
-    K.carpe.rotation.z = k * rad(11) * Math.sin(t); K.carpe.rotation.y = k * rad(9) * Math.sin(2 * t);
+D['po-mc-circ'] = (c) => {
+  const { K, pr, Wp } = poignet(c, {});
+  K.teindre(K.rangee2, M.osMob);
+  const pince = (z1, z2, paume) => ({ pouce: K.ancre(K.r2, [0.012, 0.0175, z1]), index: K.ancre(K.r2, [0.013, -0.019, z2]), paume, pose: 'pince' });
+  c.prise(pr, 'D', pince(-0.011, -0.009, [0, 0, 1]));
+  c.prise(pr, 'G', pince(0.009, 0.011, [0, 0, -1]));
+  const pts = []; for (let i = 0; i <= 48; i++) { const t = PI2 * i / 48; pts.push([0.19, 0.028 * Math.sin(t), 0.012 * Math.cos(t)]); }
+  chemin(K.carpe, pts);
+  c.etiq(K.ancre(K.rangee2, [0.01, 0.03, 0.0]), '2e rangée du carpe');
+  c.etiq(K.ancre(K.r1, [0.0, -0.03, 0.0]), '1re rangée, fixe');
+  return { cam: [Wp.x + 0.16, Wp.y + 0.38, Wp.z - 0.34], cible: Wp.toArray(), maj(p) {
+    const tr = doux(seg(p, 0, 0.2)) * (1 - doux(seg(p, 0.96, 1))), u = seg(p, 0.2, 0.96), k = u > 0 && u < 1 ? 1 : 0, t = PI2 * 2 * u;
+    K.mid.position.x = 0.014 + 0.003 * tr;
+    K.mid.rotation.z = -k * rad(15) * Math.sin(t); K.mid.rotation.y = k * rad(6) * Math.cos(t);
   } };
 };
 D['po-carpe-ouv'] = (c) => {
-  const sc = c.scene, plan = boite(0.9, 0.04, 0.6, M.table); plan.position.set(0, H - 0.02, 0); sc.add(plan);
-  const yc = 1.0, R0 = 0.12, A0 = [-58, -20, 20, 58], noms = ['hamatum', 'capitatum', 'trapézoïde', 'trapèze'];
-  const osA = A0.map((a, i) => { const b = boule(0.034, i === 0 || i === 3 ? M.mob : M.os, 2.4, 0.9, 1.05); sc.add(b); return b; });
-  const tendons = [-0.04, -0.013, 0.013, 0.04].map((z, i) => { const t = new T.Mesh(new T.CylinderGeometry(0.012, 0.012, 0.5, 12), M.muscle); t.rotation.z = PI / 2; t.position.set(0, yc - 0.05 + (i % 2) * 0.016, z); sc.add(t); return t; });
-  let ret = null;
-  const pouces = [1, -1].map((s) => boule(0.026, M.main, 1.6, 0.7, 1.1)), index = [1, -1].map((s) => boule(0.02, M.main, 1.6, 0.6, 1));
-  pouces.concat(index).forEach((b) => sc.add(b));
-  const flG = fleche(sc, [[0, yc + 0.03, 0.16], [0, yc + 0.03, 0.23]]), flD = fleche(sc, [[0, yc + 0.03, -0.16], [0, yc + 0.03, -0.23]]);
-  c.etiq(c.ancre(sc, [0, yc - 0.02, 0]), 'canal carpien'); c.etiq(c.ancre(sc, [0, yc + 0.1, 0.18]), 'pouces : s\'écartent'); c.etiq(c.ancre(sc, [0, yc - 0.22, 0]), 'index : appui sur la face dorsale');
-  const pos = (o) => {
-    const Rr = R0 * (1 + 0.25 * o), yb = yc - R0;
-    return A0.map((a) => { const ar = rad(a * (1 + 0.28 * o)); return [0, yb + Rr - Rr * Math.cos(ar), Rr * Math.sin(ar)]; });
-  };
-  return { cam: [0.62, 1.18, 0.32], cible: [0, 0.97, 0], maj(p) {
-    const o = onde(p, 0.35, 0.6, 0.9), P = pos(o);
-    osA.forEach((b, i) => { b.position.set(P[i][0], P[i][1], P[i][2]); b.rotation.x = -rad(A0[i] * (1 + 0.28 * o)); });
-    if (ret) { sc.remove(ret); ret.geometry.dispose(); }
-    const bord = (q) => new T.Vector3(0, q[1] + 0.03, q[2]);
-    const courbe = new T.QuadraticBezierCurve3(bord(P[0]), new T.Vector3(0, yc + 0.06 - 0.02 * o, 0), bord(P[3]));
-    ret = new T.Mesh(new T.TubeGeometry(courbe, 20, 0.008, 8, false), M.memb); sc.add(ret);
-    pouces[0].position.set(0.02, P[3][1] + 0.05, P[3][2] + 0.01); pouces[1].position.set(0.02, P[0][1] + 0.05, P[0][2] - 0.01);
-    index[0].position.set(0.02, yc - R0 - 0.05, 0.06); index[1].position.set(0.02, yc - R0 - 0.05, -0.06);
-    opa(flG, 0.2 + 0.8 * o); opa(flD, 0.2 + 0.8 * o);
-  } };
-};
-D['po-tm'] = (c) => {
-  const K = zoomMain(c, { y: 0.92 });
-  K.racine.rotation.x = -PI / 2;
-  teindre(K.r2os[0], M.fixe); teindre(K.m[0], M.mob);
-  pastille(K.r2, [0.01, 0.04, 0.09]); pastille(K.r2, [0.01, -0.04, 0.09]);
-  pastille(K.m[0], [0.05, 0.035, 0.035], 1.2, 0.6, 2); pastille(K.m[0], [0.05, -0.035, 0.035], 1.2, 0.6, 2);
-  const g = K.m[0], ax = g.userData.axe, base = g.position.clone();
-  chemin(g.parent, arc([0.105, 0, 0.175], 0.03, 0, 360, 'xy', 36));
-  c.etiq(c.ancre(K.r2, [0.01, 0.08, 0.1]), 'trapèze tenu en pince (fixé)'); c.etiq(c.ancre(g, [0.12, 0.05, 0.08]), 'M1 : traction puis circumductions');
-  return { cam: [0.35, 1.32, 0.78], cible: [0.02, 0.95, 0.05], maj(p) {
-    const d = 0.012 * doux(seg(p, 0, 0.25)) * (1 - doux(seg(p, 0.95, 1))), u = seg(p, 0.3, 0.95), k = u > 0 && u < 1 ? 1 : 0;
-    g.position.copy(base).addScaledVector(ax, d);
-    g.rotation.y = k * rad(11) * Math.sin(PI2 * 2 * u); g.rotation.z = k * rad(11) * Math.cos(PI2 * 2 * u);
+  const { K, pr, Wp } = poignet(c, { paume: [0, 1, 0] });
+  // piliers du canal carpien : trapèze et scaphoïde en dehors, hamatum et pisiforme en dedans
+  const pilR = grp(K.r2), pilU = grp(K.r2);
+  [K.trapeze, K.trapezoide].forEach((x) => pilR.attach(x)); [K.hamatum, K.crochet].forEach((x) => pilU.attach(x));
+  [K.trapeze, K.hamatum, K.crochet, K.pisiforme, K.scaphoide].forEach((x) => { x.material = M.osMob; });
+  const tendons = [-0.012, -0.004, 0.004, 0.011].map((z, i) => maille(new T.CylinderGeometry(0.0022, 0.0022, 0.13, 10), M.tendon, K.carpe, [0.01, -0.0115 - (i % 2) * 0.002, z], [0, 0, PI / 2]));
+  let lig = null;
+  c.prise(pr, 'G', { pouce: K.ancre(pilR, [0.008, -0.019, -0.022]), index: K.ancre(pilR, [0.009, 0.017, -0.016]), paume: [0, 0, 1], pose: 'pince' });
+  c.prise(pr, 'D', { pouce: K.ancre(pilU, [0.011, -0.019, 0.015]), index: K.ancre(pilU, [0.011, 0.017, 0.012]), paume: [0, 0, -1], pose: 'pince' });
+  const flR = fleche(K.r2, [[0.01, -0.03, -0.018], [0.01, -0.03, -0.036]], { r: 0.0022 }), flU = fleche(K.r2, [[0.01, -0.03, 0.012], [0.01, -0.03, 0.03]], { r: 0.0022 });
+  c.etiq(K.ancre(K.carpe, [0.012, -0.03, -0.002]), 'canal carpien');
+  c.etiq(K.ancre(K.r2, [0.01, -0.045, -0.03]), 'pouces : s\'écartent');
+  c.etiq(K.ancre(K.r2, [0.01, 0.035, 0.0]), 'index : appui dorsal');
+  return { cam: [Wp.x + 0.1, Wp.y + 0.46, Wp.z - 0.22], cible: Wp.toArray(), maj(p) {
+    const o = onde(p, 0.35, 0.6, 0.9);
+    pilR.position.set(0, 0.0012 * o, -0.0045 * o); pilU.position.set(0, 0.0012 * o, 0.0045 * o);
+    K.pisiforme.position.z = 0.014 + 0.004 * o;
+    if (lig) { K.r2.remove(lig); lig.geometry.dispose(); }
+    const a = new T.Vector3(0.009, -0.0115, -0.023 - 0.0045 * o), b = new T.Vector3(0.011, -0.0115, 0.014 + 0.0045 * o);
+    lig = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a, new T.Vector3(0.01, -0.02 + 0.004 * o, -0.004), b), 18, 0.0026, 8, false), M.lig);
+    lig.renderOrder = 4; K.r2.add(lig);
+    opa(flR, 0.2 + 0.8 * o); opa(flU, 0.2 + 0.8 * o);
   } };
 };
 D['po-meta'] = (c) => {
-  const K = zoomMain(c);
-  const A = K.m[2], B = K.m[3];
-  [A, B].forEach((g) => { pastille(g, [0.17, 0.03, 0], 1.4, 0.6, 1); pastille(g, [0.17, -0.03, 0], 1.4, 0.6, 1); });
-  c.etiq(c.ancre(A, [0.24, 0.05, 0.02]), 'M3'); c.etiq(c.ancre(B, [0.24, 0.05, -0.02]), 'M4');
-  return { cam: [0.6, 1.2, 0.5], cible: [0.12, 0.86, 0], maj(p) {
+  const { K, pr, Wp } = poignet(c, {});
+  const M3 = K.m[2], M4 = K.m[3];
+  const gach = (mc, paume) => { const pt = mc.ax.clone().multiplyScalar(mc.L * 0.62); return { pouce: K.ancre(mc.g, [pt.x, 0.0105, pt.z]), index: K.ancre(mc.g, [pt.x, -0.0125, pt.z]), paume, pose: 'gachette' }; };
+  c.prise(pr, 'D', gach(M3, [0, 0, 1]));
+  c.prise(pr, 'G', gach(M4, [0, 0, -1]));
+  c.etiq(K.ancre(M3.g, [0.06, 0.02, -0.006]), 'M3'); c.etiq(K.ancre(M4.g, [0.06, 0.02, 0.006]), 'M4');
+  return { cam: [Wp.x + 0.18, Wp.y + 0.42, Wp.z - 0.3], cible: [Wp.x, Wp.y, Wp.z + 0.04], maj(p) {
     let a = 0, b = 0;
-    if (p < 0.33) b = rad(9) * S(p / 0.33, 2); else if (p < 0.66) a = rad(9) * S((p - 0.33) / 0.33, 2); else { const s = rad(7) * S((p - 0.66) / 0.34, 2); a = s; b = -s; }
-    A.rotation.z = a; B.rotation.z = b;
-    teindre(A, a !== 0 ? M.mob : M.fixe); teindre(B, b !== 0 ? M.mob : M.fixe);
+    if (p < 0.33) a = rad(9) * S(p / 0.33, 2); else if (p < 0.66) b = rad(9) * S((p - 0.33) / 0.33, 2); else { const s = rad(7) * S((p - 0.66) / 0.34, 2); a = s; b = -s; }
+    M3.g.rotation.z = a; M4.g.rotation.z = b;
+    K.teindre(M3.g, a ? M.osMob : M.osFixe); K.teindre(M4.g, b ? M.osMob : M.osFixe);
+  } };
+};
+/* main le long du corps, tenue contre l'abdomen du praticien (trapézo-métacarpienne, doigts) */
+D['po-tm'] = (c) => {
+  const { K, pr, Wp } = poignet(c, { abd: 18, coude: 8, paume: [0, 0, -1], vers: [0, 0, 1], dist: 0.2, penche: 0.18 });
+  const M1 = K.m[0];
+  K.teindre(M1.g, M.osMob); K.trapeze.material = M.osFixe;
+  c.prise(pr, 'G', { pouce: K.ancre(K.rangee2, [0.006, 0.012, -0.023]), index: K.ancre(K.rangee2, [0.006, -0.021, -0.025]), paume: [-1, 0, 0], pose: 'pince' });
+  const pt = M1.ax.clone().multiplyScalar(M1.L * 0.6);
+  c.prise(pr, 'D', { pouce: K.ancre(M1.g, [pt.x, pt.y + 0.012, pt.z + 0.004]), index: K.ancre(M1.g, [pt.x, pt.y - 0.013, pt.z - 0.004]), paume: [1, 0, 0], pose: 'gachette' });
+  const pts = []; for (let i = 0; i <= 40; i++) { const t = PI2 * i / 40; pts.push(M1.ax.clone().multiplyScalar(M1.L + 0.052).add(new T.Vector3(0, 0.012 * Math.sin(t), 0.012 * Math.cos(t))).toArray()); }
+  chemin(M1.g, pts);
+  c.etiq(K.ancre(K.rangee2, [0.004, 0.0, -0.036]), 'trapèze, fixé');
+  c.etiq(K.ancre(M1.g, M1.ax.clone().multiplyScalar(M1.L + 0.03).toArray()), '1er métacarpien');
+  return { cam: [Wp.x + 0.06, Wp.y + 0.38, Wp.z - 0.32], cible: [Wp.x + 0.02, Wp.y, Wp.z], maj(p) {
+    const tr = doux(seg(p, 0, 0.3)) * (1 - doux(seg(p, 0.95, 1))), u = seg(p, 0.3, 0.95), k = u > 0 && u < 1 ? 1 : 0, t = PI2 * 2 * u;
+    M1.g.position.copy(M1.b).addScaledVector(M1.ax, 0.0035 * tr);
+    M1.g.rotation.set(0, k * rad(10) * Math.sin(t), k * rad(10) * Math.cos(t));
   } };
 };
 D['po-doigts'] = (c) => {
-  const K = zoomMain(c);
-  const m = K.m[1], p1 = m.userData.ph[0], ax = m.userData.axe, base = p1.position.clone();
-  teindre(m.userData.os, M.fixe); teindre(p1, M.mob);
-  const ongle = boule(0.008, M.actif, 1.4, 0.6, 1); ongle.position.set(ax.x * 0.06, 0.013, ax.z * 0.06); p1.add(ongle);
-  pastille(m, [0.19, 0.03, 0.04]); pastille(m, [0.19, -0.03, 0.04]); pastille(p1, [0.04, 0.03, 0.002]); pastille(p1, [0.04, -0.03, 0.002]);
-  c.etiq(c.ancre(m, [0.14, 0.06, 0.05]), 'os proximal fixé'); c.etiq(c.ancre(p1, [0.05, 0.06, 0]), 'os distal');
-  const q = new T.Quaternion();
-  return { cam: [0.55, 1.1, 0.42], cible: [0.26, 0.86, 0.05], maj(p) {
-    const ph = Math.min(3, Math.floor(p * 4)), u = p * 4 - ph, s = S(u, 2);
-    p1.position.copy(base); p1.quaternion.identity();
-    if (ph === 0) p1.position.addScaledVector(ax, 0.008 * s);
-    else if (ph === 1) { q.setFromAxisAngle(ax, rad(30) * s); p1.quaternion.copy(q); }
-    else if (ph === 2) p1.position.y += 0.009 * s;
-    else p1.position.z += 0.009 * s;
+  const { K, pr, Wp } = poignet(c, { abd: 18, coude: 8, vers: [0, 0, 1], dist: 0.2, penche: 0.18 });
+  const M2 = K.m[1], P1 = M2.ph[0], ax = M2.ax;
+  K.teindre(M2.g, M.osFixe); P1.traverse((x) => { if (x.isMesh && x.userData.os) x.material = M.osMob; });
+  const pA = ax.clone().multiplyScalar(M2.L * 0.8), pB = ax.clone().multiplyScalar(0.02);
+  c.prise(pr, 'G', { pouce: K.ancre(M2.g, [pA.x, 0.0105, pA.z]), index: K.ancre(M2.g, [pA.x, -0.0125, pA.z]), paume: [0, 0, 1], pose: 'gachette' });
+  c.prise(pr, 'D', { pouce: K.ancre(P1, [pB.x, 0.009, pB.z]), index: K.ancre(P1, [pB.x, -0.0105, pB.z]), paume: [0, 0, 1], pose: 'gachette' });
+  c.etiq(K.ancre(M2.g, [0.05, 0.022, -0.01]), 'os proximal (M2), fixé');
+  c.etiq(K.ancre(P1, [0.025, 0.02, 0]), 'os distal (P1)');
+  const base = P1.position.clone(), q0 = P1.quaternion.clone(), q = new T.Quaternion();
+  return { cam: [Wp.x + 0.18, Wp.y + 0.38, Wp.z - 0.3], cible: [Wp.x + 0.06, Wp.y, Wp.z - 0.01], maj(p) {
+    const ph = Math.min(3, Math.floor(p * 4)), s = S(p * 4 - ph, 2);
+    P1.position.copy(base); P1.quaternion.copy(q0);
+    if (ph === 0) P1.position.addScaledVector(ax, 0.0028 * s);
+    else if (ph === 1) { q.setFromAxisAngle(ax, rad(22) * s); P1.quaternion.premultiply(q); }
+    else if (ph === 2) P1.position.y += 0.003 * s;
+    else P1.position.z += 0.003 * s;
   } };
 };
-// thorax : rachis visible, niveau travaillé en ambre
+/* carpe en compression : face à face, assis, comme pour un bras de fer */
+D['po-carpe-compr'] = (c) => {
+  bureau(c.scene, { x: 0, z: 0 }); chaise(c.scene, { x: 0.06, z: -0.44 }); chaise(c.scene, { x: -0.04, z: 0.5, r: PI });
+  const P = c.patient('assis', { x: 0.06, z: -0.44, face: 0, siege: 0.46, penche: 0.34 });
+  c.scene.updateMatrixWorld(true);
+  const ep = monde(P.epauleD), coude = new T.Vector3(ep.x + 0.04, 0.8, -0.08);
+  orienter(P.epauleD, coude.clone().sub(ep));
+  orienter(P.coudeD, V3([0.0, 1, 0.12]));
+  const K = mainPatient(P);
+  paumeVers(K, V3([0, 0, 1]));
+  K.teindre(K.os, M.osFixe); K.teindre(K.carpe, M.osMob); K.m.forEach((x) => K.teindre(x.g, M.os));
+  const Wp = monde(K.carpe);
+  const pr = c.praticien({ x: Wp.x - 0.02, z: 0.5, face: PI, assis: true, siege: 0.46, penche: 0.5 });
+  c.regard(pr, K.carpe);
+  const av = K.ancre(K.carpe, [0.012, -0.023, 0]), ar = K.ancre(K.carpe, [0.012, 0.023, 0]);
+  c.prise(pr, 'D', { ancre: av, partie: 'thenar', paume: [0, 1, 0], doigts: [0, 0, 1], pose: 'entrelace', coude: [0.4, 0.8, -0.2] });
+  c.prise(pr, 'G', { ancre: ar, partie: 'thenar', paume: [0, -1, 0], doigts: [0, 0, 1], pose: 'entrelace', coude: [0.4, 0.8, -0.2] });
+  const huit = []; for (let i = 0; i <= 64; i++) { const t = PI2 * i / 64; huit.push([0.19, 0.03 * Math.sin(t), -0.022 * Math.sin(2 * t)]); }
+  chemin(K.os, huit);
+  c.etiq(K.ancre(K.carpe, [0.01, 0.0, -0.04]), 'éminences thénar : avant et arrière du carpe');
+  c.etiq(K.ancre(K.os, [0.21, 0.03, 0]), 'mouvements en 8');
+  return { cam: [Wp.x - 0.82, Wp.y + 0.32, Wp.z + 0.04], cible: [Wp.x, Wp.y - 0.04, Wp.z + 0.02], maj(p) {
+    const cp = doux(seg(p, 0, 0.15)) * (1 - doux(seg(p, 0.95, 1))), u = seg(p, 0.15, 0.95), k = u > 0 && u < 1 ? 1 : 0, t = PI2 * 2 * u;
+    av.position.y = -0.023 + 0.0025 * cp; ar.position.y = 0.023 - 0.0025 * cp;
+    K.r1.scale.y = K.rangee2.scale.y = 1 - 0.06 * cp;
+    K.carpe.rotation.z = k * rad(9) * Math.sin(t); K.carpe.rotation.y = -k * rad(7) * Math.sin(2 * t);
+  } };
+};
+
+/* thorax : patient en procubitus, épineuses visibles, niveau travaillé en ambre */
 D['th-rolling'] = (c) => {
   c.table();
-  const P = c.patient('pv', { rachis: true });
-  const pr = c.praticien({ x: 0.22, z: -0.6, face: [0, 1], fente: 0.15 });
-  const sacrum = c.ancre(P.racine, [0, -0.03, -0.14]), pouce = c.ancre(P.thorax, [0, 0, -0.14]);
-  c.mains(pr, [pouce, sacrum]);
-  const niv = c.etiq(c.ancre(P.thorax, [0, 0, -0.2]), 'T12');
-  c.etiq(c.ancre(P.racine, [0, -0.05, -0.22]), 'balancier du sacrum');
-  return { cam: [0.55, 2.0, 1.3], cible: [0.02, 0.92, 0], maj(p) {
+  const P = c.patient('pv', { x: 0.01, rachis: true });
+  const pr = c.praticien({ x: -0.2, z: -0.6, face: 0, fente: 0.35, avant: 'D', penche: 0.55 });
+  const sacrum = c.ancre(P.racine, [0, 0.045, -P.dosB(0.045) - 0.003]), pouce = c.ancre(P.thorax, [-0.009, 0, 0]);
+  c.prise(pr, 'G', { ancre: sacrum, partie: 'paume', paume: [0, 0, 1], doigts: [1, 0.15, 0], pose: 'plat' });
+  c.prise(pr, 'D', { ancre: pouce, partie: 'pouce', paume: [0, 0, 1], doigts: [1, 0.3, 0], pose: 'plat' });
+  c.regard(pr, pouce);
+  fleche(P.racine, arc([0, 0.05, 0], 0.15, 250, 290, 'xz'), { double: true, r: 0.005 });
+  const niv = c.etiq(c.ancre(P.thorax, [0, 0, 0]), 'T12');
+  c.etiq(c.ancre(P.racine, [0.05, 0.03, -0.2]), 'main caudale : balancier du sacrum');
+  return { cam: [0.2, 1.95, 1.4], cible: [-0.26, 1.02, -0.22], maj(p) {
     const n = 12 - Math.min(11, Math.floor(p * 12)), b = S(p, 12);
-    P.racine.rotation.y = rad(4) * b; P.thorax.rotation.y = -rad(2) * b;
+    P.racine.rotation.y = rad(5) * b; P.thorax.rotation.y = -rad(2.5) * S(p - 0.012, 12);
+    pr.g.position.x = -0.12 - 0.2 * (12 - n) / 11; pr.thorax.rotation.z = rad(2) * b;
     activerVert(P, n);
-    const v = P.vert[n].position; pouce.position.set(-0.02, v.y, -0.14); niv.textContent = 'T' + n; niv.__ancre.position.set(0, v.y, -0.22);
+    const y = P.yT(n); pouce.position.set(-0.009, y, -P.dosT(y) - 0.003 - 0.002 * Math.max(0, b));
+    niv.textContent = 'T' + n; niv.__ancre.position.set(0, y + 0.02, -P.dosT(y) - 0.06);
   } };
 };
-function membreSup(c, extra) {
+// mobilisations via le membre supérieur : épaule à 90° d'abduction, bras dans le plan de la table, avant-bras pendant
+function membreSup(c, o) {
+  o = o || {};
   c.table();
-  const P = c.patient('pv', { z: -0.08, rachis: true });
-  P.epauleD.rotation.z = -PI / 2; P.coudeD.rotation.x = -PI / 2;
-  teindre([P.epauleD, P.coudeD], M.mob);
-  const pr = c.praticien({ x: -0.32, z: -0.74, face: [-0.35, 1], fente: 0.28 });
-  const ext = c.ancre(P.epauleD, [0, 0.02, -0.08]);
-  const cercle = fleche(P.thorax, arc([-0.215, 0.34, -0.06], 0.05, 200, 340, 'yz'));
-  return { P, pr, ext, cercle, circ(p, n) { const f = PI2 * n * p; P.epauleD.position.y = 0.34 + 0.025 * Math.cos(f); P.epauleD.position.z = -0.03 * (1 + Math.sin(f)) / 2; P.epauleD.rotation.x = rad(8) * Math.sin(f); return f; } };
+  const P = c.patient('pv', { x: 0.01, z: -0.12, rachis: true });
+  P.epauleD.rotation.set(0, 0, -PI / 2); P.coudeD.rotation.x = -PI / 2; P.poignetD.rotation.y = 0;
+  if (o.tete) { P.tete.rotation.set(0.15, o.tete, 0); P.tete.position.z = 0.004; }
+  const ep = monde(P.epauleD);
+  const pr = c.praticien({ x: ep.x + 0.24, z: -0.5, face: -1.05, fente: 0.75, avant: 'G', penche: 0.42 });
+  // main externe à cheval sur la tête humérale et l'acromion ; son avant-bras en berceau sous le bras du patient
+  c.prise(pr, 'D', { ancre: c.ancre(P.epauleD, [0.004, -0.01, -0.062]), partie: 'paume', paume: [0, 0, 1], doigts: [0.35, 1, 0], pose: 'berceau', coude: [0.15, 0.95, -0.25] });
+  const base = P.epauleD.position.clone();
+  return { P, pr, ep, circ(p, n, tire) {
+    const f = PI2 * n * p, post = (1 - Math.cos(f)) / 2;
+    P.epauleD.position.set(base.x - (tire || 0) * post, base.y + 0.022 * Math.sin(f), base.z - 0.032 * post);
+    P.thorax.rotation.y = -rad(3) * post;
+    pr.thorax.rotation.x = 0.42 * 0.55 + 0.05 * post;
+    return post;
+  } };
 }
 D['th-ms-mob'] = (c) => {
-  const B = membreSup(c), P = B.P, pouce = c.ancre(P.thorax, [0, 0, -0.14]);
-  c.mains(B.pr, [B.ext, pouce]);
-  const niv = c.etiq(c.ancre(P.thorax, [0, 0, -0.2]), 'T1');
-  c.etiq(c.ancre(P.epauleD, [0, -0.29, 0.02]), 'avant-bras pendant'); c.etiq(c.ancre(P.thorax, [-0.215, 0.42, -0.14]), 'circumductions postérieures');
-  return { cam: [-0.3, 2.35, 1.05], cible: [-0.32, 0.9, -0.22], maj(p) {
-    const n = 1 + Math.min(8, Math.floor(p * 9)); B.circ(p, 9);
+  const B = membreSup(c), P = B.P, pouce = c.ancre(P.thorax, [0, 0, 0]);
+  c.prise(B.pr, 'G', { ancre: pouce, partie: 'pouce', paume: [0, 0, 1], doigts: [0.2, 1, 0], pose: 'plat' });
+  c.regard(B.pr, pouce);
+  const niv = c.etiq(c.ancre(P.thorax, [0, 0, 0]), 'T1');
+  c.etiq(c.ancre(P.coudeD, [0, -0.2, 0.05]), 'avant-bras pendant');
+  c.etiq(c.ancre(P.thorax, [-0.2, 0.38, -0.12]), 'circumductions postérieures');
+  return { cam: [B.ep.x + 0.22, 1.82, 0.78], cible: [B.ep.x + 0.12, 0.98, -0.3], maj(p) {
+    const n = 1 + Math.min(8, Math.floor(p * 9)), post = B.circ(p, 9);
     activerVert(P, n);
-    const v = P.vert[n].position; pouce.position.set(-0.02, v.y, -0.14); niv.textContent = 'T' + n; niv.__ancre.position.set(0, v.y, -0.2);
+    const y = P.yT(n); pouce.position.set(-0.009, y, -P.dosT(y) - 0.003 - 0.002 * post);
+    niv.textContent = 'T' + n; niv.__ancre.position.set(0.03, y, -P.dosT(y) - 0.05);
   } };
 };
 D['th-paravert'] = (c) => {
   const B = membreSup(c), P = B.P;
-  const muscle = capsule(0.032, 0.36, M.muscle); muscle.position.set(0.058, 0.2, -0.12); muscle.scale.set(1, 1, 0.45); P.thorax.add(muscle);
-  const main = c.ancre(P.thorax, [0.035, 0.34, -0.14]);
-  c.mains(B.pr, [B.ext, main]);
-  const flM = fleche(P.thorax, [[0.06, 0.34, -0.17], [0.15, 0.34, -0.17]]), flB = fleche(P.coudeD, [[0, 0.02, 0.06], [0, 0.02, 0.06]].map((x, i) => [x[0] - i * 0.12, x[1], x[2]]));
-  c.etiq(c.ancre(P.thorax, [0.11, 0.06, -0.15]), 'paravertébraux du côté opposé');
-  return { cam: [-0.15, 2.35, 1.05], cible: [-0.2, 0.9, -0.12], maj(p) {
-    const f = B.circ(p, 8), s = (1 + Math.sin(f)) / 2;
-    main.position.y = 0.36 - 0.3 * p; flM.position.y = -0.3 * p;
-    muscle.scale.x = 1 + 0.28 * s; opa(flM, 0.3 + 0.7 * s); opa(flB, 0.3 + 0.7 * s);
+  const muscle = ell(P.thorax, [0.042, 0.17, -0.083], [0.024, 0.17, 0.016], M.muscle);
+  const main = c.ancre(P.thorax, [0, 0, 0]);
+  c.prise(B.pr, 'G', { ancre: main, partie: 'thenar', paume: [0, 0, 1], doigts: [1, 0.6, 0], pose: 'plat' });
+  c.regard(B.pr, main);
+  const flM = fleche(P.thorax, [[0.06, 0.2, -0.13], [0.12, 0.2, -0.13]], { r: 0.005 }), flB = fleche(P.thorax, [[-0.3, 0.3, -0.06], [-0.4, 0.3, -0.06]], { r: 0.005 });
+  c.etiq(c.ancre(P.thorax, [0.1, 0.05, -0.12]), 'paravertébraux du côté opposé');
+  c.etiq(c.ancre(P.thorax, [-0.42, 0.3, -0.1]), 'traction vers l\'extérieur');
+  return { cam: [B.ep.x + 0.3, 1.85, 0.8], cible: [B.ep.x + 0.16, 0.98, -0.26], maj(p) {
+    const post = B.circ(p, 8, 0.014), y = 0.31 - 0.27 * p;
+    main.position.set(0.026 + 0.008 * post, y, -P.dosT(y) - 0.006);
+    muscle.scale.set(0.024 * (1 + 0.25 * post), 0.17, 0.016); flM.position.y = y - 0.2;
+    opa(flM, 0.3 + 0.7 * post); opa(flB, 0.3 + 0.7 * post);
     activerVert(P, 0);
   } };
 };
 D['th-trapeze'] = (c) => {
-  const B = membreSup(c), P = B.P;
-  P.tete.rotation.y = rad(55);
-  const trap = new T.Group(); P.thorax.add(trap);
-  const fibre = osEntre(trap, [-0.035, 0.44, -0.07], [-0.2, 0.36, -0.06], 0.03, M.muscle);
-  const main = c.ancre(P.thorax, [-0.12, 0.42, -0.1]);
-  c.mains(B.pr, [B.ext, main]);
-  const fl = fleche(P.thorax, [[-0.12, 0.45, -0.16], [-0.12, 0.53, -0.1]]);
-  c.etiq(c.ancre(P.thorax, [-0.12, 0.5, -0.17]), 'trapèze : vers le haut et l\'avant'); c.etiq(c.ancre(P.tete, [0.1, 0.22, 0]), 'tête tournée à l\'opposé');
-  return { cam: [-0.75, 2.2, 0.95], cible: [-0.55, 0.95, -0.2], maj(p) {
-    const f = B.circ(p, 2), s = (1 + Math.sin(f)) / 2;
-    main.position.y = 0.42 + 0.012 * s; fibre.scale.x = fibre.scale.z = 1 + 0.15 * s; opa(fl, 0.3 + 0.7 * s);
+  const B = membreSup(c, { tete: 1.25 }), P = B.P;
+  const main = c.ancre(P.thorax, [-0.1, 0.357, -0.022]), cou = new T.Vector3(-0.01, 0.42, -0.035);
+  c.prise(B.pr, 'G', { ancre: main, partie: 'paume', paume: [0, -1, 0.15], doigts: [0, 0.2, 1], pose: 'empaume' });
+  c.regard(B.pr, main);
+  let fibre = null;
+  const fl = fleche(P.thorax, [[-0.1, 0.39, -0.08], [-0.1, 0.43, -0.03]], { r: 0.005 });
+  c.etiq(c.ancre(P.thorax, [-0.12, 0.42, -0.12]), 'trapèze : vers le haut et l\'avant');
+  c.etiq(c.ancre(P.tete, [0.05, 0.2, 0]), 'tête tournée à l\'opposé');
+  return { cam: [B.ep.x + 0.12, 1.8, 0.75], cible: [B.ep.x + 0.1, 0.98, -0.3], maj(p) {
+    const post = B.circ(p, 2);
+    main.position.set(-0.1, 0.357 + 0.006 * post, -0.022 + 0.004 * post);
+    const acro = P.epauleD.position.clone().add(new T.Vector3(0.012, 0.012, -0.03));
+    if (fibre) { P.thorax.remove(fibre); fibre.geometry.dispose(); }
+    fibre = new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(cou, new T.Vector3(-0.09, 0.372, -0.05), acro), 16, 0.018, 10, false), M.muscle);
+    fibre.scale.z = 0.8; fibre.renderOrder = 2; P.thorax.add(fibre);
+    opa(fl, 0.3 + 0.7 * post);
     activerVert(P, 0);
   } };
 };
 D['th-ext'] = (c) => {
   c.table();
-  const P = c.patient('pv', { rachis: true });
-  for (const [cc, s] of [['D', -1], ['G', 1]]) { P['epaule' + cc].rotation.x = -rad(160); P['epaule' + cc].rotation.z = s * rad(12); P['coude' + cc].rotation.x = -rad(115); }
-  const pr = c.praticien({ x: -1.42, z: 0.2, face: [1, -0.15], fente: 0.3 });
-  const talon = c.ancre(P.thorax, [0, 0.35, -0.15]), avb = c.ancre(P.coudeD, [0.05, -0.18, 0]);
-  c.mains(pr, [avb, talon]);
-  const fl = fleche(P.thorax, [[0, 0.42, -0.27], [0, 0.36, -0.17]]);
-  const niv = c.etiq(c.ancre(P.thorax, [0, 0.35, -0.24]), 'T2');
-  c.etiq(c.ancre(pr.haut, [0, 0.85, 0]), 'le praticien se redresse');
-  return { cam: [-0.35, 1.6, 1.6], cible: [-0.55, 1.0, 0], maj(p) {
+  const P = c.patient('pv', { x: -0.33, rachis: true });
+  // il tient ses coudes : avant-bras croisés sous le front, au-delà du bout de la table
+  const sens = { D: -1, G: 1 };
+  for (const cc of ['D', 'G']) {
+    const s = sens[cc], ep = monde(P['epaule' + cc]);
+    orienter(P['epaule' + cc], V3([-0.92, -0.1, s * 0.3]));
+    orienter(P['coude' + cc], V3([-0.18, cc === 'D' ? -0.03 : 0.02, -s * 0.98]));
+    P['main' + cc].poser('berceau');
+  }
+  P.tete.rotation.x = 0.5; P.tete.position.z = 0.02;
+  const pr = c.praticien({ x: -1.36, z: -0.2, face: 1.2, fente: 0.6, avant: 'D', penche: 0.42 });
+  // main céphalique : maintient les avant-bras du patient sur la cuisse du praticien ; main caudale : talon sur l'épineuse
+  const avb = c.ancre(P.coudeD, [0, -0.15, 0]), talon = c.ancre(P.thorax, [0, 0, 0]);
+  c.prise(pr, 'D', { ancre: avb, partie: 'paume', paume: [0, -1, 0], doigts: [0.2, 0, 1], monde: true, pose: 'berceau' });
+  c.prise(pr, 'G', { ancre: talon, partie: 'talon', paume: [0, 0, 1], doigts: [0, -1, 0], pose: 'talon' });
+  c.regard(pr, talon);
+  const fl = fleche(P.thorax, [[0, 0.06, -0.17], [0, 0.0, -0.11]], { r: 0.005 });
+  const niv = c.etiq(c.ancre(P.thorax, [0, 0, 0]), 'T2');
+  c.etiq(c.ancre(pr.thorax, [0, 0.62, 0]), 'le praticien se redresse');
+  c.etiq(c.ancre(P.coudeG, [0, -0.12, 0.06]), 'avant-bras du patient sur sa cuisse');
+  return { cam: [-0.45, 1.72, 1.2], cible: [-0.98, 0.98, -0.06], maj(p) {
     const n = 2 + Math.min(7, Math.floor(p * 8)), u = p * 8 - (n - 2), e = onde(u, 0.4, 0.6, 0.95);
-    P.thorax.rotation.x = -rad(10 * e); pr.haut.rotation.x = -rad(6 * e); pr.haut.position.y = 0.96 + 0.03 * e;
+    P.thorax.rotation.x = -rad(8 * e); P.tronc.rotation.x = -rad(3 * e);
+    pr.racine.position.y = pr.y0 + 0.03 * e; pr.thorax.rotation.x = pr.t0 - 0.12 * e; pr.genouD.rotation.x = pr.k0 * (1 - 0.35 * e);
     activerVert(P, n);
-    const y = P.vert[n].position.y; talon.position.set(0, y, -0.15); fl.position.y = y - 0.36; niv.textContent = 'T' + n; niv.__ancre.position.y = y; opa(fl, 0.25 + 0.75 * e);
-  } };
+    const y = P.yT(n); talon.position.set(0, y + 0.012, -P.dosT(y) - 0.004 + 0.004 * e);
+    fl.position.y = y - 0.03; opa(fl, 0.25 + 0.75 * e);
+    niv.textContent = 'T' + n; niv.__ancre.position.set(0.05, y, -P.dosT(y) - 0.06);
+  }, init() { pr.y0 = pr.racine.position.y; pr.t0 = pr.thorax.rotation.x; pr.k0 = pr.genouD.rotation.x; } };
 };
 D['th-assis'] = (c) => {
   c.table();
-  const P = c.patient('assis', { z: 0.02, rachis: true });
-  P.epauleD.rotation.x = -rad(95); P.epauleD.rotation.z = rad(28); P.coudeD.rotation.x = -rad(140);
-  P.epauleG.rotation.x = -rad(85); P.epauleG.rotation.z = -rad(28); P.coudeG.rotation.x = -rad(140);
-  const pr = c.praticien({ x: -0.16, z: -0.5, face: [0.25, 1], fente: -0.1 });
-  const hypo = c.ancre(P.tronc, [0.03, 0.13, -0.14]), epauleOp = c.ancre(P.thorax, [0.2, 0.37, 0]);
-  c.mains(pr, [epauleOp, hypo]);
-  const flRot = fleche(P.tronc, [[0.06, 0.13, -0.2], [0.06, 0.13, -0.12]]);
-  const flInc = fleche(P.tronc, arc([0, 0.13, -0.16], 0.55, 80, 100, 'xy'));
-  activerVert(P, 12);
-  c.etiq(c.ancre(P.tronc, [0.03, 0.1, -0.21]), 'hypothénar : transverse opposée de T12');
-  return { cam: [1.25, 1.7, -0.95], cible: [0, 1.15, -0.05], maj(p) {
-    const e = onde(p, 0.15, 0.78, 0.95), i = p < 0.25 ? 0 : onde(p - 0.25, 0.15, 0.53, 0.7), r = p < 0.5 ? 0 : onde(p - 0.5, 0.15, 0.28, 0.45);
-    P.thorax.rotation.set(-rad(8 * e), -rad(14 * r), rad(10 * i));
-    opa(flInc, i * (p < 0.55 ? 1 : 0.3)); opa(flRot, r);
+  // assis en fond de table, près du bout ; le praticien au bout de la table, du côté gauche du patient
+  const P = c.patient('assis', { x: 0.58, z: 0.0, face: 0, siege: 0.78 });
+  c.scene.updateMatrixWorld(true);
+  // mains sur les épaules, coudes superposés devant le thorax
+  const devant = monde(P.thorax).add(new T.Vector3(0, 0.2, 0.25));
+  for (const [cc, dy] of [['D', -0.02], ['G', 0.035]]) {
+    const ep = monde(P['epaule' + cc]);
+    orienter(P['epaule' + cc], devant.clone().add(new T.Vector3(0, dy, 0)).sub(ep));
+    const autre = monde(P['epaule' + (cc === 'D' ? 'G' : 'D')]);
+    orienter(P['coude' + cc], autre.add(new T.Vector3(0, 0.02, 0.04)).sub(monde(P['coude' + cc])));
+    P['main' + cc].poser('plat');
+  }
+  const pr = c.praticien({ x: 1.0, z: -0.1, face: -1.3, fente: 0, penche: 0.1 });
+  // genou posé sur la table contre le bassin du patient, l'autre pied au sol
+  pr.hancheG.rotation.set(-rad(80), 0, 0.12); pr.genouG.rotation.x = rad(100); pr.chevilleG.rotation.x = 0.4;
+  const t12 = c.ancre(P.thorax, [-0.032, P.yT(12), -P.dosT(P.yT(12)) - 0.006]), epD = c.ancre(P.thorax, [-0.165, 0.315, 0.07]);
+  c.prise(pr, 'G', { ancre: epD, partie: 'paume', paume: [0, -0.3, -1], doigts: [0, 1, -0.4], pose: 'berceau', coude: [0.7, 0.25, 0] });
+  c.prise(pr, 'D', { ancre: t12, partie: 'hypo', paume: [0, 0, 1], doigts: [-0.5, 1, 0], pose: 'plat' });
+  c.regard(pr, t12);
+  P.vert.forEach((v) => { if (v) v.visible = true; }); activerVert(P, 12);
+  c.etiq(c.ancre(P.thorax, [-0.07, P.yT(12) - 0.03, -0.17]), 'hypothénar : transverse opposée de T12');
+  c.etiq(c.ancre(P.thorax, [-0.2, 0.42, 0.1]), 'main externe sur l\'épaule opposée');
+  const flInc = fleche(P.tronc, arc([0, 0.1, -0.02], 0.62, 104, 76, 'xy'), { r: 0.006 }), flRot = fleche(P.thorax, arc([0, 0.12, 0], 0.2, 290, 250, 'xz'), { r: 0.006 });
+  return { cam: [-0.35, 1.85, -1.3], cible: [0.66, 1.2, -0.02], maj(p) {
+    const ext = onde(p, 0.12, 0.75, 0.92), inc = p < 0.25 ? 0 : onde(p - 0.25, 0.12, 0.5, 0.67), rot = p < 0.5 ? 0 : onde(p - 0.5, 0.12, 0.25, 0.42);
+    P.thorax.rotation.set(-rad(9 * ext), rad(14 * rot), -rad(11 * inc));
+    pr.thorax.rotation.z = -rad(3 * inc);
+    opa(flInc, inc * (p < 0.55 ? 1 : 0.3)); opa(flRot, rot);
   } };
 };
 
@@ -646,16 +849,15 @@ function boucle(now) {
   }
   if (encore) relancer();
 }
-const tmp = () => new T.Vector3();
 function dessiner(v) {
   try { v.maj(v.p); } catch (e) { /* une erreur de pose ne doit pas bloquer la page */ }
   v.scene.updateMatrixWorld(true);
-  v.bras.forEach((b) => b());
+  try { v.bras.forEach((b) => b()); } catch (e) { /* idem */ }
   const r = moteur();
   if (r.__l !== v.l || r.__h !== v.h) { r.setSize(v.l, v.h, false); r.__l = v.l; r.__h = v.h; }
   r.render(v.scene, v.cam);
   v.ctx.clearRect(0, 0, v.l, v.h); v.ctx.drawImage(r.domElement, 0, 0, v.l, v.h);
-  const w = tmp(), L = v.cadre.clientWidth, Hh = v.cadre.clientHeight;
+  const w = new T.Vector3(), L = v.cadre.clientWidth, Hh = v.cadre.clientHeight;
   v.etiq.forEach((e) => {
     e.obj.getWorldPosition(w); w.project(v.cam);
     const vis = w.z < 1 && Math.abs(w.x) < 1.05 && Math.abs(w.y) < 1.05;
@@ -669,7 +871,7 @@ function fermer(v) {
   VUES.delete(v);
   if (v.obs) v.obs.disconnect();
   if (v.ro) v.ro.disconnect();
-  v.scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  v.scene.traverse((o) => { if (o.geometry && o.geometry !== SPH) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
 }
 function placerCam(v) {
   const c = v.cible, r = v.r;
@@ -688,38 +890,37 @@ async function monter(el, id, o) {
   try { await charger(); } catch (e) { if (el.dataset.jeton === jeton && o.repli) o.repli(); return null; }
   if (el.dataset.jeton !== jeton || !el.isConnected) return null;
   const scene = new T.Scene();
-  decor(scene);
   const v = { el, jeton, scene, etiq: [], bras: [], p: 0.3, p0: 0.3, t0: 0, vitesse: 1, lecture: true, visible: true, sale: true, l: 0, h: 0 };
   v.cadre = el.querySelector('.v3d-cadre'); v.canvas = el.querySelector('.v3d'); v.ctx = v.canvas.getContext('2d'); v.leg = el.querySelector('.anim-leg');
-  const calque = el.querySelector('.v3d-calque');
+  const calque = el.querySelector('.v3d-calque'), prises = [], regards = [];
   const c = {
     scene,
     table: (x) => table(scene, x),
-    patient: (pose, x) => patient(scene, pose, x),
-    praticien: (x) => praticien(scene, x),
-    ancre: (parent, pos) => groupe(parent, pos),
-    etiq: (obj, texte) => { const s = document.createElement('span'); s.className = 'l3d'; s.textContent = texte; s.__ancre = obj; calque.append(s); v.etiq.push({ obj, s }); return s; },
-    mains: (pr, cibles) => {
-      const mit = cibles.map(() => mitaine(scene));
-      v.bras.push(() => {
-        pr.haut.updateMatrixWorld(true);
-        pr.bras.forEach((b, i) => {
-          const cible = cibles[i], Sp = pr.haut.localToWorld(b.epaule.clone());
-          const Tg = cible ? cible.getWorldPosition(new T.Vector3()) : pr.haut.localToWorld(new T.Vector3(b.s * 0.24, -0.12, 0.08));
-          const E = ik(Sp, Tg, pr.L1, pr.L2, pr.haut.localToWorld(new T.Vector3(b.s * 0.7, -0.1, -0.35)));
-          placer(b.a, Sp, E); placer(b.b, E, Tg); b.coude.position.copy(E);
-          if (mit[i]) { mit[i].position.copy(Tg); mit[i].lookAt(Tg.clone().add(Tg.clone().sub(E))); }
-        });
-      });
-    }
+    patient: (pose, x) => {
+      x = x || {};
+      const P = corps(scene, { role: 'patient', rachis: x.rachis });
+      placer(P, pose, x);
+      if (pose === 'dd' || pose === 'pv') poseCouche(P, pose); else assis(P, x);
+      scene.updateMatrixWorld(true);
+      return P;
+    },
+    praticien: (x) => { const P = praticien(scene, x); scene.updateMatrixWorld(true); return P; },
+    ancre: (parent, pos) => grp(parent, pos),
+    prise: (pr, cote, spec) => { prises.push({ pr, cote, spec }); },
+    regard: (pr, obj) => { regards.push({ pr, obj }); },
+    etiq: (obj, texte) => { const s = document.createElement('span'); s.className = 'l3d'; s.textContent = texte; s.__ancre = obj; calque.append(s); v.etiq.push({ obj, s }); return s; }
   };
+  v.bras.push(() => {
+    prises.forEach((x) => resoudre(x.pr, x.cote, x.spec));
+    regards.forEach((x) => regarder(x.pr, x.obj));
+  });
   let def;
-  try { def = construire(c); } catch (e) { if (o.repli) o.repli(); return null; }
-  v.maj = def.maj; v.cible = V(def.cible);
-  const d = V(def.cam).sub(v.cible);
-  // gros plans du poignet et de la main : caméra plus proche
-  v.r = d.length() * (/^po-/.test(id) ? 0.74 : 1); v.el2 = Math.asin(d.y / d.length()); v.az = Math.atan2(d.x, d.z); v.depart = [v.az, v.el2];
-  v.cam = new T.PerspectiveCamera(36, 1.6, 0.05, 30); placerCam(v);
+  try { def = construire(c); if (def.init) def.init(); } catch (e) { if (o.repli) o.repli(); return null; }
+  decor(scene, V3(def.cible));
+  v.maj = def.maj; v.cible = V3(def.cible);
+  const d = V3(def.cam).sub(v.cible);
+  v.r = d.length(); v.el2 = Math.asin(d.y / d.length()); v.az = Math.atan2(d.x, d.z); v.depart = [v.az, v.el2];
+  v.cam = new T.PerspectiveCamera(36, 1.6, 0.02, 30); placerCam(v);
   const ref = window.TOG_ANIM && window.TOG_ANIM.legendes ? window.TOG_ANIM.legendes(id) : null;
   v.etapes = (ref && ref.etapes) || [[0, 1, '']]; v.cycle = (ref && ref.cycle) || 5000;
   el.querySelector('.v3d-attente').remove();
