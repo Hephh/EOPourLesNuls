@@ -13,6 +13,7 @@
   --fibr:#6b4fb8; --eau:#bcdcf4; --eau-o:#2f7ab8; --verre:#8a9bab; --oss:#f0d9d5; --oss-o:#c4564f;
   --tis:#f4ddd4; --tis-o:#cf9f90; --endo:#f3b9a8; --endo-o:#b96c58; --nerf:#f3dc8a; --nerf-o:#b7932a; --musc:#e2938a; --musc-o:#a9443a;
   --lg-m:#f9dcd9; --lg-l:#e3daf6; --alb:#f5b04a; --csh:#f7d4e1; --csh-o:#b85784; --tum:#7c6a55;
+  --gr-c:#f39490; --gbl-c:#f8f5fe; --pq-c:#f9e0bd; --csh-c:#fdf0f5; --noy-c:#9a84dd; --mo:#d9534f; --mo-o:#9f2a27;
 }
 :root[data-theme="dark"]{
   --gr:#c94b46; --gr-o:#f09a95; --gr-i:#93302c; --sang:#a5332f; --caillot:#6f1c1a;
@@ -22,6 +23,7 @@
   --fibr:#b9a3ff; --eau:#25506e; --eau-o:#86c3f0; --verre:#9fb0c0; --oss:#4a3230; --oss-o:#f08c84;
   --tis:#463630; --tis-o:#8d6c60; --endo:#7a4a3e; --endo-o:#d79a88; --nerf:#6b5a22; --nerf-o:#e6c65f; --musc:#6e342e; --musc-o:#d98a80;
   --lg-m:#552a28; --lg-l:#3c3360; --alb:#c68526; --csh:#5c3247; --csh-o:#f0a3c6; --tum:#a8937a;
+  --gr-c:#e2736e; --gbl-c:#66599e; --pq-c:#c9975a; --csh-c:#7c4a64; --noy-c:#c6b3ff; --mo:#d4554f; --mo-o:#f09a95;
 }
 :is(#duo,#defpop) svg .ts{font-size:12px}
 :is(#duo,#defpop) svg .ts2{font-size:13px}
@@ -38,16 +40,16 @@
 .fl-a{stroke:var(--accent)} .fl-ko{stroke:var(--ko)} .fl-ok{stroke:var(--ok)} .fl-gr{stroke:var(--gr-o)} .fl-pl{stroke:var(--pl-o)} .fl-e{stroke:var(--eau-o)}
 .m-fl{fill:var(--text)} .m-a{fill:var(--accent)} .m-ko{fill:var(--ko)} .m-ok{fill:var(--ok)} .m-gr{fill:var(--gr-o)} .m-pl{fill:var(--pl-o)} .m-e{fill:var(--eau-o)}
 .s-axe{stroke:var(--muted);stroke-width:1.4} .s-sep{stroke:var(--line);stroke-width:1.4} .s-rep{stroke:var(--muted);stroke-width:1.2;stroke-dasharray:3 3}
-.s-gr ellipse{fill:var(--gr);stroke:var(--gr-o);stroke-width:1.3} .s-gr .s-gr-i{fill:var(--gr-i);stroke:none;opacity:.55}
-.s-gr-p{fill:var(--gr);stroke:var(--gr-o);stroke-width:1.5} .s-gr-n{fill:var(--gr);stroke:var(--gr-o);stroke-width:1.5} .s-grx{fill:var(--gr);stroke:var(--gr-o);stroke-width:1.2;opacity:.8}
+.s-gr ellipse{fill:url(#g-gr);stroke:var(--gr-o);stroke-width:1.3} .s-gr .s-gr-i{fill:var(--gr-i);stroke:none;opacity:.55}
+.s-gr-p{fill:url(#g-gr);stroke:var(--gr-o);stroke-width:1.5} .s-gr-n{fill:url(#g-gr);stroke:var(--gr-o);stroke-width:1.5} .s-grx{fill:var(--gr);stroke:var(--gr-o);stroke-width:1.2;opacity:.8}
 .s-faux{fill:var(--gr);stroke:var(--gr-o);stroke-width:1.3}
 .s-ac,.s-ac-a,.s-ac-b,.s-ac-i{fill:none;stroke:var(--ac);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 .s-ac-a{stroke:var(--ac-a)} .s-ac-b{stroke:var(--ac-b)} .s-ac-i{stroke:var(--ok)}
 .s-an-a{fill:var(--ac-a)} .s-an-b{fill:var(--ac-b)}
-.s-pq{fill:var(--pq);stroke:var(--pq-o);stroke-width:1.2} .s-pt-a{fill:var(--accent)}
-.s-gb{fill:var(--gbl);stroke:var(--gbl-o);stroke-width:1.4} .s-noy,.s-noy circle,.s-noy ellipse{fill:var(--noy)} .s-noyl{fill:none;stroke:var(--noy);stroke-width:3}
+.s-pq{fill:url(#g-pq);stroke:var(--pq-o);stroke-width:1.2} .s-pt-a{fill:var(--accent)}
+.s-gb{fill:url(#g-gb);stroke:var(--gbl-o);stroke-width:1.4} .s-noy,.s-noy circle,.s-noy ellipse{fill:url(#g-noy)} .s-noyl{fill:none;stroke:var(--noy);stroke-width:3}
 .s-roses circle{fill:#e8746a} .s-bleus circle{fill:#3d4fa8} :root[data-theme="dark"] .s-bleus circle{fill:#8ea0ff}
-.s-csh{fill:var(--csh);stroke:var(--csh-o);stroke-width:1.8} .s-csh-n{fill:var(--csh-o);opacity:.45}
+.s-csh{fill:url(#g-csh);stroke:var(--csh-o);stroke-width:1.8} .s-csh-n{fill:var(--csh-o);opacity:.45}
 .s-verre{fill:none;stroke:var(--verre);stroke-width:2} .s-pl{fill:var(--pl)} .s-ser{fill:var(--ser)} .s-buffy{fill:var(--buffy)} .s-sang{fill:var(--sang)} .s-caillot,.s-caillot-h{fill:var(--caillot)}
 .s-fibres path{fill:none;stroke:#fff;stroke-width:1.3;opacity:.55}
 .s-bch-c{fill:#7db3e8} .s-bch-s{fill:#c94f4b} .s-bch-n{fill:var(--verre)}
@@ -75,7 +77,8 @@
 .s-fen{fill:var(--ko);opacity:.12} .s-fen2{fill:var(--ko);opacity:.22} .s-cv{fill:none;stroke:var(--ko);stroke-width:2.6} .s-ca{fill:none;stroke:var(--accent);stroke-width:2.6}
 .s-cmh1{fill:var(--ok)} .s-cmh2{fill:var(--accent)} .s-inf{fill:var(--bg-2);stroke:var(--ko);stroke-width:2.2}
 .s-lum{fill:var(--pl-c);opacity:.55} .s-tissu{fill:var(--tis)} .s-coll path{fill:none;stroke:var(--tis-o);stroke-width:2.2} .s-endo{fill:var(--endo);stroke:var(--endo-o);stroke-width:1.2} .s-endo-n{fill:var(--endo-o)} .s-breche{fill:none;stroke:var(--ko);stroke-width:2;stroke-dasharray:4 3} .s-vwf{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round} .s-fbg{stroke:var(--fibr);stroke-width:2.6} .s-fib{fill:none;stroke:var(--fibr);stroke-width:2.4;stroke-linecap:round} .s-cis path{fill:none;stroke:var(--text);stroke-width:2.2;stroke-linecap:round} .s-cis circle{fill:none;stroke:var(--text);stroke-width:2}
-.s-cad{fill:var(--surface);stroke:var(--line);stroke-width:1.4} .s-dia{fill:var(--diaph);opacity:.85} .s-lig path{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round}
+.s-cad{fill:var(--surface);stroke:var(--line);stroke-width:1.4} .s-dia{fill:var(--diaph);opacity:.85} .s-mo{fill:var(--mo);stroke:var(--mo-o);stroke-width:1} .s-mo2{fill:var(--mo);opacity:.45} .s-mo-l{fill:none;stroke:var(--mo);stroke-width:4.5;stroke-linecap:round} .s-cote{fill:none;stroke:var(--mo);stroke-width:2.2;stroke-linecap:round;opacity:.45} .s-sil{fill:var(--bg-2);stroke:var(--muted);stroke-width:1.4} .s-saut{fill:none;stroke:var(--ok);stroke-width:2;stroke-dasharray:4 3} .s-lent{fill:none;stroke:var(--ko);stroke-width:2;stroke-dasharray:2 4} .s-lien{stroke:var(--fibr);stroke-width:2;stroke-dasharray:3 3;opacity:.6} .s-fib-x{fill:none;stroke:var(--fibr);stroke-width:2.2;stroke-dasharray:3 4;opacity:.45}
+.s-lig path{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round}
 
 /* ---------- 2. fiche ---------- */
 .fich-tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-top:4px}

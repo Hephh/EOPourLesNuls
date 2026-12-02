@@ -118,12 +118,15 @@ svg: svg(360, 356,
   + `<g data-on="5"><path class="tuy tuy-c" d="M176,194 V300 H96"/><path class="chev-c" d="M98,292 L84,300 L98,308 Z"/>${T(94, 326, "cellules conservées", "tb ts2", "start")}${T(94, 342, "+ liquide de substitution", "ts tm", "start")}</g>`
   + `<g data-seul="6">${T(48, 180, "anticorps", "tc ts2")}${T(48, 195, "effondrés", "tc ts2")}</g>`, "Circuit de la plasmaphérèse en six étapes") };
 
-S.myeline = { l: "Syndrome de Guillain-Barré : les auto-anticorps attaquent la gaine de myéline des nerfs périphériques.",
-svg: svg(360, 158, `<path class="s-axone" d="M14,82 H346"/>`
-  + [24, 106, 268].map((x) => RC(x, 62, 70, 40, "s-myel", 18)).join("")
-  + `<path class="s-myel s-myel-x" d="M188,66 q8,-6 14,0 t14,-1 t14,2 t18,-1 q6,8 2,16 t-2,14 q-10,8 -16,3 t-14,1 t-14,-2 t-16,1 q-6,-8 -2,-16 t2,-17 Z"/>`
-  + AC(202, 46, 180, 1.05) + AC(224, 40, 180, 1.05) + AC(246, 46, 180, 1.05) + T(224, 20, "auto-anticorps", "tc")
-  + T(100, 126, "myéline intacte", "tm ts2") + T(224, 126, "myéline attaquée", "ts2 tk") + FL("M24,146 H180", "fl-ok", "fl-ok") + `<path class="fl fl-ko dash" d="M196,146 H330" marker-end="url(#fl-ko)"/>`, "Nerf périphérique et myéline attaquée") };
+const myel = (y, abime) => `<path class="s-axone" d="M34,${y} H350"/><circle class="s-nerf" cx="24" cy="${y}" r="15"/><circle class="s-noy" cx="24" cy="${y}" r="6"/>` + [52, 126, 200, 274].map((x, i) => abime && abime.includes(i) ? `<path class="s-myel s-myel-x" d="M${x + 2},${y - 16} q8,-5 16,0 t16,-1 t14,2 q6,6 2,14 t-2,14 q-10,6 -16,2 t-14,1 t-16,-2 q-5,-7 -1,-14 t1,-15 Z"/>` : RC(x, y - 17, 64, 34, "s-myel", 16)).join("");
+S.myeline = { l: "Syndrome de Guillain-Barré : les auto-anticorps attaquent la gaine de myéline des nerfs périphériques ; le message nerveux ralentit ou s'arrête.",
+svg: svg(360, 252, T(180, 18, "Nerf sain : le message saute de gaine en gaine", "tb ts2")
+  + myel(64) + [[40, 122], [122, 196], [196, 270], [270, 344]].map(([a, b]) => `<path class="s-saut" d="M${a},44 Q${(a + b) / 2},20 ${b},44" marker-end="url(#fl-ok)"/>`).join("")
+  + L(84, 82, 92, 96) + T(96, 104, "gaine de myéline", "ts tm", "start") + L(30, 82, 20, 98) + T(4, 110, "neurone", "ts tm", "start") 
+  + T(180, 146, "Guillain-Barré : la gaine est détruite", "tb ts2")
+  + myel(196, [1, 2]) + AC(146, 164, 180, .95) + AC(174, 160, 180, .95) + AC(220, 160, 180, .95) + AC(248, 164, 180, .95)
+  + `<path class="s-saut" d="M40,176 Q81,152 122,176" marker-end="url(#fl-ok)"/><path class="s-lent" d="M126,180 q12,-6 24,0 t24,0 t24,0 t24,0 t24,0" marker-end="url(#fl-ko)"/>`
+  + T(202, 238, "auto-anticorps : message ralenti ou bloqué", "ts2 tk"), "Nerf sain et nerf démyélinisé") };
 
 const jonction = (x, bloque) => `<g transform="translate(${x} 0)"><path class="s-nerf" d="M70,26 H98 V50 C132,50 146,66 146,82 C146,98 22,98 22,82 C22,66 36,50 70,50 Z"/>${[[50, 78], [66, 70], [84, 80], [102, 70], [118, 78]].map(([a, b]) => C(a, b, 6, "s-ves")).join("")}
   ${(bloque ? [[46, 112], [84, 108], [122, 113], [64, 120], [104, 119]] : [[84, 108], [58, 112], [112, 112]]).map(([a, b]) => C(a, b, 2.8, "s-ach")).join("")}
@@ -135,14 +138,22 @@ svg: svg(360, 240, T(84, 18, "Myasthénie", "tb") + jonction(0, true) + T(84, 21
   + T(276, 18, "Après plasmaphérèse", "tb") + jonction(192, false) + T(276, 212, "récepteurs libres", "ts2 to") + T(276, 230, "contraction", "tm ts2"), "Jonction neuromusculaire avant et après plasmaphérèse") };
 
 /* ------------------------------------------------------------------ hématopoïèse */
-S.sites = { l: "Le lieu de fabrication du sang change avec l'âge.",
-svg: svg(360, 214, T(58, 20, "Fœtus", "tb") + T(180, 20, "Naissance", "tb") + T(302, 20, "Adulte", "tb")
-  + `<path class="foie" d="M14,74 C16,50 54,42 88,56 C98,62 96,76 82,84 C62,96 40,112 26,110 C14,106 12,90 14,74 Z"/><path class="rate" d="M84,104 C98,98 106,114 98,130 C92,142 80,140 80,126 C80,116 80,108 84,104 Z"/>` + T(50, 82, "foie", "bt ts2") + T(90, 158, "rate", "ts2")
-  + FL("M108,96 H126", "fl-a", "fl-a")
-  + `<g class="s-os-r"><path d="M152,52 q-8,-8 -14,0 q-8,2 -4,12 q-6,8 4,12 l6,62 q-12,6 -4,14 q0,10 12,6 q8,8 14,-2 q8,-4 2,-14 l-6,-66 q10,-4 4,-14 q2,-12 -10,-10 Z"/><path d="M186,60 q18,-10 34,2 q8,16 -2,32 q-16,12 -32,2 q-10,-18 0,-36 Z"/><path d="M190,120 h26 q6,0 6,8 t-6,8 h-26 q-6,0 -6,-8 t6,-8 Z M190,142 h26 q6,0 6,8 t-6,8 h-26 q-6,0 -6,-8 t6,-8 Z"/></g>`
-  + FL("M232,96 H250", "fl-a", "fl-a")
-  + `<g class="s-os-r"><path d="M268,46 h14 l3,14 l-3,44 l-7,12 l-7,-12 l-3,-44 Z"/>${[46, 62, 78, 94, 110].map((y) => `<rect x="304" y="${y}" width="20" height="12" rx="4"/>`).join("")}<path d="M260,132 C272,124 292,128 300,142 C308,128 328,124 342,132 C350,148 336,166 320,170 C312,172 306,162 300,162 C294,162 288,172 280,170 C264,166 252,148 260,132 Z"/></g>`
-  + T(60, 186, "foie et rate", "tm ts2") + T(180, 186, "moelle osseuse,", "tm ts2") + T(180, 202, "seul site", "tm ts2") + T(302, 186, "bassin, sternum,", "tm ts2") + T(302, 202, "vertèbres", "tm ts2"), "Sites de l'hématopoïèse selon l'âge") };
+/* silhouette de face (corps à l'échelle s, tête de rayon t) : repères internes en unités de la silhouette */
+const SIL = "M-6,24 V28 C-24,30 -30,34 -32,46 L-36,92 C-37,98 -30,99 -29,93 L-25,54 L-22,54 L-22,100 L-20,160 C-20,165 -10,165 -10,160 L-3,108 H3 L10,160 C10,165 20,165 20,160 L22,100 L22,54 L25,54 L29,93 C30,99 37,98 36,92 L32,46 C30,34 24,30 6,28 V24 Z";
+const silhouette = (x, y, s, t, dedans) => `<g transform="translate(${x} ${y}) scale(${s})"><circle class="s-sil" cx="0" cy="${25 - t}" r="${t}"/><path class="s-sil" d="${SIL}"/>${dedans || ""}</g>`;
+const COTES = [40, 47, 54, 61].map((y) => `<path class="s-cote" d="M-3,${y} C-13,${y - 2} -19,${y + 2} -20,${y + 9} M3,${y} C13,${y - 2} 19,${y + 2} 20,${y + 9}"/>`).join("");
+const STERNUM = '<rect class="s-mo" x="-3" y="33" width="6" height="30" rx="2"/>', VERT = [66, 73, 80, 87, 94].map((y) => `<rect class="s-mo" x="-4" y="${y}" width="8" height="5" rx="1.5"/>`).join("");
+const BASSIN = '<path class="s-mo" d="M0,101 C-6,95 -18,93 -21,99 C-22,107 -12,113 -5,111 L0,107 L5,111 C12,113 22,107 21,99 C18,93 6,95 0,101 Z"/>';
+S.sites = { l: "Le lieu de fabrication du sang change avec l'âge. En rouge : là où se fabrique le sang.",
+svg: svg(360, 250, T(58, 20, "Fœtus", "tb") + T(180, 20, "Naissance", "tb") + T(302, 20, "Adulte", "tb")
+  + silhouette(58, 40, .78, 17, '<path class="foie" d="M-19,66 C-17,57 6,55 15,62 C17,71 6,77 -5,81 C-13,83 -21,77 -19,66 Z"/><ellipse class="rate" cx="18" cy="74" rx="4.5" ry="7" transform="rotate(-15 18 74)"/>')
+  + FL("M104,110 H124", "fl-a", "fl-a")
+  + silhouette(180, 36, .86, 14, COTES.replace(/s-cote/g, "s-cote s-cote-f") + STERNUM + VERT + BASSIN + [[-1, 1], [1, 1]].map(([k]) => `<path class="s-mo-l" d="M${k * 28},50 L${k * 31},73 M${k * 31},76 L${k * 33},91 M${k * 13},112 L${k * 15},134 M${k * 15},138 L${k * 15},157"/>`).join(""))
+  + FL("M232,110 H252", "fl-a", "fl-a")
+  + silhouette(302, 36, .86, 12, COTES + STERNUM + VERT + BASSIN + [[-1], [1]].map(([k]) => `<circle class="s-mo2" cx="${k * 27}" cy="50" r="3.2"/><circle class="s-mo2" cx="${k * 13}" cy="113" r="3.6"/><circle class="s-mo2" cx="${k * 33}" cy="90" r="2.4"/><circle class="s-mo2" cx="${k * 15}" cy="157" r="2.6"/>`).join(""))
+  + T(58, 200, "foie et rate", "ts2")
+  + T(180, 200, "moelle osseuse,", "ts2") + T(180, 216, "seul site :", "ts tm") + T(180, 231, "tous les os", "ts tm")
+  + T(302, 200, "bassin, sternum,", "ts2 tb") + T(302, 215, "vertèbres", "ts2 tb") + T(302, 232, "aussi : côtes,", "ts tm") + T(302, 246, "bouts des os longs", "ts tm"), "Sites de l'hématopoïèse selon l'âge, sur trois silhouettes") };
 
 const ligne = (x, y, icone, t, s) => icone(x, y) + T(x + 24, y - 2, t, "ts2", "start") + T(x + 24, y + 14, s, "ts tm", "start");
 S.lignees = { l: "Une cellule souche, deux lignées. Lymphoïde : uniquement des lymphocytes ; myéloïde : tout le reste.",
@@ -299,10 +310,16 @@ svg: svg(360, 246, RC(0, 46, 360, 104, "s-lum", 0) + `<path class="s-tissu" d="M
   + `<g data-seul="7">${["M132,140 C146,118 160,108 170,104", "M200,104 C214,110 228,126 236,140", "M144,146 C150,130 160,120 168,116", "M200,120 C214,126 226,138 232,146"].map((d) => `<path class="s-fib" d="${d}"/>`).join("")}<g class="s-cis"><path d="M184,86 L176,108 M184,86 L192,108"/><circle cx="174" cy="112" r="4"/><circle cx="194" cy="112" r="4"/></g>${T(184, 76, "plasmine", "tc")}${[[246, 92], [262, 100], [280, 94], [296, 104]].map(([x, y]) => `<path class="s-fib" d="M${x - 5},${y} q5,-5 10,0"/>`).join("")}${T(284, 122, "D-dimères", "tb ts2 tf")}</g>`
   + T(8, 62, "sang", "ts tm", "start") + T(8, 232, "paroi", "ts tm", "start"), "Étapes de l'hémostase").replace("0 0 360 246", "0 44 360 194") };
 
-S.sites_action = { l: "Les antiplaquettaires gênent l'agrégation ; les anticoagulants empêchent la formation du filet de fibrine.",
-svg: svg(360, 226, RC(8, 30, 160, 186, "s-cad", 14) + RC(192, 30, 160, 186, "s-cad", 14) + T(88, 20, "Antiplaquettaires", "tb") + T(272, 20, "Anticoagulants", "tb")
-  + [[60, 78], [88, 70], [116, 78], [72, 98], [104, 98]].map(([x, y]) => PQ(x, y, 9)).join("") + `<path class="s-croix" d="M76,74 l24,24 M100,74 l-24,24"/>` + T(88, 138, "agrégation diminuée", "ts2") + T(88, 158, "aspirine, Plavix", "ts tm") + T(88, 184, "risque modéré", "tb ts2") + T(88, 202, "prudence en structurel", "ts tm")
-  + [[244, 78], [272, 70], [300, 78], [256, 98], [288, 98]].map(([x, y]) => PQ(x, y, 9)).join("") + `<g class="dash">${["M228,104 C246,56 296,56 316,104", "M236,88 C258,108 288,108 308,88"].map((d) => `<path class="s-fib" d="${d}"/>`).join("")}</g>` + `<path class="s-croix" d="M260,74 l24,24 M284,74 l-24,24"/>` + T(272, 138, "pas de filet de fibrine", "ts2") + T(272, 158, "AVK, AOD", "ts tm") + T(272, 184, "risque significatif", "tb ts2 tk") + T(272, 202, "thrust déconseillé", "ts tm"), "Action des antiplaquettaires et des anticoagulants") };
+S.sites_action = { l: "Les antiplaquettaires empêchent les plaquettes de s'agréger ; les anticoagulants laissent le clou plaquettaire se former, mais sans filet de fibrine pour le solidifier.",
+svg: svg(360, 236, RC(8, 30, 160, 196, "s-cad", 14) + RC(192, 30, 160, 196, "s-cad", 14) + T(88, 20, "Antiplaquettaires", "tb") + T(272, 20, "Anticoagulants", "tb")
+  + [[46, 62, 86, 58], [86, 58, 124, 74], [58, 104, 102, 108], [102, 108, 124, 74]].map(([a, b, c, d]) => L(a, b, c, d, "s-lien")).join("")
+  + [[46, 62], [86, 58], [124, 74], [58, 104], [102, 108]].map(([x, y]) => PQ(x, y, 9)).join("")
+  + `<path class="s-croix" d="M60,54 l10,10 M70,54 l-10,10 M108,60 l10,10 M118,60 l-10,10 M74,100 l10,10 M84,100 l-10,10"/>`
+  + T(88, 140, "plaquettes séparées :", "ts2") + T(88, 156, "pas d'agrégation", "ts2") + T(88, 174, "aspirine, Plavix", "ts tm") + T(88, 198, "risque modéré", "tb ts2") + T(88, 214, "prudence en structurel", "ts tm")
+  + [[256, 88], [272, 82], [288, 88], [262, 102], [282, 102], [272, 94]].map(([x, y]) => etoile(x, y)).join("")
+  + ["M228,112 C244,56 300,56 316,112", "M236,92 C258,118 288,118 308,92", "M232,70 C256,92 290,92 312,70"].map((d) => `<path class="s-fib-x" d="${d}"/>`).join("")
+  + `<path class="s-croix" d="M306,52 l14,14 M320,52 l-14,14"/>` + T(313, 80, "fibrine", "ts tf")
+  + T(272, 140, "clou plaquettaire seul,", "ts2") + T(272, 156, "sans filet de fibrine", "ts2") + T(272, 174, "AVK, AOD", "ts tm") + T(272, 198, "risque significatif", "tb ts2 tk") + T(272, 214, "thrust déconseillé", "ts tm"), "Action des antiplaquettaires et des anticoagulants") };
 
 /* ------------------------------------------------------------------ organes */
 S.rate = { l: "La rate dans l'hypocondre gauche (vue de face) : sous le diaphragme, derrière les 9e à 11e côtes, tenue par quatre ligaments.",
