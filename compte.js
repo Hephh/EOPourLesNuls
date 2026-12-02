@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=20";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=21";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -109,7 +109,8 @@ let authConnue = false; // Firebase Auth a répondu (ou ne répondra pas : compt
 const sessionConnue = () => { try { return localStorage.getItem(CLE_SESSION) === "1"; } catch { return false; } };
 /** "ok" : la page peut s'afficher ; "attente" : on ne sait pas encore ; "refuse" : personne n'est connecté. */
 export function acces() {
-  if (!comptesActifs || courant) return "ok";
+  if (!comptesActifs) return "ok";
+  if (courant) return refus ? "refuse" : "ok";
   if (!authConnue) return sessionConnue() ? "ok" : "attente";
   if (!fb) return sessionConnue() ? "ok" : "refuse"; // Firebase injoignable (hors ligne) : l'appareil d'un membre reste ouvert
   return "refuse";
@@ -130,11 +131,40 @@ function appliquerAcces() {
 function surAuth() {
   authConnue = true;
   try {
-    if (courant) localStorage.setItem(CLE_SESSION, "1");
+    if (courant && !refus) localStorage.setItem(CLE_SESSION, "1");
     else if (fb) localStorage.removeItem(CLE_SESSION);
   } catch {}
   appliquerAcces();
 }
+/* Accès géré par l'admin (Admin ▸ Comptes) : comptes/{uid} = { email, nom, statut: "actif" | "suspendu",
+   type: "permanent" | "temporaire", expire (date ou null), note, creePar, creeLe, majLe } ; site/acces = { mode: "libre" | "invitation" }.
+   « libre » : tout compte connecté entre, sauf suspendu ou expiré ; « invitation » : seulement les comptes créés ou validés par l'admin.
+   Vérifié ici à chaque connexion (écran adapté) et par firestore.rules (fonction membre()). L'admin entre toujours. */
+let refus = null; // null, ou { raison: "attente" | "suspendu" | "expire", expire }
+const cleEtat = (uid) => "acces-compte:" + uid;
+async function verifierCompte() {
+  refus = null;
+  if (!fb || !courant) return;
+  if (await testerAdmin()) return;
+  try {
+    const { F, db } = fb;
+    const [c, m] = await Promise.all([F.getDoc(F.doc(db, "comptes", courant.uid)), F.getDoc(F.doc(db, "site", "acces"))]);
+    const invitation = m.exists() && m.data().mode === "invitation";
+    if (c.exists()) {
+      const d = c.data(), exp = d.expire && d.expire.toMillis ? d.expire.toMillis() : null;
+      if (d.statut === "suspendu") refus = { raison: "suspendu" };
+      else if (exp && exp <= Date.now()) refus = { raison: "expire", expire: exp };
+      else if (exp) courant.expire = exp;
+    } else if (invitation) refus = { raison: "attente" };
+    try { localStorage.setItem(cleEtat(courant.uid), JSON.stringify(refus)); } catch {}
+  } catch (e) {
+    // hors ligne ou règles pas encore publiées : dernier état connu sur cet appareil
+    try { refus = JSON.parse(localStorage.getItem(cleEtat(courant.uid))); } catch { refus = null; }
+  }
+}
+/** Pourquoi un compte connecté n'entre pas (null s'il entre) : { raison: "attente" | "suspendu" | "expire", expire }. */
+export const refusAcces = () => refus;
+
 /** Page à rouvrir après la connexion (outil ouvert avant de se connecter), sur ce site seulement ; lue une seule fois. */
 export function adresseRetour() {
   let r = null;
@@ -146,15 +176,15 @@ export function adresseRetour() {
 async function demarrer() {
   if (!comptesActifs) { surAuth(); return finPret(); }
   try {
-    const [{ initializeApp }, A, F] = await Promise.all([
+    const [App, A, F] = await Promise.all([
       import(CDN + "firebase-app.js"),
       import(CDN + "firebase-auth.js"),
       import(CDN + "firebase-firestore.js"),
     ]);
-    const app = initializeApp(FIREBASE_CONFIG);
+    const app = App.initializeApp(FIREBASE_CONFIG);
     const auth = A.getAuth(app);
     auth.languageCode = "fr";
-    fb = { auth, db: F.getFirestore(app), A, F };
+    fb = { auth, db: F.getFirestore(app), A, F, App };
     A.onAuthStateChanged(auth, async (u) => {
       adminCache = null;
       courant = u ? {
@@ -165,6 +195,7 @@ async function demarrer() {
         image: null,
         avatar: null,
       } : null;
+      if (u) await verifierCompte(); // compte suspendu, expiré ou en attente : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
       if (u) {
         try { await synchroniser(); }
@@ -241,6 +272,7 @@ async function synchroniser() {
 
   await F.setDoc(ref, {
     nom: u.nom,
+    email: u.email ? String(u.email).slice(0, 120) : null,
     photo: u.photo,
     avatar: u.avatar,
     image: u.image,
@@ -561,6 +593,9 @@ export async function supprimerCompte(motDePasse) {
 /** Admin = les règles Firestore l'autorisent à lire tous les profils (UID listé dans firestore.rules). */
 export async function estAdmin() {
   await pret;
+  return testerAdmin();
+}
+async function testerAdmin() {
   if (!fb || !courant) return false;
   if (adminCache === null) {
     const { F, db } = fb;
@@ -573,6 +608,70 @@ export async function estAdmin() {
   }
   return adminCache;
 }
+/* ---------- Admin ▸ Comptes : accès, comptes permanents ou temporaires, mots de passe ---------- */
+/** Tous les comptes : profils privés (users), accès (comptes) et mode d'accès du site. */
+export async function comptesAdmin() {
+  exigerComptes();
+  const { F, db } = fb;
+  const [u, c, m] = await Promise.all([F.getDocs(F.collection(db, "users")), F.getDocs(F.collection(db, "comptes")), F.getDoc(F.doc(db, "site", "acces"))]);
+  const comptes = {};
+  c.docs.forEach((d) => { const x = d.data(); comptes[d.id] = { ...x, expire: x.expire && x.expire.toMillis ? x.expire.toMillis() : null }; });
+  return { membres: u.docs.map((d) => ({ uid: d.id, ...d.data() })), comptes, mode: m.exists() && m.data().mode === "invitation" ? "invitation" : "libre" };
+}
+/** Admin : accès d'un compte. o = { statut: "actif" | "suspendu", expire: date en ms ou null (permanent), note, email, nom }. */
+export async function majAcces(uid, o) {
+  exigerComptes();
+  const { F, db } = fb;
+  const ref = F.doc(db, "comptes", uid), snap = await F.getDoc(ref), p = snap.exists() ? snap.data() : {};
+  const pris = (k, n) => String(o[k] != null ? o[k] : p[k] || "").slice(0, n);
+  await F.setDoc(ref, {
+    email: pris("email", 120), nom: pris("nom", 40), note: pris("note", 120),
+    statut: (o.statut || p.statut) === "suspendu" ? "suspendu" : "actif",
+    type: o.expire ? "temporaire" : "permanent",
+    expire: o.expire ? F.Timestamp.fromMillis(Number(o.expire)) : null,
+    creePar: p.creePar || courant.uid, creeLe: p.creeLe || F.serverTimestamp(), majLe: F.serverTimestamp(),
+  });
+}
+/** Admin : « libre » (tout compte connecté entre) ou « invitation » (seulement les comptes créés ou validés). */
+export async function definirModeAcces(mode) {
+  exigerComptes();
+  await fb.F.setDoc(fb.F.doc(fb.db, "site", "acces"), { mode: mode === "invitation" ? "invitation" : "libre", majLe: fb.F.serverTimestamp() });
+}
+/** Admin : crée un compte e-mail + mot de passe sans quitter sa propre session (seconde instance de Firebase, en mémoire). */
+export async function creerCompte(o) {
+  exigerComptes();
+  const nom = String(o.nom || "").trim().slice(0, 40), email = String(o.email || "").trim();
+  if (!nom) throw Object.assign(new Error("Nom requis"), { code: "app/nom-requis" });
+  const appli = fb.App.initializeApp(FIREBASE_CONFIG, "creation-" + Date.now());
+  try {
+    const auth2 = fb.A.initializeAuth(appli, { persistence: fb.A.inMemoryPersistence });
+    const { user } = await fb.A.createUserWithEmailAndPassword(auth2, email, String(o.mdp || ""));
+    await fb.A.updateProfile(user, { displayName: nom }).catch(() => {});
+    await fb.A.signOut(auth2).catch(() => {});
+    await majAcces(user.uid, { statut: "actif", expire: o.expire || null, note: o.note || "", email, nom });
+    return user.uid;
+  } finally {
+    fb.App.deleteApp(appli).catch(() => {});
+  }
+}
+/** Admin : supprime les données d'un membre (profil privé et public) et bloque son accès. La connexion elle-même reste dans
+ *  Firebase Authentication (à effacer depuis la console si besoin). */
+export async function supprimerDonneesMembre(uid, info) {
+  exigerComptes();
+  await majAcces(uid, { statut: "suspendu", expire: null, email: info && info.email, nom: info && info.nom });
+  const { F, db } = fb;
+  await F.deleteDoc(F.doc(db, "users", uid)).catch(() => {});
+  await F.deleteDoc(F.doc(db, "profils", uid)).catch(() => {});
+}
+/** Le membre connecté (compte e-mail) change son mot de passe ; Firebase exige le mot de passe actuel. */
+export async function changerMotDePasse(ancien, nouveau) {
+  exigerComptes();
+  const user = fb.auth.currentUser;
+  if (!user || !user.email) return;
+  await fb.A.reauthenticateWithCredential(user, fb.A.EmailAuthProvider.credential(user.email, ancien || ""));
+  await fb.A.updatePassword(user, nouveau);
+}
+
 export async function membres() {
   exigerComptes();
   const { F, db } = fb;
@@ -984,6 +1083,7 @@ const MESSAGES = {
   "app/video-navigateur": "Ce navigateur ne sait pas compresser les vidéos : utilisez Chrome, Edge ou Firefox sur ordinateur.",
   "app/video-incomplete": "Vidéo incomplète : elle doit être renvoyée par l'admin.",
   "app/lien": "Adresse invalide : collez un lien complet commençant par https://",
+  "auth/admin-restricted-operation": "Création de compte refusée par Firebase (vérifiez que la connexion par e-mail est activée).",
 };
 export function messageErreur(e) {
   const code = e?.code || "";

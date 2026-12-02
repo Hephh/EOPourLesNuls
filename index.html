@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=20"></script>
+<script src="reglages.js?v=21"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=20";
-import * as C from "./compte.js?v=20";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES } from "./outils.js?v=21";
+import * as C from "./compte.js?v=21";
 
 const R = window.Reglages;
 
@@ -802,7 +802,7 @@ function vueProfil() {
     return;
   }
   page(`<section class="carte profil-carte">${avatar(u)}
-      <div class="profil-id"><b>${esc(u.nom)}</b>${u.email ? `<span>${esc(u.email)}</span>` : ""}</div>
+      <div class="profil-id"><b>${esc(u.nom)}</b>${u.email ? `<span>${esc(u.email)}</span>` : ""}${u.expire ? `<span>Accès jusqu'au ${new Date(u.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>` : ""}</div>
       <button class="btn" type="button" id="btn-modifier">${ICONES.crayon}Modifier le profil</button>
     </section>
     ${stats}${blocActivite()}${mesQcm}`);
@@ -864,6 +864,7 @@ const LOGO_GOOGLE = `<svg viewBox="0 0 48 48" width="18" height="18" aria-hidden
 
 /* ---------- Écran de connexion : le site est réservé aux membres connectés ---------- */
 function vuePorte() {
+  const u = C.utilisateur(), refus = u ? C.refusAcces() : null;
   vue.innerHTML = `<div class="porte-page">
     <section class="porte-intro" aria-labelledby="t-porte">
       <span class="marque" aria-hidden="true"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></span>
@@ -875,9 +876,18 @@ function vuePorte() {
         <li>${ICONE_REVOIR}<span><b>Répétition espacée</b><small>Chaque question revient juste avant d'être oubliée</small></span></li>
       </ul>
     </section>
-    <div>${formulaireConnexion(true)}</div>
+    <div>${refus ? carteRefus(u, refus) : formulaireConnexion(true)}</div>
   </div>`;
-  brancherConnexion(vuePorte);
+  if (refus) $("#btn-sortir-porte").onclick = async () => { await C.deconnexion(); route(); };
+  else brancherConnexion(vuePorte);
+}
+function carteRefus(u, r) {
+  const titre = r.raison === "attente" ? "Accès en attente de validation" : r.raison === "suspendu" ? "Accès suspendu" : "Accès temporaire terminé";
+  const texte = r.raison === "attente" ? "Votre compte est bien créé : l'admin du site doit maintenant valider votre accès. Réessayez un peu plus tard."
+    : r.raison === "suspendu" ? "L'accès de ce compte a été suspendu par l'admin du site."
+    : `Votre accès temporaire a pris fin le ${new Date(r.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}. Pour le prolonger, contactez l'admin du site.`;
+  return `<section class="carte connexion" aria-labelledby="t-refus"><h2 id="t-refus">${titre}</h2><p>${texte}</p><p class="sub">Compte : ${esc(u.email || u.nom)}</p>
+    <button class="btn btn-plein" type="button" id="btn-sortir-porte">Se déconnecter</button></section>`;
 }
 
 function formulaireConnexion(porte = false) {
@@ -1301,9 +1311,12 @@ async function vueAdmin() {
   }
   if (r !== rendu) return;
   const onglets = `<div class="segmente admin-onglets" role="group" aria-label="Partie de l'admin">
-    ${[["stats", "Tableau de bord"], ["organisation", "Organisation"], ["membres", "Membres"]].map(([v, l]) => `<button type="button" data-onglet="${v}" aria-pressed="${ongletAdmin === v}">${l}</button>`).join("")}</div>`;
+    ${[["stats", "Tableau de bord"], ["organisation", "Organisation"], ["comptes", "Comptes"], ["membres", "Membres"]].map(([v, l]) => `<button type="button" data-onglet="${v}" aria-pressed="${ongletAdmin === v}">${l}</button>`).join("")}</div>`;
   if (ongletAdmin === "organisation") {
     vueOrganisation(onglets);
+  } else if (ongletAdmin === "comptes") {
+    await vueComptes(onglets);
+    if (r !== rendu) return;
   } else {
     vue.innerHTML = `<h1 class="titre-vue">Admin</h1>${onglets}<p class="vide-mini">Chargement…</p>`;
     let liste = null, erreur = "";
@@ -1365,6 +1378,183 @@ function vueStats(onglets, liste) {
   </div>`;
   vue.querySelectorAll("[data-uid]").forEach((el) => (el.onclick = () => ficheMembre(liste.find((m) => m.uid === el.dataset.uid))));
   $("#stats-maj").onclick = async () => { try { await lesMembres(true); } catch {} vueAdmin(); };
+}
+
+/* ---------- Admin ▸ Comptes : accès au site, comptes permanents ou temporaires, mots de passe ----------
+   Les accès sont dans comptes/{uid} (compte.js : majAcces, creerCompte, definirModeAcces…), vérifiés à la connexion et par
+   firestore.rules. Firebase ne permet pas de lire ni d'imposer le mot de passe d'un autre membre : à la création, l'admin le
+   choisit et le transmet ; ensuite, un e-mail de réinitialisation est envoyé au membre. */
+const dateCourte = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+const finDuJour = (j) => { const [y, m, d] = String(j).split("-").map(Number); return new Date(y, m - 1, d, 23, 59, 59).getTime(); };
+const jourIso = (ms) => new Date(ms).toLocaleDateString("sv-SE");
+let filtreComptes = "";
+function etatAcces(r, mode) {
+  if (r.admin) return ["admin", "Admin"];
+  if (!r.compte) return mode === "invitation" ? ["attente", "En attente"] : ["libre", "Accès libre"];
+  if (r.compte.statut === "suspendu") return ["suspendu", "Suspendu"];
+  if (r.compte.expire && r.compte.expire <= Date.now()) return ["expire", "Expiré le " + dateCourte(r.compte.expire)];
+  if (r.compte.expire) return ["temporaire", "Jusqu'au " + dateCourte(r.compte.expire)];
+  return ["permanent", "Permanent"];
+}
+function motDePasseAuHasard() {
+  const a = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789", v = new Uint32Array(12);
+  crypto.getRandomValues(v);
+  return [...v].map((x) => a[x % a.length]).join("");
+}
+/* choix de la durée : permanent, ou temporaire jusqu'à une date (raccourcis +1 jour, +1 semaine, +1 mois) */
+function champDuree(expire) {
+  const temp = !!expire;
+  return `<span class="champ-lab">Durée de l'accès</span>
+    <div class="segmente" role="group" aria-label="Durée de l'accès"><button type="button" data-duree="permanent" aria-pressed="${!temp}">Permanent</button><button type="button" data-duree="temporaire" aria-pressed="${temp}">Temporaire</button></div>
+    <div class="duree-temp" ${temp ? "" : "hidden"}><label class="champ-lab" for="duree-fin">Jusqu'au (inclus)</label><input class="champ" type="date" id="duree-fin" value="${expire ? jourIso(expire) : jourIso(Date.now() + 7 * 864e5)}" min="${jourIso(Date.now())}">
+      <div class="duree-raccourcis">${[[1, "+1 jour"], [7, "+1 semaine"], [30, "+1 mois"], [365, "+1 an"]].map(([n, l]) => `<button class="btn btn-sm" type="button" data-plus="${n}">${l}</button>`).join("")}</div></div>`;
+}
+function brancherDuree(m) {
+  const bloc = $(".duree-temp", m), champ = $("#duree-fin", m);
+  m.querySelectorAll("[data-duree]").forEach((b) => (b.onclick = () => { m.querySelectorAll("[data-duree]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); bloc.hidden = b.dataset.duree !== "temporaire"; }));
+  m.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => { champ.value = jourIso(Date.now() + Number(b.dataset.plus) * 864e5); }));
+  return () => ($('[data-duree="temporaire"]', m).getAttribute("aria-pressed") === "true" && champ.value ? finDuJour(champ.value) : null);
+}
+async function vueComptes(onglets) {
+  const r0 = rendu;
+  vue.innerHTML = `<h1 class="titre-vue">Admin · comptes</h1>${onglets}<p class="vide-mini">Chargement…</p>`;
+  let d;
+  try { d = await C.comptesAdmin(); }
+  catch (e) { if (r0 === rendu) vue.innerHTML = `<h1 class="titre-vue">Admin · comptes</h1>${onglets}<p class="erreur vide-mini">${esc(C.messageErreur(e) || "Lecture impossible")}</p>`; return; }
+  if (r0 !== rendu) return;
+  const moi = C.utilisateur(), uids = new Set([...d.membres.map((m) => m.uid), ...Object.keys(d.comptes)]);
+  const lignes = [...uids].map((uid) => {
+    const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
+    return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", vu: enMs(m.vuLe), compte: c, admin: moi && uid === moi.uid, membre: m };
+  });
+  const ordre = { attente: 0, expire: 1, temporaire: 2, suspendu: 3, permanent: 4, libre: 5, admin: 6 };
+  lignes.sort((a, b) => ordre[etatAcces(a, d.mode)[0]] - ordre[etatAcces(b, d.mode)[0]] || b.vu - a.vu);
+  const sansAcces = lignes.filter((l) => !l.compte && !l.admin);
+  const viaEmail = moi && moi.email && !C.compteViaGoogle();
+  vue.innerHTML = `<h1 class="titre-vue">Admin · ${pluriel(lignes.length, "compte")}</h1>${onglets}
+  <div class="reglages admin-org">
+    <h2>Accès au site</h2>
+    <div class="groupe"><div class="ligne colonne adm-acces">
+      <div class="segmente" role="group" aria-label="Qui peut entrer"><button type="button" data-mode="libre" aria-pressed="${d.mode === "libre"}">Inscription libre</button><button type="button" data-mode="invitation" aria-pressed="${d.mode === "invitation"}">Sur invitation</button></div>
+      <small>${d.mode === "invitation" ? "Seuls les comptes que vous créez ou validez entrent ; une nouvelle inscription arrive « en attente » ci-dessous." : "Toute personne qui crée un compte entre, sauf les comptes suspendus ou dont l'accès temporaire a expiré."}</small>
+    </div>
+    ${sansAcces.length ? `<button class="ligne" type="button" data-acte="valider"><span class="ligne-ico" aria-hidden="true">${ICONES.badge}</span><span class="ligne-txt"><b>Valider ${pluriel(sansAcces.length, "compte")} sans accès défini</b><small>Accès permanent, à faire avant de passer « sur invitation » pour ne bloquer personne</small></span><span class="chevron" aria-hidden="true">›</span></button>` : ""}</div>
+    <h2>Comptes</h2>
+    <div class="groupe"><button class="ligne" type="button" data-acte="creer"><span class="ligne-ico" aria-hidden="true">${ICO.plus}</span><span class="ligne-txt"><b>Créer un compte</b><small>Permanent ou temporaire, avec un mot de passe à transmettre à la personne</small></span><span class="chevron" aria-hidden="true">›</span></button></div>
+    <input class="champ adm-cherche-comptes" id="cpt-cherche" type="search" placeholder="Chercher un nom ou un e-mail" aria-label="Chercher un compte" autocomplete="off">
+    <div class="groupe" id="cpt-liste"></div>
+    ${viaEmail ? `<h2>Mon mot de passe</h2><div class="groupe"><button class="ligne" type="button" data-acte="mon-mdp"><span class="ligne-ico" aria-hidden="true">${ICO.crayon}</span><span class="ligne-txt"><b>Changer mon mot de passe</b><small>${esc(moi.email)}</small></span><span class="chevron" aria-hidden="true">›</span></button></div>` : ""}
+    <p class="note">Firebase ne laisse personne lire ni imposer le mot de passe d'un autre compte : vous le choisissez à la création, puis un e-mail de réinitialisation peut être envoyé au membre. Supprimer un compte efface ses données et bloque son accès ; sa connexion reste visible dans la console Firebase (Authentication).</p>
+  </div>`;
+  const dessiner = () => {
+    const q = sansAccents(filtreComptes.trim());
+    const vus = lignes.filter((l) => !q || sansAccents(l.nom + " " + l.email).includes(q));
+    $("#cpt-liste").innerHTML = vus.map((l) => { const [cl, lib] = etatAcces(l, d.mode); return `<button class="ligne" type="button" data-cpt="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
+      <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${esc(l.email || "e-mail inconnu")}${l.vu ? " · vu " + depuis(l.vu) : " · jamais connecté"}${l.compte && l.compte.note ? " · " + esc(l.compte.note) : ""}</small></span>
+      <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">›</span></button>`; }).join("") || `<div class="ligne"><span class="ligne-txt"><small>Aucun compte ne correspond.</small></span></div>`;
+    vue.querySelectorAll("[data-cpt]").forEach((b) => (b.onclick = () => gererCompte(lignes.find((l) => l.uid === b.dataset.cpt), d.mode)));
+  };
+  $("#cpt-cherche").value = filtreComptes;
+  $("#cpt-cherche").oninput = (e) => { filtreComptes = e.target.value; dessiner(); };
+  dessiner();
+  vue.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => {
+    if (b.dataset.mode === d.mode) return;
+    const vers = b.dataset.mode;
+    const faire = async () => { try { await C.definirModeAcces(vers); toast(vers === "invitation" ? "Site sur invitation" : "Inscription libre"); } catch (e) { toast(C.messageErreur(e) || "Enregistrement impossible"); } vueAdmin(); };
+    if (vers === "invitation" && sansAcces.length) confirmer("Passer sur invitation ?", `${pluriel(sansAcces.length, "compte")} sans accès défini ne pourront plus entrer (ils apparaîtront « en attente »). Vous pouvez d'abord les valider tous.`, "Passer sur invitation", faire);
+    else faire();
+  }));
+  $('[data-acte="valider"]')?.addEventListener("click", () => confirmer(`Valider ${pluriel(sansAcces.length, "compte")} ?`, "Ils reçoivent un accès permanent ; vous pourrez ensuite suspendre ou limiter chacun.", "Valider", async () => {
+    try { for (const l of sansAcces) await C.majAcces(l.uid, { statut: "actif", expire: null, email: l.email, nom: l.nom }); toast("Comptes validés"); }
+    catch (e) { toast(C.messageErreur(e) || "Validation interrompue"); }
+    vueAdmin();
+  }));
+  $('[data-acte="creer"]').onclick = creerCompteModal;
+  $('[data-acte="mon-mdp"]')?.addEventListener("click", changerMonMotDePasse);
+}
+function gererCompte(l, mode) {
+  if (!l) return;
+  if (l.admin) return ouvrirModal(`<h3>${esc(l.nom)}</h3><p>C'est votre compte d'admin : il entre toujours et ne peut pas être suspendu ici.</p><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`);
+  const c = l.compte || {}, suspendu = c.statut === "suspendu";
+  ouvrirModal(`<h3>${esc(l.nom)}</h3><p>${esc(l.email || "e-mail inconnu")} · ${esc(etatAcces(l, mode)[1])}</p>
+    <form id="f-acces" novalidate>
+      ${champDuree(c.expire)}
+      <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
+      <label class="champ-lab" for="cpt-note">Note (visible par vous seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer l'accès</button>
+        ${l.email ? `<button class="btn" type="button" id="cpt-mdp">Envoyer un e-mail de réinitialisation du mot de passe</button>` : ""}
+        <button class="btn btn-danger" type="button" id="cpt-suppr">Supprimer le compte</button>
+        <button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    const duree = brancherDuree(m), susp = $("#cpt-susp", m);
+    susp.onclick = () => susp.setAttribute("aria-checked", String(susp.getAttribute("aria-checked") !== "true"));
+    $("#f-acces", m).onsubmit = async (e) => {
+      e.preventDefault();
+      const o = { statut: susp.getAttribute("aria-checked") === "true" ? "suspendu" : "actif", expire: duree(), note: $("#cpt-note", m).value.trim(), email: l.email, nom: l.nom };
+      fermerModal();
+      try { await C.majAcces(l.uid, o); toast(o.statut === "suspendu" ? "Accès suspendu" : o.expire ? "Accès jusqu'au " + dateCourte(o.expire) : "Accès permanent"); }
+      catch (err) { toast(C.messageErreur(err) || "Enregistrement impossible"); }
+      vueAdmin();
+    };
+    $("#cpt-mdp", m)?.addEventListener("click", async () => {
+      try { await C.motDePasseOublie(l.email); toast("E-mail de réinitialisation envoyé à " + l.email); fermerModal(); }
+      catch (err) { toast(C.messageErreur(err) || "Envoi impossible"); }
+    });
+    $("#cpt-suppr", m).onclick = () => confirmer(`Supprimer le compte de ${l.nom} ?`, "Sa progression, ses favoris et son profil sont effacés définitivement, et son accès est bloqué. Cette action ne peut pas être annulée.", "Supprimer", async () => {
+      try { await C.supprimerDonneesMembre(l.uid, { email: l.email, nom: l.nom }); cacheMembres = null; toast("Compte supprimé"); }
+      catch (err) { toast(C.messageErreur(err) || "Suppression impossible"); }
+      vueAdmin();
+    });
+  });
+}
+function creerCompteModal() {
+  ouvrirModal(`<h3>Créer un compte</h3><p>La personne se connectera avec cette adresse et ce mot de passe, puis pourra le changer (« Mot de passe oublié ? »).</p>
+    <form id="f-creer" novalidate>
+      <label class="champ-lab" for="nv-nom">Prénom et nom</label><input class="champ" id="nv-nom" maxlength="40" autocomplete="off" required>
+      <label class="champ-lab" for="nv-email">Adresse e-mail</label><input class="champ" id="nv-email" type="email" inputmode="email" autocomplete="off" placeholder="nom@exemple.fr" required>
+      <span class="champ-lab-ligne"><label class="champ-lab" for="nv-mdp">Mot de passe</label><button class="lien" type="button" id="nv-gen">Générer</button></span>
+      <input class="champ" id="nv-mdp" autocomplete="new-password" spellcheck="false" value="${motDePasseAuHasard()}">
+      ${champDuree(null)}
+      <label class="champ-lab" for="nv-note">Note (visible par vous seul)</label><input class="champ" id="nv-note" maxlength="120" placeholder="Ex. stagiaire, essai d'une semaine…">
+      <p class="erreur" id="nv-err" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Créer le compte</button><button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    const duree = brancherDuree(m), err = (t) => { const p = $("#nv-err", m); p.textContent = t; p.hidden = !t; };
+    $("#nv-gen", m).onclick = () => { $("#nv-mdp", m).value = motDePasseAuHasard(); };
+    $("#f-creer", m).onsubmit = async (e) => {
+      e.preventDefault();
+      const o = { nom: $("#nv-nom", m).value.trim(), email: $("#nv-email", m).value.trim(), mdp: $("#nv-mdp", m).value, expire: duree(), note: $("#nv-note", m).value.trim() };
+      if (!o.nom) return err("Indiquez un nom.");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) return err("Adresse e-mail invalide.");
+      if (o.mdp.length < 6) return err("Mot de passe trop court (6 caractères minimum).");
+      const b = e.submitter || $('[type="submit"]', m); b.disabled = true; err("");
+      try {
+        await C.creerCompte(o);
+        cacheMembres = null;
+        const resume = `${o.nom}\nAdresse : ${o.email}\nMot de passe : ${o.mdp}\nAccès : ${o.expire ? "jusqu'au " + dateCourte(o.expire) : "permanent"}\nSite : ${lienSite()}`;
+        ouvrirModal(`<h3>Compte créé</h3><p>Transmettez ces informations à la personne. Le mot de passe ne sera plus affiché ensuite.</p>
+          <pre class="identifiants">${esc(resume)}</pre>
+          <div class="modal-btns"><button class="btn btn-primary" type="button" id="nv-copier">Copier</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m2) => {
+          $("#nv-copier", m2).onclick = async () => { try { await navigator.clipboard.writeText(resume); toast("Copié"); } catch { toast("Copie impossible : sélectionnez le texte"); } };
+        });
+        vueAdmin(); // la liste se met à jour derrière la fenêtre des identifiants
+      } catch (x) { b.disabled = false; err(C.messageErreur(x) || "Création impossible"); }
+    };
+  });
+}
+function changerMonMotDePasse() {
+  ouvrirModal(`<h3>Changer mon mot de passe</h3><form id="f-mon-mdp" novalidate>
+      <label class="champ-lab" for="mm-ancien">Mot de passe actuel</label><input class="champ" id="mm-ancien" type="password" autocomplete="current-password">
+      <label class="champ-lab" for="mm-nouveau">Nouveau mot de passe</label><input class="champ" id="mm-nouveau" type="password" autocomplete="new-password" placeholder="6 caractères minimum">
+      <p class="erreur" id="mm-err" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Changer</button><button class="btn" type="button" data-fermer>Annuler</button></div></form>`, (m) => {
+    $("#f-mon-mdp", m).onsubmit = async (e) => {
+      e.preventDefault();
+      const p = $("#mm-err", m);
+      try { await C.changerMotDePasse($("#mm-ancien", m).value, $("#mm-nouveau", m).value); fermerModal(); toast("Mot de passe changé"); }
+      catch (x) { p.textContent = C.messageErreur(x); p.hidden = false; }
+    };
+  });
 }
 
 /* ---------- Admin ▸ Membres : recherche, tri, fiche ---------- */

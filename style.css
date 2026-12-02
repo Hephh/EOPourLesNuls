@@ -1373,3 +1373,16 @@ body.porte .tabbar, body.porte #ouvrir-recherche, body.porte .pied a { display: 
 .porte-intro > p { margin: 0 0 22px; max-width: 46ch; color: var(--muted); font-size: 16px; line-height: 1.55; }
 .porte-page .connexion { max-width: 400px; width: 100%; margin: 0 auto; background: var(--surface); box-shadow: var(--ombre); }
 .porte-note { margin: 12px auto 0; max-width: 400px; color: var(--muted); font-size: 13px; line-height: 1.45; text-align: center; }
+
+/* Version 20 : Admin ▸ Comptes */
+.adm-acces { gap: 8px; align-items: stretch; }
+.adm-acces small { color: var(--muted); }
+.adm-cherche-comptes { margin: 10px 0 8px; }
+.acces-badge { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--bg-2); color: var(--muted); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.acces-permanent { background: var(--ok-soft); color: var(--ok); }
+.acces-temporaire { background: var(--accent-soft); color: var(--accent-ink); }
+.acces-attente, .acces-expire, .acces-suspendu { background: var(--ko-soft); color: var(--ko); }
+.duree-temp { display: grid; gap: 6px; }
+.duree-raccourcis { display: flex; flex-wrap: wrap; gap: 6px; }
+.identifiants { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); color: var(--text); font: 600 14px/1.6 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-all; user-select: all; }
+#cpt-liste .av-s { margin-right: 2px; }

@@ -142,15 +142,39 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   refuse), `surAuth()` après chaque réponse de Firebase Auth, `adresseRetour()` (page à rouvrir après la connexion,
   sessionStorage `retour`). L'accueil (`<html data-porte>`) affiche l'écran de connexion (`vuePorte`), les autres pages y
   renvoient ; `404.html` est publique (`<html data-public>`). **Toute nouvelle page doit importer compte.js** (sinon elle reste masquée).
-- Firestore : toutes les lectures exigent une connexion (catalogue, médias, contenus, techniques, vidéos). Limite : les fichiers
-  statiques du site restent lisibles par leur adresse.
+- Être connecté ne suffit pas : l'accès du compte doit être valide (Admin ▸ Comptes, voir plus bas). compte.js le vérifie
+  à chaque connexion (`verifierCompte()`, puis `refusAcces()` = `{ raison: attente | suspendu | expire, expire }`) ; un compte
+  refusé reste sur l'accueil avec une carte qui explique pourquoi (`carteRefus`) et un bouton « Se déconnecter ».
+- Firestore : toutes les lectures exigent un membre valide, fonction `membre()` des règles (catalogue, médias, contenus,
+  techniques, vidéos, profils, commentaires) = connecté ET (admin, ou fiche `comptes/{uid}` active et non expirée, ou pas
+  de fiche tant que le mode est « libre »). Limite : les fichiers statiques du site restent lisibles par leur adresse.
 
 ## Comptes (Firebase, plan gratuit Spark)
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
-- Données : `users/{uid}` = `{ nom, photo, avatar, favoris[], scores{ <id>: {best, total} },
-  activite{ "AAAA-MM-JJ": n }, creeLe, vuLe }`.
+- Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
+  activite{ "AAAA-MM-JJ": n }, creeLe, vuLe }`. La règle `match /users/{uid}` est indispensable (synchro, scores,
+  détection de l'admin) : elle avait disparu par erreur avec la messagerie, ne jamais la retirer.
 - Admin = UID listé dans `estAdmin()` de `firestore.rules`. L'onglet Admin s'affiche quand les règles
-  autorisent la lecture de tous les profils. Il a deux parties : Organisation et Membres.
+  autorisent la lecture de tous les profils. Il a quatre parties : Tableau de bord, Organisation, Comptes et Membres.
+- Admin ▸ Comptes (accès au site et mots de passe) :
+  - `comptes/{uid}` = `{ email, nom, statut: actif | suspendu, type: permanent | temporaire, expire (date ou null), note (≤ 120),
+    creePar, creeLe, majLe }` : écrit par l'admin seul, lu par le membre concerné. Un compte temporaire perd l'accès à la fin
+    du jour choisi (`expire`), sans rien effacer ; le prolonger lui rend l'accès.
+  - `site/acces` = `{ mode: libre | invitation, majLe }`. « Inscription libre » : tout compte créé entre, sauf suspendu ou
+    expiré. « Sur invitation » : seuls les comptes créés ou validés par l'admin (fiche `comptes/{uid}` active) ; les autres
+    voient « Accès en attente de validation ». Avant de passer en invitation, le bouton « Valider N comptes sans accès
+    défini » donne une fiche active aux membres déjà inscrits.
+  - Créer un compte (nom, e-mail, mot de passe proposé au hasard, permanent ou temporaire) : `creerCompte()` passe par une
+    seconde application Firebase en mémoire (`initializeAuth` + `inMemoryPersistence`), pour ne pas déconnecter l'admin.
+    Les identifiants s'affichent une fois, à transmettre à la personne ; le mot de passe n'est enregistré nulle part.
+  - Fiche d'un compte : durée (permanent, temporaire jusqu'au…, raccourcis +1 jour/semaine/mois/an), suspendre, note, e-mail
+    de réinitialisation du mot de passe (`motDePasseOublie`), supprimer (données + fiche ; `supprimerDonneesMembre`).
+    « Changer mon mot de passe » pour l'admin (`changerMotDePasse` : ancien mot de passe redemandé).
+  - compte.js : `comptesAdmin()`, `majAcces(uid, { statut, expire, note, email, nom })`, `definirModeAcces(mode)`,
+    `creerCompte({ nom, email, mdp, expire, note })`, `supprimerDonneesMembre(uid, info)`, `changerMotDePasse(ancien, nouveau)`.
+  - Limites de Firebase (sans serveur) : personne ne peut lire ni imposer le mot de passe d'un autre compte (seulement
+    l'e-mail de réinitialisation) ; la connexion elle-même (Authentication) ne s'efface que dans la console Firebase, le site
+    bloque l'accès et efface les données. La création par e-mail exige le fournisseur « Adresse e-mail/Mot de passe » activé.
 - Années protégées par mot de passe (Admin ▸ Organisation ▸ « Protéger par un mot de passe ») : `annee.mdp = { sel, hash }`
   (PBKDF2-SHA-256, 150 000 tours, jamais le mot de passe en clair) ; déverrouillage gardé par appareil (`mdp-ok:<id>`),
   l'admin voit tout. `ouverte(a)` / `fermeeParMdp(a)` ; `outilsVisibles()` exclut les outils d'une année fermée.
@@ -170,7 +194,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     bouton bulle sur chaque ligne d'outil ; l'auteur ou l'admin supprime.
   - Pas de messagerie privée (retirée à la demande du propriétaire).
 - Admin : onglets Tableau de bord (stats des comptes), Organisation (annonce, années, matières, outils, images,
-  sauvegarde JSON), Membres (recherche, tri, fiche). Éditeur `#edit-<id>` pour les outils créés ici (import de QCM collés
+  sauvegarde JSON), Comptes (accès, création, mots de passe), Membres (recherche, tri, fiche). Éditeur `#edit-<id>` pour les outils créés ici (import de QCM collés
   en texte : `Q:` / `+` juste / `-` faux / `E:` explication, ou `A)…` + `Réponse : A, C`).
 - Images (pas de Firebase Storage sur Spark) : réduites dans le navigateur, gardées en data URL. `medias/{id}` = `{ data, nom, le }`
   (admin) ; `<img data-media="id">` est rempli tout seul (`hydraterMedias`). Photo de profil importée : champ `image`
