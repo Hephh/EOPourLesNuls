@@ -266,6 +266,8 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `--ev-trait`, `--ev-encre` dans style.css) (pas de bandeau « Prochains contrôles » : retiré à la demande du propriétaire, les CC et partiels sont en rouge dans le calendrier), fiche d'un événement
   (`ouvrirEvenement`, « Ajouter à l'agenda » = fichier .ics), admin : `formEvenement` (ajouter, modifier, dupliquer ; « Répéter chaque
   semaine / deux semaines jusqu'au » = série ; modifier « les suivants de la série »), `supprimerEvenement` (celui-ci ou la suite).
+  Import (admin, « Importer un emploi du temps ») : fichier .ics d'HyperPlanning (`lireIcs`, `formImportCal`), période Du/Au, vacances en option,
+  « Remplacer » efface les autres événements de la période ; id stable `hp<numéro du cours>` (réimporter met à jour) ; « CC » dans le mémo = cc, matière « EXAMEN » = partiel, champ TD = td.
   L'ancienne annonce de l'accueil n'est plus affichée (Admin ▸ Organisation renvoie au calendrier).
 - Social (membres connectés seulement, tout passe par `compte.js`) :
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour

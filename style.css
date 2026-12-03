@@ -1515,7 +1515,13 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-hero p { margin: 0; font-size: .95rem; opacity: .95; }
 .cal-hero-suivant { margin-top: 4px !important; overflow-wrap: anywhere; }
 .cal-hero-btn { position: relative; z-index: 1; border: 0; background: #fff; color: #15171c; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); }
-@media (max-width: 520px) { .cal-hero { padding: 16px; } .cal-hero-date { width: 76px; } .cal-hero-date b { font-size: 2.1rem; } .cal-hero-btn { width: 100%; } }
+.cal-hero-actions { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; }
+.cal-hero-btn.doux { background: rgba(255, 255, 255, .18); color: #fff; box-shadow: none; }
+@media (max-width: 520px) { .cal-hero { padding: 16px; } .cal-hero-date { width: 76px; } .cal-hero-date b { font-size: 2.1rem; } .cal-hero-actions { width: 100%; } .cal-hero-btn { width: 100%; } }
+.cal-import-aide { margin: 0; color: var(--muted); font-size: .88rem; line-height: 1.45; }
+.cal-import-bilan p { margin: 0; font-size: .92rem; }
+.cal-import-cc { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; font-size: .88rem; }
+.cal-import-cc li { display: flex; align-items: center; gap: 8px; }
 
 /* Contrôles à venir : bien visibles */
 .cal-controles-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
