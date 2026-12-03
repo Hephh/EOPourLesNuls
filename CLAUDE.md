@@ -87,11 +87,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   originaux, dont 3 en étapes : plasmaphérèse, Rhésus, hémostase ; cellules en relief par les dégradés g-gr, g-gb, g-pq, g-csh, g-noy de hematologie.html ; sites de l'hématopoïèse sur silhouettes, myéline et antiplaquettaires/anticoagulants redessinés le 03/12/2026), `fiches.js` (blocs par chapitre, `H.chiffres`), `app.js`, `style.css`
   (en plus de `viscere/style.css`). Onglets : Programme, Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
   réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
-  chronométré corrigé à la fin), Niveaux (jeu demandé le 03/12/2026 : « un système de niveau [...] difficulté progressive » : 20 niveaux en
-  4 paliers, Les bases, Approfondissement (45 s), Cas cliniques (60 s), Expert (50 s) ; questions classées par `difficulte(q)` (choix unique
-  < plusieurs réponses < cas) et réparties en 20 tranches (`tranches`) ; 8 questions par niveau dont 2 rappels des tranches précédentes,
-  le 5e niveau de chaque palier = épreuve de 10 questions ; 3 vies, points avec bonus de rapidité et série ×1,5 / ×2, étoiles 3/2/1 ;
-  une étoile ouvre le niveau suivant ; progression `S.nv = { <n>: { e, p } }`), Cartes (définitions, chiffres, cas), Lexique. « Séance du jour » : cas, QCM et définitions mélangés,
+  chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Lexique. « Séance du jour » : cas, QCM et définitions mélangés,
   le moins su d'abord. Les mots du lexique sont soulignés une fois par bloc (`data-lex`, fonction `lier`) et ouvrent une définition
   (bulle sur ordinateur, feuille en bas sur téléphone) ; un sigle n'est reconnu qu'en majuscules. Bulle : Définition, Plus simple, Autrement, Schéma, Tout (`aides.js`, une entrée par terme,
   choix gardé dans `hematologie-aide`) ; même bulle depuis le lexique et les cartes (« Expliquer autrement »). Notes de fiche : memo, piege, verif, hors.

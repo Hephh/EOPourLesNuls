@@ -27,7 +27,7 @@ const chsVus = () => CHS.filter(vu);
 const chsCas = () => H.ccCas.filter(vu);
 
 /* ---------- état ---------- */
-const S = { t: 0, b: [], f: {}, qbest: null, qn: null, ex: [], nv: {} };
+const S = { t: 0, b: [], f: {}, qbest: null, qn: null, ex: [] };
 function lireEtat() {
   try {
     const r = JSON.parse(localStorage.getItem(ID) || "null");
@@ -39,8 +39,6 @@ function lireEtat() {
     S.qbest = Number.isFinite(r.qbest) ? r.qbest : null;
     S.qn = Number.isFinite(r.qn) ? r.qn : null;
     S.ex = Array.isArray(r.ex) ? r.ex.filter((x) => x && Number.isFinite(x.s) && Number.isFinite(x.n)).slice(-12) : [];
-    S.nv = {};
-    if (r.nv && typeof r.nv === "object") for (const [k, v] of Object.entries(r.nv)) if (/^\d{1,2}$/.test(k) && v && typeof v === "object") S.nv[k] = { e: Math.max(0, Math.min(3, v.e | 0)), p: Math.max(0, v.p | 0) };
   } catch (e) {}
 }
 lireEtat();
@@ -190,7 +188,7 @@ function allerPas(et, n) {
 }
 
 /* ---------- navigation ---------- */
-const VUES = ["programme", "fiches", "cas", "qcm", "niveaux", "cartes", "lexique"];
+const VUES = ["programme", "fiches", "cas", "qcm", "cartes", "lexique"];
 let vue = "", arg = [];
 const SER = {}; // série en cours dans une vue (cas, qcm, cartes, programme)
 function lireHash() {
@@ -204,8 +202,8 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
-  ({ programme: vueProgramme, fiches: vueFiches, cas: vueCas, qcm: vueQcm, niveaux: vueNiveaux, cartes: vueCartes, lexique: vueLexique })[v]();
-  document.title = ({ programme: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", niveaux: "Niveaux", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "programme" ? "" : " · Hématologie") + " · EOPour les nuls";
+  ({ programme: vueProgramme, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
+  document.title = ({ programme: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "programme" ? "" : " · Hématologie") + " · EOPour les nuls";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -424,15 +422,13 @@ function lancer(v, items, o) {
 const hote = () => $("v-" + vue);
 function rendreSerie(h) {
   const s = SER[vue];
-  if (s.bilan) { h.innerHTML = s.jeu ? bilanJeu(s) : s.exam ? bilanExam(s) : bilanSerie(s); lierTout(h); return; }
+  if (s.bilan) { h.innerHTML = s.exam ? bilanExam(s) : bilanSerie(s); lierTout(h); return; }
   const it = s.items[s.i], n = s.items.length;
-  if (s.jeu && !it.debut) it.debut = Date.now();
-  const tete = s.jeu ? teteJeu(s, it) : `<div class="serie-tete"><p>${it.k === "q" ? "Question" : "Carte"} ${s.i + 1} / ${n}</p>${s.exam ? `<span class="chrono" id="chrono" role="timer"></span>` : ""}<button class="lienbtn" type="button" data-act="quitter" style="padding:8px 0">${s.exam ? "Abandonner" : "Quitter"}</button></div>${meter(100 * s.i / n)}`;
+  const tete = `<div class="serie-tete"><p>${it.k === "q" ? "Question" : "Carte"} ${s.i + 1} / ${n}</p>${s.exam ? `<span class="chrono" id="chrono" role="timer"></span>` : ""}<button class="lienbtn" type="button" data-act="quitter" style="padding:8px 0">${s.exam ? "Abandonner" : "Quitter"}</button></div>${meter(100 * s.i / n)}`;
   h.innerHTML = `<div class="serie-c">${tete}${it.k === "q" ? corpsQ(it, s) : it.k === "f" ? corpsF(it) : corpsR(it)}</div>`;
   if (it.k !== "f" || it.tourne) lierTout(h);
   if (it.k === "f" && it.tourne && it.sauf) h.querySelectorAll(`.defx[data-def="${it.sauf}"]`).forEach((a) => a.replaceWith(a.textContent));
   if (s.exam) majChrono();
-  if (s.jeu) majChronoJeu();
 }
 const lettre = (i) => "ABCDEFGH"[i];
 function corpsQ(it, s) {
@@ -443,12 +439,12 @@ function corpsQ(it, s) {
     const et = fini ? (bonne ? (coche ? "juste" : "à cocher") : coche ? "faux" : "") : "";
     return `<button class="opt${cl}" type="button" data-act="opt" data-k="${k}" aria-pressed="${coche}"${fini ? " disabled" : ""}><span class="k">${lettre(i)}</span><span>${esc(t)}${et ? ` <span class="et">(${et})</span>` : ""}${fini && pq ? `<span class="pq" data-lex>${esc(pq)}</span>` : ""}</span></button>`;
   }).join("");
-  const ok = fini && !it.temps && juste(it);
-  const fb = fini ? `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" : it.temps ? "Temps écoulé" : "Faux"}</b>${s.jeu ? `<span class="jeu-gain">${ok ? "+" + it.gain + " points" + (it.mult > 1 ? " · série ×" + it.mult : "") : s.vies > 0 ? "Une vie en moins" : "Plus de vie"}</span>` : ""}${q.r ? `<p data-lex><span class="sub">Réponse attendue : </span>${esc(q.r)}</p>` : ""}${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}${q.m ? `<p class="mn">Mnémo : ${esc(q.m)}</p>` : ""}</div>` : "";
+  const ok = fini && juste(it);
+  const fb = fini ? `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" : "Faux"}</b>${q.r ? `<p data-lex><span class="sub">Réponse attendue : </span>${esc(q.r)}</p>` : ""}${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}${q.m ? `<p class="mn">Mnémo : ${esc(q.m)}</p>` : ""}</div>` : "";
   const nav = s.exam ? `<div class="exam-n" aria-label="Questions">${s.items.map((x, i) => `<button type="button" data-act="ex-i" data-n="${i}" class="${x.sel.length ? "fait" : ""}${i === s.i ? " cour" : ""}" aria-label="Question ${i + 1}">${i + 1}</button>`).join("")}</div>` : "";
   const pied = s.exam
     ? `<div class="pied-s"><button class="btn" type="button" data-act="ex-prec"${s.i ? "" : " disabled"}>Précédente</button>${s.i + 1 < s.items.length ? `<button class="btn btn-primary" type="button" data-act="ex-suiv">Suivante</button>` : `<button class="btn btn-primary" type="button" data-act="ex-fin">Terminer</button>`}</div>${s.confirme ? `<div class="tip" role="alert"><p>${s.confirme}</p><div class="btns" style="margin:0"><button class="btn btn-primary" type="button" data-act="ex-fin2">Terminer maintenant</button><button class="btn" type="button" data-act="ex-continuer">Continuer</button></div></div>` : ""}${nav}${s.i + 1 < s.items.length ? `<button class="lienbtn" type="button" data-act="ex-fin">Terminer l'examen</button>` : ""}`
-    : `<div class="pied-s">${fini ? `<button class="btn btn-primary" type="button" data-act="suivant">${s.jeu && s.vies <= 0 ? "Voir le résultat" : s.i + 1 < s.items.length ? "Suivante" : "Voir le bilan"}</button>` : q.multi ? `<button class="btn btn-primary" type="button" data-act="valider"${it.sel.length ? "" : " disabled"}>Valider</button>` : ""}</div>`;
+    : `<div class="pied-s">${fini ? `<button class="btn btn-primary" type="button" data-act="suivant">${s.i + 1 < s.items.length ? "Suivante" : "Voir le bilan"}</button>` : q.multi ? `<button class="btn btn-primary" type="button" data-act="valider"${it.sel.length ? "" : " disabled"}>Valider</button>` : ""}</div>`;
   return `<p class="etiq"><b>${q.multi ? "QCM" : "Choix unique"}</b><span>${q.src === "cas" ? "Cas clinique" : "Cours"} · ${esc(NOMS[q.ch])}</span></p>${q.cas ? `<div class="vign"><p><b>${esc(q.cas.t)}.</b> <span${fini ? " data-lex" : ""}>${esc(q.cas.sc)}</span></p></div>` : ""}<h3 class="qtxt">${esc(q.q)}</h3><p class="consigne">${q.multi ? "Plusieurs réponses exactes." : "Une seule réponse exacte."}</p><div class="opts">${opts}</div>${fb}${pied}`;
 }
 const juste = (it) => it.q.o.every((o, k) => !!o[1] === it.sel.includes(k));
@@ -467,9 +463,8 @@ function corpsR(it) {
 function validerQ(it) {
   if (it.fini) return;
   it.fini = true;
-  const ok = !it.temps && juste(it), s = SER[vue];
+  const ok = juste(it), s = SER[vue];
   s.res[s.i] = ok;
-  if (s.jeu) noterJeu(s, it, ok);
   try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, ok, { ch: it.q.ch }); } catch (e) {}
   // sans compte chargé (hors ligne au premier affichage) : le résultat reste dans la série
   vibrer(ok);
@@ -479,7 +474,6 @@ function validerQ(it) {
 }
 function suivant() {
   const s = SER[vue];
-  if (s.jeu && s.vies <= 0) { s.perdu = true; finSerie(s); rendreSerie(hote()); scrollTo({ top: 0 }); return; }
   s.i++;
   if (s.i >= s.items.length) finSerie(s);
   rendreSerie(hote());
@@ -487,7 +481,6 @@ function suivant() {
 }
 function finSerie(s) {
   s.bilan = true;
-  if (s.jeu) { finJeu(s); return; }
   const qs = s.items.filter((x) => x.k === "q"), ok = s.items.filter((x, i) => x.k === "q" && s.res[i] === true).length;
   if (qs.length >= 10 && (S.qbest == null || ok / qs.length >= S.qbest / S.qn)) { S.qbest = ok; S.qn = qs.length; }
   save();
@@ -538,127 +531,6 @@ function bilanExam(s) {
     <h3 class="groupe-t">Correction</h3>${s.items.map((it, i) => corrige(it, s.res[i])).join("")}</div>`;
 }
 
-
-/* ---------- niveaux : jeu à difficulté progressive ----------
-   20 niveaux en 4 paliers ; questions classées par difficulté estimée (choix unique de cours → QCM à plusieurs réponses → cas
-   cliniques → cas à plusieurs réponses), chaque niveau puise dans sa tranche, plus 2 rappels des tranches précédentes.
-   3 vies, points (base 100, bonus de rapidité si chrono, série ×1,5 dès 3 et ×2 dès 5 bonnes de suite), étoiles : 3 sans faute,
-   2 avec une erreur, 1 niveau terminé. Une étoile ouvre le niveau suivant. Dernier niveau d'un palier : épreuve de 10 questions.
-   Progression : S.nv = { <n>: { e: étoiles, p: meilleur score } }. */
-const PALIERS = [
-  ["Les bases", "Questions de cours à réponse unique", 0],
-  ["Approfondissement", "Questions de cours plus longues, premières réponses multiples", 45],
-  ["Cas cliniques", "Raisonnement à partir d'une situation", 60],
-  ["Expert", "Réponses multiples et cas complets, chronométrés", 50]
-];
-const NPAL = 5, NNIV = PALIERS.length * NPAL, VIES = 3;
-const palier = (n) => Math.floor(n / NPAL), epreuve = (n) => n % NPAL === NPAL - 1;
-const empreinte = (t) => { let h = 7; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 100003; return h / 100003; };
-function difficulte(q) {
-  const bonnes = q.o.filter((x) => x[1]).length, long = (q.q + q.o.map((x) => x[0]).join(" ")).length;
-  return (q.multi ? 2 + 0.25 * bonnes : 0) + (q.src === "cas" ? 1.6 : 0) + 0.25 * Math.max(0, q.o.length - 3) + Math.min(1.2, long / 400) + empreinte(q.id) * 0.05;
-}
-function tranches() {
-  const l = QS.filter((q) => vu(q.ch)).map((q) => [q, difficulte(q)]).sort((a, b) => a[1] - b[1]).map((x) => x[0]), t = [];
-  for (let n = 0; n < NNIV; n++) t.push(l.slice(Math.floor(n * l.length / NNIV), Math.floor((n + 1) * l.length / NNIV)));
-  return t;
-}
-const etoiles = (n) => (S.nv[n] ? S.nv[n].e : 0);
-const ouvert = (n) => n === 0 || etoiles(n - 1) > 0;
-const prochain = () => { for (let n = 0; n < NNIV; n++) if (!etoiles(n)) return n; return NNIV - 1; };
-const ICO_ET = (on) => `<svg class="etl${on ? " on" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.3L12 17.1l-5.6 3 1.1-6.3L2.9 9.4l6.3-.9z"/></svg>`;
-const ICO_VIE = (on) => `<svg class="vie${on ? " on" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.9 3.8 4.5 7.2 4.5c2 0 3.5 1.1 4.8 2.8 1.3-1.7 2.8-2.8 4.8-2.8 3.4 0 5.6 3.4 4.4 6.7-1.7 4.7-9.2 9.3-9.2 9.3z"/></svg>`;
-const ICO_CADENAS = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
-const rangEt = (e, n) => `<span class="ets" aria-label="${e} étoile${e > 1 ? "s" : ""} sur 3">${[0, 1, 2].map((i) => ICO_ET(i < e)).join("")}</span>`;
-
-function vueNiveaux() {
-  const h = $("v-niveaux");
-  if (SER.niveaux) { rendreSerie(h); return; }
-  const tot = Object.values(S.nv).reduce((a, v) => a + v.e, 0), faits = Object.values(S.nv).filter((v) => v.e).length;
-  const pts = Object.values(S.nv).reduce((a, v) => a + v.p, 0), suiv = prochain();
-  h.innerHTML = `<div class="niv-tete"><p class="sur">Jeu · difficulté progressive</p><h2>Niveaux</h2>
-    <p class="sub">${NNIV} niveaux en ${PALIERS.length} paliers, du plus simple au plus difficile. ${VIES} vies par niveau ; une étoile ouvre le niveau suivant. Chaque palier se termine par une épreuve.</p>
-    <div class="niv-stats"><div><b>${faits}<small>/${NNIV}</small></b><span>niveaux</span></div><div><b>${tot}<small>/${NNIV * 3}</small></b><span>étoiles</span></div><div><b>${pts.toLocaleString("fr-FR")}</b><span>points</span></div></div>
-    <button class="btn btn-primary btn-plein" type="button" data-act="niv-go" data-n="${suiv}">${faits ? (faits >= NNIV ? "Rejouer le dernier niveau" : "Continuer · niveau " + (suiv + 1)) : "Commencer · niveau 1"}</button></div>
-    ${PALIERS.map(([nom, sous, chrono], p) => {
-      const ouv = ouvert(p * NPAL);
-      return `<section class="niv-pal${ouv ? "" : " ferme"}"><div class="niv-pal-t"><span class="niv-pal-n">${p + 1}</span><div><h3>${esc(nom)}</h3><p class="sub">${esc(sous)}${chrono ? ` · ${chrono} s par question` : " · sans chrono"}</p></div></div>
-      <ol class="niv-chemin">${Array.from({ length: NPAL }, (_, i) => {
-        const n = p * NPAL + i, e = etoiles(n), o = ouvert(n), ep = epreuve(n);
-        return `<li class="niv-l${n === suiv && o ? " cour" : ""}${ep ? " ep" : ""}"><button type="button" class="niv-n${e ? " fait" : ""}" data-act="niv-go" data-n="${n}"${o ? "" : " disabled"} aria-label="Niveau ${n + 1}${ep ? ", épreuve" : ""}${o ? "" : ", verrouillé"}">${o ? `<b>${n + 1}</b>` : ICO_CADENAS}</button>
-          <span class="niv-info"><b>${ep ? "Épreuve" : "Niveau " + (n + 1)}</b>${o ? rangEt(e) : ""}${S.nv[n] && S.nv[n].p ? `<small>Record : ${S.nv[n].p.toLocaleString("fr-FR")}</small>` : ""}</span></li>`;
-      }).join("")}</ol></section>`;
-    }).join("")}`;
-}
-function lancerNiveau(n) {
-  if (!(n >= 0 && n < NNIV) || !ouvert(n)) return;
-  clearInterval(tJeu);
-  const t = tranches(), r = reponses(), ep = epreuve(n), p = palier(n);
-  const prio = (q) => (r[q.id] ? (r[q.id].j ? 2 : 0) : 1) + Math.random();
-  let l;
-  if (ep) l = shuf(t.slice(p * NPAL, p * NPAL + NPAL).flat()).slice(0, 10);
-  else {
-    const avant = t.slice(Math.max(0, n - 4), n).flat().sort((a, b) => prio(a) - prio(b)).slice(0, 2);
-    l = [...shuf(t[n]).slice(0, 8 - avant.length), ...avant];
-    for (const q of shuf(t.slice(0, n + 1).flat())) { if (l.length >= 8) break; if (!l.includes(q)) l.push(q); }
-  }
-  l.sort((a, b) => difficulte(a) - difficulte(b)); // difficulté croissante dans le niveau aussi
-  SER.niveaux = null;
-  lancer("niveaux", l.map(itemQ), { jeu: true, n, vies: VIES, pts: 0, combo: 0, comboMax: 0, err: 0, chrono: PALIERS[p][2] || (ep ? 60 : 0) });
-  if (SER.niveaux && SER.niveaux.chrono) tJeu = setInterval(majChronoJeu, 250);
-}
-function teteJeu(s, it) {
-  return `<div class="serie-tete jeu-tete"><p>${epreuve(s.n) ? "Épreuve" : "Niveau " + (s.n + 1)} · ${s.i + 1}/${s.items.length}</p>
-    <span class="jeu-vies" aria-label="${s.vies} vie${s.vies > 1 ? "s" : ""}">${Array.from({ length: VIES }, (_, i) => ICO_VIE(i < s.vies)).join("")}</span>
-    <span class="jeu-pts"><b>${s.pts.toLocaleString("fr-FR")}</b> pts${s.combo >= 3 ? ` <i>série ${s.combo}</i>` : ""}</span>
-    <button class="lienbtn" type="button" data-act="quitter" style="padding:8px 0">Quitter</button></div>
-    ${s.chrono ? `<div class="jeu-chrono" role="timer"><i id="jchrono"></i><span id="jchrono-t"></span></div>` : meter(100 * s.i / s.items.length)}`;
-}
-let tJeu = 0;
-function majChronoJeu() {
-  const s = SER.niveaux;
-  if (!s || !s.jeu || s.bilan) { clearInterval(tJeu); return; }
-  if (!s.chrono) return;
-  const it = s.items[s.i];
-  if (!it || !it.debut) return;
-  const reste = it.fini ? it.reste || 0 : Math.max(0, s.chrono - (Date.now() - it.debut) / 1000);
-  const b = $("jchrono"), tx = $("jchrono-t");
-  if (b) { b.style.width = (100 * reste / s.chrono) + "%"; b.classList.toggle("fin", reste < 10); }
-  if (tx) tx.textContent = Math.ceil(reste) + " s";
-  if (!it.fini && reste <= 0 && vue === "niveaux") { it.temps = true; validerQ(it); }
-}
-function noterJeu(s, it, ok) {
-  it.reste = s.chrono ? Math.max(0, s.chrono - (Date.now() - it.debut) / 1000) : 0;
-  if (ok) {
-    s.combo++; s.comboMax = Math.max(s.comboMax, s.combo);
-    it.mult = s.combo >= 5 ? 2 : s.combo >= 3 ? 1.5 : 1;
-    it.gain = Math.round((100 + (s.chrono ? Math.round(50 * it.reste / s.chrono) : 0) + (epreuve(s.n) ? 50 : 0)) * it.mult);
-    s.pts += it.gain;
-  } else { s.combo = 0; s.vies--; s.err++; }
-}
-function finJeu(s) {
-  clearInterval(tJeu);
-  const e = s.perdu ? 0 : s.err === 0 ? 3 : s.err === 1 ? 2 : 1, av = S.nv[s.n] || { e: 0, p: 0 };
-  s.record = !s.perdu && s.pts > av.p;
-  s.nouveau = !s.perdu && !av.e;
-  s.etoiles = e;
-  S.nv[s.n] = { e: Math.max(av.e, e), p: s.perdu ? av.p : Math.max(av.p, s.pts) };
-  save();
-  try { if (window.Compte) window.Compte.noterActivite(); } catch (x) {}
-}
-function bilanJeu(s) {
-  const faites = s.items.filter((x) => x.fini), faux = faites.filter((x, i) => s.res[s.items.indexOf(x)] !== true);
-  const ok = faites.length - faux.length, suiv = s.n + 1 < NNIV && ouvert(s.n + 1);
-  return `<div class="serie-c qend jeu-fin"><p class="sur">${epreuve(s.n) ? "Épreuve · palier " + (palier(s.n) + 1) : "Niveau " + (s.n + 1)}</p>
-    <h2>${s.perdu ? "Niveau manqué" : s.n + 1 === NNIV ? "Dernier niveau terminé" : epreuve(s.n) ? "Palier terminé" : "Niveau terminé"}</h2>
-    ${s.perdu ? `<p>Plus de vie après ${pl(faites.length, "question")}. Les corrections ci-dessous, puis un nouvel essai.</p>` : `<div class="jeu-ets">${rangEt(s.etoiles)}</div>`}
-    <div class="niv-stats"><div><b>${s.pts.toLocaleString("fr-FR")}</b><span>points${s.record ? " · record" : ""}</span></div><div><b>${ok}<small>/${faites.length}</small></b><span>justes</span></div><div><b>${s.comboMax}</b><span>meilleure série</span></div></div>
-    ${s.nouveau && suiv ? `<p class="jeu-deb">${epreuve(s.n) ? "Palier " + (palier(s.n) + 2) + " ouvert : " + esc(PALIERS[palier(s.n) + 1][0]) + "." : "Niveau " + (s.n + 2) + " ouvert."}</p>` : ""}
-    <div class="btns">${!s.perdu && suiv ? `<button class="btn btn-primary" type="button" data-act="niv-go" data-n="${s.n + 1}">Niveau suivant</button>` : ""}
-      <button class="btn${s.perdu || !suiv ? " btn-primary" : ""}" type="button" data-act="refaire">Rejouer ce niveau</button><button class="btn" type="button" data-act="quitter">Carte des niveaux</button></div>
-    ${faux.length ? `<h3 class="groupe-t">À reprendre</h3>${faux.map((x) => corrige(x, false)).join("")}` : ""}</div>`;
-}
-
 /* séance du jour : cas, QCM et cartes mélangés, le moins su d'abord */
 function seance() {
   const r = reponses(), poids = (k) => (aRevoir(k) ? 0 : !S.f[k] ? 1 : su(k) ? 3 : 2);
@@ -701,8 +573,8 @@ document.addEventListener("click", (e) => {
   else if (act === "compat") { COMPAT[b.dataset.c] = b.dataset.v; majCompat(); }
   else if (act === "seance") seance();
   else if (act === "erreurs") serieErreurs();
-  else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les blocs acquis, les cartes, les examens blancs et les niveaux de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
-  else if (act === "effacer2") { S.b = []; S.f = {}; S.qbest = S.qn = null; S.ex = []; S.nv = {}; save(); rafraichir(); toast("Progression effacée"); }
+  else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les blocs acquis, les cartes et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
+  else if (act === "effacer2") { S.b = []; S.f = {}; S.qbest = S.qn = null; S.ex = []; save(); rafraichir(); toast("Progression effacée"); }
   else if (act === "annuler") rafraichir();
   else if (act === "cas-mode") { CFG.mode = b.dataset.v; rafraichir(); }
   else if (act === "cas-ch") { CFG.ch = b.dataset.v; if (arg.length) history.replaceState(null, "", "#cas"); arg = []; rafraichir(); }
@@ -722,9 +594,8 @@ document.addEventListener("click", (e) => {
   else if (act === "k-ch") { KCFG.ch = b.dataset.v; rafraichir(); }
   else if (act === "k-go") lancer("cartes", shuf(cartesDe()));
   else if (act === "k-go20") { const p = (c) => (aRevoir(c.key) ? 0 : !S.f[c.key] ? 1 : su(c.key) ? 3 : 2); lancer("cartes", shuf(cartesDe()).sort((a, c) => p(a) - p(c)).slice(0, 20)); }
-  else if (act === "niv-go") lancerNiveau(+b.dataset.n);
   else if (!s) return;
-  else if (act === "quitter") { SER[vue] = null; if (s.exam) clearInterval(tExam); if (s.jeu) clearInterval(tJeu); afficher(); scrollTo({ top: 0 }); }
+  else if (act === "quitter") { SER[vue] = null; if (s.exam) clearInterval(tExam); afficher(); scrollTo({ top: 0 }); }
   else if (act === "opt") {
     const it = s.items[s.i], k = +b.dataset.k;
     if (it.fini) return;
@@ -742,7 +613,6 @@ document.addEventListener("click", (e) => {
   else if (act === "tourner") { const it = s.items[s.i]; it.tourne = true; rendreSerie(hote()); }
   else if (act === "comparer") { const it = s.items[s.i]; it.txt = $("rap").value; it.ouvert = true; rendreSerie(hote()); hote().querySelector(".fb").scrollIntoView({ block: "nearest", behavior: doux() }); }
   else if (act === "juge") { const it = s.items[s.i], n = +b.dataset.n; juger(it.key, n); s.res[s.i] = n; if (n === 0 && !it.deuxieme && s.items.length < 80) s.items.push(Object.assign({}, it, { tourne: false, ouvert: false, txt: "", deuxieme: true })); suivant(); }
-  else if (act === "refaire" && s.jeu) lancerNiveau(s.n);
   else if (act === "refaire") { const l = s.items.filter((x, i) => x.k === "q" && s.res[i] !== true).map((x) => itemQ(x.q)); SER[vue] = null; lancer(vue, l); }
   else if (act === "ex-i") { s.i = +b.dataset.n; s.confirme = ""; rendreSerie(hote()); }
   else if (act === "ex-prec") { s.i = Math.max(0, s.i - 1); s.confirme = ""; rendreSerie(hote()); scrollTo({ top: 0 }); }
