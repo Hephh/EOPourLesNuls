@@ -259,8 +259,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   (en-tête `heroCalendrier` : date du jour, cours en cours ou prochain ; vue Semaine = grille horaire sur ordinateur (`placerJour` range
   les cours qui se chevauchent côte à côte, ligne rouge de l'heure actuelle) et bande des jours + agenda du jour sur téléphone ; vue Mois ;
   choix gardé dans `calendrier-vue` ; couleur d'une matière : `--h` → `--ev-fond`,
-  `--ev-trait`, `--ev-encre` dans style.css), « Prochains
-  contrôles » en tête (CC et partiels des 120 jours suivants, compte à rebours J-n, en rouge `--ko`), fiche d'un événement
+  `--ev-trait`, `--ev-encre` dans style.css) (pas de bandeau « Prochains contrôles » : retiré à la demande du propriétaire, les CC et partiels sont en rouge dans le calendrier), fiche d'un événement
   (`ouvrirEvenement`, « Ajouter à l'agenda » = fichier .ics), admin : `formEvenement` (ajouter, modifier, dupliquer ; « Répéter chaque
   semaine / deux semaines jusqu'au » = série ; modifier « les suivants de la série »), `supprimerEvenement` (celui-ci ou la suite).
   L'ancienne annonce de l'accueil n'est plus affichée (Admin ▸ Organisation renvoie au calendrier).

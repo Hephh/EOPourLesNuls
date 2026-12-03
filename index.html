@@ -526,21 +526,6 @@ function vueMoisCal(evs) {
   </section>`;
 }
 
-/** Contrôles des 4 prochains mois (CC, partiels), bien visibles en tête de page. */
-function bandeauControles(evs) {
-  const auj = C.jourCle(), lim = decaler(auj, 120);
-  const ex = evs.filter((e) => typeEv(e).examen && e.date >= auj && e.date <= lim).slice(0, 4);
-  if (!ex.length) return "";
-  return `<section class="cal-controles" aria-labelledby="t-controles"><h2 id="t-controles" class="cal-sur">Prochains contrôles</h2>
-    <div class="cal-controles-liste">${ex.map((e) => {
-      const n = Math.round((dateDe(e.date) - dateDe(auj)) / 864e5);
-      return `<button class="cal-controle" type="button" data-ev="${esc(e.id)}">
-        <span class="cal-j">${n === 0 ? "<b>Aujourd'hui</b>" : n === 1 ? "<b>Demain</b>" : `<small>J-</small><b>${n}</b>`}</span>
-        <span class="cal-controle-txt"><span class="cal-badge">${typeEv(e).long}</span><b>${esc(nomEv(e))}</b>
-          <small>${esc(dateLongue(e.date))}${e.debut ? " · " + horaire(e) : ""}${e.salle ? " · " + esc(e.salle) : ""}</small></span></button>`;
-    }).join("")}</div></section>`;
-}
-
 function vueAccueil() {
   const r = rendu, avant = JSON.stringify(C.calendrierLocal());
   dessinerCalendrier();
@@ -557,7 +542,6 @@ function dessinerCalendrier() {
   vue.innerHTML = `<div class="cal-page">
     ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
     ${heroCalendrier(evs, mois)}
-    ${bandeauControles(evs)}
     <section class="carte cal" aria-label="Calendrier">
       <div class="cal-barre">
         <div class="cal-nav"><button class="icon-btn" type="button" data-nav="-1" aria-label="${mois ? "Mois précédent" : "Semaine précédente"}">${ICONE.retour}</button>
