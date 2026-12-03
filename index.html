@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=32"></script>
+<script src="reglages.js?v=33"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="style.css?v=33">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=32";
-import * as C from "./compte.js?v=32";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=33";
+import * as C from "./compte.js?v=33";
 
 const R = window.Reglages;
 
@@ -2388,6 +2388,47 @@ function ficheMembre(m) {
   });
 }
 
+/* ---------- Admin ▸ Organisation ▸ Versions du site (Firebase Hosting, compte.js : versionsSite, restaurerVersion) ---------- */
+const erreurVersion = (e) => (String(e.code || "").startsWith("app/") ? e.message : C.messageErreur(e)) || "Opération impossible.";
+const TYPES_VERSION = { DEPLOY: "Mise en ligne", ROLLBACK: "Restauration", SITE_DISABLE: "Site désactivé" };
+async function historiqueVersions() {
+  ouvrirModal(`<h3>Versions du site</h3><p class="cal-import-aide">Connexion au compte Google du projet…</p>`, (m) => m.classList.add("modal-cal"));
+  let l;
+  try { l = await C.versionsSite(); }
+  catch (e) {
+    const popup = /popup/.test(e.code || "");
+    return ouvrirModal(`<h3>Versions du site</h3>
+      <p class="erreur">${esc(popup ? "Fenêtre Google bloquée ou fermée : autoriser les fenêtres pour ce site, puis recommencer." : erreurVersion(e))}</p>
+      <p class="cal-import-aide">Le compte Google choisi doit être propriétaire (ou éditeur) du projet Firebase. Autre possibilité : console Firebase ▸ Hosting ▸ Historique des versions ▸ Restaurer.</p>
+      <div class="modal-btns"><button class="btn btn-primary" type="button" data-encore>Réessayer</button><a class="btn" href="https://console.firebase.google.com/project/eopourlesnuls/hosting/sites" target="_blank" rel="noopener">Console Firebase</a><button class="btn" type="button" data-fermer>Fermer</button></div>`,
+      (m) => { $("[data-encore]", m).onclick = historiqueVersions; });
+  }
+  const quand = (t) => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  const enLigne = l[0]?.version;
+  ouvrirModal(`<h3>Versions du site</h3>
+    <p class="cal-import-aide">« Restaurer » remet en ligne une version précédente pour tout le monde, en quelques secondes. Les données (comptes, calendrier, contenus) et les règles Firestore ne changent pas. La prochaine mise à jour publiée remplace la version restaurée.</p>
+    <div class="versions">${l.map((v, i) => {
+      const actuelle = i === 0, meme = v.version === enLigne, dispo = v.etat === "FINALIZED";
+      return `<div class="version${actuelle ? " actuelle" : ""}">
+        <div class="version-txt"><b>${esc(quand(v.date))}</b><small>${esc(TYPES_VERSION[v.type] || v.type)}${v.par ? " · " + esc(/gserviceaccount\.com$/.test(v.par) ? "automatique (GitHub)" : v.par) : ""}${v.fichiers ? " · " + v.fichiers + " fichiers" : ""}</small>${v.message ? `<span>${esc(v.message)}</span>` : ""}</div>
+        ${actuelle ? `<span class="cal-badge doux">En ligne</span>` : meme ? `<small class="version-note">Même version qu'en ligne</small>` : dispo ? `<button class="btn btn-sm" type="button" data-version="${i}">Restaurer</button>` : `<small class="version-note">Plus disponible</small>`}
+      </div>`;
+    }).join("") || `<p class="cal-rien">Aucune mise en ligne trouvée.</p>`}</div>
+    <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    m.classList.add("modal-cal");
+    m.querySelectorAll("[data-version]").forEach((b) => (b.onclick = () => {
+      const v = l[Number(b.dataset.version)];
+      confirmer("Restaurer cette version ?", `Version du ${quand(v.date)}${v.message ? " (" + v.message + ")" : ""}. Elle remplace le site actuel pour tout le monde.`, "Restaurer", async () => {
+        try {
+          await C.restaurerVersion(v.version, "Restauration depuis l'admin : version du " + quand(v.date));
+          toast("Version restaurée, rechargement…");
+          setTimeout(() => location.reload(), 2500);
+        } catch (e) { toast(erreurVersion(e)); }
+      });
+    }));
+  });
+}
+
 /* ---------- Admin ▸ Organisation : calendrier, années, matières, outils, images, sauvegarde ---------- */
 const copieCat = () => JSON.parse(JSON.stringify({ annees: CAT.annees, matieres: CAT.matieres, outils: CAT.outils, masques: CAT.masques, annonce: CAT.annonce || null, images: CAT.images || {}, verrous: CAT.verrous || {} }));
 
@@ -2521,6 +2562,11 @@ function vueOrganisation(onglets) {
       <span class="ligne-txt"><b>${esc(o.titre)}</b><small>Supprimé : n'apparaît plus nulle part</small></span>
       <button class="btn" type="button" data-restaurer="${esc(o.id)}">Restaurer</button></div>`).join("")}</div>` : ""}
     <p class="note">Les outils « QCM » et « Fiche / schéma » se créent ici. Un outil d'un nouveau genre (une nouvelle page) passe par Claude Code.</p>
+
+    <h2>Versions du site</h2>
+    <div class="groupe">
+      <button class="ligne" type="button" data-adm="versions" data-id=""><span class="ligne-ico" aria-hidden="true">${ICO_HEURE}</span><span class="ligne-txt"><b>Historique des mises en ligne</b><small>Revenir à une version précédente du site (compte Google du projet demandé)</small></span><span class="chevron" aria-hidden="true">›</span></button>
+    </div>
 
     <h2>Sauvegarde</h2>
     <div class="groupe">
@@ -2941,6 +2987,7 @@ function actionAdmin(act, id) {
     }
     case "nouvel-outil": formNouvelOutil(id, null); break;
     case "sauver": telechargerSauvegarde(); break;
+    case "versions": historiqueVersions(); break;
     case "restaurer": choisirFichier("application/json,.json").then((f) => f && restaurerSauvegarde(f)); break;
   }
 }

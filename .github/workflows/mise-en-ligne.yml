@@ -46,5 +46,6 @@ jobs:
         run: |
           printf '%s' "$CLE" > "$RUNNER_TEMP/cle.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
-          npx --yes firebase-tools deploy --only hosting,firestore:rules --project eopourlesnuls --non-interactive
+          MSG="$(git log -1 --format='%h · %s' | cut -c1-200)"
+          npx --yes firebase-tools deploy --only hosting,firestore:rules --project eopourlesnuls --non-interactive -m "$MSG"
           rm -f "$RUNNER_TEMP/cle.json"

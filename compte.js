@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=32";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=33";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -323,7 +323,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=32"); } catch { return null; }
+  try { ref = await import("./outils.js?v=33"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -1111,6 +1111,56 @@ export async function enregistrerCatalogue(c) {
   await F.setDoc(F.doc(db, "site", "catalogue"), { ...propre, majLe: F.serverTimestamp() });
   garderCatalogue(propre);
   return propre;
+}
+
+/* ---------- Admin : versions du site (Firebase Hosting) ----------
+   Historique des mises en ligne et retour à une version précédente, par l'API Firebase Hosting, avec le compte Google du
+   propriétaire du projet : jeton OAuth demandé par une fenêtre Google (seconde instance de Firebase en mémoire, la session
+   reste intacte), gardé en mémoire 50 min, jamais enregistré. Ne touche ni Firestore ni ses règles. */
+let jetonHosting = null;
+async function jetonGoogleHosting() {
+  exigerComptes();
+  if (jetonHosting && jetonHosting.exp > Date.now()) return jetonHosting.jeton;
+  const { A, App } = fb;
+  const appli = App.initializeApp(FIREBASE_CONFIG, "versions-" + Date.now());
+  try {
+    const auth2 = A.initializeAuth(appli, { persistence: A.inMemoryPersistence, popupRedirectResolver: A.browserPopupRedirectResolver });
+    const p = new A.GoogleAuthProvider();
+    p.addScope("https://www.googleapis.com/auth/firebase");
+    p.setCustomParameters({ prompt: "select_account" });
+    let cred = null;
+    try { cred = A.GoogleAuthProvider.credentialFromResult(await A.signInWithPopup(auth2, p)); }
+    catch (e) { cred = A.GoogleAuthProvider.credentialFromError(e); if (!cred) throw e; } // compte e-mail du même nom : jeton quand même fourni
+    if (!cred || !cred.accessToken) throw Object.assign(new Error("Autorisation Google refusée"), { code: "app/jeton" });
+    jetonHosting = { jeton: cred.accessToken, exp: Date.now() + 50 * 60000 };
+    return cred.accessToken;
+  } finally { App.deleteApp(appli).catch(() => {}); }
+}
+const URL_HOSTING = () => "https://firebasehosting.googleapis.com/v1beta1/sites/" + encodeURIComponent(FIREBASE_CONFIG.projectId);
+async function appelHosting(chemin, init = {}) {
+  const jeton = await jetonGoogleHosting();
+  const r = await fetch(URL_HOSTING() + chemin, { ...init, headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" } });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    if (r.status === 401) jetonHosting = null;
+    throw Object.assign(new Error((d.error && d.error.message) || "Erreur " + r.status), { code: "app/hosting-" + r.status });
+  }
+  return d;
+}
+/** Admin : dernières mises en ligne, la plus récente (en ligne) d'abord.
+    [{ id, type: "DEPLOY" | "ROLLBACK" | …, date (ms), par (e-mail), message, version (nom complet), etat, fichiers }] */
+export async function versionsSite() {
+  const d = await appelHosting("/channels/live/releases?pageSize=30");
+  return (d.releases || []).map((x) => ({
+    id: String(x.name || "").split("/").pop(), type: x.type || "", date: Date.parse(x.releaseTime) || 0,
+    par: (x.releaseUser && x.releaseUser.email) || "", message: String(x.message || "").slice(0, 300),
+    version: (x.version && x.version.name) || "", etat: (x.version && x.version.status) || "", fichiers: Number(x.version && x.version.fileCount) || 0,
+  }));
+}
+/** Admin : remet en ligne une version précédente (nouvelle mise en ligne de type « ROLLBACK »). */
+export async function restaurerVersion(version, message) {
+  if (!/^sites\/[^/]+\/versions\/[A-Za-z0-9_-]+$/.test(String(version))) throw Object.assign(new Error("Version inconnue"), { code: "app/version" });
+  return appelHosting("/channels/live/releases?versionName=" + encodeURIComponent(version), { method: "POST", body: JSON.stringify({ message: String(message || "").slice(0, 200) }) });
 }
 
 /* ---------- Calendrier de l'accueil ----------

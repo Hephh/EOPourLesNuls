@@ -1711,3 +1711,12 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--ko); color: #fff;
   font-size: .85rem; box-shadow: var(--ombre); }
 .obs-bandeau button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .2); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+
+/* Admin ▸ Versions du site */
+.versions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-height: 60vh; overflow-y: auto; }
+.version { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; }
+.version.actuelle { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.version-txt { display: grid; flex: 1 1 220px; min-width: 0; gap: 2px; }
+.version-txt small, .version-note { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
+.version-txt span { font-size: .85rem; overflow-wrap: anywhere; }
+.version .btn-sm { min-height: 44px; }

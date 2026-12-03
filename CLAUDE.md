@@ -315,6 +315,10 @@ sinon (ou si l'action échoue, onglet Actions du dépôt), demander au propriét
 `cd ~/eo-deploy && git pull && firebase deploy --only hosting,firestore:rules --project eopourlesnuls`
 (cette commande publie aussi `firestore.rules` : plus besoin de les coller dans la console)
 (si Firebase refuse : `firebase login --no-localhost`, c'est lui qui saisit le code).
+Versions (demande du 03/12/2026 : « reverse les versions depuis l'espace admin ») : Admin ▸ Organisation ▸ Versions du site
+(`historiqueVersions`) liste les mises en ligne de Firebase Hosting et remet en ligne une version (compte.js : `versionsSite`, `restaurerVersion`,
+API `firebasehosting.googleapis.com/v1beta1`, jeton OAuth Google, portée `auth/firebase`, demandé par une fenêtre Google sur une seconde
+instance de Firebase en mémoire, gardé 50 min en mémoire). Ne touche ni les données ni les règles. Le workflow publie avec `-m "<commit> · <titre>"`.
 Ancienne adresse https://hephh.github.io/EOPourLesNuls/ (GitHub Pages) : à désactiver sur sa demande.
 Cache : `reglages.js`, `style.css`, `outils.js`, `compte.js` et `firebase-config.js` sont chargés avec `?v=N`.
 Dès qu'un commit modifie l'un d'eux, remplacer `?v=N` par `?v=N+1` **dans tous les fichiers** (y compris `404.html` ;
