@@ -291,8 +291,9 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 
 ## Mise en ligne
 Site : https://eopourlesnuls.web.app (Firebase Hosting, config `firebase.json`).
-Repo `Hephh/EOPourLesNuls`, branche `main`. Un push ne met PAS ce site à jour : après le push, demander au
-propriétaire de lancer dans Cloud Shell (https://shell.cloud.google.com/?show=terminal) :
+Repo `Hephh/EOPourLesNuls`, branche `main`. Mise en ligne automatique : `.github/workflows/mise-en-ligne.yml` publie site + règles
+à chaque push sur `main`, si le secret GitHub `FIREBASE_SERVICE_ACCOUNT` (clé JSON du compte de service `github-mise-en-ligne`) existe ;
+sinon (ou si l'action échoue, onglet Actions du dépôt), demander au propriétaire de lancer dans Cloud Shell (https://shell.cloud.google.com/?show=terminal) :
 `cd ~/eo-deploy && git pull && firebase deploy --only hosting,firestore:rules --project eopourlesnuls`
 (cette commande publie aussi `firestore.rules` : plus besoin de les coller dans la console)
 (si Firebase refuse : `firebase login --no-localhost`, c'est lui qui saisit le code).
