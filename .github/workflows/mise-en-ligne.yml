@@ -1,0 +1,50 @@
+# Mise en ligne automatique sur Firebase (site + règles Firestore) à chaque push sur main.
+# Nécessite le secret GitHub FIREBASE_SERVICE_ACCOUNT (clé JSON d'un compte de service Google Cloud).
+# Sans ce secret, rien n'est publié (simple avertissement).
+name: Mise en ligne
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: mise-en-ligne
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la clé
+        id: cle
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLE" ]; then
+            echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT absent : mise en ligne ignorée."
+            echo "ok=0" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cle.outputs.ok == '1'
+
+      - uses: actions/setup-node@v4
+        if: steps.cle.outputs.ok == '1'
+        with:
+          node-version: 20
+
+      - name: Publier sur Firebase
+        if: steps.cle.outputs.ok == '1'
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$CLE" > "$RUNNER_TEMP/cle.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
+          npx --yes firebase-tools deploy --only hosting,firestore:rules --project eopourlesnuls --non-interactive
+          rm -f "$RUNNER_TEMP/cle.json"
