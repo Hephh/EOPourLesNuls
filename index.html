@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=26"></script>
+<script src="reglages.js?v=27"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=26">
+<link rel="stylesheet" href="style.css?v=27">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=26";
-import * as C from "./compte.js?v=26";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=27";
+import * as C from "./compte.js?v=27";
 
 const R = window.Reglages;
 
@@ -412,19 +412,93 @@ function puceEv(e) {
   </button>`;
 }
 
+const minutes = (h) => { const [H, M] = h.split(":").map(Number); return H * 60 + M; };
+const finEv = (e) => (e.fin ? minutes(e.fin) : minutes(e.debut) + 60);
+const maintenant = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+/** Événements horaires d'un jour, avec leur colonne quand ils se chevauchent : [{ e, s, f, i, n }]. */
+function placerJour(liste) {
+  const res = [];
+  let groupe = [], fins = [], finGroupe = -1;
+  const fermer = () => { groupe.forEach((x) => (x.n = fins.length)); groupe = []; fins = []; };
+  for (const e of liste.filter((x) => x.debut)) {
+    const s = minutes(e.debut), f = Math.max(finEv(e), s + 20);
+    if (groupe.length && s >= finGroupe) fermer();
+    let i = fins.findIndex((x) => x <= s);
+    if (i < 0) { i = fins.length; fins.push(f); } else fins[i] = f;
+    const x = { e, s, f, i };
+    groupe.push(x); res.push(x);
+    finGroupe = Math.max(finGroupe, f);
+  }
+  fermer();
+  return res;
+}
+/** Bloc d'un événement dans la grille horaire. */
+function blocEv(x, h0) {
+  const { e, s, f } = x, court = f - s < 50;
+  return `<button class="cal-bloc${typeEv(e).examen ? " examen" : ""}${court ? " court" : ""}" type="button" data-ev="${esc(e.id)}"
+    style="--h:${teinteEv(e)};--d:${s - h0 * 60};--l:${f - s};--i:${x.i};--n:${x.n}" title="${esc(nomEv(e) + " · " + horaire(e))}">
+    ${badgeEv(e)}<b class="cal-nom">${esc(nomEv(e))}</b><span class="cal-heure">${horaire(e)}</span>
+    ${e.salle ? `<small class="cal-salle">${ICO_LIEU}${esc(e.salle)}</small>` : ""}${e.prof ? `<small>${esc(e.prof)}</small>` : ""}</button>`;
+}
+/** Ligne de l'agenda d'un jour (téléphone, liste du jour choisi). */
+function ligneAgenda(e, j) {
+  const auj = j === C.jourCle(), m = maintenant();
+  const passe = auj && e.debut ? finEv(e) <= m : j < C.jourCle();
+  const enCours = auj && e.debut && minutes(e.debut) <= m && m < finEv(e);
+  return `<button class="cal-ag${typeEv(e).examen ? " examen" : ""}${passe ? " passe" : ""}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">
+    <span class="cal-ag-h">${e.debut ? `<b>${heure(e.debut)}</b>${e.fin ? `<small>${heure(e.fin)}</small>` : ""}` : "<small>Journée</small>"}</span>
+    <span class="cal-ag-corps"><span class="cal-ev-haut">${badgeEv(e)}${enCours ? `<span class="cal-encours">En cours</span>` : ""}</span>
+      <b class="cal-nom">${esc(nomEv(e))}</b>${e.titre && e.matiere ? `<small>${esc(e.titre)}</small>` : ""}
+      ${e.prof || e.salle ? `<small class="cal-ag-det">${e.prof ? `<span>${ICONE.user}${esc(e.prof)}</span>` : ""}${e.salle ? `<span>${ICO_LIEU}${esc(e.salle)}</span>` : ""}</small>` : ""}</span></button>`;
+}
+
 function vueSemaineCal(evs) {
   const l = lundiDe(CAL.ref), auj = C.jourCle();
-  const jours = Array.from({ length: 7 }, (_, i) => decaler(l, i));
+  const tous = Array.from({ length: 7 }, (_, i) => decaler(l, i));
   const du = (j) => evs.filter((e) => e.date === j);
-  const weekend = du(jours[5]).length + du(jours[6]).length > 0;
-  return `<div class="cal-semaine${weekend ? " avec-we" : ""}">${jours.map((j, i) => {
-    if (i > 4 && !weekend) return "";
-    const liste = du(j);
-    return `<section class="cal-col${j === auj ? " auj" : ""}${j < auj ? " passe" : ""}" aria-label="${esc(dateLongue(j))}">
-      <header class="cal-col-tete"><span>${JOURS_COURTS[i]}</span><b>${dateDe(j).getDate()}</b>${j === auj ? `<em>Aujourd'hui</em>` : ""}
-        ${jeSuisAdmin ? `<button class="cal-plus" type="button" data-ajout="${j}" aria-label="Ajouter un événement le ${esc(fmtDate(j, { day: "numeric", month: "long" }))}">${ICO_PLUS}</button>` : ""}</header>
-      <div class="cal-col-liste">${liste.length ? liste.map(puceEv).join("") : `<span class="cal-rien">Rien de prévu</span>`}</div></section>`;
-  }).join("")}</div>`;
+  const weekend = du(tous[5]).length + du(tous[6]).length > 0;
+  const jours = weekend ? tous : tous.slice(0, 5);
+  if (!tous.includes(CAL.choisi)) CAL.choisi = tous.includes(auj) ? auj : l;
+  // Plage horaire : 8h à 18h au moins, élargie aux événements de la semaine
+  let h0 = 8, h1 = 18;
+  for (const e of evs) if (e.debut && tous.includes(e.date)) { h0 = Math.min(h0, Math.floor(minutes(e.debut) / 60)); h1 = Math.max(h1, Math.ceil(finEv(e) / 60)); }
+  h1 = Math.min(24, h1);
+  const journee = jours.some((j) => du(j).some((e) => !e.debut));
+  const m = maintenant(), ligneNow = m >= h0 * 60 && m <= h1 * 60;
+  const tete = (j, i) => `<div class="cal-g-jour${j === auj ? " auj" : ""}"><span>${JOURS_COURTS[i]}</span><b>${dateDe(j).getDate()}</b>${jeSuisAdmin ? `<button class="cal-plus" type="button" data-ajout="${j}" aria-label="Ajouter un événement le ${esc(fmtDate(j, { day: "numeric", month: "long" }))}">${ICO_PLUS}</button>` : ""}</div>`;
+  const grille = `<div class="cal-grille" style="--cols:${jours.length};--nh:${h1 - h0}">
+    <div class="cal-g-ligne cal-g-tete"><span></span>${jours.map(tete).join("")}</div>
+    ${journee ? `<div class="cal-g-ligne cal-g-journee"><span class="cal-g-lab">Journée</span>${jours.map((j) => `<div>${du(j).filter((e) => !e.debut).map((e) => `<button class="cal-mini${typeEv(e).examen ? " examen" : ""}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">${typeEv(e).examen ? `<b>${typeEv(e).nom}</b> ` : ""}${esc(nomEv(e))}</button>`).join("")}</div>`).join("")}</div>` : ""}
+    <div class="cal-g-ligne cal-g-corps">
+      <div class="cal-g-heures" aria-hidden="true">${Array.from({ length: h1 - h0 - 1 }, (_, k) => `<span style="--k:${k + 1}">${h0 + k + 1}h</span>`).join("")}</div>
+      ${jours.map((j) => `<div class="cal-g-col${j === auj ? " auj" : ""}${j < auj ? " passe" : ""}" aria-label="${esc(dateLongue(j))}">${placerJour(du(j)).map((x) => blocEv(x, h0)).join("")}${j === auj && ligneNow ? `<i class="cal-maintenant" style="--d:${m - h0 * 60}"></i>` : ""}</div>`).join("")}
+    </div></div>`;
+  const choisi = du(CAL.choisi);
+  const bande = `<div class="cal-bande" role="group" aria-label="Jours de la semaine">${tous.map((j, i) => {
+    const n = du(j);
+    return `<button class="cal-bj${j === auj ? " auj" : ""}" type="button" data-jour="${j}" aria-pressed="${j === CAL.choisi}" aria-label="${esc(dateLongue(j))}${n.length ? ", " + pluriel(n.length, "événement") : ""}"><span>${JOURS_COURTS[i].slice(0, 3)}</span><b>${dateDe(j).getDate()}</b><span class="cal-points">${n.slice(0, 3).map((e) => `<i class="${typeEv(e).examen ? "examen" : ""}" style="--h:${teinteEv(e)}"></i>`).join("")}</span></button>`;
+  }).join("")}</div>
+  <div class="cal-agenda"><div class="cal-jour-tete"><h3>${esc(dateLongue(CAL.choisi))}</h3>${jeSuisAdmin ? `<button class="btn btn-sm" type="button" data-ajout="${CAL.choisi}">${ICO_PLUS}Ajouter</button>` : ""}</div>
+    ${choisi.length ? `<div class="cal-ag-liste">${choisi.map((e) => ligneAgenda(e, CAL.choisi)).join("")}</div>` : `<p class="cal-rien cal-rien-jour">Rien de prévu ce jour-là.</p>`}</div>`;
+  return `<div class="cal-semaine-ordi">${grille}</div><div class="cal-semaine-tel">${bande}</div>`;
+}
+
+/** En-tête : date du jour, cours du jour et prochain cours. */
+function heroCalendrier(evs, mois) {
+  const auj = C.jourCle(), m = maintenant(), d = new Date();
+  const ajd = evs.filter((e) => e.date === auj);
+  const enCours = ajd.find((e) => e.debut && minutes(e.debut) <= m && m < finEv(e));
+  const suivant = ajd.find((e) => e.debut && minutes(e.debut) > m) || evs.find((e) => e.date > auj);
+  const lieu = (e) => (e.salle ? ", " + esc(e.salle) : "");
+  const resume = enCours ? `<b>En cours :</b> ${esc(nomEv(enCours))} jusqu'à ${enCours.fin ? heure(enCours.fin) : heure(enCours.debut)}${lieu(enCours)}`
+    : suivant ? `<b>Prochain :</b> ${esc(nomEv(suivant))}${suivant.date === auj ? " à " + heure(suivant.debut) : ", " + esc(fmtDate(suivant.date, { weekday: "long", day: "numeric", month: "long" })) + (suivant.debut ? " à " + heure(suivant.debut) : "")}${lieu(suivant)}`
+    : "Aucun événement à venir.";
+  return `<section class="cal-hero">
+    <div class="cal-hero-date" aria-hidden="true"><span>${esc(d.toLocaleDateString("fr-FR", { weekday: "long" }))}</span><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("fr-FR", { month: "long" }))}</span></div>
+    <div class="cal-hero-txt"><span class="cal-hero-sur">${esc(dateDuJour())}</span><h1>Calendrier</h1>
+      <p>${ajd.length ? `Aujourd'hui : ${pluriel(ajd.length, "événement")}` : "Rien de prévu aujourd'hui"}</p><p class="cal-hero-suivant">${resume}</p></div>
+    ${jeSuisAdmin ? `<button class="btn cal-hero-btn" type="button" data-ajout="${mois ? CAL.choisi : auj}">${ICO_PLUS}Ajouter un événement</button>` : ""}
+  </section>`;
 }
 
 function vueMoisCal(evs) {
@@ -491,8 +565,7 @@ function dessinerCalendrier() {
   const legende = Object.entries(TYPES_EV).filter(([k]) => k !== "autre").map(([k, t]) => `<span class="cal-leg ${t.examen ? "examen" : k}">${t.examen ? `<span class="cal-badge">${t.nom}</span>${t.long !== t.nom ? t.long : ""}` : t.court ? `<span class="cal-badge doux">${t.court}</span>Travaux dirigés, pratique` : "<i></i>Cours"}</span>`).join("");
   vue.innerHTML = `<div class="cal-page">
     ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
-    <header class="cal-tete"><div><span class="page-sur">${dateDuJour()}</span><h1>Calendrier</h1></div>
-      ${jeSuisAdmin ? `<button class="btn btn-primary" type="button" data-ajout="${mois ? CAL.choisi : C.jourCle()}">${ICO_PLUS}Ajouter un événement</button>` : ""}</header>
+    ${heroCalendrier(evs, mois)}
     ${bandeauControles(evs)}
     <section class="carte cal" aria-label="Calendrier">
       <div class="cal-barre">

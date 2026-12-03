@@ -253,7 +253,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   type: cours | td | cc | partiel | autre, matiere, prof, salle, titre, note, annee, serie } }, majLe }` (lu par les membres, écrit par
   l'admin ; règle `match /site/calendrier`). compte.js : `calendrierLocal()` (localStorage `calendrier`), `chargerCalendrier()`,
   `enregistrerEvenements({ <id>: événement | null })`, `nouvelIdEvenement()`. index.html : `vueAccueil` / `dessinerCalendrier`
-  (vue Semaine ou Mois, choix gardé dans `calendrier-vue` ; filtre d'année `calendrier-annee` si plusieurs années), « Prochains
+  (en-tête `heroCalendrier` : date du jour, cours en cours ou prochain ; vue Semaine = grille horaire sur ordinateur (`placerJour` range
+  les cours qui se chevauchent côte à côte, ligne rouge de l'heure actuelle) et bande des jours + agenda du jour sur téléphone ; vue Mois ;
+  choix gardé dans `calendrier-vue` ; filtre d'année `calendrier-annee` si plusieurs années ; couleur d'une matière : `--h` → `--ev-fond`,
+  `--ev-trait`, `--ev-encre` dans style.css), « Prochains
   contrôles » en tête (CC et partiels des 120 jours suivants, compte à rebours J-n, en rouge `--ko`), fiche d'un événement
   (`ouvrirEvenement`, « Ajouter à l'agenda » = fichier .ics), admin : `formEvenement` (ajouter, modifier, dupliquer ; « Répéter chaque
   semaine / deux semaines jusqu'au » = série ; modifier « les suivants de la série »), `supprimerEvenement` (celui-ci ou la suite).
