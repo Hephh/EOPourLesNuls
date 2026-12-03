@@ -88,7 +88,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   (en plus de `viscere/style.css`). Onglets : Programme, Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
   réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
   chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Écoute (demandée le 03/12/2026 : « un moyen d'apprentissage différent
-  comme podcast » : synthèse vocale de l'appareil, `speechSynthesis`, aucun fichier audio ; contenus Fiches (blocs mis en phrases par `dire()` :
+  comme podcast ») : « voix du site » = fichiers MP3 générés à l'avance (04/12/2026, « la voix est horrible, trop monotone ») avec Piper,
+  voix française Siwis (CC BY 4.0, crédit dans À propos ▸ Contenus), un fichier par segment dans `outils/hematologie/audio/<cleAudio(texte)>.mp3`,
+  liste `audio/index.js` (`window.HEMATO_AUDIO`) ; **tout changement de texte d'une fiche, question, chiffre ou définition : relancer
+  `outils/hematologie/generer-audio.py`** (mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
   tableaux linéarisés, symboles et unités en toutes lettres, notes mémo/piège/à vérifier), Questions, Chiffres, Définitions : énoncé, silence de
   3, 5 ou 8 s pour chercher, puis réponse ; par chapitre ; vitesse ×0,8 à ×1,5, voix française au choix ; précédent, répéter, suivant, liste ;
   écran maintenu allumé pendant la lecture (Wake Lock), commandes de l'écran verrouillé (Media Session) ; réglages et position sur l'appareil,

@@ -538,8 +538,15 @@ function bilanExam(s) {
    Réglages de l'appareil : localStorage `hematologie-ecoute` { mode, ch, vit, pause, voix, pos }. Rien n'est envoyé au compte. */
 const EC = { l: [], i: 0, j: 0, joue: false, jeton: 0, t: 0, fin: 0, verrou: null, cle: "" };
 const ECFG = (() => { try { return Object.assign({ mode: "fiche", ch: "", vit: 1, pause: 5, voix: "", pos: {} }, JSON.parse(localStorage.getItem("hematologie-ecoute") || "{}")); } catch (e) { return { mode: "fiche", ch: "", vit: 1, pause: 5, voix: "", pos: {} }; } })();
+if (!ECFG.v2) { ECFG.v2 = 1; ECFG.voix = ""; } // 04/12/2026 : voix du site par défaut, même si une voix de l'appareil avait été choisie
 const ecSave = () => { try { localStorage.setItem("hematologie-ecoute", JSON.stringify(ECFG)); } catch (e) {} };
 const VOIX_OK = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+/* voix du site : fichiers MP3 générés à l'avance (Piper, voix Siwis), un par segment, nommés d'après le texte (cleAudio) ;
+   liste dans hematologie/audio/index.js (window.HEMATO_AUDIO). Segment sans fichier ou fichier illisible : voix de l'appareil. */
+const cleAudio = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0") + t.length.toString(36); };
+const AUDIO_OK = !!window.HEMATO_AUDIO && typeof Audio !== "undefined";
+const AUDIOS = new Set(AUDIO_OK ? window.HEMATO_AUDIO : []);
+const fichierAudio = (t) => (ECFG.voix === "" && AUDIOS.has(cleAudio(t)) ? "hematologie/audio/" + cleAudio(t) + ".mp3" : "");
 const MODES_EC = [["fiche", "Fiches"], ["qr", "Questions"], ["chif", "Chiffres"], ["def", "Définitions"]];
 /* texte lisible par la synthèse : tableaux mis en phrases, symboles et unités en toutes lettres */
 const DIRE = [[/→|⇒|⟶/g, ", donne "], [/↑/g, " hausse de "], [/↓/g, " baisse de "], [/≥/g, " supérieur ou égal à "], [/≤/g, " inférieur ou égal à "],
@@ -605,6 +612,13 @@ function voixFr() {
   const note = (x) => (/natural|premium|enhanced|neural|google|amélie|thomas|audrey|aurélie|denise|henri/i.test(x.name) ? 0 : 1) + (/fr[-_]FR/i.test(x.lang) ? 0 : 0.5);
   return v.sort((a, b) => note(a) - note(b));
 }
+/* tous les textes à lire, tous chapitres et contenus confondus (outil de génération des fichiers audio) */
+H.segmentsEcoute = () => {
+  const avant = { mode: ECFG.mode, ch: ECFG.ch }, out = new Set();
+  for (const [m] of MODES_EC) { ECFG.mode = m; ECFG.ch = ""; for (const it of listeEcoute()) for (const sg of it.s) out.add(sg.t); }
+  Object.assign(ECFG, avant);
+  return [...out].map((t) => [cleAudio(t), t]);
+};
 function majListeEc() {
   const cle = ECFG.mode + "|" + ECFG.ch + "|" + ECFG.pause + "|" + chsVus().join(",");
   if (cle === EC.cle && EC.l.length) return;
@@ -620,12 +634,12 @@ function vueEcoute() {
   h.innerHTML = `<div class="fhead"><h2>Écoute</h2><p>${n ? pl(n, "élément") + " · environ " + Math.max(1, dureeEc(EC.l)) + " min" : ""}</p></div>
     <div class="modes"><div class="seg" role="group" aria-label="Contenu">${MODES_EC.map(([k, t]) => `<button type="button" data-ec="mode" data-v="${k}" aria-pressed="${ECFG.mode === k}">${t}</button>`).join("")}</div></div>
     <div class="lchips" role="group" aria-label="Chapitre"><button type="button" data-ec="ch" data-v="" aria-pressed="${!ECFG.ch}">Tous</button>${chsVus().map((c) => `<button type="button" data-ec="ch" data-v="${c}" aria-pressed="${ECFG.ch === c}">${esc(COURTS[c])}</button>`).join("")}</div>
-    ${!VOIX_OK ? `<p class="tip">Lecture vocale indisponible sur cet appareil : lecture à l'écran, élément par élément.</p>` : ""}
+    ${!VOIX_OK && !AUDIO_OK ? `<p class="tip">Lecture vocale indisponible sur cet appareil : lecture à l'écran, élément par élément.</p>` : ""}
     ${n ? `<div class="ec-lect" id="ec-lect"></div>
     <div class="ec-regl">
       <div><span class="ec-lab">Vitesse</span><div class="seg" role="group" aria-label="Vitesse">${[0.8, 1, 1.2, 1.5].map((v) => `<button type="button" data-ec="vit" data-v="${v}" aria-pressed="${ECFG.vit === v}">×${String(v).replace(".", ",")}</button>`).join("")}</div></div>
       ${ECFG.mode !== "fiche" ? `<div><span class="ec-lab">Temps pour répondre</span><div class="seg" role="group" aria-label="Temps pour répondre">${[3, 5, 8].map((v) => `<button type="button" data-ec="pause" data-v="${v}" aria-pressed="${ECFG.pause === v}">${v} s</button>`).join("")}</div></div>` : ""}
-      ${vx.length > 1 ? `<label class="ec-voix"><span class="ec-lab">Voix</span><select data-ec="voix">${vx.map((v) => `<option value="${esc(v.name)}"${v.name === ECFG.voix ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s*/, ""))}</option>`).join("")}</select></label>` : ""}
+      ${(AUDIO_OK ? 1 : 0) + vx.length > 1 ? `<label class="ec-voix"><span class="ec-lab">Voix</span><select data-ec="voix">${AUDIO_OK ? `<option value=""${ECFG.voix === "" ? " selected" : ""}>Voix du site</option>` : ""}${vx.map((v) => `<option value="${esc(v.name)}"${v.name === ECFG.voix ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s*/, ""))} (appareil)</option>`).join("")}</select></label>` : ""}
     </div>
     <details class="ec-liste"><summary>Liste des éléments</summary><ol>${EC.l.map((it, k) => `<li><button type="button" data-ec="aller" data-v="${k}"${k === EC.i ? ' aria-current="true"' : ""}><span>${esc(it.titre)}</span><small>${esc(it.sous)}</small></button></li>`).join("")}</ol></details>` : `<p class="vide-d">Rien à écouter dans cette sélection.</p>`}`;
   if (n) lecteurEc();
@@ -654,7 +668,7 @@ function lecteurEc() {
       <button type="button" class="ec-b" data-ec="rep" aria-label="Répéter l'élément">${ICO_EC.rep}</button>
       <button type="button" class="ec-b ec-jouer" data-ec="jouer" aria-label="${EC.joue ? "Pause" : "Lecture"}">${EC.joue ? ICO_EC.pause : ICO_EC.lire}</button>
       <button type="button" class="ec-b" data-ec="suiv" aria-label="Élément suivant"${EC.i + 1 < n ? "" : " disabled"}>${ICO_EC.suiv}</button>
-      ${VOIX_OK ? "" : `<button type="button" class="ec-b" data-ec="pas" aria-label="Segment suivant">${ICO_EC.suiv}</button>`}</div>`;
+      ${VOIX_OK || AUDIO_OK ? "" : `<button type="button" class="ec-b" data-ec="pas" aria-label="Segment suivant">${ICO_EC.suiv}</button>`}</div>`;
   document.querySelectorAll("#v-ecoute .ec-liste [data-ec=aller]").forEach((b) => { if (+b.dataset.v === EC.i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
   if ("mediaSession" in navigator) try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: it.titre, artist: "Hématologie · " + it.sous, album: "Écoute" });
@@ -664,12 +678,14 @@ function lecteurEc() {
 function arreterEc(garder) {
   EC.jeton++; clearTimeout(EC.t); clearInterval(EC.tic); EC.fin = 0;
   if (VOIX_OK) try { speechSynthesis.cancel(); } catch (e) {}
+  if (EC.audio) try { EC.audio.onended = EC.audio.onerror = null; EC.audio.pause(); } catch (e) {}
   if (!garder) { EC.joue = false; libererVerrou(); }
 }
 async function verrouEcran() { try { if ("wakeLock" in navigator && !EC.verrou) { EC.verrou = await navigator.wakeLock.request("screen"); EC.verrou.addEventListener("release", () => { EC.verrou = null; }); } } catch (e) {} }
 function libererVerrou() { try { if (EC.verrou) EC.verrou.release(); } catch (e) {} EC.verrou = null; }
 function jouerEc() {
-  if (!VOIX_OK || !EC.l.length) return;
+  if ((!VOIX_OK && !AUDIO_OK) || !EC.l.length) return;
+  if (AUDIO_OK && !EC.audio) EC.audio = new Audio(); // créé pendant l'appui : iOS autorise ensuite les lectures enchaînées
   EC.joue = true; verrouEcran(); dire1();
 }
 /* lit le segment courant, puis attend son silence, puis passe au suivant */
@@ -679,10 +695,6 @@ function dire1() {
   if (!seg) { EC.joue = false; libererVerrou(); lecteurEc(); return; }
   ECFG.pos[ECFG.mode + "|" + ECFG.ch] = EC.i; ecSave();
   lecteurEc();
-  const u = new SpeechSynthesisUtterance(seg.t);
-  u.lang = "fr-FR"; u.rate = ECFG.vit;
-  const v = voixFr(), choix = v.find((x) => x.name === ECFG.voix) || v[0];
-  if (choix) u.voice = choix;
   let fini = false;
   const apres = () => {
     if (fini || jeton !== EC.jeton) return; fini = true;
@@ -690,6 +702,22 @@ function dire1() {
     if (seg.attente) { EC.fin = Date.now() + p; EC.tic = setInterval(() => { if (jeton === EC.jeton) lecteurEc(); }, 250); lecteurEc(); }
     EC.t = setTimeout(() => { if (jeton !== EC.jeton) return; clearInterval(EC.tic); EC.fin = 0; avancerEc(); }, p);
   };
+  const f = fichierAudio(seg.t);
+  if (f && EC.audio) {
+    const a = EC.audio, repli = () => { if (jeton !== EC.jeton) return; a.onended = a.onerror = null; parlerEc(seg, apres); };
+    a.onended = apres; a.onerror = repli;
+    a.src = f; a.playbackRate = ECFG.vit; a.preservesPitch = true;
+    const pr = a.play(); if (pr && pr.catch) pr.catch((e) => { if (e && e.name === "NotAllowedError") { arreterEc(); lecteurEc(); } else repli(); });
+    return;
+  }
+  if (!VOIX_OK) { apres(); return; }
+  parlerEc(seg, apres);
+}
+function parlerEc(seg, apres) {
+  const u = new SpeechSynthesisUtterance(seg.t);
+  u.lang = "fr-FR"; u.rate = ECFG.vit;
+  const v = voixFr(), choix = v.find((x) => x.name === ECFG.voix) || v[0];
+  if (choix) u.voice = choix;
   u.onend = apres;
   u.onerror = (e) => { if (e.error !== "interrupted" && e.error !== "canceled") apres(); };
   speechSynthesis.speak(u);
