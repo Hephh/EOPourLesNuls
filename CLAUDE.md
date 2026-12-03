@@ -110,6 +110,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   Contrôle du 03/12/2026 (« des bras ou des doigts bizarres qui clipaient ») : un bras ne s'allonge plus jamais ; chaque
   scène règle la place du praticien (`place` : [x, z, orientation, inclinaison]) et ses prises (`paume`, `doigts`, `coude`, `plie`)
   pour des poignets pliés de moins de 60°, des mains à portée et aucun doigt dans le patient : mesurer avant de les changer.
+  Second contrôle du 03/12/2026 (« pas de bras inversés ni de positions impossibles ») : sur les 20 images de chaque cycle, chaque bras
+  du praticien reste dans les amplitudes humaines (prono-supination ±85°, poignet −60/+65°, inclinaison radiale ≤ 25° et ulnaire ≤ 38°,
+  rotation de l'humérus −95/+65°, aucun bras dans son propre tronc, main jamais décrochée) ; bras du patient vérifiés aussi. Toute
+  nouvelle scène ou retouche de `place`, `coude`, `paume`, `doigts` doit être remesurée selon ces limites.
   Scènes : les 12 techniques sans vidéo (fin du poignet et main, thorax) ; les autres ont la vidéo de l'école. Les id ne changent jamais (progression, vidéos).
   - Accueil : une seule ligne « Révision T.O.G. » par année, comme M.E. (outils.js : `tog-p1` et `tog`, réorganisation du 02/12/2026 :
     « rearrange l'organisation de tog pour que ça soit mieux » ; avant, 13 lignes : une par chapitre + tirage + apprendre).

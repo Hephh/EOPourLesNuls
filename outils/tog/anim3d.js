@@ -559,11 +559,11 @@ function poignet(c, o) {
   return { P, K, pr, Wp };
 }
 D['po-mc-circ'] = (c) => {
-  const { K, pr, Wp } = poignet(c, { place: [-0.024, 0.99, -3.072, 0.126] });
+  const { K, pr, Wp } = poignet(c, { place: [-0.052, 0.956, -3.077, 0.2] });
   K.teindre(K.rangee2, M.osMob);
   const pince = (z1, z2, paume, coude) => ({ pouce: K.ancre(K.r2, [0.012, 0.0175, z1]), index: K.ancre(K.r2, [0.013, -0.019, z2]), paume, pose: 'pince', coude });
-  c.prise(pr, 'D', pince(-0.011, -0.009, [-0.62, -0.09, 0.78], [0.64, 0.03, -0.36]));
-  c.prise(pr, 'G', pince(0.009, 0.011, [0.54, 0.06, -0.84], [1.2, 1.12, 0.13]));
+  c.prise(pr, 'D', pince(-0.011, -0.009, [-0.63, -0.09, 0.77], [1.01, 0.43, 0.56]));
+  c.prise(pr, 'G', pince(0.009, 0.011, [0.31, 0.05, -0.95], [1.04, 1.58, 0.67]));
   const pts = []; for (let i = 0; i <= 48; i++) { const t = PI2 * i / 48; pts.push([0.19, 0.028 * Math.sin(t), 0.012 * Math.cos(t)]); }
   chemin(K.carpe, pts);
   c.etiq(K.ancre(K.rangee2, [0.01, 0.03, 0.0]), '2e rangée du carpe');
@@ -616,12 +616,12 @@ D['po-meta'] = (c) => {
 };
 /* main le long du corps, tenue contre l'abdomen du praticien (trapézo-métacarpienne, doigts) */
 D['po-tm'] = (c) => {
-  const { K, pr, Wp } = poignet(c, { abd: 18, coude: 8, paume: [0, 0, -1], vers: [0, 0, 1], dist: 0.2, penche: 0.18, place: [0.213, 0.601, 3.138, 0.081] });
+  const { K, pr, Wp } = poignet(c, { abd: 18, coude: 8, paume: [0, 0, -1], vers: [0, 0, 1], dist: 0.2, penche: 0.18, place: [0.208, 0.595, 3.134, 0.1] });
   const M1 = K.m[0];
   K.teindre(M1.g, M.osMob); K.trapeze.material = M.osFixe;
-  c.prise(pr, 'G', { pouce: K.ancre(K.rangee2, [0.006, 0.012, -0.023]), index: K.ancre(K.rangee2, [0.006, -0.021, -0.025]), paume: [0.5, 0, 0.87], pose: 'pince', coude: [0.54, 0.45, 1] });
+  c.prise(pr, 'G', { pouce: K.ancre(K.rangee2, [0.006, 0.012, -0.023]), index: K.ancre(K.rangee2, [0.006, -0.021, -0.025]), paume: [0.41, 0, 0.92], pose: 'pince', coude: [0.66, -0.03, 0.06] });
   const pt = M1.ax.clone().multiplyScalar(M1.L * 0.6);
-  c.prise(pr, 'D', { pouce: K.ancre(M1.g, [pt.x, pt.y + 0.012, pt.z + 0.004]), index: K.ancre(M1.g, [pt.x, pt.y - 0.013, pt.z - 0.004]), paume: [-0.28, -0.03, 0.96], pose: 'gachette', coude: [0.65, 0.14, 0.82] });
+  c.prise(pr, 'D', { pouce: K.ancre(M1.g, [pt.x, pt.y + 0.012, pt.z + 0.004]), index: K.ancre(M1.g, [pt.x, pt.y - 0.013, pt.z - 0.004]), paume: [-0.28, -0.03, 0.96], pose: 'gachette', coude: [0.76, 0, 0.84] });
   const pts = []; for (let i = 0; i <= 40; i++) { const t = PI2 * i / 40; pts.push(M1.ax.clone().multiplyScalar(M1.L + 0.052).add(new T.Vector3(0, 0.012 * Math.sin(t), 0.012 * Math.cos(t))).toArray()); }
   chemin(M1.g, pts);
   c.etiq(K.ancre(K.rangee2, [0.004, 0.0, -0.036]), 'trapèze, fixé');
@@ -637,8 +637,8 @@ D['po-doigts'] = (c) => {
   const M2 = K.m[1], P1 = M2.ph[0], ax = M2.ax;
   K.teindre(M2.g, M.osFixe); P1.traverse((x) => { if (x.isMesh && x.userData.os) x.material = M.osMob; });
   const pA = ax.clone().multiplyScalar(M2.L * 0.8), pB = ax.clone().multiplyScalar(0.02);
-  c.prise(pr, 'G', { pouce: K.ancre(M2.g, [pA.x, 0.0105, pA.z]), index: K.ancre(M2.g, [pA.x, -0.0125, pA.z]), paume: [-0.37, 0.02, 0.93], pose: 'gachette', coude: [0.03, 0.01, -0.57] });
-  c.prise(pr, 'D', { pouce: K.ancre(P1, [pB.x, 0.009, pB.z]), index: K.ancre(P1, [pB.x, -0.0105, pB.z]), paume: [0.27, -0.08, 0.96], pose: 'gachette', coude: [0.62, 0.84, 0.27] });
+  c.prise(pr, 'G', { pouce: K.ancre(M2.g, [pA.x, 0.0105, pA.z]), index: K.ancre(M2.g, [pA.x, -0.0125, pA.z]), paume: [-0.37, 0.02, 0.93], pose: 'gachette', coude: [0.09, 0.12, -0.05] });
+  c.prise(pr, 'D', { pouce: K.ancre(P1, [pB.x, 0.009, pB.z]), index: K.ancre(P1, [pB.x, -0.0105, pB.z]), paume: [0.26, -0.08, 0.96], pose: 'gachette', coude: [0.6, 0.85, 0.24] });
   c.etiq(K.ancre(M2.g, [0.05, 0.022, -0.01]), 'os proximal (M2), fixé');
   c.etiq(K.ancre(P1, [0.025, 0.02, 0]), 'os distal (P1)');
   const base = P1.position.clone(), q0 = P1.quaternion.clone(), q = new T.Quaternion();
@@ -684,10 +684,10 @@ D['po-carpe-compr'] = (c) => {
 D['th-rolling'] = (c) => {
   c.table();
   const P = c.patient('pv', { x: 0.01, rachis: true });
-  const pr = c.praticien({ x: -0.2, z: -0.6, face: 0, fente: 0.35, avant: 'D', penche: 0.55, place: [-0.2, -0.509, 0.011, 0.253] });
+  const pr = c.praticien({ x: -0.2, z: -0.6, face: 0, fente: 0.35, avant: 'D', penche: 0.55, place: [-0.2, -0.529, 0.031, 0.209] });
   const sacrum = c.ancre(P.racine, [0, 0.045, -P.dosB(0.045) - 0.003]), pouce = c.ancre(P.thorax, [-0.009, 0, 0]);
-  c.prise(pr, 'G', { ancre: sacrum, partie: 'paume', paume: [0, 0, 1], doigts: [1, 0.15, 0], pose: 'plat', coude: [0.03, 0.8, 1.02] });
-  c.prise(pr, 'D', { ancre: pouce, partie: 'pouce', paume: [-0.18, 0.26, 0.95], doigts: [0.95, 0.3, 0], pose: 'plat', coude: [0.26, 0.72, 1.05] });
+  c.prise(pr, 'G', { ancre: sacrum, partie: 'paume', paume: [0, 0, 1], doigts: [1, 0.15, 0], pose: 'plat', coude: [0.51, 0.99, 1.03] });
+  c.prise(pr, 'D', { ancre: pouce, partie: 'pouce', paume: [-0.18, 0.26, 0.95], doigts: [0.99, -0.03, 0.1], pose: 'plat', coude: [0.52, 0.44, 1.08] });
   c.regard(pr, pouce);
   fleche(P.racine, arc([0, 0.05, 0], 0.15, 250, 290, 'xz'), { double: true, r: 0.005 });
   const niv = c.etiq(c.ancre(P.thorax, [0, 0, 0]), 'T12');
@@ -722,8 +722,8 @@ function membreSup(c, o) {
   } };
 }
 D['th-ms-mob'] = (c) => {
-  const B = membreSup(c, { place: [-0.222, -0.557, -1.024, 0.193], paume: [0.04, 0.14, 0.99], doigts: [0.33, 0.94, -0.03], coude: [0.16, 0.71, -0.2] }), P = B.P, pouce = c.ancre(P.thorax, [0, 0, 0]);
-  c.prise(B.pr, 'G', { ancre: pouce, partie: 'pouce', paume: [0.26, -0.17, 0.95], doigts: [0.21, 0.98, 0.01], pose: 'plat', coude: [0.1, 0.91, 0.97] });
+  const B = membreSup(c, { place: [-0.22, -0.555, -1.028, 0.195], paume: [0.04, 0.14, 0.99], doigts: [0.33, 0.94, -0.03], coude: [0.24, 0.64, -0.27] }), P = B.P, pouce = c.ancre(P.thorax, [0, 0, 0]);
+  c.prise(B.pr, 'G', { ancre: pouce, partie: 'pouce', paume: [0.26, -0.17, 0.95], doigts: [0.22, 0.98, 0.01], pose: 'plat', coude: [0.46, 0.83, 1.04] });
   c.regard(B.pr, pouce);
   const niv = c.etiq(c.ancre(P.thorax, [0, 0, 0]), 'T1');
   c.etiq(c.ancre(P.coudeD, [0, -0.2, 0.05]), 'avant-bras pendant');
@@ -736,10 +736,10 @@ D['th-ms-mob'] = (c) => {
   } };
 };
 D['th-paravert'] = (c) => {
-  const B = membreSup(c, { place: [-0.316, -0.56, -1.038, 0.189], paume: [0.03, 0.1, 0.99], doigts: [0.35, 0.94, -0.01], coude: [0.41, 1.14, -0.6] }), P = B.P;
+  const B = membreSup(c, { place: [-0.317, -0.557, -1.04, 0.191], paume: [0.03, 0.1, 0.99], doigts: [0.34, 0.94, -0.01], coude: [0.4, 1.14, -0.53] }), P = B.P;
   const muscle = ell(P.thorax, [0.042, 0.17, -0.083], [0.024, 0.17, 0.016], M.muscle);
   const main = c.ancre(P.thorax, [0, 0, 0]);
-  c.prise(B.pr, 'G', { ancre: main, partie: 'thenar', paume: [-0.18, 0, 0.98], doigts: [0.85, 0.53, 0], pose: 'plat', coude: [-0.13, 0.48, 0.26] });
+  c.prise(B.pr, 'G', { ancre: main, partie: 'thenar', paume: [-0.18, 0, 0.98], doigts: [0.85, 0.54, 0], pose: 'plat', coude: [0.05, 0.41, 0.32] });
   c.regard(B.pr, main);
   const flM = fleche(P.thorax, [[0.06, 0.2, -0.13], [0.12, 0.2, -0.13]], { r: 0.005 }), flB = fleche(P.thorax, [[-0.3, 0.3, -0.06], [-0.4, 0.3, -0.06]], { r: 0.005 });
   c.etiq(c.ancre(P.thorax, [0.1, 0.05, -0.12]), 'paravertébraux du côté opposé');
@@ -786,12 +786,12 @@ D['th-ext'] = (c) => {
     P['main' + cc].poser('berceau', 1.2);
   }
   P.tete.rotation.x = 0.5; P.tete.position.z = 0.02;
-  const pr = c.praticien({ x: -1.36, z: -0.2, face: 1.2, fente: 0.6, avant: 'D', penche: 0.42, place: [-1.393, 0.126, 1.191, 0.506] });
+  const pr = c.praticien({ x: -1.36, z: -0.2, face: 1.2, fente: 0.6, avant: 'D', penche: 0.42, place: [-1.426, 0.088, 1.154, 0.506] });
   // main céphalique : maintient les avant-bras du patient sur la cuisse du praticien ; main caudale : talon sur l'épineuse
   c.scene.updateMatrixWorld(true);
   const avb = c.ancre(P.coudeG, P.coudeG.worldToLocal(P.coudeG.localToWorld(V3([0, -0.07, 0])).add(new T.Vector3(0, 0.05, 0))).toArray()), talon = c.ancre(P.thorax, [0, 0, 0]);
-  c.prise(pr, 'D', { ancre: avb, partie: 'paume', paume: [0.07, -0.98, 0.17], doigts: [0.76, 0.06, -0.65], monde: true, pose: 'plat', plie: 3, coude: [1.16, -0.41, -0.18] });
-  c.prise(pr, 'G', { ancre: talon, partie: 'talon', paume: [0.2, -0.4, 0.89], doigts: [-0.04, -1, 0.05], pose: 'talon', coude: [-0.52, 0.66, 0.19] });
+  c.prise(pr, 'D', { ancre: avb, partie: 'paume', paume: [0.07, -0.98, 0.17], doigts: [0.59, 0.02, -0.81], monde: true, pose: 'plat', plie: 3, coude: [1.31, 0.2, -0.69] });
+  c.prise(pr, 'G', { ancre: talon, partie: 'talon', paume: [0.2, -0.4, 0.89], doigts: [-0.05, -1, 0.05], pose: 'talon', coude: [-0.27, 0.61, 0.49] });
   c.regard(pr, talon);
   const fl = fleche(P.thorax, [[0, 0.06, -0.17], [0, 0.0, -0.11]], { r: 0.005 });
   const niv = c.etiq(c.ancre(P.thorax, [0, 0, 0]), 'T2');
@@ -825,12 +825,12 @@ D['th-assis'] = (c) => {
     orienterMain(P['poignet' + cc], V3([-0.25 * x, -0.8, -0.5]), V3([0.2 * x, 0.15, -0.95]));
     P['main' + cc].poser('berceau', 1.3);
   }
-  const pr = c.praticien({ x: 1.0, z: -0.1, face: -1.3, fente: 0, penche: 0.1, place: [0.82, -0.307, -1.424, 0.035] });
+  const pr = c.praticien({ x: 1.0, z: -0.1, face: -1.3, fente: 0, penche: 0.1, place: [0.82, -0.22, -1.369, 0.016] });
   // genou posé sur la table contre le bassin du patient, l'autre pied au sol
   pr.hancheG.rotation.set(-rad(80), 0, 0.12); pr.genouG.rotation.x = rad(100); pr.chevilleG.rotation.x = 0.4;
   const t12 = c.ancre(P.thorax, [-0.032, P.yT(12), -P.dosT(P.yT(12)) - 0.006]), epD = c.ancre(P.thorax, [-0.185, 0.315, 0.1]);
-  c.prise(pr, 'G', { ancre: epD, partie: 'paume', paume: [0.46, -0.2, -0.87], doigts: [-0.86, 0.17, 0.48], pose: 'berceau', plie: 0.5, coude: [0.82, -0.4, 0.32] });
-  c.prise(pr, 'D', { ancre: t12, partie: 'hypo', paume: [0.26, 0.1, 0.96], doigts: [-0.76, -0.56, -0.34], pose: 'plat', coude: [0.86, 0.31, -0.1] });
+  c.prise(pr, 'G', { ancre: epD, partie: 'paume', paume: [0.46, -0.2, -0.87], doigts: [-0.86, 0.18, 0.48], pose: 'berceau', plie: 0.5, coude: [1.24, -0.19, 0.27] });
+  c.prise(pr, 'D', { ancre: t12, partie: 'hypo', paume: [0.26, 0.1, 0.96], doigts: [-0.75, -0.57, -0.34], pose: 'plat', coude: [1.51, -0.2, 0.61] });
   c.regard(pr, t12);
   P.vert.forEach((v) => { if (v) v.visible = true; }); activerVert(P, 12);
   c.etiq(c.ancre(P.thorax, [-0.07, P.yT(12) - 0.03, -0.17]), 'hypothénar : transverse opposée de T12');
