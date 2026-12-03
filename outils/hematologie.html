@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=37">
 <link rel="stylesheet" href="viscere/style.css?v=8">
-<link rel="stylesheet" href="hematologie/style.css?v=6">
+<link rel="stylesheet" href="hematologie/style.css?v=7">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -43,6 +43,7 @@
 <a href="#cas" data-v="cas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H5v6a4 4 0 0 0 8 0V3h-1"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/></svg><span>Cas</span></a>
 <a href="#qcm" data-v="qcm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>QCM</span></a>
 <a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
+<a href="#ecoute" data-v="ecoute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.5"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.5"/></svg><span>Écoute</span></a>
 <a href="#lexique" data-v="lexique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h9"/><circle cx="17.5" cy="14.5" r="3.5"/><path d="M20 17l2 2"/></svg><span>Lexique</span></a>
 </nav>
 <header class="top">
@@ -55,6 +56,7 @@
 <section class="dview" id="v-cas" aria-label="Cas cliniques" hidden></section>
 <section class="dview" id="v-qcm" aria-label="QCM" hidden></section>
 <section class="dview" id="v-cartes" aria-label="Cartes" hidden></section>
+<section class="dview" id="v-ecoute" aria-label="Écoute" hidden></section>
 <section class="dview" id="v-lexique" aria-label="Lexique" hidden></section>
 </main>
 </div>
@@ -66,7 +68,7 @@
 <script src="hematologie/aides.js?v=1"></script>
 <script src="hematologie/schemas.js?v=5"></script>
 <script src="hematologie/fiches.js?v=2"></script>
-<script src="hematologie/app.js?v=2"></script>
+<script src="hematologie/app.js?v=3"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
 import * as Compte from "../compte.js?v=36";

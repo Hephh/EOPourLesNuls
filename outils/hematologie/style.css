@@ -276,3 +276,29 @@
   .stack td[data-l=""]::before{display:none}
   .stack td:empty,.stack td:has(>span:empty){display:none}
 }
+
+/* ---------- écoute ---------- */
+.ec-lect{margin:16px 0;padding:20px 18px 16px;border:1px solid var(--line);border-radius:20px;background:var(--bg-2)}
+.ec-sous{margin:0;color:var(--ink2);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ec-titre{margin:4px 0 12px;font-size:1.15rem}
+.ec-corps{min-height:7.5em}
+.ec-t,.ec-q{margin:0;font-size:1.12rem;line-height:1.55}
+.ec-q{font-weight:600}
+.ec-r{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--ok-soft);line-height:1.5}
+.ec-r.cache{background:var(--bg);border:1px dashed var(--line);color:var(--ink2);font-size:.92rem}
+.ec-lect .meter{margin:14px 0 6px}
+.ec-cmd{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
+.ec-b{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}
+.ec-b svg{width:24px;height:24px}
+.ec-b:disabled{opacity:.35;cursor:default}
+.ec-jouer{width:68px;height:68px;background:var(--grad);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 30%,transparent)}
+.ec-jouer svg{width:30px;height:30px}
+.ec-regl{display:flex;flex-wrap:wrap;gap:12px 20px;margin:4px 0 16px}
+.ec-regl>div,.ec-voix{display:flex;flex-direction:column;gap:6px}
+.ec-lab{font-size:.8rem;font-weight:700;color:var(--ink2)}
+.ec-voix select{min-height:44px;max-width:240px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.ec-liste summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+.ec-liste ol{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border-top:1px solid var(--line)}
+.ec-liste li button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.ec-liste li button small{flex:none;color:var(--ink2)}
+.ec-liste li button[aria-current]{font-weight:700;color:var(--accent)}

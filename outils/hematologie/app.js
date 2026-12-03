@@ -188,7 +188,7 @@ function allerPas(et, n) {
 }
 
 /* ---------- navigation ---------- */
-const VUES = ["programme", "fiches", "cas", "qcm", "cartes", "lexique"];
+const VUES = ["programme", "fiches", "cas", "qcm", "cartes", "ecoute", "lexique"];
 let vue = "", arg = [];
 const SER = {}; // série en cours dans une vue (cas, qcm, cartes, programme)
 function lireHash() {
@@ -202,8 +202,8 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
-  ({ programme: vueProgramme, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
-  document.title = ({ programme: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "programme" ? "" : " · Hématologie") + " · EOPour les nuls";
+  ({ programme: vueProgramme, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
+  document.title = ({ programme: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "programme" ? "" : " · Hématologie") + " · EOPour les nuls";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -530,6 +530,204 @@ function bilanExam(s) {
     <h3 class="groupe-t">Par chapitre</h3><div class="bilan-l">${l.map(([ch, [a, b]]) => `<div><a href="#fiches/${ch}">${esc(NOMS[ch])}</a>${meter(100 * a / b)}<b>${a}/${b}</b></div>`).join("")}</div>
     <h3 class="groupe-t">Correction</h3>${s.items.map((it, i) => corrige(it, s.res[i])).join("")}</div>`;
 }
+
+
+/* ---------- écoute : fiches, questions, chiffres et définitions lus à voix haute (synthèse vocale de l'appareil) ----------
+   Une liste d'éléments (bloc de fiche, question, chiffre, terme), chacun fait de segments { t: texte, p: silence après (s),
+   r: réponse (affichée seulement quand elle est lue) }. Questions : énoncé, silence pour chercher, puis réponse (rappel actif).
+   Réglages de l'appareil : localStorage `hematologie-ecoute` { mode, ch, vit, pause, voix, pos }. Rien n'est envoyé au compte. */
+const EC = { l: [], i: 0, j: 0, joue: false, jeton: 0, t: 0, fin: 0, verrou: null, cle: "" };
+const ECFG = (() => { try { return Object.assign({ mode: "fiche", ch: "", vit: 1, pause: 5, voix: "", pos: {} }, JSON.parse(localStorage.getItem("hematologie-ecoute") || "{}")); } catch (e) { return { mode: "fiche", ch: "", vit: 1, pause: 5, voix: "", pos: {} }; } })();
+const ecSave = () => { try { localStorage.setItem("hematologie-ecoute", JSON.stringify(ECFG)); } catch (e) {} };
+const VOIX_OK = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+const MODES_EC = [["fiche", "Fiches"], ["qr", "Questions"], ["chif", "Chiffres"], ["def", "Définitions"]];
+/* texte lisible par la synthèse : tableaux mis en phrases, symboles et unités en toutes lettres */
+const DIRE = [[/→|⇒|⟶/g, ", donne "], [/↑/g, " hausse de "], [/↓/g, " baisse de "], [/≥/g, " supérieur ou égal à "], [/≤/g, " inférieur ou égal à "],
+  [/≈|~/g, " environ "], [/×/g, " fois "], [/\s\+\s/g, " plus "], [/\s=\s/g, " : "], [/µg\/L/g, " microgrammes par litre"], [/mmol\/L/g, " millimoles par litre"],
+  [/mOsm\/L/g, " milliosmoles par litre"], [/\bg\/L/g, " grammes par litre"], [/\bG\/L/g, " giga par litre"], [/\bT\/L/g, " téra par litre"], [/\bmg\/L/g, " milligrammes par litre"],
+  [/\bfL\b/g, " femtolitres"], [/\bpg\b/g, " picogrammes"], [/mmHg/g, " millimètres de mercure"], [/\/mm3|\/mm³/g, " par millimètre cube"], [/\bvs\b/g, "contre"], [/\s*·\s*/g, ", "]];
+function dire(html) {
+  const d = document.createElement("div");
+  d.innerHTML = String(html || "");
+  d.querySelectorAll("table").forEach((tb) => {
+    const tetes = [...tb.querySelectorAll("thead th")].map((x) => x.textContent.trim());
+    const ph = [...tb.querySelectorAll("tbody tr")].map((tr) => {
+      const c = [...tr.children].map((x) => x.textContent.trim());
+      return (c[0] ? c[0] + " : " : "") + c.slice(1).map((v, k) => (tetes[k + 1] ? tetes[k + 1] + ", " : "") + v).join(" ; ") + ".";
+    });
+    const p = document.createElement("p"); p.textContent = ph.join(" "); tb.closest(".tdefil") ? tb.closest(".tdefil").replaceWith(p) : tb.replaceWith(p);
+  });
+  d.querySelectorAll("li, p, summary, h3, h4, dt, dd, br").forEach((x) => x.append(". "));
+  let t = d.textContent.replace(/\s+/g, " ");
+  for (const [a, b] of DIRE) t = t.replace(a, b);
+  return t.replace(/\s*([.;:,])(\s*[.;:,])+/g, "$1").replace(/\s+([.,])/g, "$1").replace(/\s+/g, " ").trim();
+}
+/* morceaux de 220 caractères au plus (au-delà, certains navigateurs coupent la lecture) */
+function morceaux(t) {
+  const out = []; let cur = "";
+  for (const ph of t.match(/[^.!?;]+[.!?;]*\s*/g) || [t]) {
+    if ((cur + ph).length > 220 && cur) { out.push(cur.trim()); cur = ""; }
+    if (ph.length > 220) { for (const m of ph.match(/.{1,200}(\s|$)/g)) out.push(m.trim()); } else cur += ph;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out.filter(Boolean);
+}
+const NOTE_EC = { memo: "Moyen mnémotechnique", piege: "Piège", verif: "Point à vérifier" };
+function listeEcoute() {
+  const chs = ECFG.ch && vu(ECFG.ch) ? [ECFG.ch] : chsVus(), l = [], P = ECFG.pause;
+  if (ECFG.mode === "fiche") for (const ch of chs) for (const b of (H.fiches[ch] || { blocs: [] }).blocs) {
+    const s = [{ t: b.t + "." , p: 0.5 }, ...morceaux(dire(b.h)).map((t) => ({ t, p: 0.25 }))];
+    for (const [k, n] of b.n || []) if (NOTE_EC[k]) s.push(...morceaux(NOTE_EC[k] + " : " + dire(n)).map((t) => ({ t, p: 0.3 })));
+    l.push({ titre: b.t, sous: COURTS[ch], s });
+  }
+  else if (ECFG.mode === "qr") {
+    let cas = null;
+    for (const q of QS.filter((x) => chs.includes(x.ch))) {
+      const s = [];
+      if (q.cas && q.cas !== cas) s.push(...morceaux("Cas : " + q.cas.t + ". " + dire(q.cas.sc)).map((t) => ({ t, p: 0.4 })));
+      cas = q.cas || null;
+      s.push({ t: dire(q.q), p: P, attente: true });
+      const rep = q.r ? dire(q.r) : q.o.filter((o) => o[1]).map((o) => dire(o[0])).join(" ; ");
+      s.push(...morceaux("Réponse : " + rep + ".").map((t) => ({ t, p: 0.3, r: true })));
+      if (q.e) s.push(...morceaux(dire(q.e)).slice(0, 2).map((t) => ({ t, p: 0.3, r: true })));
+      l.push({ titre: q.cas ? q.cas.t : "Question", sous: COURTS[q.ch], s });
+    }
+  } else if (ECFG.mode === "chif") for (const c of H.chiffres.filter((x) => chs.includes(x.ch)))
+    l.push({ titre: dire(c.q), sous: COURTS[c.ch], s: [{ t: dire(c.q) + ".", p: P, attente: true }, { t: dire(c.r) + "." + (c.m ? " " + dire(c.m) : ""), p: 0.6, r: true }] });
+  else for (const x of H.lexique.filter((t) => chs.includes(t.ch)))
+    l.push({ titre: x.t, sous: COURTS[x.ch], s: [{ t: x.t + ".", p: P, attente: true }, ...morceaux(dire(x.d) + (x.m ? " Moyen mnémotechnique : " + dire(x.m) : "")).map((t) => ({ t, p: 0.3, r: true }))] });
+  return l;
+}
+const dureeEc = (l) => Math.round(l.reduce((a, it) => a + it.s.reduce((b, s) => b + s.t.length / (14 * ECFG.vit) + s.p, 0), 0) / 60);
+function voixFr() {
+  if (!VOIX_OK) return [];
+  const v = speechSynthesis.getVoices().filter((x) => /^fr/i.test(x.lang));
+  const note = (x) => (/natural|premium|enhanced|neural|google|amélie|thomas|audrey|aurélie|denise|henri/i.test(x.name) ? 0 : 1) + (/fr[-_]FR/i.test(x.lang) ? 0 : 0.5);
+  return v.sort((a, b) => note(a) - note(b));
+}
+function majListeEc() {
+  const cle = ECFG.mode + "|" + ECFG.ch + "|" + ECFG.pause + "|" + chsVus().join(",");
+  if (cle === EC.cle && EC.l.length) return;
+  arreterEc();
+  EC.cle = cle; EC.l = listeEcoute(); EC.j = 0;
+  const pos = ECFG.pos[ECFG.mode + "|" + ECFG.ch] | 0;
+  EC.i = pos < EC.l.length ? pos : 0;
+}
+function vueEcoute() {
+  const h = $("v-ecoute");
+  majListeEc();
+  const n = EC.l.length, vx = voixFr();
+  h.innerHTML = `<div class="fhead"><h2>Écoute</h2><p>${n ? pl(n, "élément") + " · environ " + Math.max(1, dureeEc(EC.l)) + " min" : ""}</p></div>
+    <div class="modes"><div class="seg" role="group" aria-label="Contenu">${MODES_EC.map(([k, t]) => `<button type="button" data-ec="mode" data-v="${k}" aria-pressed="${ECFG.mode === k}">${t}</button>`).join("")}</div></div>
+    <div class="lchips" role="group" aria-label="Chapitre"><button type="button" data-ec="ch" data-v="" aria-pressed="${!ECFG.ch}">Tous</button>${chsVus().map((c) => `<button type="button" data-ec="ch" data-v="${c}" aria-pressed="${ECFG.ch === c}">${esc(COURTS[c])}</button>`).join("")}</div>
+    ${!VOIX_OK ? `<p class="tip">Lecture vocale indisponible sur cet appareil : lecture à l'écran, élément par élément.</p>` : ""}
+    ${n ? `<div class="ec-lect" id="ec-lect"></div>
+    <div class="ec-regl">
+      <div><span class="ec-lab">Vitesse</span><div class="seg" role="group" aria-label="Vitesse">${[0.8, 1, 1.2, 1.5].map((v) => `<button type="button" data-ec="vit" data-v="${v}" aria-pressed="${ECFG.vit === v}">×${String(v).replace(".", ",")}</button>`).join("")}</div></div>
+      ${ECFG.mode !== "fiche" ? `<div><span class="ec-lab">Temps pour répondre</span><div class="seg" role="group" aria-label="Temps pour répondre">${[3, 5, 8].map((v) => `<button type="button" data-ec="pause" data-v="${v}" aria-pressed="${ECFG.pause === v}">${v} s</button>`).join("")}</div></div>` : ""}
+      ${vx.length > 1 ? `<label class="ec-voix"><span class="ec-lab">Voix</span><select data-ec="voix">${vx.map((v) => `<option value="${esc(v.name)}"${v.name === ECFG.voix ? " selected" : ""}>${esc(v.name.replace(/^(Microsoft|Google)\s*/, ""))}</option>`).join("")}</select></label>` : ""}
+    </div>
+    <details class="ec-liste"><summary>Liste des éléments</summary><ol>${EC.l.map((it, k) => `<li><button type="button" data-ec="aller" data-v="${k}"${k === EC.i ? ' aria-current="true"' : ""}><span>${esc(it.titre)}</span><small>${esc(it.sous)}</small></button></li>`).join("")}</ol></details>` : `<p class="vide-d">Rien à écouter dans cette sélection.</p>`}`;
+  if (n) lecteurEc();
+}
+const ICO_EC = {
+  lire: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
+  prec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg>',
+  suiv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6z"/></svg>',
+  rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>'
+};
+/* zone du lecteur : seule partie redessinée pendant la lecture */
+function lecteurEc() {
+  const z = $("ec-lect");
+  if (!z) return;
+  const it = EC.l[EC.i], seg = it.s[EC.j] || it.s[0], n = EC.l.length;
+  const qi = it.s.findIndex((s) => s.attente), q = it.s[qi];
+  const attente = EC.fin > Date.now() && EC.j === qi;
+  const rep = it.s.filter((s, k) => k > qi && k <= EC.j).map((s) => s.t).join(" ");
+  const corps = q ? `<p class="ec-q">${esc(q.t)}</p>${EC.j > qi ? `<p class="ec-r">${esc(rep)}</p>` : `<p class="ec-r cache">${attente ? "Réponse dans " + Math.ceil((EC.fin - Date.now()) / 1000) + " s" : "Réponse après le temps de recherche"}</p>`}`
+    : `<p class="ec-t">${esc(seg.t)}</p>`;
+  z.innerHTML = `<p class="ec-sous">${esc(it.sous)} · ${EC.i + 1}/${n}</p><h3 class="ec-titre">${esc(it.titre)}</h3>
+    <div class="ec-corps" aria-live="polite">${corps}</div>
+    <div class="meter"><i style="width:${(100 * (EC.i + (EC.j + 1) / it.s.length) / n).toFixed(1)}%"></i></div>
+    <div class="ec-cmd"><button type="button" class="ec-b" data-ec="prec" aria-label="Élément précédent"${EC.i ? "" : " disabled"}>${ICO_EC.prec}</button>
+      <button type="button" class="ec-b" data-ec="rep" aria-label="Répéter l'élément">${ICO_EC.rep}</button>
+      <button type="button" class="ec-b ec-jouer" data-ec="jouer" aria-label="${EC.joue ? "Pause" : "Lecture"}">${EC.joue ? ICO_EC.pause : ICO_EC.lire}</button>
+      <button type="button" class="ec-b" data-ec="suiv" aria-label="Élément suivant"${EC.i + 1 < n ? "" : " disabled"}>${ICO_EC.suiv}</button>
+      ${VOIX_OK ? "" : `<button type="button" class="ec-b" data-ec="pas" aria-label="Segment suivant">${ICO_EC.suiv}</button>`}</div>`;
+  document.querySelectorAll("#v-ecoute .ec-liste [data-ec=aller]").forEach((b) => { if (+b.dataset.v === EC.i) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
+  if ("mediaSession" in navigator) try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: it.titre, artist: "Hématologie · " + it.sous, album: "Écoute" });
+    navigator.mediaSession.playbackState = EC.joue ? "playing" : "paused";
+  } catch (e) {}
+}
+function arreterEc(garder) {
+  EC.jeton++; clearTimeout(EC.t); clearInterval(EC.tic); EC.fin = 0;
+  if (VOIX_OK) try { speechSynthesis.cancel(); } catch (e) {}
+  if (!garder) { EC.joue = false; libererVerrou(); }
+}
+async function verrouEcran() { try { if ("wakeLock" in navigator && !EC.verrou) { EC.verrou = await navigator.wakeLock.request("screen"); EC.verrou.addEventListener("release", () => { EC.verrou = null; }); } } catch (e) {} }
+function libererVerrou() { try { if (EC.verrou) EC.verrou.release(); } catch (e) {} EC.verrou = null; }
+function jouerEc() {
+  if (!VOIX_OK || !EC.l.length) return;
+  EC.joue = true; verrouEcran(); dire1();
+}
+/* lit le segment courant, puis attend son silence, puis passe au suivant */
+function dire1() {
+  arreterEc(true);
+  const jeton = EC.jeton, it = EC.l[EC.i], seg = it && it.s[EC.j];
+  if (!seg) { EC.joue = false; libererVerrou(); lecteurEc(); return; }
+  ECFG.pos[ECFG.mode + "|" + ECFG.ch] = EC.i; ecSave();
+  lecteurEc();
+  const u = new SpeechSynthesisUtterance(seg.t);
+  u.lang = "fr-FR"; u.rate = ECFG.vit;
+  const v = voixFr(), choix = v.find((x) => x.name === ECFG.voix) || v[0];
+  if (choix) u.voice = choix;
+  let fini = false;
+  const apres = () => {
+    if (fini || jeton !== EC.jeton) return; fini = true;
+    const p = seg.p * 1000 / (seg.attente ? 1 : ECFG.vit);
+    if (seg.attente) { EC.fin = Date.now() + p; EC.tic = setInterval(() => { if (jeton === EC.jeton) lecteurEc(); }, 250); lecteurEc(); }
+    EC.t = setTimeout(() => { if (jeton !== EC.jeton) return; clearInterval(EC.tic); EC.fin = 0; avancerEc(); }, p);
+  };
+  u.onend = apres;
+  u.onerror = (e) => { if (e.error !== "interrupted" && e.error !== "canceled") apres(); };
+  speechSynthesis.speak(u);
+}
+function avancerEc() {
+  const it = EC.l[EC.i];
+  if (EC.j + 1 < it.s.length) EC.j++;
+  else if (EC.i + 1 < EC.l.length) { EC.i++; EC.j = 0; }
+  else { EC.joue = false; libererVerrou(); EC.j = it.s.length - 1; ECFG.pos[ECFG.mode + "|" + ECFG.ch] = 0; ecSave(); lecteurEc(); toast("Écoute terminée"); return; }
+  if (EC.joue) dire1(); else lecteurEc();
+}
+function allerEc(i) {
+  EC.i = Math.max(0, Math.min(EC.l.length - 1, i)); EC.j = 0;
+  ECFG.pos[ECFG.mode + "|" + ECFG.ch] = EC.i; ecSave();
+  if (EC.joue) dire1(); else lecteurEc();
+}
+if ("mediaSession" in navigator) try {
+  navigator.mediaSession.setActionHandler("play", () => { if (EC.l.length) { jouerEc(); } });
+  navigator.mediaSession.setActionHandler("pause", () => { arreterEc(); lecteurEc(); });
+  navigator.mediaSession.setActionHandler("nexttrack", () => allerEc(EC.i + 1));
+  navigator.mediaSession.setActionHandler("previoustrack", () => allerEc(EC.i - 1));
+} catch (e) {}
+if (VOIX_OK) speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", () => { if (vue === "ecoute" && !EC.joue) vueEcoute(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && EC.joue) verrouEcran(); });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-ec]");
+  if (!b || b.tagName === "SELECT") return;
+  const a = b.dataset.ec, v = b.dataset.v;
+  if (a === "mode" || a === "ch") { ECFG[a] = v; ecSave(); vueEcoute(); }
+  else if (a === "vit" || a === "pause") { ECFG[a] = +v; ecSave(); const joue = EC.joue; if (a === "pause") { EC.cle = ""; vueEcoute(); } else { document.querySelectorAll('#v-ecoute [data-ec=vit]').forEach((x) => x.setAttribute("aria-pressed", x.dataset.v === v)); if (joue) dire1(); } }
+  else if (a === "jouer") { if (EC.joue) { arreterEc(); lecteurEc(); } else jouerEc(); }
+  else if (a === "prec") allerEc(EC.i - 1);
+  else if (a === "suiv") allerEc(EC.i + 1);
+  else if (a === "rep") allerEc(EC.i);
+  else if (a === "aller") { allerEc(+v); $("ec-lect").scrollIntoView({ block: "nearest", behavior: doux() }); }
+  else if (a === "pas") avancerEc();
+});
+document.addEventListener("change", (e) => { if (e.target.dataset && e.target.dataset.ec === "voix") { ECFG.voix = e.target.value; ecSave(); if (EC.joue) dire1(); } });
 
 /* séance du jour : cas, QCM et cartes mélangés, le moins su d'abord */
 function seance() {
