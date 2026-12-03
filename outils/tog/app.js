@@ -524,6 +524,19 @@ function genererQcm(t, k) {
     const faux = pieges(autresCh.concat(memeCh.filter((x) => norm(x.art) !== norm(t.art))).map((x) => x.action), t.action, () => false, 3);
     return t.action ? q('Quelle est l\'action de « ' + t.titre + ' » ?', t.action, faux) : null;
   }
+  // Associer le nom et le geste : pièges pris d'abord dans la même articulation, puis le même chapitre (les plus faciles à confondre)
+  if (k === 'geste' || k === 'nom' || k === 'resume') {
+    const proches = shuf(memeCh.filter((x) => norm(x.art) === norm(t.art))).concat(shuf(memeCh.filter((x) => norm(x.art) !== norm(t.art))), autresCh);
+    const choix = (val) => {
+      const r = [], vus = new Set([norm(val(t))]);
+      for (const x of proches) { const v = val(x); if (!v || vus.has(norm(v))) continue; vus.add(norm(v)); r.push(x); if (r.length >= 3) break; }
+      return r;
+    };
+    const qn = (enonce, val, cite) => { const f = choix(val); return f.length < 2 ? null : { q: enonce, cite: cite || '', nomGeste: k, o: shuf([t].concat(f).map((x) => ({ t: val(x), ok: x.id === t.id, id: x.id }))) }; };
+    if (k === 'geste') return aVideo(t) || aAnim(t.id) ? qn('Quelle est cette technique ?', (x) => x.titre) : null;
+    if (k === 'resume') return t.resume ? qn('Quelle technique correspond à cette description ?', (x) => x.titre, t.resume) : null;
+    return qn('Quel geste correspond à « ' + t.titre + ' » ?', (x) => x.resume || '');
+  }
   if (k === 'prise') {
     const ailleurs = new Set(autres.flatMap((x) => x.mains.map(norm)));
     const propre = shuf(t.mains.filter((m) => m.length > 25 && !ailleurs.has(norm(m))))[0];
@@ -535,7 +548,7 @@ function genererQcm(t, k) {
 }
 /** Jusqu'à n exercices variés sur une technique (QCM, vrai ou faux, remise dans l'ordre, « Pourquoi ? »). */
 function exercicesDe(t, n, exclure) {
-  const ex = ['patient', 'praticien', 'prise', 'action'].map((k) => ({ t: 'qcm', id: t.id, k }));
+  const ex = ['patient', 'praticien', 'prise', 'action', 'geste', 'nom'].map((k) => ({ t: 'qcm', id: t.id, k }));
   if (t.vf.length) ex.push({ t: 'vf', id: t.id }, { t: 'vf', id: t.id });
   if (t.temps.length >= 3) ex.push({ t: 'ordre', id: t.id });
   if (t.pq.length) ex.push({ t: 'pourquoi', id: t.id });
@@ -565,7 +578,8 @@ const FORMATS = {
   60: { nom: '1 h', sous: '2 pomodoros : 25 + 5', tech: 14, neuves: 8, quiz: 10, travail: [1500, 1500], pause: [300, 300] },
   veille: { nom: '45 min', sous: 'veille d\'examen', tech: 10, travail: [1500, 1200], pause: [300, 300] },
   matin: { nom: '15 min', sous: 'le matin même', tech: 6, travail: [900], pause: [120] },
-  une: { nom: '10 min', sous: 'une technique', travail: [600], pause: [60] }
+  une: { nom: '10 min', sous: 'une technique', travail: [600], pause: [60] },
+  noms: { nom: '10 min', sous: 'noms et gestes', tech: 12, travail: [600], pause: [120] }
 };
 const DUREES = [2, 10, 30, 60];
 const SEANCES_EXAMEN = [['veille', 'Veille d\'examen', '45 min · diagnostic, reprise de ce qui manque, tirage blanc'], ['matin', 'Le matin même', '15 min · rappel express et antisèche'], ['examen', 'Examen blanc', 'tirage chronométré, comme le jour de l\'examen']];
@@ -578,6 +592,7 @@ function apAccueil() {
     + puces() + stats(ts)
     + '<h3 class="ap-h">' + 'Avant l\'examen pratique' + '</h3>'
     + '<div class="ap-durees ap-examen" role="group" aria-label="Séances d\'examen">' + SEANCES_EXAMEN.map(([v, nom, sous]) => '<button type="button" data-ap="seance" data-v="' + v + '"' + (mo === v ? ' class="conseille"' : '') + '><b>' + nom + '</b><span>' + sous + '</span>' + (mo === v ? '<em>Conseillé maintenant</em>' : '') + '</button>').join('') + '</div>'
+    + '<h3 class="ap-h">Associer le nom et le geste</h3><div class="ap-durees ap-noms" role="group" aria-label="Noms et gestes"><button type="button" data-ap="seance" data-v="noms"' + (ts.length ? '' : ' disabled') + '><b>Noms et gestes</b><span>12 questions · vidéo → nom, nom → geste, description → nom</span></button></div>'
     + '<h3 class="ap-h">Séance libre</h3><div class="ap-durees" role="group" aria-label="Durée de la séance">' + DUREES.map((v) => '<button type="button" data-ap="duree" data-v="' + v + '" aria-pressed="' + (S.ap.duree === v) + '"><b>' + FORMATS[v].nom + '</b><span>' + FORMATS[v].sous + '</span></button>').join('') + '</div>'
     + '<button class="btn btn-primary btn-plein ap-go" type="button" data-ap="go"' + (ts.length ? '' : ' disabled') + '>' + ICO.chrono + 'Commencer : ' + F.nom + '</button>'
     + '<p class="sub petit">' + (dues ? pluriel(dues, 'technique') + ' à revoir aujourd\'hui. ' : '') + (nv ? nv + ' jamais ' + (nv > 1 ? 'vues' : 'vue') + '. ' : '') + 'Arrêt possible à tout moment : la progression est enregistrée.</p></div>'
@@ -588,6 +603,7 @@ function apAccueil() {
     + '<li><b>Répétition mentale</b> : représentation du geste étape par étape, en complément de la pratique.</li>'
     + '<li><b>Pratique</b> : geste refait sur un partenaire ou à vide, chaque temps nommé.</li>'
     + '<li><b>Animations et vidéos</b> : ce qui bouge, ce qui reste fixe, rôle de chaque prise.</li>'
+    + '<li><b>Noms et gestes</b> : association dans les deux sens, avec les techniques les plus proches comme pièges ; chaque correction rappelle ce que le nom désigne.</li>'
     + '<li><b>Mélange des chapitres</b> : alternance des techniques, tirées au hasard comme à l\'examen.</li>'
     + '<li><b>La veille</b> : autoévaluation, travail de ce qui manque, sommeil préservé.</li>'
     + '</ul></details>';
@@ -602,6 +618,15 @@ function construireSeance(type, cible) {
     etapes.push({ t: 'rappel', id: t.id });
     etapes = etapes.concat(exercicesDe(t, 3));
     etapes.push({ t: 'pratique', id: t.id });
+  } else if (type === 'noms') {
+    // 12 questions dans les deux sens ; techniques les moins sues d'abord, puis au hasard ; les erreurs reviennent avant le bilan
+    const ordre = shuf(ts).sort((a, b) => (etat(a.id) ? etat(a.id).b : -1) - (etat(b.id) ? etat(b.id).b : -1));
+    const sens = ['geste', 'nom', 'resume'];
+    let k = 0;
+    for (const t of ordre.concat(shuf(ts))) {
+      if (etapes.length >= F.tech) break;
+      for (let n = 0; n < 3; n++) { const s2 = sens[(k + n) % 3]; if (genererQcm(t, s2)) { etapes.push({ t: 'qcm', id: t.id, k: s2 }); k++; break; } }
+    }
   } else if (type === 'veille') {
     shuf(ts).forEach((t) => etapes.push({ t: 'diag', id: t.id }));
     etapes.push({ t: 'triage' });
@@ -704,11 +729,17 @@ function reprendre() {
 }
 const sur = (t) => '<p class="sur">' + esc(t) + '</p>';
 const suite = (lib) => '<button class="btn btn-primary btn-plein" type="button" data-ap="suite">' + (lib || 'Continuer') + '</button>';
-function optionsHtml(o, rep) {
-  return '<div class="opts">' + o.map((x, i) => {
+function optionsHtml(o, rep, longues) {
+  return '<div class="opts' + (longues ? ' opts-longues' : '') + '">' + o.map((x, i) => {
     const c = rep == null ? '' : x.ok ? ' juste' : i === rep ? ' fausse' : ' terne';
     return '<button type="button" class="opt' + c + '" data-ap="rep" data-i="' + i + '"' + (rep != null ? ' disabled' : '') + '><span class="k">' + (i + 1) + '</span><span>' + esc(x.t) + '</span></button>';
   }).join('') + '</div>';
+}
+/** Correction des exercices « nom et geste » : relier le nom à ce qu'il décrit. */
+function lienNomGeste(t, faux) {
+  const carte = (x, cl) => '<div class="ng-carte' + cl + '"><b>' + esc(x.titre) + '</b><span class="ng-art">' + esc([x.art, x.type, POSITIONS[x.pos]].filter(Boolean).join(' · ')) + '</span>'
+    + '<span>' + esc(resumeDe(x)) + '</span>' + (x.repere ? '<span class="ng-repere"><b>Pour s\'en souvenir.</b> ' + esc(x.repere) + '</span>' : '') + '</div>';
+  return '<div class="ng-correction">' + carte(t, ' juste') + (faux && faux.id !== t.id ? '<p class="sub petit">Le choix fait correspond à une autre technique :</p>' + carte(faux, ' autre') : '') + '</div>';
 }
 function grilleHtml(sus, attr) {
   return '<p class="ap-conf-t">Éléments retrouvés</p><div class="grille" role="group" aria-label="Éléments retrouvés">'
@@ -743,10 +774,15 @@ function etapeHtml(e) {
     case 'qcm': {
       e.q = e.q || genererQcm(t, e.k);
       if (!e.q) return '<p>Question indisponible.</p>' + suite();
-      let h = sur((e.reprise ? 'Erreur reprise · ' : e.suite ? 'Ciblé · ' : 'Mélange · ') + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(e.q.q) + '</h3>' + (e.q.cite ? '<blockquote class="cite">« ' + esc(e.q.cite) + ' »</blockquote>' : '') + optionsHtml(e.q.o, SE.rep);
+      const ng = e.q.nomGeste;
+      let h = sur((e.reprise ? 'Erreur reprise · ' : ng ? 'Nom et geste · ' : e.suite ? 'Ciblé · ' : 'Mélange · ') + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(e.q.q) + '</h3>'
+        + (ng === 'geste' ? '<div class="ng-media">' + mediaHtml(t) + '</div>' : '')
+        + (e.q.cite ? '<blockquote class="cite">« ' + esc(e.q.cite) + ' »</blockquote>' : '') + optionsHtml(e.q.o, SE.rep, ng === 'nom');
       if (SE.rep != null) {
-        const ok = e.q.o[SE.rep].ok;
-        h += '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Exact.' + serieHtml() : 'La bonne réponse : ' + esc(e.q.o.find((x) => x.ok).t)) + '</div>' + suite();
+        const ok = e.q.o[SE.rep].ok, choisi = TECHS[e.q.o[SE.rep].id];
+        h += '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Exact.' + serieHtml() : ng ? 'Réponse manquée.' : 'La bonne réponse : ' + esc(e.q.o.find((x) => x.ok).t)) + '</div>';
+        if (ng) h += lienNomGeste(t, ok ? null : choisi);
+        h += suite();
       }
       return h;
     }

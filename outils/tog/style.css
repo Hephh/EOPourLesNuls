@@ -331,3 +331,14 @@ main:focus{outline:none}
 .l3d{position:absolute;left:0;top:0;max-width:46%;padding:2px 8px;border-radius:999px;background:var(--surface);color:var(--text);font:600 11.5px/1.3 Inter,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 1px 4px rgba(0,0,0,.18);opacity:.94}
 .v3d-attente{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--muted);font-size:.9rem}
 @container tog (max-width:480px){.l3d{font-size:10.5px;padding:1px 6px}}
+/* Associer le nom et le geste (Apprendre) */
+.ap-noms{grid-template-columns:minmax(0,1fr)}
+.ng-media{margin:4px 0 12px}
+.opts-longues .opt{font-size:.9rem;line-height:1.4}
+.ng-correction{display:grid;gap:8px;margin:10px 0 4px}
+.ng-carte{display:grid;gap:4px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface)}
+.ng-carte.juste{border-color:var(--ok)}
+.ng-carte.autre{border-style:dashed}
+.ng-carte>b{font-size:1.02rem}
+.ng-art{color:var(--muted);font-size:.8rem;font-weight:650}
+.ng-repere{padding-top:6px;border-top:1px dashed var(--line);font-size:.9rem}
