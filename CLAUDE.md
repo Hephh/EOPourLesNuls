@@ -273,7 +273,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `comptes/{uid}.calendrier` (absent = par défaut ; gardé dans `droits.calendrier`, `C.monCalendrier()`). Admin : bouton « Calendriers »
   (`gererCalendriers` : afficher, créer, renommer, supprimer, `comptesCalendrier` = cases à cocher) ; ajout et import vont au calendrier
   affiché (`calId()`, choix gardé dans `calendrier-admin`). compte.js : `listeCalendriers`, `nommerCalendrier`, `supprimerCalendrier`,
-  `definirCalendrierCompte`, et le paramètre `cal` de `calendrierLocal`, `chargerCalendrier`, `enregistrerEvenements` (localStorage `calendrier:<id>`).
+  `definirCalendrierCompte`, `choisirMonCalendrier`, `calendrierAChoisir`, `calendrierDuMembre`, et le paramètre `cal` de `calendrierLocal`, `chargerCalendrier`, `enregistrerEvenements` (localStorage `calendrier:<id>`).
+  Choix par le membre (demande du 03/12/2026) : à la connexion s'il n'a ni choix ni attribution et qu'il existe au moins un calendrier
+  supplémentaire (`proposerCalendrier` → `choisirCalendrier`), puis Réglages ▸ Calendrier ; `users/{uid}.cal = { id, t }` (synchronisé,
+  localStorage `calendrier-choix`). L'admin corrige par « Comptes » (`comptes/{uid}.calendrier` + `calendrierLe`) : le plus récent l'emporte.
   L'ancienne annonce de l'accueil n'est plus affichée (Admin ▸ Organisation renvoie au calendrier).
 - Social (membres connectés seulement, tout passe par `compte.js`) :
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour

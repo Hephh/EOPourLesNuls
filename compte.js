@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=30";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=31";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -195,10 +195,10 @@ export function etatsSurs(e) {
 }
 const contenusSurs = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === "string").slice(0, 300) : []);
 let droits = lire(CLE_DROITS, null);
-if (droits) droits = { ...objet(droits), contenus: contenusSurs(objet(droits).contenus), etats: etatsSurs(objet(droits).etats), calendrier: idCalendrierSur(objet(droits).calendrier) };
+if (droits) droits = { ...objet(droits), contenus: contenusSurs(objet(droits).contenus), etats: etatsSurs(objet(droits).etats), calendrier: idCalendrierSur(objet(droits).calendrier), calLe: Number(objet(droits).calLe) || 0 };
 /** Droits du compte vérifié (compte = comptes/{uid}), gardés sur l'appareil ; la copie du catalogue suit (catégories fermées). */
 function ecrireDroits(admin, compte = {}) {
-  droits = { uid: courant.uid, admin: !!admin, contenus: admin ? [] : contenusSurs(compte.contenus), etats: admin ? {} : etatsSurs(compte.etats), calendrier: admin ? "" : idCalendrierSur(compte.calendrier) };
+  droits = { uid: courant.uid, admin: !!admin, contenus: admin ? [] : contenusSurs(compte.contenus), etats: admin ? {} : etatsSurs(compte.etats), calendrier: admin ? "" : idCalendrierSur(compte.calendrier), calLe: admin ? 0 : msCalAdmin(compte) };
   ecrire(CLE_DROITS, droits);
   const c = catalogueBrut();
   if (c) garderCatalogue(c); else drapeauVerrous(null);
@@ -288,7 +288,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=30"); } catch { return null; }
+  try { ref = await import("./outils.js?v=31"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -554,6 +554,11 @@ async function synchroniser() {
   }
   ecrire("modules", Object.keys(modules));
 
+  // Calendrier choisi par le membre : le plus récent de l'appareil et du compte
+  const cd = choixCalSur(distant.cal), cl = choixCalLocal();
+  const cal = !cd ? cl : !cl ? cd : cl.t >= cd.t ? cl : cd;
+  if (cal) ecrire(CLE_CHOIX_CAL, { uid: u.uid, ...cal });
+
   if (nomEnAttente) { u.nom = nomEnAttente; nomEnAttente = null; }
   else if (distant.nom) u.nom = String(distant.nom).slice(0, 40);
   u.avatar = avatarSur(distant.avatar);
@@ -571,6 +576,7 @@ async function synchroniser() {
     activite: act,
     revisions,
     modules,
+    ...(cal ? { cal } : {}),
     creeLe: distant.creeLe || F.serverTimestamp(),
     vuLe: F.serverTimestamp(),
   });
@@ -905,7 +911,7 @@ export async function comptesAdmin() {
   const { F, db } = fb;
   const [u, c, m] = await Promise.all([F.getDocs(F.collection(db, "users")), F.getDocs(F.collection(db, "comptes")), F.getDoc(F.doc(db, "site", "acces"))]);
   const comptes = {};
-  c.docs.forEach((d) => { const x = d.data(); comptes[d.id] = { ...x, expire: x.expire && x.expire.toMillis ? x.expire.toMillis() : null }; });
+  c.docs.forEach((d) => { const x = d.data(); comptes[d.id] = { ...x, expire: x.expire && x.expire.toMillis ? x.expire.toMillis() : null, calendrierLe: msCalAdmin(x) }; });
   return { membres: u.docs.map((d) => ({ uid: d.id, ...d.data() })), comptes, mode: m.exists() && m.data().mode === "invitation" ? "invitation" : "libre" };
 }
 /** Admin : accès d'un compte. o = { statut: "actif" | "suspendu", expire: date en ms ou null (permanent), note, email, nom }. */
@@ -923,6 +929,7 @@ export async function majAcces(uid, o) {
     ...(Array.isArray(p.contenus) && p.contenus.length ? { contenus: p.contenus } : {}),
     ...(Object.keys(etatsSurs(p.etats)).length ? { etats: etatsSurs(p.etats) } : {}),
     ...(idCalendrierSur(p.calendrier) ? { calendrier: p.calendrier } : {}),
+    ...(p.calendrierLe ? { calendrierLe: p.calendrierLe } : {}),
   });
 }
 /** Réglage d'une cible pour un compte : "" (comme tout le monde) | "ouvert" | "maint" | "cache". */
@@ -1074,8 +1081,48 @@ const idEvenementSur = (id) => typeof id === "string" && /^[a-z0-9]{1,24}$/.test
 /* Plusieurs calendriers : "" = calendrier par défaut (site/calendrier) ; les autres dans calendriers/{id} = { nom, evenements, majLe },
    créés par l'admin. Un compte suit celui de comptes/{uid}.calendrier (absent = calendrier par défaut). */
 function idCalendrierSur(id) { return typeof id === "string" && /^[a-z0-9]{1,24}$/.test(id) ? id : ""; }
+/* Choix du membre (premier passage sur l'accueil, puis Réglages) : users/{uid}.cal = { id, t } ; choix de l'admin : comptes/{uid}.calendrier
+   + calendrierLe. Le plus récent des deux l'emporte. */
+const CLE_CHOIX_CAL = "calendrier-choix"; // { uid, id, t } : choix du membre, sur l'appareil
+function choixCalSur(x) { x = objet(x); return Number(x.t) > 0 ? { id: idCalendrierSur(x.id), t: Math.floor(Number(x.t)) } : null; }
+/** Date (ms) du dernier choix de l'admin pour un compte ; 1 pour une attribution antérieure à cette date. */
+function msCalAdmin(c) {
+  c = objet(c);
+  const t = c.calendrierLe && c.calendrierLe.toMillis ? c.calendrierLe.toMillis() : Number(c.calendrierLe) || 0;
+  return t || (idCalendrierSur(c.calendrier) ? 1 : 0);
+}
+/** Calendrier suivi par un membre : m = users/{uid} (champ cal), c = comptes/{uid}. */
+export function calendrierDuMembre(m, c) {
+  const ch = choixCalSur(m && m.cal), le = msCalAdmin(c);
+  if (le && (!ch || le >= ch.t)) return idCalendrierSur(c.calendrier);
+  return ch ? ch.id : "";
+}
+function choixCalLocal() {
+  const c = objet(lire(CLE_CHOIX_CAL, null)), uid = courant ? courant.uid : droits && droits.uid;
+  return uid && c.uid === uid ? choixCalSur(c) : null;
+}
 /** Calendrier du compte connecté ("" = calendrier par défaut). */
-export function monCalendrier() { const d = droits && (!courant || droits.uid === courant.uid) ? droits : null; return d && !d.admin ? idCalendrierSur(d.calendrier) : ""; }
+export function monCalendrier() {
+  const d = droits && (!courant || droits.uid === courant.uid) ? droits : null;
+  if (!d || d.admin) return "";
+  return calendrierDuMembre({ cal: choixCalLocal() }, { calendrier: d.calendrier, calendrierLe: d.calLe });
+}
+/** Membre : choisit son calendrier ("" = par défaut), sur l'appareil puis dans son compte. */
+export async function choisirMonCalendrier(cal) {
+  const choix = { id: idCalendrierSur(cal), t: Date.now() };
+  await pret;
+  if (!fb || !courant) return;
+  ecrire(CLE_CHOIX_CAL, { uid: courant.uid, ...choix });
+  const { F, db } = fb;
+  await F.setDoc(F.doc(db, "users", courant.uid), { cal: choix, vuLe: F.serverTimestamp() }, { merge: true });
+}
+/** Membre sans calendrier choisi ni attribué : calendriers proposés [{ id, nom }] (null s'il n'y a rien à choisir). */
+export async function calendrierAChoisir() {
+  await pret;
+  if (!fb || !courant || refus || (await estAdmin())) return null;
+  if (choixCalLocal() || (droits && droits.uid === courant.uid && droits.calLe)) return null;
+  try { const l = await listeCalendriers(); return l.length ? l : null; } catch { return null; }
+}
 const cleCal = (cal) => (cal ? "calendrier:" + cal : "calendrier");
 const refCal = (cal) => (cal ? fb.F.doc(fb.db, "calendriers", cal) : fb.F.doc(fb.db, "site", "calendrier"));
 const calDe = (cal) => idCalendrierSur(cal === undefined ? monCalendrier() : cal);
@@ -1116,6 +1163,12 @@ async function lireCalendrier(cal) {
   if (!fb || !courant) return calendrierLocal(cal);
   try {
     const snap = await fb.F.getDoc(refCal(cal));
+    if (cal && !snap.exists()) { // calendrier supprimé par l'admin : retour au calendrier par défaut
+      const ch = choixCalLocal();
+      if (ch && ch.id === cal) ecrire(CLE_CHOIX_CAL, { uid: courant.uid, id: "", t: ch.t });
+      try { localStorage.removeItem(cleCal(cal)); } catch {}
+      return lireCalendrier("");
+    }
     const c = calendrierSur(snap.exists() ? snap.data() : null);
     if (cal && snap.exists()) garderNomCalendrier(cal, snap.data().nom);
     ecrire(cleCal(cal), c);
@@ -1154,15 +1207,16 @@ export async function supprimerCalendrier(cal) {
   await F.deleteDoc(refCal(cal));
   try { localStorage.removeItem(cleCal(cal)); } catch {}
 }
-/** Admin : calendrier suivi par un compte ("" = par défaut). m = { uid, email, nom, compte } (fiche créée si besoin). */
+/** Admin : calendrier suivi par un compte ("" = par défaut), prioritaire sur le choix du membre jusqu'à ce qu'il en change.
+    m = { uid, email, nom, compte } (fiche créée si besoin). */
 export async function definirCalendrierCompte(m, cal) {
   exigerComptes();
   const c = idCalendrierSur(cal);
-  if (idCalendrierSur(m.compte && m.compte.calendrier) === c) return false;
   if (!m.compte) { await majAcces(m.uid, { statut: "actif", expire: null, email: m.email, nom: m.nom }); m.compte = {}; }
   const { F, db } = fb;
-  await F.updateDoc(F.doc(db, "comptes", m.uid), "calendrier", c || F.deleteField(), "majLe", F.serverTimestamp());
+  await F.updateDoc(F.doc(db, "comptes", m.uid), "calendrier", c || F.deleteField(), "calendrierLe", F.serverTimestamp(), "majLe", F.serverTimestamp());
   if (c) m.compte.calendrier = c; else delete m.compte.calendrier;
+  m.compte.calendrierLe = Date.now();
   return true;
 }
 /** Admin : ajoute, modifie (événement) ou retire (null) des événements : { <id>: événement | null } ; cal = calendrier ("" = par défaut). */

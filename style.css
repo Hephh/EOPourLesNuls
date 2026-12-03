@@ -922,6 +922,7 @@ img.media-absente { display: none; }
 .choix-carte:hover { border-color: var(--accent); }
 .choix-carte span { grid-row: 1 / 3; font-size: 2rem; }
 .choix-carte small { color: var(--muted); }
+.choix-carte[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 :root[data-fun="off"] .coeur-burst { display: none; }
 
 /* ---------- Admin : tableau de bord ---------- */

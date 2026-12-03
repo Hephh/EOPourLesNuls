@@ -18,7 +18,8 @@ service cloud.firestore {
     }
 
     function profilValide(d) {
-      return d.keys().hasOnly(['nom', 'email', 'photo', 'avatar', 'image', 'favoris', 'scores', 'activite', 'revisions', 'modules', 'creeLe', 'vuLe'])
+      return d.keys().hasOnly(['nom', 'email', 'photo', 'avatar', 'image', 'favoris', 'scores', 'activite', 'revisions', 'modules', 'cal', 'creeLe', 'vuLe'])
+        && (!('cal' in d) || (d.cal is map && d.cal.keys().hasOnly(['id', 't']) && d.cal.id is string && d.cal.id.size() <= 24 && d.cal.t is number))
         && (!('email' in d) || d.email == null || (d.email is string && d.email.size() <= 120))
         && (!('revisions' in d) || (d.revisions is map && d.revisions.size() <= 3000))
         && (!('modules' in d) || (d.modules is map && d.modules.size() <= 40))
@@ -62,8 +63,9 @@ service cloud.firestore {
     match /comptes/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || estAdmin());
       allow create, update: if estAdmin()
-        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'etats', 'calendrier', 'creePar', 'creeLe', 'majLe'])
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'etats', 'calendrier', 'calendrierLe', 'creePar', 'creeLe', 'majLe'])
         && (!('calendrier' in request.resource.data) || (request.resource.data.calendrier is string && request.resource.data.calendrier.matches('[a-z0-9]{1,24}')))
+        && (!('calendrierLe' in request.resource.data) || request.resource.data.calendrierLe is timestamp)
         && (!('contenus' in request.resource.data) || (request.resource.data.contenus is list && request.resource.data.contenus.size() <= 300))
         && (!('etats' in request.resource.data) || (request.resource.data.etats is map && request.resource.data.etats.size() <= 300))
         && request.resource.data.statut in ['actif', 'suspendu']
@@ -145,8 +147,8 @@ service cloud.firestore {
     }
     // Calendriers supplémentaires (un autre groupe, quelques comptes) : comptes/{uid}.calendrier désigne celui qu'un compte suit.
     match /calendriers/{id} {
-      allow get: if membre();
-      allow list, delete: if estAdmin();
+      allow read: if membre(); // liste lue par les membres pour choisir leur calendrier
+      allow delete: if estAdmin();
       allow create, update: if estAdmin()
         && request.resource.data.keys().hasOnly(['nom', 'evenements', 'majLe'])
         && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 40

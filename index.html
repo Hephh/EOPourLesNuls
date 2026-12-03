@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=30"></script>
+<script src="reglages.js?v=31"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=30">
+<link rel="stylesheet" href="style.css?v=31">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=30";
-import * as C from "./compte.js?v=30";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=31";
+import * as C from "./compte.js?v=31";
 
 const R = window.Reglages;
 
@@ -820,15 +820,17 @@ async function gererCalendriers() {
   try { [liste, d] = await Promise.all([C.listeCalendriers(), C.comptesAdmin()]); }
   catch (x) { return ouvrirModal(`<h3>Calendriers</h3><p class="erreur">${esc(C.messageErreur(x) || "Lecture impossible.")}</p><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`); }
   if (CAL.cal && !liste.some((x) => x.id === CAL.cal)) CAL.cal = "";
-  const nbComptes = (id) => Object.values(d.comptes).filter((c) => c.calendrier === id).length;
+  const suivis = {}; // calendrier suivi par chaque compte (choix du membre ou attribution, le plus récent)
+  for (const uid of new Set([...d.membres.map((x) => x.uid), ...Object.keys(d.comptes)])) suivis[uid] = C.calendrierDuMembre(d.membres.find((x) => x.uid === uid), d.comptes[uid]);
+  const nbComptes = (id) => Object.values(suivis).filter((c) => c === id).length;
   const carte = (id, nom, sous) => `<div class="cal-cal${id === CAL.cal ? " actif" : ""}">
       <div class="cal-cal-txt"><b>${esc(nom)}</b><small>${esc(sous)}</small></div>
       <div class="cal-cal-btns">${id === CAL.cal ? `<span class="cal-badge doux">Affiché</span>` : `<button class="btn btn-sm" type="button" data-voir="${id}">Afficher</button>`}
         ${id ? `<button class="btn btn-sm" type="button" data-comptes="${id}">Comptes</button><button class="btn btn-sm" type="button" data-renommer="${id}">Renommer</button><button class="btn btn-sm btn-danger" type="button" data-suppr-cal="${id}" aria-label="Supprimer ${esc(nom)}">${ICONES.poubelle}</button>` : ""}</div></div>`;
   ouvrirModal(`<h3>Calendriers</h3>
-    <p class="cal-import-aide">Chaque compte voit un seul calendrier : celui par défaut, ou celui qui lui est attribué (bouton « Comptes »). L'ajout d'événements et l'import s'appliquent au calendrier affiché.</p>
+    <p class="cal-import-aide">Chaque compte voit un seul calendrier. Les membres choisissent le leur à la connexion (dès qu'il existe plus d'un calendrier), puis dans Réglages ; « Comptes » permet de corriger. Le choix le plus récent l'emporte. L'ajout d'événements et l'import s'appliquent au calendrier affiché.</p>
     <div class="cal-cals">
-      ${carte("", GROUPE_CAL, `Par défaut · ${pluriel(Object.keys(C.calendrierLocal("")).length, "événement")} · tous les autres comptes`)}
+      ${carte("", GROUPE_CAL, `Par défaut · ${pluriel(Object.keys(C.calendrierLocal("")).length, "événement")} · ${pluriel(nbComptes(""), "compte")}`)}
       ${liste.map((x) => carte(x.id, x.nom, `${pluriel(x.n, "événement")} · ${pluriel(nbComptes(x.id), "compte")}`)).join("")}
     </div>
     <form class="cal-cal-nouveau" novalidate><label class="champ-lab">Nouveau calendrier<input class="champ" name="nom" maxlength="40" placeholder="Ex. : P2A, rattrapage, Erasmus" required></label>
@@ -874,12 +876,12 @@ function comptesCalendrier(id, d) {
   const moi = C.utilisateur(), uids = new Set([...d.membres.map((x) => x.uid), ...Object.keys(d.comptes)]);
   const lignes = [...uids].filter((u) => !moi || u !== moi.uid).map((uid) => {
     const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
-    return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c };
-  }).sort((a, b) => ((b.compte?.calendrier === id) - (a.compte?.calendrier === id)) || a.nom.localeCompare(b.nom, "fr"));
-  const coche = new Set(lignes.filter((l) => l.compte?.calendrier === id).map((l) => l.uid));
-  const ailleurs = (l) => l.compte?.calendrier && l.compte.calendrier !== id ? C.nomCalendrier(l.compte.calendrier) || "un autre calendrier" : "";
+    return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c, suit: C.calendrierDuMembre(m, c) };
+  }).sort((a, b) => ((b.suit === id) - (a.suit === id)) || a.nom.localeCompare(b.nom, "fr"));
+  const coche = new Set(lignes.filter((l) => l.suit === id).map((l) => l.uid));
+  const ailleurs = (l) => (l.suit !== id ? nomCal(l.suit) : "");
   ouvrirModal(`<h3>Comptes · ${esc(nomCal(id))}</h3>
-    <p class="cal-import-aide">Les comptes cochés voient ce calendrier à la place du calendrier ${esc(GROUPE_CAL)}.</p>
+    <p class="cal-import-aide">Les comptes cochés voient ce calendrier ; décocher remet le calendrier ${esc(GROUPE_CAL)}. Un membre peut ensuite en changer dans Réglages.</p>
     <input class="champ" type="search" data-q placeholder="Rechercher un nom ou un e-mail" aria-label="Rechercher">
     <div class="cal-comptes"></div>
     <p class="erreur" role="alert" hidden></p>
@@ -901,9 +903,11 @@ function comptesCalendrier(id, d) {
       let n = 0;
       try {
         for (const l of lignes) {
-          const avant = l.compte?.calendrier === id, apres = coche.has(l.uid);
+          const avant = l.suit === id, apres = coche.has(l.uid);
           if (avant === apres) continue;
-          if (await C.definirCalendrierCompte(l, apres ? id : "")) { n++; if (l.compte && !d.comptes[l.uid]) d.comptes[l.uid] = l.compte; }
+          await C.definirCalendrierCompte(l, apres ? id : "");
+          n++;
+          d.comptes[l.uid] = l.compte;
         }
         toast(n ? `${pluriel(n, "compte")} mis à jour` : "Aucun changement");
         gererCalendriers();
@@ -1803,6 +1807,7 @@ function modalSuppression() {
 
 const ACTIONS = {
   profil: modalProfil,
+  calendrier: () => choisirCalendrier(),
   uid: async () => {
     const u = C.utilisateur();
     try { await navigator.clipboard.writeText(u.uid); toast("Identifiant copié"); } catch { toast(u.uid); }
@@ -1838,6 +1843,7 @@ function vueReglages() {
   if (u) {
     compte = `<div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE.user}</span>${texte(esc(u.nom), esc(u.email || ""))}</div>
       ${action("profil", ICONES.crayon, "Modifier le profil", "Nom, photo et avatar")}
+      ${jeSuisAdmin ? "" : action("calendrier", ICONES.calendrier, "Calendrier", "Emploi du temps de l'accueil : " + esc(nomCal(C.monCalendrier())))}
       ${action("uid", ICONES.badge, "Identifiant du compte", `${esc(u.uid)} · copier`)}
       ${action("sortir", ICONES.sortie, "Se déconnecter")}`;
   } else if (C.comptesActifs) {
@@ -3247,8 +3253,40 @@ C.surChangement(async (u) => {
   route();
   $('.tab[data-vue="admin"]').hidden = !jeSuisAdmin;
   if (u && R.lire().fun == null) demanderModeFun();
+  if (u && !jeSuisAdmin) proposerCalendrier();
   if (u) proposerInstallation(); // seulement une fois connecté (juste après la création du compte pour un nouveau membre)
 });
+
+/** Membre : choix de son calendrier (première connexion, ou dès qu'un deuxième calendrier existe ; puis Réglages ▸ Calendrier). */
+let calendrierDemande = false;
+function proposerCalendrier() {
+  if (calendrierDemande) return;
+  calendrierDemande = true;
+  C.calendrierAChoisir().then((liste) => {
+    if (!liste) return;
+    if (modal.open) modal.addEventListener("close", () => choisirCalendrier(liste, true), { once: true });
+    else choisirCalendrier(liste, true);
+  });
+}
+async function choisirCalendrier(liste, premiere) {
+  if (!liste) {
+    try { liste = await C.listeCalendriers(); } catch (e) { return toast(C.messageErreur(e) || "Lecture impossible"); }
+  }
+  const actuel = C.monCalendrier();
+  const carte = (id, nom) => `<button class="choix-carte" type="button" data-cal="${id}" aria-pressed="${!premiere && id === actuel}"><span aria-hidden="true">${ICONES.calendrier}</span><b>${esc(nom)}</b>${!premiere && id === actuel ? "<small>Calendrier actuel</small>" : ""}</button>`;
+  ouvrirModal(`<h3>Calendrier</h3>
+    <p class="sub">Emploi du temps affiché sur l'accueil. Ce choix reste modifiable dans Réglages ▸ Calendrier.</p>
+    <div class="choix-mode choix-cal">${carte("", GROUPE_CAL)}${liste.map((x) => carte(x.id, x.nom)).join("")}</div>
+    ${premiere ? "" : `<div class="modal-btns"><button class="btn" type="button" data-fermer>Annuler</button></div>`}`, (m) => {
+    m.querySelectorAll("[data-cal]").forEach((b) => (b.onclick = async () => {
+      const id = b.dataset.cal;
+      fermerModal();
+      try { await C.choisirMonCalendrier(id); toast("Calendrier " + nomCal(id)); }
+      catch (e) { toast(C.messageErreur(e) || "Enregistrement impossible"); }
+      route();
+    }));
+  });
+}
 
 /** Première connexion sur cet appareil : fun ou sobre ? (modifiable ensuite dans Réglages) */
 function demanderModeFun() {
