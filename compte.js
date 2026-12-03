@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=33";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=34";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -323,7 +323,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=33"); } catch { return null; }
+  try { ref = await import("./outils.js?v=34"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -952,10 +952,10 @@ export async function comptesAdmin() {
   const { F, db } = fb;
   const [u, c, m] = await Promise.all([F.getDocs(F.collection(db, "users")), F.getDocs(F.collection(db, "comptes")), F.getDoc(F.doc(db, "site", "acces"))]);
   const comptes = {};
-  c.docs.forEach((d) => { const x = d.data(); comptes[d.id] = { ...x, expire: x.expire && x.expire.toMillis ? x.expire.toMillis() : null, calendrierLe: msCalAdmin(x) }; });
+  c.docs.forEach((d) => { const x = d.data(); comptes[d.id] = { ...x, expire: x.expire && x.expire.toMillis ? x.expire.toMillis() : null, calendrierLe: msCalAdmin(x), supprimeLe: x.supprimeLe && x.supprimeLe.toMillis ? x.supprimeLe.toMillis() : null }; });
   return { membres: u.docs.map((d) => ({ uid: d.id, ...d.data() })), comptes, mode: m.exists() && m.data().mode === "invitation" ? "invitation" : "libre" };
 }
-/** Admin : accès d'un compte. o = { statut: "actif" | "suspendu", expire: date en ms ou null (permanent), note, email, nom }. */
+/** Admin : accès d'un compte. o = { statut: "actif" | "suspendu", expire: date en ms ou null (permanent), note, email, nom, restaurer (sort de la corbeille) }. */
 export async function majAcces(uid, o) {
   exigerComptes();
   const { F, db } = fb;
@@ -971,6 +971,7 @@ export async function majAcces(uid, o) {
     ...(Object.keys(etatsSurs(p.etats)).length ? { etats: etatsSurs(p.etats) } : {}),
     ...(idCalendrierSur(p.calendrier) ? { calendrier: p.calendrier } : {}),
     ...(p.calendrierLe ? { calendrierLe: p.calendrierLe } : {}),
+    ...(p.supprimeLe && !o.restaurer ? { supprimeLe: p.supprimeLe } : {}), // compte à la corbeille (o.restaurer : en sort)
   });
 }
 /** Réglage d'une cible pour un compte : "" (comme tout le monde) | "ouvert" | "maint" | "cache". */
@@ -1022,6 +1023,7 @@ export async function supprimerDonneesMembre(uid, info) {
   exigerComptes();
   await majAcces(uid, { statut: "suspendu", expire: null, email: info && info.email, nom: info && info.nom });
   const { F, db } = fb;
+  await F.updateDoc(F.doc(db, "comptes", uid), "supprimeLe", F.serverTimestamp()); // Admin ▸ Comptes ▸ Corbeille
   await F.deleteDoc(F.doc(db, "users", uid)).catch(() => {});
   await F.deleteDoc(F.doc(db, "profils", uid)).catch(() => {});
 }

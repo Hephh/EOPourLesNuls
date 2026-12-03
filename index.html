@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=33"></script>
+<script src="reglages.js?v=34"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=33">
+<link rel="stylesheet" href="style.css?v=34">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=33";
-import * as C from "./compte.js?v=33";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=34";
+import * as C from "./compte.js?v=34";
 
 const R = window.Reglages;
 
@@ -876,8 +876,8 @@ function comptesCalendrier(id, d) {
   const moi = C.utilisateur(), uids = new Set([...d.membres.map((x) => x.uid), ...Object.keys(d.comptes)]);
   const lignes = [...uids].filter((u) => !moi || u !== moi.uid).map((uid) => {
     const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
-    return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c, suit: C.calendrierDuMembre(m, c) };
-  }).sort((a, b) => ((b.suit === id) - (a.suit === id)) || a.nom.localeCompare(b.nom, "fr"));
+    return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c, membre: m, suit: C.calendrierDuMembre(m, c) };
+  }).filter((l) => !aLaCorbeille(l)).sort((a, b) => ((b.suit === id) - (a.suit === id)) || a.nom.localeCompare(b.nom, "fr"));
   const coche = new Set(lignes.filter((l) => l.suit === id).map((l) => l.uid));
   const ailleurs = (l) => (l.suit !== id ? nomCal(l.suit) : "");
   ouvrirModal(`<h3>Comptes · ${esc(nomCal(id))}</h3>
@@ -2100,8 +2100,11 @@ const dateCourte = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "nume
 const finDuJour = (j) => { const [y, m, d] = String(j).split("-").map(Number); return new Date(y, m - 1, d, 23, 59, 59).getTime(); };
 const jourIso = (ms) => new Date(ms).toLocaleDateString("sv-SE");
 let filtreComptes = "";
+/** Compte supprimé (données effacées, accès bloqué) : Admin ▸ Comptes ▸ Corbeille. Anciennes suppressions : suspendu et sans profil. */
+const aLaCorbeille = (l) => !l.admin && !!l.compte && (!!l.compte.supprimeLe || (l.compte.statut === "suspendu" && !(l.membre && l.membre.uid)));
 function etatAcces(r, mode) {
   if (r.admin) return ["admin", "Admin"];
+  if (aLaCorbeille(r)) return ["suspendu", r.compte.supprimeLe ? "Supprimé le " + dateCourte(r.compte.supprimeLe) : "Supprimé"];
   if (!r.compte) return mode === "invitation" ? ["attente", "En attente"] : ["libre", "Accès libre"];
   if (r.compte.statut === "suspendu") return ["suspendu", "Suspendu"];
   if (r.compte.expire && r.compte.expire <= Date.now()) return ["expire", "Expiré le " + dateCourte(r.compte.expire)];
@@ -2143,7 +2146,7 @@ async function vueComptes(onglets) {
   lignes.sort((a, b) => ordre[etatAcces(a, d.mode)[0]] - ordre[etatAcces(b, d.mode)[0]] || b.vu - a.vu);
   const sansAcces = lignes.filter((l) => !l.compte && !l.admin);
   const viaEmail = moi && moi.email && !C.compteViaGoogle();
-  vue.innerHTML = `<h1 class="titre-vue">Admin · ${pluriel(lignes.length, "compte")}</h1>${onglets}
+  vue.innerHTML = `<h1 class="titre-vue">Admin · ${pluriel(lignes.filter((l) => !aLaCorbeille(l)).length, "compte")}</h1>${onglets}
   <div class="reglages admin-org">
     <h2>Accès au site</h2>
     <div class="groupe"><div class="ligne colonne adm-acces">
@@ -2156,15 +2159,21 @@ async function vueComptes(onglets) {
     <div class="groupe"><button class="ligne" type="button" data-acte="creer"><span class="ligne-ico" aria-hidden="true">${ICO.plus}</span><span class="ligne-txt"><b>Créer un compte</b><small>Permanent ou temporaire, avec un mot de passe à transmettre à la personne</small></span><span class="chevron" aria-hidden="true">›</span></button></div>
     <input class="champ adm-cherche-comptes" id="cpt-cherche" type="search" placeholder="Chercher un nom ou un e-mail" aria-label="Chercher un compte" autocomplete="off">
     <div class="groupe" id="cpt-liste"></div>
+    <div id="cpt-corbeille"></div>
     ${viaEmail ? `<h2>Mon mot de passe</h2><div class="groupe"><button class="ligne" type="button" data-acte="mon-mdp"><span class="ligne-ico" aria-hidden="true">${ICO.crayon}</span><span class="ligne-txt"><b>Changer mon mot de passe</b><small>${esc(moi.email)}</small></span><span class="chevron" aria-hidden="true">›</span></button></div>` : ""}
     <p class="note">Firebase ne laisse personne lire ni imposer le mot de passe d'un autre compte : vous le choisissez à la création, puis un e-mail de réinitialisation peut être envoyé au membre. Supprimer un compte efface ses données et bloque son accès ; sa connexion reste visible dans la console Firebase (Authentication).</p>
   </div>`;
+  const ligneCompte = (l) => { const [cl, lib] = etatAcces(l, d.mode); return `<button class="ligne" type="button" data-cpt="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
+      <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${esc(l.email || "e-mail inconnu")}${l.vu ? " · vu " + depuis(l.vu) : " · jamais connecté"}${resumeCompte(l.compte) ? " · " + esc(resumeCompte(l.compte)) : ""}${l.compte && l.compte.note ? " · " + esc(l.compte.note) : ""}</small></span>
+      <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">›</span></button>`; };
   const dessiner = () => {
     const q = sansAccents(filtreComptes.trim());
     const vus = lignes.filter((l) => !q || sansAccents(l.nom + " " + l.email).includes(q));
-    $("#cpt-liste").innerHTML = vus.map((l) => { const [cl, lib] = etatAcces(l, d.mode); return `<button class="ligne" type="button" data-cpt="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
-      <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${esc(l.email || "e-mail inconnu")}${l.vu ? " · vu " + depuis(l.vu) : " · jamais connecté"}${resumeCompte(l.compte) ? " · " + esc(resumeCompte(l.compte)) : ""}${l.compte && l.compte.note ? " · " + esc(l.compte.note) : ""}</small></span>
-      <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">›</span></button>`; }).join("") || `<div class="ligne"><span class="ligne-txt"><small>Aucun compte ne correspond.</small></span></div>`;
+    const actifs = vus.filter((l) => !aLaCorbeille(l)), jetes = vus.filter(aLaCorbeille);
+    $("#cpt-liste").innerHTML = actifs.map(ligneCompte).join("") || `<div class="ligne"><span class="ligne-txt"><small>Aucun compte ne correspond.</small></span></div>`;
+    $("#cpt-corbeille").innerHTML = jetes.length ? `<h2>Corbeille · ${jetes.length}</h2>
+      <p class="note">Comptes supprimés : données effacées, accès bloqué. La connexion reste dans la console Firebase (Authentication).</p>
+      <div class="groupe">${jetes.map(ligneCompte).join("")}</div>` : "";
     vue.querySelectorAll("[data-cpt]").forEach((b) => (b.onclick = () => gererCompte(lignes.find((l) => l.uid === b.dataset.cpt), d.mode)));
   };
   $("#cpt-cherche").value = filtreComptes;
@@ -2189,6 +2198,16 @@ async function vueComptes(onglets) {
 function gererCompte(l, mode) {
   if (!l) return;
   if (l.admin) return ouvrirModal(`<h3>${esc(l.nom)}</h3><p>C'est votre compte d'admin : il entre toujours et ne peut pas être suspendu ici.</p><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`);
+  if (aLaCorbeille(l)) return ouvrirModal(`<h3>${esc(l.nom)}</h3><p>${esc(l.email || "e-mail inconnu")} · ${esc(etatAcces(l, mode)[1])}</p>
+    <p class="sub">Progression, favoris et profil effacés ; accès bloqué. « Rendre l'accès » laisse la personne revenir avec le même identifiant, en repartant de zéro.</p>
+    <div class="modal-btns"><button class="btn btn-primary" type="button" data-rendre>Rendre l'accès</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    $("[data-rendre]", m).onclick = async () => {
+      fermerModal();
+      try { await C.majAcces(l.uid, { statut: "actif", expire: null, email: l.email, nom: l.nom, restaurer: true }); toast("Accès rendu"); }
+      catch (e) { toast(C.messageErreur(e) || "Enregistrement impossible"); }
+      vueAdmin();
+    };
+  });
   const c = l.compte || {}, suspendu = c.statut === "suspendu";
   ouvrirModal(`<h3>${esc(l.nom)}</h3><p>${esc(l.email || "e-mail inconnu")} · ${esc(etatAcces(l, mode)[1])}</p>
     <form id="f-acces" novalidate>

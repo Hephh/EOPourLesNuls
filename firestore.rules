@@ -63,9 +63,10 @@ service cloud.firestore {
     match /comptes/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || estAdmin());
       allow create, update: if estAdmin()
-        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'etats', 'calendrier', 'calendrierLe', 'creePar', 'creeLe', 'majLe'])
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'etats', 'calendrier', 'calendrierLe', 'supprimeLe', 'creePar', 'creeLe', 'majLe'])
         && (!('calendrier' in request.resource.data) || (request.resource.data.calendrier is string && request.resource.data.calendrier.matches('[a-z0-9]{1,24}')))
         && (!('calendrierLe' in request.resource.data) || request.resource.data.calendrierLe is timestamp)
+        && (!('supprimeLe' in request.resource.data) || request.resource.data.supprimeLe is timestamp)
         && (!('contenus' in request.resource.data) || (request.resource.data.contenus is list && request.resource.data.contenus.size() <= 300))
         && (!('etats' in request.resource.data) || (request.resource.data.etats is map && request.resource.data.etats.size() <= 300))
         && request.resource.data.statut in ['actif', 'suspendu']

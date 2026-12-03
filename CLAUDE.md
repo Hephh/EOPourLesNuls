@@ -240,7 +240,9 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     seconde application Firebase en mémoire (`initializeAuth` + `inMemoryPersistence`), pour ne pas déconnecter l'admin.
     Les identifiants s'affichent une fois, à transmettre à la personne ; le mot de passe n'est enregistré nulle part.
   - Fiche d'un compte : durée (permanent, temporaire jusqu'au…, raccourcis +1 jour/semaine/mois/an), suspendre, note, e-mail
-    de réinitialisation du mot de passe (`motDePasseOublie`), supprimer (données + fiche ; `supprimerDonneesMembre`).
+    de réinitialisation du mot de passe (`motDePasseOublie`), supprimer (données + fiche ; `supprimerDonneesMembre`, qui pose `comptes/{uid}.supprimeLe`).
+    Comptes supprimés listés à part, section « Corbeille » d'Admin ▸ Comptes (`aLaCorbeille` : `supprimeLe`, ou ancien cas suspendu sans profil) ;
+    « Rendre l'accès » = `majAcces(…, { restaurer: true })` (retire `supprimeLe`, la personne repart de zéro).
     « Changer mon mot de passe » pour l'admin (`changerMotDePasse` : ancien mot de passe redemandé).
   - compte.js : `comptesAdmin()`, `majAcces(uid, { statut, expire, note, email, nom })`, `definirModeAcces(mode)`,
     `creerCompte({ nom, email, mdp, expire, note })`, `supprimerDonneesMembre(uid, info)`, `changerMotDePasse(ancien, nouveau)`.
