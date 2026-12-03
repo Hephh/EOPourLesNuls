@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=27";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=28";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -288,7 +288,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=27"); } catch { return null; }
+  try { ref = await import("./outils.js?v=28"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -1503,4 +1503,42 @@ export function messageErreur(e) {
   const code = e?.code || "";
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "";
   return MESSAGES[code] || `Erreur inattendue (${code || e?.message || "inconnue"}).`;
+}
+
+/* ---------- Nouvelle version du site ----------
+   L'appli installée reste ouverte en arrière-plan : en y revenant (et toutes les 10 min), l'empreinte de la page (ETag) est
+   redemandée au serveur. Si elle a changé : l'accueil se recharge seul (sauf fenêtre ouverte) ; une page d'outil affiche
+   « Mettre à jour » pour ne pas interrompre une série en cours. */
+let empreinteSite = null, verifVersion = 0;
+async function empreintePage() {
+  try {
+    const r = await fetch(location.pathname + location.search, { method: "HEAD", cache: "no-store" });
+    return r.ok ? r.headers.get("etag") || r.headers.get("last-modified") : null;
+  } catch { return null; }
+}
+function proposerMiseAJour() {
+  if (document.getElementById("maj-version")) return;
+  const b = document.createElement("div");
+  b.id = "maj-version";
+  b.className = "maj-version";
+  b.setAttribute("role", "status");
+  b.innerHTML = `<span>Nouvelle version du site disponible.</span><button class="btn btn-sm btn-primary" type="button">Mettre à jour</button>`;
+  b.querySelector("button").onclick = () => location.reload();
+  document.body.append(b);
+}
+async function verifierVersion() {
+  if (Date.now() - verifVersion < 30000) return;
+  verifVersion = Date.now();
+  const e = await empreintePage();
+  if (!e) return;
+  if (empreinteSite === null) { empreinteSite = e; return; }
+  if (e === empreinteSite) return;
+  if (document.documentElement.hasAttribute("data-porte") && !document.querySelector("dialog[open]")) location.reload();
+  else proposerMiseAJour();
+}
+if (typeof document !== "undefined" && location.protocol !== "file:") {
+  verifierVersion();
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierVersion(); });
+  addEventListener("pageshow", (e) => { if (e.persisted) verifierVersion(); });
+  setInterval(() => { if (document.visibilityState === "visible") verifierVersion(); }, 10 * 60000);
 }

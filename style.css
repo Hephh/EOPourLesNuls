@@ -1682,3 +1682,7 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 .cal-types button[data-type="cc"][aria-pressed="true"], .cal-types button[data-type="partiel"][aria-pressed="true"] { background: var(--ko); color: #fff; }
 .cal-coche { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9rem; }
 .cal-coche input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* Nouvelle version du site (compte.js) : bandeau en bas, au-dessus de la barre de navigation */
+.maj-version { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; transform: translateX(-50%); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font-size: .9rem; box-shadow: 0 8px 24px rgba(15, 20, 30, .18); }
+@media (min-width: 1000px) { .maj-version { bottom: 24px; } }

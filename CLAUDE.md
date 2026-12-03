@@ -28,7 +28,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 - `firestore.rules` — règles de sécurité Firestore, publiées par la commande de mise en ligne
   (`firestore:rules`, déclaré dans `firebase.json`).
 - `manifest.webmanifest`, `icones/` — appli installable (écran d'accueil).
-- `sw.js` — service worker « réseau d'abord » (hors-ligne). Rien à modifier quand le site change.
+- `sw.js` — service worker « réseau d'abord » (hors-ligne), requêtes en `cache: "no-cache"` (toujours revérifiées auprès du serveur).
+  Rien à modifier quand le site change. `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
+  Appli installée restée ouverte : compte.js (`verifierVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
+  s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte), une page d'outil affiche le bandeau « Mettre à jour » (`.maj-version`).
 - `404.html` — page d'erreur ; seule exception à la règle des chemins relatifs (chemins absolus depuis la racine `/…`).
 - `outils/<id>.html` — un outil = une page (CSS/JS en ligne + `../reglages.js` + `../style.css` + `../compte.js`).
 - `outils/contenu.html?id=…` — page commune des outils **créés depuis l'admin** (QCM, fiche / schéma) : contenu lu dans
