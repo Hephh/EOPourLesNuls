@@ -61,12 +61,15 @@
   };
   var bandeau = function () {
     if (!document.body || document.querySelector(".obs-bandeau")) return;
-    var d = document.createElement("div"), t = document.createElement("span"), b = document.createElement("button"), n = document.createElement("b");
+    var d = document.createElement("div"), ic = document.createElement("span"), t = document.createElement("span"), l = document.createElement("small"), n = document.createElement("b"), b = document.createElement("button");
     d.className = "obs-bandeau"; d.setAttribute("role", "status");
-    n.textContent = obs.nom || "compte observé";
-    t.append("Observation : ", n, " · rien n'est enregistré");
+    ic.className = "obs-ic"; ic.setAttribute("aria-hidden", "true");
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    t.className = "obs-txt"; l.textContent = "Observation · lecture seule";
+    n.textContent = obs.nom || "Compte observé";
+    t.append(l, n);
     b.type = "button"; b.textContent = "Quitter"; b.onclick = quitter;
-    d.append(t, b);
+    d.append(ic, t, b);
     document.body.append(d);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bandeau); else bandeau();

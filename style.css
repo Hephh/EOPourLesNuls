@@ -1707,10 +1707,19 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 @media (min-width: 1000px) { .maj-version { bottom: 24px; } }
 
 /* Mode observation (admin) : bandeau posé par reglages.js */
-.obs-bandeau { position: fixed; z-index: 9999; right: 12px; bottom: calc(var(--nav-h, 0px) + 12px + env(safe-area-inset-bottom, 0px)); left: auto; max-width: calc(100vw - 24px);
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--ko); color: #fff;
-  font-size: .85rem; box-shadow: var(--ombre); }
-.obs-bandeau button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .2); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.obs-bandeau { position: fixed; z-index: 9999; left: 50%; transform: translateX(-50%); bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 10px);
+  width: max-content; max-width: calc(100vw - 24px); display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 12px;
+  border-radius: 999px; background: var(--text); color: var(--surface); box-shadow: 0 6px 24px rgba(15, 20, 30, .28); font-size: .85rem; line-height: 1.2; }
+.obs-bandeau .obs-ic { position: relative; display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--ko) 22%, transparent); color: var(--ko-soft); }
+.obs-bandeau .obs-ic svg { width: 17px; height: 17px; }
+.obs-bandeau .obs-ic::after { content: ""; position: absolute; top: 1px; right: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--ko); box-shadow: 0 0 0 2px var(--text); animation: obs-pouls 1.8s ease-in-out infinite; }
+@keyframes obs-pouls { 50% { opacity: .35; } }
+html[data-anim="off"] .obs-bandeau .obs-ic::after { animation: none; }
+.obs-bandeau .obs-txt { display: grid; min-width: 0; }
+.obs-bandeau .obs-txt small { font-size: .72rem; opacity: .7; }
+.obs-bandeau .obs-txt b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.obs-bandeau button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
+@media (min-width: 1000px) { .obs-bandeau { left: calc(50% + var(--side-w) / 2); bottom: 16px; } }
 
 /* Admin ▸ Versions du site */
 .versions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-height: 60vh; overflow-y: auto; }
