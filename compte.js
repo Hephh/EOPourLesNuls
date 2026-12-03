@@ -893,15 +893,21 @@ export function maitrise(outil) {
 function exigerComptes() {
   if (!fb) throw Object.assign(new Error("Comptes indisponibles"), { code: "app/comptes-indisponibles" });
 }
+// la session (courant) arrive par onAuthStateChanged, juste après la connexion : on l'attend 5 s au plus, sans bloquer
+function noterConnexion(mode) {
+  const debut = Date.now();
+  const essai = () => { if (courant) journaliser("connexion", "Connexion", mode); else if (Date.now() - debut < 5000) setTimeout(essai, 200); };
+  essai();
+}
 export async function connexionGoogle() {
   exigerComptes();
   await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider());
-  await pret; journaliser("connexion", "Connexion", "Google");
+  noterConnexion("Google");
 }
 export async function connexionEmail(email, mdp) {
   exigerComptes();
   await fb.A.signInWithEmailAndPassword(fb.auth, email, mdp);
-  await pret; journaliser("connexion", "Connexion", "E-mail et mot de passe");
+  noterConnexion("E-mail et mot de passe");
 }
 export async function inscriptionEmail(nom, email, mdp) {
   exigerComptes();
@@ -922,7 +928,8 @@ export async function motDePasseOublie(email) {
 }
 export async function deconnexion() {
   if (!fb) return;
-  await journaliser("deconnexion", "Déconnexion", "");
+  // journal : 1,5 s au plus (hors ligne, addDoc n'aboutit qu'au retour du réseau ; la déconnexion ne doit jamais attendre)
+  await Promise.race([journaliser("deconnexion", "Déconnexion", ""), new Promise((r) => setTimeout(r, 1500))]);
   viderAppareil(); // la progression est dans le compte : on évite de la mélanger avec un autre compte
   await fb.A.signOut(fb.auth);
 }
