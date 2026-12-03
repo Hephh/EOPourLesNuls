@@ -210,6 +210,24 @@ service cloud.firestore {
       allow delete: if request.auth != null && (request.auth.uid == uid || estAdmin());
     }
 
+    // Journal des connexions et des actions (Admin ▸ Membres ▸ fiche ▸ Historique) : écrit par le membre, lu et effacé par l'admin seul.
+    match /journal/{uid}/entrees/{id} {
+      allow read, delete: if estAdmin();
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['type', 'quoi', 'detail', 'page', 'le', 'ip', 'ville', 'pays', 'app', 'nav', 'os'])
+        && request.resource.data.type in ['connexion', 'visite', 'page', 'score', 'deconnexion']
+        && request.resource.data.le == request.time
+        && request.resource.data.quoi is string && request.resource.data.quoi.size() <= 80
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 160
+        && request.resource.data.page is string && request.resource.data.page.size() <= 80
+        && request.resource.data.ip is string && request.resource.data.ip.size() <= 45
+        && request.resource.data.ville is string && request.resource.data.ville.size() <= 80
+        && request.resource.data.pays is string && request.resource.data.pays.size() <= 60
+        && request.resource.data.app is string && request.resource.data.app.size() <= 40
+        && request.resource.data.nav is string && request.resource.data.nav.size() <= 30
+        && request.resource.data.os is string && request.resource.data.os.size() <= 20;
+    }
+
     // Commentaires d'un outil : lus par les membres connectés ; chacun écrit les siens ; l'auteur ou l'admin supprime.
     match /commentaires/{outil}/liste/{id} {
       allow read: if membre();

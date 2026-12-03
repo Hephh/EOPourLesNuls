@@ -526,6 +526,7 @@ async function demarrer() {
       if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} drapeauVerrous(catalogueBrut()); }
       await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
+      if (u && !OBS) journalOuverture();
       if (u) {
         try { await synchroniser(); }
         catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
@@ -638,6 +639,66 @@ async function majProfilPublic() {
   }
 }
 
+/* ---------- Journal des connexions et des actions (Admin ▸ Membres ▸ fiche ; mention dans « À propos ») ----------
+   journal/{uid}/entrees/{id} = { type: connexion | visite | page | score | deconnexion, quoi, detail, page, le, ip, ville, pays, app, nav, os } :
+   écrit par le membre, lu et effacé par l'admin seul ; entrées de plus de 90 jours effacées à la lecture. Rien en mode observation. */
+const GARDE_JOURNAL = 90 * 864e5;
+const coupe = (v, n) => String(v == null ? "" : v).slice(0, n);
+function appareil() {
+  const ua = navigator.userAgent || "";
+  const os = /Android/i.test(ua) ? "Android" : /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iOS" : /Windows/i.test(ua) ? "Windows" : /Mac OS X/i.test(ua) ? "macOS" : /CrOS/.test(ua) ? "ChromeOS" : /Linux/i.test(ua) ? "Linux" : "Autre";
+  const nav = /Edg\//.test(ua) ? "Edge" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /OPR\/|Opera/.test(ua) ? "Opera" : /Firefox|FxiOS/.test(ua) ? "Firefox" : /CriOS|Chrome/.test(ua) ? "Chrome" : /Safari/.test(ua) ? "Safari" : "Autre";
+  const app = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? "Tablette" : /Mobi|iPhone|Android/i.test(ua) ? "Téléphone" : "Ordinateur";
+  const appli = window.matchMedia && window.matchMedia("(display-mode: standalone)").matches;
+  return { app: app + (appli ? " · appli installée" : ""), nav, os };
+}
+let lieuEnCours = null;
+function lieu() { // adresse IP et ville approximative, une fois par onglet (service public ipapi.co, sinon ipwho.is)
+  if (lieuEnCours) return lieuEnCours;
+  lieuEnCours = (async () => {
+    try { const l = JSON.parse(sessionStorage.getItem("journal-lieu") || "null"); if (l && l.ip) return l; } catch {}
+    const lire = async (url, f) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 4000); try { const r = await fetch(url, { signal: c.signal, cache: "no-store" }); return r.ok ? f(await r.json()) : null; } finally { clearTimeout(t); } };
+    let l = null;
+    try { l = await lire("https://ipapi.co/json/", (j) => (j && j.ip ? { ip: j.ip, ville: [j.city, j.region].filter(Boolean).join(", "), pays: j.country_name || "" } : null)); } catch {}
+    if (!l) try { l = await lire("https://ipwho.is/", (j) => (j && j.ip ? { ip: j.ip, ville: [j.city, j.region].filter(Boolean).join(", "), pays: j.country || "" } : null)); } catch {}
+    l = l ? { ip: coupe(l.ip, 45), ville: coupe(l.ville, 80), pays: coupe(l.pays, 60) } : { ip: "", ville: "", pays: "" };
+    try { if (l.ip) sessionStorage.setItem("journal-lieu", JSON.stringify(l)); } catch {}
+    return l;
+  })();
+  return lieuEnCours;
+}
+async function journaliser(type, quoi, detail) {
+  if (OBS || !fb || !courant) return;
+  try {
+    const { F, db } = fb, uid = courant.uid, l = await lieu();
+    await F.addDoc(F.collection(db, "journal", uid, "entrees"), {
+      type, quoi: coupe(quoi, 80), detail: coupe(detail, 160), page: coupe(decodeURIComponent(location.pathname.split("/").pop() || "index.html") + location.hash, 80),
+      le: F.serverTimestamp(), ...l, ...appareil(),
+    });
+  } catch (e) { /* journal facultatif : jamais bloquant */ }
+}
+const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*EOPour les nuls.*$/i, ""), 80) || "Page";
+let dernierePage = "";
+function journalOuverture() {
+  let nouvelle = false;
+  try { nouvelle = sessionStorage.getItem("journal-onglet") !== courant.uid; sessionStorage.setItem("journal-onglet", courant.uid); } catch {}
+  if (nouvelle) journaliser("visite", "Ouverture du site", "");
+  const noter = () => setTimeout(() => { const t = titrePage(), cle = t + location.hash; if (cle === dernierePage) return; dernierePage = cle; journaliser("page", t, ""); }, 400);
+  noter();
+  if (!journalOuverture.ecoute) { journalOuverture.ecoute = true; window.addEventListener("hashchange", () => { if (courant && !OBS) noter(); }); }
+}
+/** Admin : 50 dernières entrées du journal d'un membre (efface au passage celles de plus de 90 jours). */
+export async function journalMembre(uid) {
+  exigerComptes();
+  const { F, db } = fb, col = F.collection(db, "journal", uid, "entrees");
+  try {
+    const vieux = await F.getDocs(F.query(col, F.where("le", "<", F.Timestamp.fromMillis(Date.now() - GARDE_JOURNAL)), F.limit(200)));
+    await Promise.all(vieux.docs.map((d) => F.deleteDoc(d.ref).catch(() => {})));
+  } catch {}
+  const snap = await F.getDocs(F.query(col, F.orderBy("le", "desc"), F.limit(50)));
+  return snap.docs.map((d) => { const x = d.data(); return { ...x, le: x.le && x.le.toMillis ? x.le.toMillis() : Date.now() }; });
+}
+
 /* ---------- Progression ---------- */
 /** Enregistre un score de fin de QCM. synchro : true = compte à jour, false = échec réseau, null = pas connecté. */
 export async function enregistrerScore(id, best, total) {
@@ -647,6 +708,7 @@ export async function enregistrerScore(id, best, total) {
   if (ameliore) ecrire(cleScore(id), score);
   await pret;
   if (!fb || !courant) return { score, synchro: null };
+  journaliser("score", titrePage(), best + " / " + total + (ameliore && ancien ? " · nouveau record" : ""));
   if (!ameliore) return { score, synchro: true };
   try {
     const { F, db } = fb;
@@ -834,10 +896,12 @@ function exigerComptes() {
 export async function connexionGoogle() {
   exigerComptes();
   await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider());
+  await pret; journaliser("connexion", "Connexion", "Google");
 }
 export async function connexionEmail(email, mdp) {
   exigerComptes();
   await fb.A.signInWithEmailAndPassword(fb.auth, email, mdp);
+  await pret; journaliser("connexion", "Connexion", "E-mail et mot de passe");
 }
 export async function inscriptionEmail(nom, email, mdp) {
   exigerComptes();
@@ -858,6 +922,7 @@ export async function motDePasseOublie(email) {
 }
 export async function deconnexion() {
   if (!fb) return;
+  await journaliser("deconnexion", "Déconnexion", "");
   viderAppareil(); // la progression est dans le compte : on évite de la mélanger avec un autre compte
   await fb.A.signOut(fb.auth);
 }

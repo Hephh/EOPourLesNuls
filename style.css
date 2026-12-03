@@ -1737,3 +1737,16 @@ html[data-anim="off"] .obs-bandeau .obs-ic::after { animation: none; }
 .version-txt small, .version-note { color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 .version-txt span { font-size: .85rem; overflow-wrap: anywhere; }
 .version .btn-sm { min-height: 44px; }
+
+/* Admin : historique d'un membre */
+.hist { list-style: none; margin: 12px 0 0; padding: 0; max-height: 60vh; overflow-y: auto; display: grid; gap: 2px; }
+.hist-jour { position: sticky; top: 0; z-index: 1; padding: 10px 2px 6px; background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 700; text-transform: capitalize; }
+.hist-e { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding: 8px 4px; border-top: 1px solid var(--line-2); }
+.hist-e time { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; padding-top: 1px; }
+.hist-e b { display: block; font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
+.hist-e small { display: block; margin-top: 2px; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.hist-type { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 999px; background: var(--bg-2); font-size: .74rem; font-weight: 700; }
+.hist-type.ok { background: var(--ok-soft); color: var(--ok); }
+.hist-type.ko { background: var(--ko-soft); color: var(--ko); }
+.hist-type.info { background: var(--accent-soft); color: var(--accent-ink); }
+.hist-det { color: var(--muted); font-weight: 500; }

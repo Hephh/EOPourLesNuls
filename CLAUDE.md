@@ -262,6 +262,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `fb.A` sans connexion ni déconnexion (`sansConnexion`) ; à la connexion, l'admin est vérifié (`testerAdmin`) puis `courant` = compte
   observé, `adminCache = false` : progression lue par `synchroniser()`, droits par `verifierCompte()`. Une page qui écrit dans localStorage
   sans passer par `localStorage` global (autre onglet, IndexedDB) n'est pas couverte.
+- **Historique d'un membre** (demande du 03/12/2026, avec mention obligatoire dans « À propos » ▸ Données et confidentialité, RGPD) : bouton
+  « Historique » de Membres ▸ fiche et de Comptes ▸ un compte (`historiqueMembre`). `journal/{uid}/entrees/{id}` = `{ type: connexion | visite |
+  page | score | deconnexion, quoi, detail, page, le, ip, ville, pays, app, nav, os }`, écrit par le membre, lu et effacé par l'admin seul (règle
+  `match /journal/{uid}/entrees/{id}`). compte.js : `journaliser` (connexion Google ou e-mail, ouverture du site une fois par onglet, chaque page
+  et vue de l'accueil, chaque score, déconnexion ; rien en mode observation), `lieu()` (IP et ville via ipapi.co, sinon ipwho.is, une fois par
+  onglet, sessionStorage `journal-lieu`), `journalMembre(uid)` (50 dernières entrées ; efface celles de plus de 90 jours). Ne jamais retirer la mention.
 - Organisation (Admin ▸ Organisation) : années (ajouter, renommer, monter, verrouiller, supprimer), matières d'une
   année (nom, emoji, nom complet, enseignant), place et visibilité de chaque outil, catégories internes masquées
   (champ `categories` d'un outil dans `outils.js`). Tout est publié dans le document public `site/catalogue`

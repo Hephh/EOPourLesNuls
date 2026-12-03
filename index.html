@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=37">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=34";
-import * as C from "./compte.js?v=34";
+import * as C from "./compte.js?v=35";
 
 const R = window.Reglages;
 
@@ -1949,6 +1949,7 @@ function vueAPropos() {
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
+        <p>Pour la sécurité du site, chaque connexion et chaque activité (date et heure, pages consultées, scores, appareil, navigateur, adresse IP et ville approximative) sont enregistrées dans l'historique du compte, visible par l'administrateur seul et effacé après 90 jours. L'adresse IP et la ville sont obtenues auprès du service ipapi.co (ou ipwho.is).</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
     <p class="note ap-version">EOPour les nuls · version 19</p>
@@ -2216,6 +2217,7 @@ function gererCompte(l, mode) {
       <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par vous seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer l'accès</button>
+        <button class="btn" type="button" id="cpt-hist">Historique</button>
         <button class="btn" type="button" id="cpt-obs">Observer ce compte</button>
         ${l.email ? `<button class="btn" type="button" id="cpt-mdp">Envoyer un e-mail de réinitialisation du mot de passe</button>` : ""}
         <button class="btn btn-danger" type="button" id="cpt-suppr">Supprimer le compte</button>
@@ -2233,6 +2235,7 @@ function gererCompte(l, mode) {
       vueAdmin();
     };
     $("#cpt-obs", m).onclick = () => { fermerModal(); C.ouvrirObservation({ uid: l.uid, nom: l.nom }); };
+    $("#cpt-hist", m).onclick = () => historiqueMembre({ uid: l.uid, nom: l.nom });
     $("#cpt-mdp", m)?.addEventListener("click", async () => {
       try { await C.motDePasseOublie(l.email); toast("E-mail de réinitialisation envoyé à " + l.email); fermerModal(); }
       catch (err) { toast(C.messageErreur(err) || "Envoi impossible"); }
@@ -2400,11 +2403,38 @@ function ficheMembre(m) {
     ${barresJours(jours.map((d) => Number(a[C.jourCle(d)]) || 0), jours, "parties")}
     ${scores.length ? `<p class="sub fiche-sous">Meilleurs scores</p><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div>` : ""}
     <div class="modal-btns">
+      <button class="btn" type="button" data-hist>Historique</button>
       ${moi ? "" : `<button class="btn" type="button" data-obs>Observer ce compte</button>`}
       <button class="btn" type="button" data-fermer>Fermer</button>
     </div>`, (f) => {
+    $("[data-hist]", f)?.addEventListener("click", () => historiqueMembre({ uid: m.uid, nom: m.nom || "Sans nom" }));
     $("[data-obs]", f)?.addEventListener("click", () => { fermerModal(); C.ouvrirObservation({ uid: m.uid, nom: m.nom || "Sans nom" }); });
   });
+}
+
+/* ---------- Admin : historique d'un membre (connexions, pages, scores ; compte.js : journalMembre) ---------- */
+const TYPES_JOURNAL = { connexion: ["Connexion", "ok"], visite: ["Ouverture du site", ""], page: ["Page", ""], score: ["Score", "info"], deconnexion: ["Déconnexion", "ko"] };
+async function historiqueMembre(m) {
+  ouvrirModal(`<h3>Historique · ${esc(m.nom)}</h3><p class="sub">Chargement…</p>`, (x) => x.classList.add("modal-cal"));
+  let l;
+  try { l = await C.journalMembre(m.uid); }
+  catch (e) { return ouvrirModal(`<h3>Historique · ${esc(m.nom)}</h3><p class="erreur">${esc(C.messageErreur(e) || "Lecture impossible.")}</p><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (x) => x.classList.add("modal-cal")); }
+  const derniere = l.find((e) => e.ip);
+  const jour = (t) => new Date(t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+  let j = "", h = "";
+  for (const e of l) {
+    const d = jour(e.le);
+    if (d !== j) { j = d; h += `<li class="hist-jour">${esc(d)}</li>`; }
+    const [nom, ton] = TYPES_JOURNAL[e.type] || ["Action", ""];
+    const lieu = [e.ville, e.pays].filter(Boolean).join(", ");
+    h += `<li class="hist-e"><time>${new Date(e.le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</time>
+      <div><b><span class="hist-type ${ton}">${esc(nom)}</span>${e.type === "page" || e.type === "score" ? " " + esc(e.quoi) : ""}${e.detail ? ` <span class="hist-det">· ${esc(e.detail)}</span>` : ""}</b>
+      <small>${esc([e.app, e.nav, e.os].filter(Boolean).join(" · "))}${e.ip ? ` · ${esc(e.ip)}` : ""}${lieu ? ` · ${esc(lieu)}` : ""}</small></div></li>`;
+  }
+  ouvrirModal(`<h3>Historique · ${esc(m.nom)}</h3>
+    <p class="sub">${l.length ? `${pluriel(l.length, "entrée")}, les plus récentes d'abord${derniere ? ` · dernière adresse : ${esc(derniere.ip)}${derniere.ville ? " (" + esc(derniere.ville) + ")" : ""}` : ""}. Conservation : 90 jours.` : "Aucune entrée pour l'instant : l'historique commence à la prochaine visite de ce compte."}</p>
+    ${l.length ? `<ul class="hist">${h}</ul>` : ""}
+    <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (x) => x.classList.add("modal-cal"));
 }
 
 /* ---------- Admin ▸ Organisation ▸ Versions du site (Firebase Hosting, compte.js : versionsSite, restaurerVersion) ---------- */
