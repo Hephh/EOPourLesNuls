@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=31";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=32";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -92,6 +92,41 @@ let finPret;
 export const pret = new Promise((r) => (finPret = r));
 
 export const utilisateur = () => courant;
+
+/* ---------- Mode observation (admin) ----------
+   « Observer ce compte » ouvre un onglet où le site s'affiche comme pour ce compte : sa progression (users/{uid}), ses droits
+   (comptes/{uid} : contenus, calendrier…), sans les droits d'admin. reglages.js remplace localStorage par une copie propre à l'onglet ;
+   ici, toutes les écritures Firestore et les actions de connexion deviennent sans effet. Réservé à l'admin (vérifié à l'ouverture). */
+const OBS = (() => {
+  const o = typeof window !== "undefined" ? window.OBSERVATION : null;
+  return o && /^[A-Za-z0-9]{10,64}$/.test(o.uid) ? { uid: o.uid, nom: String(o.nom || "").slice(0, 40) } : null;
+})();
+/** Compte observé dans cet onglet ({ uid, nom }), ou null. */
+export const observation = () => OBS;
+/** Admin : ouvre l'observation d'un compte dans un nouvel onglet. m = { uid, nom }. */
+export function ouvrirObservation(m) {
+  const u = new URL("./index.html", import.meta.url);
+  u.searchParams.set("observer", m.uid);
+  u.searchParams.set("nom", String(m.nom || "").slice(0, 40));
+  u.hash = "#accueil";
+  window.open(u.href, "_blank", "noopener");
+}
+function finObservation() {
+  try { sessionStorage.removeItem("observation"); sessionStorage.removeItem("observation-donnees"); } catch {}
+  location.replace(new URL("./index.html", import.meta.url).href);
+}
+const rien = async () => {};
+function sansEcriture(F) {
+  const lot = () => { const b = { set: () => b, update: () => b, delete: () => b, commit: rien }; return b; };
+  return { ...F, setDoc: rien, updateDoc: rien, deleteDoc: rien, addDoc: async (c) => F.doc(c), writeBatch: lot,
+    runTransaction: async () => { throw Object.assign(new Error("Mode observation"), { code: "app/observation" }); } };
+}
+function sansConnexion(A) {
+  const r = {};
+  for (const k of ["signOut", "updateProfile", "updatePassword", "updateEmail", "deleteUser", "sendPasswordResetEmail", "sendEmailVerification",
+    "reauthenticateWithPopup", "reauthenticateWithCredential", "signInWithPopup", "signInWithEmailAndPassword", "createUserWithEmailAndPassword", "linkWithPopup"]) r[k] = rien;
+  return { ...A, ...r };
+}
 export function surChangement(cb) { abonnes.add(cb); return () => abonnes.delete(cb); }
 function notifier() {
   for (const cb of abonnes) { try { cb(courant); } catch (e) { console.error(e); } }
@@ -288,7 +323,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=31"); } catch { return null; }
+  try { ref = await import("./outils.js?v=32"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -471,7 +506,7 @@ async function demarrer() {
     const app = App.initializeApp(FIREBASE_CONFIG);
     const auth = A.getAuth(app);
     auth.languageCode = "fr";
-    fb = { auth, db: F.getFirestore(app), A, F, App };
+    fb = { auth, db: F.getFirestore(app), A: OBS ? sansConnexion(A) : A, F: OBS ? sansEcriture(F) : F, App };
     const maintenancePrete = ecouterMaintenance();
     A.onAuthStateChanged(auth, async (u) => {
       adminCache = null;
@@ -483,6 +518,11 @@ async function demarrer() {
         image: null,
         avatar: null,
       } : null;
+      if (OBS) { // l'admin connecté prend l'identité du compte observé, sans droits d'admin
+        if (!u || !(await testerAdmin())) return finObservation();
+        courant = { uid: OBS.uid, nom: OBS.nom || "Membre", email: null, photo: null, image: null, avatar: null };
+        adminCache = false;
+      }
       if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} drapeauVerrous(catalogueBrut()); }
       await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
@@ -562,6 +602,7 @@ async function synchroniser() {
   if (nomEnAttente) { u.nom = nomEnAttente; nomEnAttente = null; }
   else if (distant.nom) u.nom = String(distant.nom).slice(0, 40);
   u.avatar = avatarSur(distant.avatar);
+  if (OBS) { u.email = typeof distant.email === "string" ? distant.email : null; u.photo = photoSure(distant.photo); }
   u.image = imageSure(distant.image);
   u.nouveau = !snap.exists();
 

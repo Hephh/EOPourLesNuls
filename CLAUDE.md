@@ -247,6 +247,15 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   - Limites de Firebase (sans serveur) : personne ne peut lire ni imposer le mot de passe d'un autre compte (seulement
     l'e-mail de réinitialisation) ; la connexion elle-même (Authentication) ne s'efface que dans la console Firebase, le site
     bloque l'accès et efface les données. La création par e-mail exige le fournisseur « Adresse e-mail/Mot de passe » activé.
+- **Mode observation** (demande du 03/12/2026 : « voir le site comme si c'était le compte sélectionné [...] les changements ne sont pas
+  sauvegardés ») : Admin ▸ Comptes ▸ un compte, ou Membres ▸ fiche ▸ « Observer ce compte » → `C.ouvrirObservation({ uid, nom })` ouvre
+  `index.html?observer=<uid>&nom=…` dans un nouvel onglet. `reglages.js` (en tête) garde l'observation dans sessionStorage (propre à
+  l'onglet) et remplace `window.localStorage` par une copie en mémoire (sessionStorage `observation-donnees`, seuls réglages, session,
+  catalogue et noms des calendriers repris de l'appareil), `window.OBSERVATION`, `html[data-observation]`, bandeau `.obs-bandeau` (Quitter).
+  compte.js : `OBS`, `observation()`, `fb.F` sans écriture (`sansEcriture` : setDoc, updateDoc, deleteDoc, addDoc, writeBatch sans effet),
+  `fb.A` sans connexion ni déconnexion (`sansConnexion`) ; à la connexion, l'admin est vérifié (`testerAdmin`) puis `courant` = compte
+  observé, `adminCache = false` : progression lue par `synchroniser()`, droits par `verifierCompte()`. Une page qui écrit dans localStorage
+  sans passer par `localStorage` global (autre onglet, IndexedDB) n'est pas couverte.
 - Organisation (Admin ▸ Organisation) : années (ajouter, renommer, monter, verrouiller, supprimer), matières d'une
   année (nom, emoji, nom complet, enseignant), place et visibilité de chaque outil, catégories internes masquées
   (champ `categories` d'un outil dans `outils.js`). Tout est publié dans le document public `site/catalogue`

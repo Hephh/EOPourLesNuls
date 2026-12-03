@@ -1705,3 +1705,9 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 /* Nouvelle version du site (compte.js) : bandeau en bas, au-dessus de la barre de navigation */
 .maj-version { position: fixed; left: 50%; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); z-index: 60; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 10px 10px 16px; transform: translateX(-50%); border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); font-size: .9rem; box-shadow: 0 8px 24px rgba(15, 20, 30, .18); }
 @media (min-width: 1000px) { .maj-version { bottom: 24px; } }
+
+/* Mode observation (admin) : bandeau posé par reglages.js */
+.obs-bandeau { position: fixed; z-index: 9999; right: 12px; bottom: calc(var(--nav-h, 0px) + 12px + env(safe-area-inset-bottom, 0px)); left: auto; max-width: calc(100vw - 24px);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 8px 8px 14px; border-radius: 14px; background: var(--ko); color: #fff;
+  font-size: .85rem; box-shadow: var(--ombre); }
+.obs-bandeau button { min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: rgba(255, 255, 255, .2); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

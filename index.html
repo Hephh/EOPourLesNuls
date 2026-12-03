@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=31"></script>
+<script src="reglages.js?v=32"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=31">
+<link rel="stylesheet" href="style.css?v=32">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=31";
-import * as C from "./compte.js?v=31";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=32";
+import * as C from "./compte.js?v=32";
 
 const R = window.Reglages;
 
@@ -2197,6 +2197,7 @@ function gererCompte(l, mode) {
       <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par vous seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer l'accès</button>
+        <button class="btn" type="button" id="cpt-obs">Observer ce compte</button>
         ${l.email ? `<button class="btn" type="button" id="cpt-mdp">Envoyer un e-mail de réinitialisation du mot de passe</button>` : ""}
         <button class="btn btn-danger" type="button" id="cpt-suppr">Supprimer le compte</button>
         <button class="btn" type="button" data-fermer>Annuler</button></div>
@@ -2212,6 +2213,7 @@ function gererCompte(l, mode) {
       catch (err) { toast(C.messageErreur(err) || "Enregistrement impossible"); }
       vueAdmin();
     };
+    $("#cpt-obs", m).onclick = () => { fermerModal(); C.ouvrirObservation({ uid: l.uid, nom: l.nom }); };
     $("#cpt-mdp", m)?.addEventListener("click", async () => {
       try { await C.motDePasseOublie(l.email); toast("E-mail de réinitialisation envoyé à " + l.email); fermerModal(); }
       catch (err) { toast(C.messageErreur(err) || "Envoi impossible"); }
@@ -2379,8 +2381,10 @@ function ficheMembre(m) {
     ${barresJours(jours.map((d) => Number(a[C.jourCle(d)]) || 0), jours, "parties")}
     ${scores.length ? `<p class="sub fiche-sous">Meilleurs scores</p><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div>` : ""}
     <div class="modal-btns">
+      ${moi ? "" : `<button class="btn" type="button" data-obs>Observer ce compte</button>`}
       <button class="btn" type="button" data-fermer>Fermer</button>
     </div>`, (f) => {
+    $("[data-obs]", f)?.addEventListener("click", () => { fermerModal(); C.ouvrirObservation({ uid: m.uid, nom: m.nom || "Sans nom" }); });
   });
 }
 
@@ -3253,8 +3257,8 @@ C.surChangement(async (u) => {
   route();
   $('.tab[data-vue="admin"]').hidden = !jeSuisAdmin;
   if (u && R.lire().fun == null) demanderModeFun();
-  if (u && !jeSuisAdmin) proposerCalendrier();
-  if (u) proposerInstallation(); // seulement une fois connecté (juste après la création du compte pour un nouveau membre)
+  if (u && !jeSuisAdmin && !C.observation()) proposerCalendrier();
+  if (u && !C.observation()) proposerInstallation(); // seulement une fois connecté (juste après la création du compte pour un nouveau membre)
 });
 
 /** Membre : choix de son calendrier (première connexion, ou dès qu'un deuxième calendrier existe ; puis Réglages ▸ Calendrier). */

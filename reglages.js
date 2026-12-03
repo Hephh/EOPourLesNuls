@@ -4,6 +4,74 @@
    juste après <meta name="theme-color"> : il applique le thème avant
    l'affichage, sans flash. Accès : window.Reglages.lire() / .ecrire(cle, valeur).
    ===================================================================== */
+/* Mode observation (Admin ▸ Comptes ou Membres ▸ « Observer ce compte ») : onglet ouvert avec ?observer=<uid>&nom=…, qui montre le site
+   comme le voit ce compte. L'onglet travaille sur une copie en mémoire de localStorage (gardée dans sessionStorage, propre à l'onglet) :
+   rien n'atteint le localStorage de l'admin ; compte.js charge la progression du compte observé et n'écrit rien dans Firestore. */
+(function () {
+  var obs = null, base = document.currentScript ? document.currentScript.src : location.href;
+  try {
+    var q = new URLSearchParams(location.search), uid = q.get("observer");
+    if (uid && /^[A-Za-z0-9]{10,64}$/.test(uid)) {
+      sessionStorage.setItem("observation", JSON.stringify({ uid: uid, nom: (q.get("nom") || "").slice(0, 40) }));
+      sessionStorage.removeItem("observation-donnees");
+      q.delete("observer"); q.delete("nom");
+      history.replaceState(null, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
+    }
+    obs = JSON.parse(sessionStorage.getItem("observation") || "null");
+  } catch (e) { obs = null; }
+  if (!obs || !/^[A-Za-z0-9]{10,64}$/.test(obs.uid)) return;
+  var vrai = window.localStorage, donnees = null, a = Object.prototype.hasOwnProperty;
+  try { donnees = JSON.parse(sessionStorage.getItem("observation-donnees") || "null"); } catch (e) {}
+  if (!donnees || typeof donnees !== "object") {
+    donnees = {};
+    // Réglages de l'appareil, session et état public : repris de l'appareil ; progression : chargée par compte.js
+    try {
+      for (var i = 0; i < vrai.length; i++) {
+        var k = vrai.key(i);
+        if (k === "reglages" || k === "session" || k === "maintenance" || k === "maintenance-ok" || k === "catalogue-complet"
+          || k === "calendriers-noms" || k === "calendrier-vue" || k.indexOf("firebase:") === 0) donnees[k] = vrai.getItem(k);
+      }
+    } catch (e) {}
+  }
+  var sauver = function () { try { sessionStorage.setItem("observation-donnees", JSON.stringify(donnees)); } catch (e) {} };
+  sauver();
+  var m = {
+    getItem: function (k) { k = String(k); return a.call(donnees, k) ? donnees[k] : null; },
+    setItem: function (k, v) { donnees[String(k)] = String(v); sauver(); },
+    removeItem: function (k) { delete donnees[String(k)]; sauver(); },
+    clear: function () { donnees = {}; sauver(); },
+    key: function (i) { var l = Object.keys(donnees); return i < l.length ? l[i] : null; }
+  };
+  var copie = new Proxy({}, {
+    get: function (t, p) { if (p === "length") return Object.keys(donnees).length; if (a.call(m, p)) return m[p]; return typeof p === "string" && a.call(donnees, p) ? donnees[p] : undefined; },
+    set: function (t, p, v) { m.setItem(p, v); return true; },
+    deleteProperty: function (t, p) { m.removeItem(p); return true; },
+    has: function (t, p) { return a.call(donnees, p) || a.call(m, p); },
+    ownKeys: function () { return Object.keys(donnees); },
+    getOwnPropertyDescriptor: function (t, p) { return a.call(donnees, p) ? { value: donnees[p], enumerable: true, configurable: true, writable: true } : undefined; }
+  });
+  try { Object.defineProperty(window, "localStorage", { configurable: true, get: function () { return copie; } }); }
+  catch (e) { sessionStorage.removeItem("observation"); return; }
+  document.documentElement.setAttribute("data-observation", "");
+  window.OBSERVATION = { uid: obs.uid, nom: String(obs.nom || "") };
+  var quitter = function () {
+    try { sessionStorage.removeItem("observation"); sessionStorage.removeItem("observation-donnees"); } catch (e) {}
+    window.close();
+    setTimeout(function () { location.href = new URL("index.html", base).href; }, 150);
+  };
+  var bandeau = function () {
+    if (!document.body || document.querySelector(".obs-bandeau")) return;
+    var d = document.createElement("div"), t = document.createElement("span"), b = document.createElement("button"), n = document.createElement("b");
+    d.className = "obs-bandeau"; d.setAttribute("role", "status");
+    n.textContent = obs.nom || "compte observé";
+    t.append("Observation : ", n, " · rien n'est enregistré");
+    b.type = "button"; b.textContent = "Quitter"; b.onclick = quitter;
+    d.append(t, b);
+    document.body.append(d);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bandeau); else bandeau();
+})();
+
 (function () {
   var DEFAUTS = {
     theme: "clair",           // clair | papier | menthe | auto (suit le téléphone) | sombre | oled (noir pur) | nuit
