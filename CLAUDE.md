@@ -7,7 +7,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 ## Structure
 - `index.html` — l'appli, design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
-  téléphone. Vues `#accueil` (Aujourd'hui = **calendrier de la promo**, toute la page, voir « Calendrier » plus bas),
+  téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
   `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum et hématologie).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ catégorie (`majBarreLaterale`, état gardé sur l'appareil) ;
@@ -248,14 +248,14 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   Un nouvel outil (nouvelle page) s'ajoute toujours dans `outils.js` ; l'admin choisit ensuite où il s'affiche.
   Si sa matière n'existe pas encore dans l'organisation publiée, `appliquerCatalogue()` la crée à l'affichage (tant que
   l'admin n'a pas placé l'outil) ; elle est enregistrée à la publication suivante de l'admin.
-- **Calendrier** (accueil, demande du propriétaire du 03/12/2026 : « un joli calendrier que l'administrateur peut modifier [...] il doit faire
+- **Calendrier P2B** (accueil ; emploi du temps du groupe P2B seulement, `GROUPE_CAL` dans index.html, pas de choix d'année ; demande du propriétaire du 03/12/2026 : « un joli calendrier que l'administrateur peut modifier [...] il doit faire
   toute la page d'accueil ») : cours, TD / pratique, CC, partiels, autre. `site/calendrier` = `{ evenements: { <id>: { date, debut, fin,
   type: cours | td | cc | partiel | autre, matiere, prof, salle, titre, note, annee, serie } }, majLe }` (lu par les membres, écrit par
   l'admin ; règle `match /site/calendrier`). compte.js : `calendrierLocal()` (localStorage `calendrier`), `chargerCalendrier()`,
   `enregistrerEvenements({ <id>: événement | null })`, `nouvelIdEvenement()`. index.html : `vueAccueil` / `dessinerCalendrier`
   (en-tête `heroCalendrier` : date du jour, cours en cours ou prochain ; vue Semaine = grille horaire sur ordinateur (`placerJour` range
   les cours qui se chevauchent côte à côte, ligne rouge de l'heure actuelle) et bande des jours + agenda du jour sur téléphone ; vue Mois ;
-  choix gardé dans `calendrier-vue` ; filtre d'année `calendrier-annee` si plusieurs années ; couleur d'une matière : `--h` → `--ev-fond`,
+  choix gardé dans `calendrier-vue` ; couleur d'une matière : `--h` → `--ev-fond`,
   `--ev-trait`, `--ev-encre` dans style.css), « Prochains
   contrôles » en tête (CC et partiels des 120 jours suivants, compte à rebours J-n, en rouge `--ko`), fiche d'un événement
   (`ouvrirEvenement`, « Ajouter à l'agenda » = fichier .ics), admin : `formEvenement` (ajouter, modifier, dupliquer ; « Répéter chaque

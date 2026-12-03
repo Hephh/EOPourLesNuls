@@ -366,6 +366,7 @@ const dateDuJour = () => { const d = new Date().toLocaleDateString("fr-FR", { we
    Toute la page d'accueil. Événements publiés par l'admin (compte.js : site/calendrier) : cours, TD, CC, partiels.
    En tête, les contrôles à venir (CC, partiels) ; puis la semaine ou le mois. L'admin ajoute, modifie, duplique et supprime
    depuis cette page ; « Répéter chaque semaine » crée une série (même identifiant serie). */
+const GROUPE_CAL = "P2B"; // groupe dont c'est l'emploi du temps
 const TYPES_EV = {
   cours: { nom: "Cours" },
   td: { nom: "TD / pratique", court: "TD" },
@@ -381,9 +382,9 @@ const ICO_HEURE = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
 const ICO_LIEU = svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>');
 const ICO_AGENDA = svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>');
 const CAL = (() => {
-  let v = "semaine", a = "";
-  try { v = localStorage.getItem("calendrier-vue") === "mois" ? "mois" : "semaine"; a = localStorage.getItem("calendrier-annee") || ""; } catch {}
-  return { vue: v, annee: a, ref: C.jourCle(), choisi: C.jourCle() };
+  let v = "semaine";
+  try { v = localStorage.getItem("calendrier-vue") === "mois" ? "mois" : "semaine"; } catch {}
+  return { vue: v, ref: C.jourCle(), choisi: C.jourCle() };
 })();
 const dateDe = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j); };
 const decaler = (cle, n) => { const d = dateDe(cle); d.setDate(d.getDate() + n); return C.jourCle(d); };
@@ -395,10 +396,9 @@ const heure = (h) => { const [H, M] = h.split(":"); return Number(H) + "h" + (M 
 const horaire = (e) => (e.debut ? heure(e.debut) + (e.fin ? " – " + heure(e.fin) : "") : "Toute la journée");
 const nomEv = (e) => e.matiere || e.titre || typeEv(e).nom;
 const teinteEv = (e) => teinte(e.matiere || e.titre || e.type);
-/** Événements à afficher (filtre d'année), triés par date puis heure. */
+/** Événements triés par date puis heure. */
 function evenementsCal(tous = C.calendrierLocal()) {
   return Object.entries(tous).map(([id, e]) => ({ id, ...e }))
-    .filter((e) => !CAL.annee || !e.annee || e.annee === CAL.annee)
     .sort((a, b) => a.date.localeCompare(b.date) || (a.debut || "").localeCompare(b.debut || ""));
 }
 const badgeEv = (e) => { const t = typeEv(e); return t.examen ? `<span class="cal-badge">${t.nom}</span>` : t.court ? `<span class="cal-badge doux">${t.court}</span>` : ""; };
@@ -495,7 +495,7 @@ function heroCalendrier(evs, mois) {
     : "Aucun événement à venir.";
   return `<section class="cal-hero">
     <div class="cal-hero-date" aria-hidden="true"><span>${esc(d.toLocaleDateString("fr-FR", { weekday: "long" }))}</span><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("fr-FR", { month: "long" }))}</span></div>
-    <div class="cal-hero-txt"><span class="cal-hero-sur">${esc(dateDuJour())}</span><h1>Calendrier</h1>
+    <div class="cal-hero-txt"><span class="cal-hero-sur">${esc(dateDuJour())}</span><h1>Calendrier ${GROUPE_CAL}</h1>
       <p>${ajd.length ? `Aujourd'hui : ${pluriel(ajd.length, "événement")}` : "Rien de prévu aujourd'hui"}</p><p class="cal-hero-suivant">${resume}</p></div>
     ${jeSuisAdmin ? `<button class="btn cal-hero-btn" type="button" data-ajout="${mois ? CAL.choisi : auj}">${ICO_PLUS}Ajouter un événement</button>` : ""}
   </section>`;
@@ -541,14 +541,6 @@ function bandeauControles(evs) {
     }).join("")}</div></section>`;
 }
 
-/** Puces d'année, seulement si le calendrier en mélange plusieurs. */
-function filtreAnneesCal(tous) {
-  const ids = new Set(Object.values(tous).map((e) => e.annee).filter(Boolean));
-  const an = CAT.annees.filter((a) => ids.has(a.id));
-  if (an.length < 2 && !CAL.annee) return "";
-  return `<div class="cal-filtre"><div class="segmente cal-annees" role="group" aria-label="Année"><button type="button" data-annee="" aria-pressed="${!CAL.annee}">Toutes</button>${an.map((a) => `<button type="button" data-annee="${esc(a.id)}" aria-pressed="${CAL.annee === a.id}">${esc(a.nom)}</button>`).join("")}</div></div>`;
-}
-
 function vueAccueil() {
   const r = rendu, avant = JSON.stringify(C.calendrierLocal());
   dessinerCalendrier();
@@ -556,7 +548,6 @@ function vueAccueil() {
 }
 function dessinerCalendrier() {
   const tous = C.calendrierLocal();
-  if (CAL.annee && !CAT.annees.some((a) => a.id === CAL.annee)) CAL.annee = "";
   const evs = evenementsCal(tous), mois = CAL.vue === "mois";
   const l = lundiDe(CAL.ref), dim = decaler(l, 6);
   const titre = mois ? majuscule(fmtDate(CAL.ref, { month: "long", year: "numeric" }))
@@ -574,7 +565,6 @@ function dessinerCalendrier() {
           <button class="icon-btn" type="button" data-nav="1" aria-label="${mois ? "Mois suivant" : "Semaine suivante"}">${ICO_SUIVANT}</button></div>
         <div class="cal-outils"><button class="btn btn-sm" type="button" data-nav="0">Aujourd'hui</button>
           <div class="segmente" role="group" aria-label="Affichage"><button type="button" data-cvue="semaine" aria-pressed="${!mois}">Semaine</button><button type="button" data-cvue="mois" aria-pressed="${mois}">Mois</button></div></div>
-        ${filtreAnneesCal(tous)}
       </div>
       ${mois ? vueMoisCal(evs) : vueSemaineCal(evs)}
     </section>
@@ -597,7 +587,6 @@ function dessinerCalendrier() {
       return dessinerCalendrier();
     }
     if (d.cvue) { CAL.vue = d.cvue; try { localStorage.setItem("calendrier-vue", d.cvue); } catch {} return dessinerCalendrier(); }
-    if ("annee" in d) { CAL.annee = d.annee; try { localStorage.setItem("calendrier-annee", d.annee); } catch {} return dessinerCalendrier(); }
   });
 }
 
@@ -605,14 +594,14 @@ function dessinerCalendrier() {
 function ouvrirEvenement(id) {
   const e = C.calendrierLocal()[id];
   if (!e) return;
-  const t = typeEv(e), an = e.annee ? anneeDe(e.annee) : null;
+  const t = typeEv(e);
   const ligne = (ico, txt) => (txt ? `<li>${ico}<span>${txt}</span></li>` : "");
   ouvrirModal(`<div class="cal-fiche${t.examen ? " examen" : ""}" style="--h:${teinteEv(e)}">
       <span class="cal-badge${t.examen ? "" : " doux"}">${esc(t.long || t.nom)}</span>
       <h3>${esc(nomEv(e))}</h3>${e.titre && e.matiere ? `<p>${esc(e.titre)}</p>` : ""}
       <ul class="cal-infos">
         ${ligne(ICONES.calendrier, esc(dateLongue(e.date, true)))}${ligne(ICO_HEURE, horaire(e))}
-        ${ligne(ICONE.user, esc(e.prof))}${ligne(ICO_LIEU, esc(e.salle))}${ligne(ICONES.livre, an ? esc(an.nom) : "")}${ligne(ICONES.info, esc(e.note))}
+        ${ligne(ICONE.user, esc(e.prof))}${ligne(ICO_LIEU, esc(e.salle))}${ligne(ICONES.info, esc(e.note))}
       </ul></div>
     <div class="modal-btns">
       <button class="btn" type="button" data-ics>${ICO_AGENDA}Ajouter à l'agenda</button>
@@ -631,7 +620,7 @@ function telechargerIcs(id, e) {
   const d = e.date.replace(/-/g, ""), h = (x) => x.replace(":", "") + "00";
   const txt = (s) => String(s).replace(/[\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
   const t = typeEv(e);
-  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EOPour les nuls//Calendrier//FR", "BEGIN:VEVENT",
+  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EOPour les nuls//Calendrier " + GROUPE_CAL + "//FR", "BEGIN:VEVENT",
     `UID:${id}@eopourlesnuls`, "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
     ...(e.debut ? [`DTSTART:${d}T${h(e.debut)}`, `DTEND:${d}T${h(e.fin || e.debut)}`] : [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${decaler(e.date, 1).replace(/-/g, "")}`]),
     "SUMMARY:" + txt((t.examen ? t.nom + " · " : "") + nomEv(e) + (e.titre && e.matiere ? " · " + e.titre : "")),
@@ -649,7 +638,7 @@ function telechargerIcs(id, e) {
 function formEvenement(id, base = {}) {
   const e = id ? C.calendrierLocal()[id] : null;
   if (id && !e) return;
-  const v = { type: "cours", date: C.jourCle(), debut: "", fin: "", matiere: "", prof: "", salle: "", titre: "", note: "", annee: CAL.annee || "", ...(e || {}), ...base };
+  const v = { type: "cours", date: C.jourCle(), debut: "", fin: "", matiere: "", prof: "", salle: "", titre: "", note: "", ...(e || {}), ...base };
   const mats = [...new Map(CAT.matieres.map((x) => [x.nom, x])).values()];
   ouvrirModal(`<h3>${id ? "Modifier l'événement" : "Nouvel événement"}</h3>
     <form class="cal-form" novalidate>
@@ -662,7 +651,6 @@ function formEvenement(id, base = {}) {
         <label class="champ-lab">Fin<input class="champ" type="time" name="fin" value="${esc(v.fin)}"></label></div>
       <div class="cal-form-ligne"><label class="champ-lab">Professeur<input class="champ" name="prof" maxlength="60" value="${esc(v.prof)}"></label>
         <label class="champ-lab">Salle<input class="champ" name="salle" maxlength="40" value="${esc(v.salle)}"></label></div>
-      <label class="champ-lab">Année<select class="champ" name="annee"><option value="">Toutes les années</option>${CAT.annees.map((a) => `<option value="${esc(a.id)}"${v.annee === a.id ? " selected" : ""}>${esc(a.nom)}</option>`).join("")}</select></label>
       <label class="champ-lab"><span>Note <small>facultatif</small></span><textarea class="champ" name="note" rows="2" maxlength="300">${esc(v.note)}</textarea></label>
       ${id ? "" : `<div class="cal-form-ligne rep"><label class="champ-lab">Répéter<select class="champ" name="rep"><option value="0">Une seule fois</option><option value="7">Chaque semaine</option><option value="14">Toutes les deux semaines</option></select></label>
         <label class="champ-lab" data-jusqua hidden>Jusqu'au<input class="champ" type="date" name="jusqua"></label></div>`}
@@ -679,7 +667,7 @@ function formEvenement(id, base = {}) {
     f.onsubmit = async (ev) => {
       ev.preventDefault();
       const val = (n) => f[n].value.trim();
-      const d = { type, date: val("date"), debut: val("debut"), fin: val("fin"), matiere: val("matiere"), prof: val("prof"), salle: val("salle"), titre: val("titre"), note: val("note"), annee: f.annee.value };
+      const d = { type, date: val("date"), debut: val("debut"), fin: val("fin"), matiere: val("matiere"), prof: val("prof"), salle: val("salle"), titre: val("titre"), note: val("note"), annee: "" };
       const pas = Number(f.rep?.value || 0), jusqua = f.jusqua?.value || "";
       const faute = !/^\d{4}-\d{2}-\d{2}$/.test(d.date) ? "Date manquante."
         : !d.matiere && !d.titre ? "Indiquer une matière ou un intitulé."
@@ -2955,7 +2943,7 @@ async function enregistrerBrouillon() {
 /* ---------- Navigation ---------- */
 const VUES = { accueil: vueAccueil, cours: vueCours, revoir: vueRevoir, erreurs: vueErreurs, recherche: vueRecherche, favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
 const LARGEUR_VUE = { profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
-const TITRES_VUE = { accueil: "Calendrier", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Admin", "a-propos": "À propos" };
+const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Admin", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
  *  (pas quand la même page est redessinée, par ex. à l'arrivée du catalogue : elle clignoterait). */
