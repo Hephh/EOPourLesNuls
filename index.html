@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=25"></script>
+<script src="reglages.js?v=26"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=25";
-import * as C from "./compte.js?v=25";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=26";
+import * as C from "./compte.js?v=26";
 
 const R = window.Reglages;
 
@@ -298,61 +298,7 @@ const ICONE_VERROU = svg('<rect x="5" y="11" width="14" height="10" rx="2.5"/><p
 const ICONE_MAINT = svg('<path d="M10 3.5h4l4.6 15.5H5.4z"/><path d="M8.1 10h7.8M6.6 15h10.8M3 19.5h18"/>');
 const CHEVRON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
-/* ---------- Aujourd'hui : maîtrise, cours ---------- */
-/** Présentation du site pour un nouveau visiteur (rien de commencé sur cet appareil), jusqu'à ce qu'il la ferme. */
-function carteBienvenue() {
-  try { if (localStorage.getItem("bienvenue-vue")) return ""; } catch {}
-  if (Object.keys(C.revisionsLocales()).length || OUTILS.some((o) => C.scoreLocal(o.id))) return "";
-  const u = C.utilisateur();
-  return `<section class="accueil-hero" id="bienvenue" aria-labelledby="t-hero">
-    <div class="hero-txt">
-      <span class="hero-sur">Révision en ostéopathie · P1 à P5</span>
-      <h2 id="t-hero">Bienvenue sur EOPour les nuls</h2>
-      <p>Des cours structurés, des QCM corrigés proposition par proposition et une répétition espacée qui repropose chaque question au bon moment.</p>
-      <div class="hero-btns"><a class="btn btn-primary" href="#cours">Parcourir les cours</a>${!u && C.comptesActifs ? `<a class="btn" href="#profil" id="hero-inscription">Créer un compte</a>` : ""}</div>
-    </div>
-    <ul class="hero-points">
-      <li>${ICONES.livre}<span><b>Cours structurés</b><small>Fiches, cartes et schémas, rangés par année et par matière</small></span></li>
-      <li>${ICONES.qcm}<span><b>QCM corrigés</b><small>Annales et variantes, avec l'explication de chaque proposition</small></span></li>
-      <li>${ICONE_REVOIR}<span><b>Répétition espacée</b><small>Chaque question revient juste avant d'être oubliée</small></span></li>
-    </ul>
-    <button class="icon-btn hero-fermer" type="button" id="fermer-bienvenue" aria-label="Masquer la présentation">${ICONE.fermer}</button>
-  </section>`;
-}
-
-/** Révision d'examen (veille au soir, matin même) : accès direct aux séances guidées des modules qui en ont une. */
-function carteExamen() {
-  const mods = outilsVisibles().filter((o) => o.apprendre);
-  if (!mods.length) return "";
-  const h = new Date().getHours(), soir = h >= 17 || h < 4, matin = h >= 4 && h < 12;
-  const titre = "Avant un examen";
-  const sous = soir ? "Veille : diagnostic express, travail des points non sus, examen blanc."
-    : matin ? "Matin : échauffement de 15 minutes sur les points faibles, puis antisèche."
-    : "Diagnostic express, points faibles, examen blanc au format du CC.";
-  return `<section class="bloc" aria-labelledby="t-exam"><div class="bloc-tete"><h2 id="t-exam">${titre}</h2></div><p class="sub">${sous}</p>
-    <div class="exam-mods">${mods.map((o) => {
-      const m = maitriseModule(o.id);
-      return `<div class="carte exam-mod"><span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-        <span class="exam-nom"><b>${esc(o.titre)}</b><small>${m != null ? "maîtrise " + m + " %" : "pas encore commencé"}</small></span>
-        <span class="exam-btns"><a class="btn btn-sm${soir ? " btn-primary" : ""}" href="${esc(o.fichier)}?seance=veille#apprendre" data-outil="${esc(o.id)}">Veille · 45 min</a><a class="btn btn-sm${matin ? " btn-primary" : ""}" href="${esc(o.fichier)}?seance=matin#apprendre" data-outil="${esc(o.id)}">Matin · 15 min</a><a class="btn btn-sm" href="${esc(o.fichier)}?seance=examen#apprendre" data-outil="${esc(o.id)}">Examen blanc</a></span></div>`;
-    }).join("")}</div></section>`;
-}
-
-function carteAnnonce() {
-  const a = CAT.annonce;
-  if (!a || !a.texte) return "";
-  try { if (localStorage.getItem("annonce-vue") === a.id) return ""; } catch {}
-  const cible = !a.lien ? "" : a.lien.startsWith("#") ? anneeDe(a.lien.slice(1))?.nom : OUTILS.find((o) => o.fichier === a.lien)?.titre;
-  return `<div class="annonce" id="annonce" role="note"><span class="annonce-ico" aria-hidden="true">${ICONES.megaphone}</span>
-    <div class="annonce-txt"><b>${esc(a.titre || "Annonce")}</b><p>${esc(a.texte)}</p>${a.lien && cible ? `<a class="btn btn-primary annonce-btn" href="${esc(a.lien)}">${esc(cible)} →</a>` : ""}</div>
-    <button class="icon-btn" type="button" id="fermer-annonce" aria-label="Masquer l'annonce">${ICONE.fermer}</button></div>`;
-}
-
 try { for (const k of Object.keys(localStorage)) if (k.startsWith("plan:")) localStorage.removeItem(k); } catch {}
-
-function dernierOutil() {
-  try { return outilsVisibles().find((o) => o.id === localStorage.getItem("dernier-outil")) || null; } catch { return null; }
-}
 
 const COULEURS_ANNEES = ["#3b82f6", "#6366f1", "#14b8a6", "#f59e0b", "#ef6b5b", "#a855f7", "#64748b"];
 const couleurAnnee = (a) => COULEURS_ANNEES[Math.max(0, CAT.annees.indexOf(a)) % COULEURS_ANNEES.length];
@@ -362,29 +308,7 @@ const ICONE_REVOIR = svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5
 const ICONE_ERREUR = svg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>');
 const ICONE_JOUER = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
-/** Maîtrise par catégorie du dernier outil qui a des catégories (sinon le premier). */
-function blocMaitrise() {
-  const o = [dernierOutil(), ...outilsVisibles()].find((x) => x && (x.categories || []).length);
-  if (!o) return "";
-  const m = C.maitrise(o.id);
-  const masques = CAT.masques[o.id] || [];
-  const cats = o.categories.filter(([id]) => !masques.includes(id));
-  const vues = Object.values(m).reduce((a, x) => a + x.vues, 0);
-  if (!vues) return ""; // rien de commencé : le bloc apparaît avec les premières réponses
-  return `<section class="bloc" aria-labelledby="t-maitrise">
-    <div class="bloc-tete"><h2 id="t-maitrise">Maîtrise · ${esc(o.titre)}</h2>
-      <span class="legende-maitrise" aria-hidden="true"><i class="n1"></i>Vu <i class="n2"></i>En progrès <i class="n3"></i>Familier <i class="n4"></i>Maîtrisé</span></div>
-    <div class="carte maitrise">${cats.map(([id, nom]) => {
-      const x = m[id], n = x?.niveau || 0;
-      return `<a class="maitrise-ligne" href="${esc(o.fichier + (o.lienCategorie ? o.lienCategorie + id : ""))}" data-outil="${esc(o.id)}">
-        <span class="maitrise-nom"><b>${esc(nom)}</b><small>${C.NIVEAUX_MAITRISE[n]}${x ? ` · ${x.justes}/${x.vues} juste${x.justes > 1 ? "s" : ""}` : ""}</small></span>
-        <span class="segments n${n}" role="img" aria-label="${esc(nom)} : ${C.NIVEAUX_MAITRISE[n]}"><i></i><i></i><i></i><i></i></span></a>`;
-    }).join("")}
-    </div>
-  </section>`;
-}
-
-/** Les années en cartes (accueil et page « Mes cours »). */
+/** Les années en cartes (page « Mes cours »). */
 function cartesAnnees() {
   return `<div class="annees-cartes">${CAT.annees.filter((a) => !anneeMasquee(a)).map((a) => {
     if (a.verrou) return `<div class="annee-carte verrou"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous || "Bientôt")}</small></div>`;
@@ -398,7 +322,7 @@ function cartesAnnees() {
   }).join("")}</div>`;
 }
 
-/* Notion du jour : un mot du lexique de M.E. (chargé seulement si l'outil est visible) */
+/* Lexique de M.E., pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE = null;
 function chargerLexique() {
   if (LEXIQUE) return Promise.resolve(LEXIQUE);
@@ -429,33 +353,7 @@ function chargerLexiqueDuo() {
     document.head.append(s);
   });
 }
-async function remplirNotionDuJour(r) {
-  const el = $("#notion-jour");
-  const me = outilsVisibles().find((o) => o.id === "me-revision");
-  if (!el || !me) return;
-  const termes = await chargerLexique();
-  if (r !== rendu || !termes.length) return;
-  const n = Math.floor(Date.now() / 864e5) % termes.length;
-  const t = termes[n];
-  el.innerHTML = `<span class="rail-titre">Notion du jour</span><b class="notion-nom">${esc(t.t)}</b><p>${esc(t.d)}</p>${t.r ? `<p class="notion-astuce">${esc(t.r)}</p>` : ""}<a class="lien" href="${esc(me.fichier)}#lexique" data-outil="me-revision">Voir dans le lexique →</a>`;
-  el.hidden = false;
-}
 
-function railAujourdhui() {
-  const a = C.activiteLocale();
-  const objectif = Number(R.lire().objectif) || 3;
-  const ajd = a[C.jourCle()] || 0;
-  const serie = C.serieJours(a);
-  const pct = Math.min(1, ajd / objectif);
-  const nouveaux = outilsVisibles().filter((o) => place(o).nouveau);
-  return `<aside class="rail" aria-label="À côté">
-    ${modeFun() ? `<section class="carte rail-objectif">
-      <svg width="58" height="58" viewBox="0 0 64 64" role="img" aria-label="Objectif du jour : ${Math.min(ajd, objectif)} QCM sur ${objectif}"><circle cx="32" cy="32" r="26" fill="none" stroke-width="7" style="stroke: var(--bg-2);"/><circle cx="32" cy="32" r="26" fill="none" stroke-width="7" stroke-linecap="round" style="stroke: var(--accent);" stroke-dasharray="${(163.4 * pct).toFixed(1)} 163.4" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" style="fill: var(--text); font: 700 15px Inter, sans-serif;">${Math.min(ajd, objectif)}/${objectif}</text></svg>
-      <span><b>${serie ? `Série de ${pluriel(serie, "jour")}` : "Pas encore de série"}</b><small>Objectif du jour</small></span></section>` : ""}
-    <section class="carte rail-notion" id="notion-jour" hidden></section>
-    ${nouveaux.length ? `<section class="carte"><span class="rail-titre">Nouveau</span>${nouveaux.slice(0, 4).map((o) => `<a class="rail-outil" href="${esc(o.fichier)}" data-outil="${esc(o.id)}"><span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span><span><b>${esc(o.titre)}</b><small>${esc([o.type, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "))}</small></span></a>`).join("")}</section>` : ""}
-  </aside>`;
-}
 
 /** Retient l'outil ouvert (pour « Reprendre ») quand on clique sur un lien qui porte data-outil. */
 function brancherDernierOutil(racine = vue) {
@@ -464,27 +362,300 @@ function brancherDernierOutil(racine = vue) {
 
 const dateDuJour = () => { const d = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }); return d.charAt(0).toUpperCase() + d.slice(1); };
 
+/* ---------- Aujourd'hui : calendrier de la promo ----------
+   Toute la page d'accueil. Événements publiés par l'admin (compte.js : site/calendrier) : cours, TD, CC, partiels.
+   En tête, les contrôles à venir (CC, partiels) ; puis la semaine ou le mois. L'admin ajoute, modifie, duplique et supprime
+   depuis cette page ; « Répéter chaque semaine » crée une série (même identifiant serie). */
+const TYPES_EV = {
+  cours: { nom: "Cours" },
+  td: { nom: "TD / pratique", court: "TD" },
+  cc: { nom: "CC", long: "Contrôle continu", examen: true },
+  partiel: { nom: "Partiel", long: "Partiel", examen: true },
+  autre: { nom: "Autre" },
+};
+const typeEv = (e) => TYPES_EV[e.type] || TYPES_EV.cours;
+const JOURS_COURTS = ["Lun.", "Mar.", "Mer.", "Jeu.", "Ven.", "Sam.", "Dim."];
+const ICO_PLUS = svg('<path d="M12 5v14M5 12h14"/>');
+const ICO_SUIVANT = svg('<path d="M9 5l7 7-7 7"/>');
+const ICO_HEURE = svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>');
+const ICO_LIEU = svg('<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>');
+const ICO_AGENDA = svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>');
+const CAL = (() => {
+  let v = "semaine", a = "";
+  try { v = localStorage.getItem("calendrier-vue") === "mois" ? "mois" : "semaine"; a = localStorage.getItem("calendrier-annee") || ""; } catch {}
+  return { vue: v, annee: a, ref: C.jourCle(), choisi: C.jourCle() };
+})();
+const dateDe = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j); };
+const decaler = (cle, n) => { const d = dateDe(cle); d.setDate(d.getDate() + n); return C.jourCle(d); };
+const lundiDe = (cle) => decaler(cle, -((dateDe(cle).getDay() + 6) % 7));
+const majuscule = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const fmtDate = (cle, o) => dateDe(cle).toLocaleDateString("fr-FR", o);
+const dateLongue = (cle, annee) => majuscule(fmtDate(cle, { weekday: "long", day: "numeric", month: "long", ...(annee ? { year: "numeric" } : {}) }));
+const heure = (h) => { const [H, M] = h.split(":"); return Number(H) + "h" + (M === "00" ? "" : M); };
+const horaire = (e) => (e.debut ? heure(e.debut) + (e.fin ? " – " + heure(e.fin) : "") : "Toute la journée");
+const nomEv = (e) => e.matiere || e.titre || typeEv(e).nom;
+const teinteEv = (e) => teinte(e.matiere || e.titre || e.type);
+/** Événements à afficher (filtre d'année), triés par date puis heure. */
+function evenementsCal(tous = C.calendrierLocal()) {
+  return Object.entries(tous).map(([id, e]) => ({ id, ...e }))
+    .filter((e) => !CAL.annee || !e.annee || e.annee === CAL.annee)
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.debut || "").localeCompare(b.debut || ""));
+}
+const badgeEv = (e) => { const t = typeEv(e); return t.examen ? `<span class="cal-badge">${t.nom}</span>` : t.court ? `<span class="cal-badge doux">${t.court}</span>` : ""; };
+
+/** Un événement dans la semaine ou la liste d'un jour. */
+function puceEv(e) {
+  return `<button class="cal-ev${typeEv(e).examen ? " examen" : ""}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">
+    <span class="cal-ev-haut">${badgeEv(e)}<span class="cal-heure">${horaire(e)}</span></span>
+    <b class="cal-nom">${esc(nomEv(e))}</b>${e.titre && e.matiere ? `<small>${esc(e.titre)}</small>` : ""}
+    ${e.prof ? `<small>${esc(e.prof)}</small>` : ""}${e.salle ? `<small class="cal-salle">${ICO_LIEU}${esc(e.salle)}</small>` : ""}
+  </button>`;
+}
+
+function vueSemaineCal(evs) {
+  const l = lundiDe(CAL.ref), auj = C.jourCle();
+  const jours = Array.from({ length: 7 }, (_, i) => decaler(l, i));
+  const du = (j) => evs.filter((e) => e.date === j);
+  const weekend = du(jours[5]).length + du(jours[6]).length > 0;
+  return `<div class="cal-semaine${weekend ? " avec-we" : ""}">${jours.map((j, i) => {
+    if (i > 4 && !weekend) return "";
+    const liste = du(j);
+    return `<section class="cal-col${j === auj ? " auj" : ""}${j < auj ? " passe" : ""}" aria-label="${esc(dateLongue(j))}">
+      <header class="cal-col-tete"><span>${JOURS_COURTS[i]}</span><b>${dateDe(j).getDate()}</b>${j === auj ? `<em>Aujourd'hui</em>` : ""}
+        ${jeSuisAdmin ? `<button class="cal-plus" type="button" data-ajout="${j}" aria-label="Ajouter un événement le ${esc(fmtDate(j, { day: "numeric", month: "long" }))}">${ICO_PLUS}</button>` : ""}</header>
+      <div class="cal-col-liste">${liste.length ? liste.map(puceEv).join("") : `<span class="cal-rien">Rien de prévu</span>`}</div></section>`;
+  }).join("")}</div>`;
+}
+
+function vueMoisCal(evs) {
+  const premier = CAL.ref.slice(0, 8) + "01", mois = premier.slice(0, 7), auj = C.jourCle();
+  const d = dateDe(premier), dernier = C.jourCle(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+  const cases = [];
+  for (let j = lundiDe(premier); j <= dernier || cases.length % 7; j = decaler(j, 1)) cases.push(j);
+  if (!CAL.choisi.startsWith(mois)) CAL.choisi = auj.startsWith(mois) ? auj : premier;
+  const du = (j) => evs.filter((e) => e.date === j);
+  const choisi = du(CAL.choisi);
+  return `<div class="cal-mois" role="grid" aria-label="${esc(majuscule(fmtDate(premier, { month: "long", year: "numeric" })))}">
+    ${JOURS_COURTS.map((j) => `<span class="cal-mois-jour" aria-hidden="true">${j.slice(0, 3)}</span>`).join("")}
+    ${cases.map((j) => {
+      const liste = du(j), n = liste.length;
+      return `<div class="cal-case${j.startsWith(mois) ? "" : " hors"}${j === auj ? " auj" : ""}${j === CAL.choisi ? " choisi" : ""}">
+        <button class="cal-num" type="button" data-jour="${j}" aria-pressed="${j === CAL.choisi}" aria-label="${esc(dateLongue(j))}${n ? ", " + pluriel(n, "événement") : ""}"><span>${dateDe(j).getDate()}</span></button>
+        <div class="cal-case-ev">${liste.slice(0, 3).map((e) => `<button class="cal-mini${typeEv(e).examen ? " examen" : ""}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">${typeEv(e).examen ? `<b>${typeEv(e).nom}</b> ` : ""}${e.debut ? heure(e.debut) + " " : ""}${esc(nomEv(e))}</button>`).join("")}${n > 3 ? `<button class="cal-encore" type="button" data-jour="${j}">+${n - 3}</button>` : ""}</div>
+        <span class="cal-points" aria-hidden="true">${liste.slice(0, 4).map((e) => `<i class="${typeEv(e).examen ? "examen" : ""}" style="--h:${teinteEv(e)}"></i>`).join("")}</span>
+      </div>`;
+    }).join("")}
+  </div>
+  <section class="cal-jour" aria-live="polite">
+    <div class="cal-jour-tete"><h3>${esc(dateLongue(CAL.choisi))}</h3>${jeSuisAdmin ? `<button class="btn btn-sm" type="button" data-ajout="${CAL.choisi}">${ICO_PLUS}Ajouter</button>` : ""}</div>
+    <div class="cal-jour-liste">${choisi.length ? choisi.map(puceEv).join("") : `<p class="cal-rien">Rien de prévu ce jour-là.</p>`}</div>
+  </section>`;
+}
+
+/** Contrôles des 4 prochains mois (CC, partiels), bien visibles en tête de page. */
+function bandeauControles(evs) {
+  const auj = C.jourCle(), lim = decaler(auj, 120);
+  const ex = evs.filter((e) => typeEv(e).examen && e.date >= auj && e.date <= lim).slice(0, 4);
+  if (!ex.length) return "";
+  return `<section class="cal-controles" aria-labelledby="t-controles"><h2 id="t-controles" class="cal-sur">Prochains contrôles</h2>
+    <div class="cal-controles-liste">${ex.map((e) => {
+      const n = Math.round((dateDe(e.date) - dateDe(auj)) / 864e5);
+      return `<button class="cal-controle" type="button" data-ev="${esc(e.id)}">
+        <span class="cal-j">${n === 0 ? "<b>Aujourd'hui</b>" : n === 1 ? "<b>Demain</b>" : `<small>J-</small><b>${n}</b>`}</span>
+        <span class="cal-controle-txt"><span class="cal-badge">${typeEv(e).long}</span><b>${esc(nomEv(e))}</b>
+          <small>${esc(dateLongue(e.date))}${e.debut ? " · " + horaire(e) : ""}${e.salle ? " · " + esc(e.salle) : ""}</small></span></button>`;
+    }).join("")}</div></section>`;
+}
+
+/** Puces d'année, seulement si le calendrier en mélange plusieurs. */
+function filtreAnneesCal(tous) {
+  const ids = new Set(Object.values(tous).map((e) => e.annee).filter(Boolean));
+  const an = CAT.annees.filter((a) => ids.has(a.id));
+  if (an.length < 2 && !CAL.annee) return "";
+  return `<div class="cal-filtre"><div class="segmente cal-annees" role="group" aria-label="Année"><button type="button" data-annee="" aria-pressed="${!CAL.annee}">Toutes</button>${an.map((a) => `<button type="button" data-annee="${esc(a.id)}" aria-pressed="${CAL.annee === a.id}">${esc(a.nom)}</button>`).join("")}</div></div>`;
+}
+
 function vueAccueil() {
-  const r = rendu;
-  const u = C.utilisateur();
-  const prenom = u?.nom ? String(u.nom).trim().split(/\s+/)[0] : "";
-  vue.innerHTML = `<div class="page">
-    <div class="page-corps">
-      <header class="page-tete"><span class="page-sur">${dateDuJour()}</span><h1>${prenom ? "Bonjour, " + esc(prenom) : "Bonjour"}</h1></header>
-      ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
-      ${carteAnnonce()}${carteBienvenue()}
-      ${carteExamen()}
-      ${blocMaitrise()}
-      <section class="bloc" aria-labelledby="t-cours"><div class="bloc-tete"><h2 id="t-cours">Mes cours</h2><a class="lien" href="#cours">Tout voir</a></div>${cartesAnnees()}</section>
-    </div>
-    ${railAujourdhui()}
+  const r = rendu, avant = JSON.stringify(C.calendrierLocal());
+  dessinerCalendrier();
+  C.chargerCalendrier().then(() => { if (r === rendu && JSON.stringify(C.calendrierLocal()) !== avant) dessinerCalendrier(); });
+}
+function dessinerCalendrier() {
+  const tous = C.calendrierLocal();
+  if (CAL.annee && !CAT.annees.some((a) => a.id === CAL.annee)) CAL.annee = "";
+  const evs = evenementsCal(tous), mois = CAL.vue === "mois";
+  const l = lundiDe(CAL.ref), dim = decaler(l, 6);
+  const titre = mois ? majuscule(fmtDate(CAL.ref, { month: "long", year: "numeric" }))
+    : l.slice(0, 7) === dim.slice(0, 7) ? `${dateDe(l).getDate()} – ${fmtDate(dim, { day: "numeric", month: "long", year: "numeric" })}`
+    : `${fmtDate(l, { day: "numeric", month: "short" })} – ${fmtDate(dim, { day: "numeric", month: "short", year: "numeric" })}`;
+  const legende = Object.entries(TYPES_EV).filter(([k]) => k !== "autre").map(([k, t]) => `<span class="cal-leg ${t.examen ? "examen" : k}">${t.examen ? `<span class="cal-badge">${t.nom}</span>${t.long !== t.nom ? t.long : ""}` : t.court ? `<span class="cal-badge doux">${t.court}</span>Travaux dirigés, pratique` : "<i></i>Cours"}</span>`).join("");
+  vue.innerHTML = `<div class="cal-page">
+    ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
+    <header class="cal-tete"><div><span class="page-sur">${dateDuJour()}</span><h1>Calendrier</h1></div>
+      ${jeSuisAdmin ? `<button class="btn btn-primary" type="button" data-ajout="${mois ? CAL.choisi : C.jourCle()}">${ICO_PLUS}Ajouter un événement</button>` : ""}</header>
+    ${bandeauControles(evs)}
+    <section class="carte cal" aria-label="Calendrier">
+      <div class="cal-barre">
+        <div class="cal-nav"><button class="icon-btn" type="button" data-nav="-1" aria-label="${mois ? "Mois précédent" : "Semaine précédente"}">${ICONE.retour}</button>
+          <h2 class="cal-titre">${esc(titre)}</h2>
+          <button class="icon-btn" type="button" data-nav="1" aria-label="${mois ? "Mois suivant" : "Semaine suivante"}">${ICO_SUIVANT}</button></div>
+        <div class="cal-outils"><button class="btn btn-sm" type="button" data-nav="0">Aujourd'hui</button>
+          <div class="segmente" role="group" aria-label="Affichage"><button type="button" data-cvue="semaine" aria-pressed="${!mois}">Semaine</button><button type="button" data-cvue="mois" aria-pressed="${mois}">Mois</button></div></div>
+        ${filtreAnneesCal(tous)}
+      </div>
+      ${mois ? vueMoisCal(evs) : vueSemaineCal(evs)}
+    </section>
+    ${Object.keys(tous).length ? "" : `<p class="cal-note">${jeSuisAdmin ? "Aucun événement publié. « Ajouter un événement » ou le + d'un jour." : "Aucun événement publié pour l'instant."}</p>`}
+    <div class="cal-legende" aria-label="Légende">${legende}</div>
   </div>`;
   $("#accueil-maint")?.addEventListener("click", formMaintenance);
-  $("#fermer-annonce")?.addEventListener("click", () => { try { localStorage.setItem("annonce-vue", CAT.annonce.id); } catch {} $("#annonce").remove(); });
-  $("#fermer-bienvenue")?.addEventListener("click", () => { try { localStorage.setItem("bienvenue-vue", "1"); } catch {} $("#bienvenue").remove(); });
-  $("#hero-inscription")?.addEventListener("click", () => { modeInscription = true; });
-  brancherDernierOutil();
-  remplirNotionDuJour(r);
+  $(".cal-page").addEventListener("click", (ev) => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.ev) return ouvrirEvenement(d.ev);
+    if (d.ajout) return formEvenement(null, { date: d.ajout });
+    if (d.jour) { CAL.choisi = d.jour; return dessinerCalendrier(); }
+    if (d.nav) {
+      const n = Number(d.nav);
+      if (!n) { CAL.ref = CAL.choisi = C.jourCle(); }
+      else if (mois) { const x = dateDe(CAL.ref); CAL.ref = C.jourCle(new Date(x.getFullYear(), x.getMonth() + n, 1)); }
+      else CAL.ref = decaler(CAL.ref, 7 * n);
+      return dessinerCalendrier();
+    }
+    if (d.cvue) { CAL.vue = d.cvue; try { localStorage.setItem("calendrier-vue", d.cvue); } catch {} return dessinerCalendrier(); }
+    if ("annee" in d) { CAL.annee = d.annee; try { localStorage.setItem("calendrier-annee", d.annee); } catch {} return dessinerCalendrier(); }
+  });
+}
+
+/** Fiche d'un événement ; « Ajouter à l'agenda » pour tous, Modifier / Dupliquer / Supprimer pour l'admin. */
+function ouvrirEvenement(id) {
+  const e = C.calendrierLocal()[id];
+  if (!e) return;
+  const t = typeEv(e), an = e.annee ? anneeDe(e.annee) : null;
+  const ligne = (ico, txt) => (txt ? `<li>${ico}<span>${txt}</span></li>` : "");
+  ouvrirModal(`<div class="cal-fiche${t.examen ? " examen" : ""}" style="--h:${teinteEv(e)}">
+      <span class="cal-badge${t.examen ? "" : " doux"}">${esc(t.long || t.nom)}</span>
+      <h3>${esc(nomEv(e))}</h3>${e.titre && e.matiere ? `<p>${esc(e.titre)}</p>` : ""}
+      <ul class="cal-infos">
+        ${ligne(ICONES.calendrier, esc(dateLongue(e.date, true)))}${ligne(ICO_HEURE, horaire(e))}
+        ${ligne(ICONE.user, esc(e.prof))}${ligne(ICO_LIEU, esc(e.salle))}${ligne(ICONES.livre, an ? esc(an.nom) : "")}${ligne(ICONES.info, esc(e.note))}
+      </ul></div>
+    <div class="modal-btns">
+      <button class="btn" type="button" data-ics>${ICO_AGENDA}Ajouter à l'agenda</button>
+      ${jeSuisAdmin ? `<button class="btn btn-primary" type="button" data-modif>${ICONES.crayon}Modifier</button><button class="btn" type="button" data-dupli>Dupliquer</button><button class="btn btn-danger" type="button" data-suppr>${ICONES.poubelle}Supprimer</button>` : ""}
+      <button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    $("[data-ics]", m).onclick = () => telechargerIcs(id, e);
+    if (!jeSuisAdmin) return;
+    $("[data-modif]", m).onclick = () => formEvenement(id);
+    $("[data-dupli]", m).onclick = () => formEvenement(null, { ...e, serie: "" });
+    $("[data-suppr]", m).onclick = () => supprimerEvenement(id);
+  });
+}
+
+/** Fichier .ics d'un événement (s'ouvre dans l'agenda du téléphone ou de l'ordinateur). */
+function telechargerIcs(id, e) {
+  const d = e.date.replace(/-/g, ""), h = (x) => x.replace(":", "") + "00";
+  const txt = (s) => String(s).replace(/[\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+  const t = typeEv(e);
+  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EOPour les nuls//Calendrier//FR", "BEGIN:VEVENT",
+    `UID:${id}@eopourlesnuls`, "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
+    ...(e.debut ? [`DTSTART:${d}T${h(e.debut)}`, `DTEND:${d}T${h(e.fin || e.debut)}`] : [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${decaler(e.date, 1).replace(/-/g, "")}`]),
+    "SUMMARY:" + txt((t.examen ? t.nom + " · " : "") + nomEv(e) + (e.titre && e.matiere ? " · " + e.titre : "")),
+    ...(e.salle ? ["LOCATION:" + txt(e.salle)] : []),
+    ...(e.prof || e.note ? ["DESCRIPTION:" + txt([e.prof, e.note].filter(Boolean).join("\n"))] : []),
+    "END:VEVENT", "END:VCALENDAR"];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([lignes.join("\r\n")], { type: "text/calendar" }));
+  a.download = slug(nomEv(e)) + "-" + e.date + ".ics";
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/** Admin : ajouter (id null, base = valeurs de départ) ou modifier un événement. */
+function formEvenement(id, base = {}) {
+  const e = id ? C.calendrierLocal()[id] : null;
+  if (id && !e) return;
+  const v = { type: "cours", date: C.jourCle(), debut: "", fin: "", matiere: "", prof: "", salle: "", titre: "", note: "", annee: CAL.annee || "", ...(e || {}), ...base };
+  const mats = [...new Map(CAT.matieres.map((x) => [x.nom, x])).values()];
+  ouvrirModal(`<h3>${id ? "Modifier l'événement" : "Nouvel événement"}</h3>
+    <form class="cal-form" novalidate>
+      <div class="segmente cal-types" role="group" aria-label="Type">${Object.entries(TYPES_EV).map(([k, t]) => `<button type="button" data-type="${k}" aria-pressed="${v.type === k}">${esc(t.court || t.nom)}</button>`).join("")}</div>
+      <label class="champ-lab">Matière<input class="champ" name="matiere" list="cal-matieres" maxlength="80" autocomplete="off" value="${esc(v.matiere)}"></label>
+      <datalist id="cal-matieres">${mats.map((x) => `<option value="${esc(x.nom)}">${esc(x.complet || "")}</option>`).join("")}</datalist>
+      <label class="champ-lab"><span>Intitulé <small>facultatif</small></span><input class="champ" name="titre" maxlength="80" placeholder="Ex. : rattrapage, examen pratique" value="${esc(v.titre)}"></label>
+      <div class="cal-form-ligne trois"><label class="champ-lab">Date<input class="champ" type="date" name="date" required value="${esc(v.date)}"></label>
+        <label class="champ-lab">Début<input class="champ" type="time" name="debut" value="${esc(v.debut)}"></label>
+        <label class="champ-lab">Fin<input class="champ" type="time" name="fin" value="${esc(v.fin)}"></label></div>
+      <div class="cal-form-ligne"><label class="champ-lab">Professeur<input class="champ" name="prof" maxlength="60" value="${esc(v.prof)}"></label>
+        <label class="champ-lab">Salle<input class="champ" name="salle" maxlength="40" value="${esc(v.salle)}"></label></div>
+      <label class="champ-lab">Année<select class="champ" name="annee"><option value="">Toutes les années</option>${CAT.annees.map((a) => `<option value="${esc(a.id)}"${v.annee === a.id ? " selected" : ""}>${esc(a.nom)}</option>`).join("")}</select></label>
+      <label class="champ-lab"><span>Note <small>facultatif</small></span><textarea class="champ" name="note" rows="2" maxlength="300">${esc(v.note)}</textarea></label>
+      ${id ? "" : `<div class="cal-form-ligne rep"><label class="champ-lab">Répéter<select class="champ" name="rep"><option value="0">Une seule fois</option><option value="7">Chaque semaine</option><option value="14">Toutes les deux semaines</option></select></label>
+        <label class="champ-lab" data-jusqua hidden>Jusqu'au<input class="champ" type="date" name="jusqua"></label></div>`}
+      ${e?.serie ? `<label class="cal-coche"><input type="checkbox" name="suite" checked><span>Appliquer aussi aux événements suivants de la série (sauf la date)</span></label>` : ""}
+      <p class="erreur" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    m.classList.add("modal-cal");
+    const f = $("form", m), err = $(".erreur", f);
+    let type = v.type;
+    m.querySelectorAll("[data-type]").forEach((b) => (b.onclick = () => { type = b.dataset.type; m.querySelectorAll("[data-type]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+    if (f.rep) f.rep.onchange = () => { $("[data-jusqua]", f).hidden = f.rep.value === "0"; };
+    f.matiere.onchange = () => { const x = mats.find((y) => y.nom === f.matiere.value.trim()); if (x?.prof && !f.prof.value.trim()) f.prof.value = x.prof; };
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      const val = (n) => f[n].value.trim();
+      const d = { type, date: val("date"), debut: val("debut"), fin: val("fin"), matiere: val("matiere"), prof: val("prof"), salle: val("salle"), titre: val("titre"), note: val("note"), annee: f.annee.value };
+      const pas = Number(f.rep?.value || 0), jusqua = f.jusqua?.value || "";
+      const faute = !/^\d{4}-\d{2}-\d{2}$/.test(d.date) ? "Date manquante."
+        : !d.matiere && !d.titre ? "Indiquer une matière ou un intitulé."
+        : d.fin && !d.debut ? "Indiquer aussi l'heure de début."
+        : d.debut && d.fin && d.fin <= d.debut ? "L'heure de fin doit suivre l'heure de début."
+        : pas && !(jusqua > d.date) ? "Date de fin de la répétition manquante ou antérieure à la date."
+        : pas && (dateDe(jusqua) - dateDe(d.date)) / 864e5 / pas >= 80 ? "80 répétitions au plus." : "";
+      if (faute) { err.textContent = faute; err.hidden = false; return; }
+      const maj = {};
+      if (id) {
+        maj[id] = { ...d, serie: e.serie || "" };
+        if (e.serie && f.suite?.checked) for (const [k, x] of Object.entries(C.calendrierLocal())) if (k !== id && x.serie === e.serie && x.date > e.date) maj[k] = { ...d, date: x.date, serie: x.serie };
+      } else {
+        const serie = pas ? C.nouvelIdEvenement() : "";
+        for (let j = d.date; ; j = decaler(j, pas)) { maj[C.nouvelIdEvenement()] = { ...d, date: j, serie }; if (!pas || decaler(j, pas) > jusqua) break; }
+      }
+      const b = $("[type=submit]", f);
+      b.disabled = true;
+      try {
+        await C.enregistrerEvenements(maj);
+        const n = Object.keys(maj).length;
+        fermerModal();
+        toast(n > 1 ? `${n} événements enregistrés` : "Événement enregistré");
+        CAL.ref = CAL.choisi = d.date;
+        if (vue.querySelector(".cal-page")) dessinerCalendrier();
+      } catch (x) { err.textContent = C.messageErreur(x) || "Enregistrement impossible."; err.hidden = false; b.disabled = false; }
+    };
+  });
+}
+
+/** Admin : supprimer un événement (ou, dans une série, celui-ci et les suivants). */
+function supprimerEvenement(id) {
+  const tous = C.calendrierLocal(), e = tous[id];
+  if (!e) return;
+  const effacer = async (ids) => {
+    try { await C.enregistrerEvenements(Object.fromEntries(ids.map((k) => [k, null]))); toast(ids.length > 1 ? `${ids.length} événements supprimés` : "Événement supprimé"); }
+    catch (x) { toast(C.messageErreur(x) || "Suppression impossible"); }
+    if (vue.querySelector(".cal-page")) dessinerCalendrier();
+  };
+  const suite = e.serie ? Object.keys(tous).filter((k) => tous[k].serie === e.serie && tous[k].date >= e.date) : [id];
+  const quoi = `${nomEv(e)}, ${dateLongue(e.date)}`;
+  if (suite.length < 2) return confirmer("Supprimer l'événement ?", `${quoi}. Il disparaît du calendrier de tout le monde.`, "Supprimer", () => effacer([id]));
+  ouvrirModal(`<h3>Supprimer l'événement ?</h3><p>${esc(quoi)}. Cet événement fait partie d'une série.</p>
+    <div class="modal-btns"><button class="btn btn-danger" type="button" data-un>Supprimer celui-ci</button>
+      <button class="btn btn-danger" type="button" data-suite>Supprimer celui-ci et les ${suite.length - 1} suivants</button>
+      <button class="btn" type="button" data-fermer>Annuler</button></div>`, (m) => {
+    $("[data-un]", m).onclick = () => { fermerModal(); effacer([id]); };
+    $("[data-suite]", m).onclick = () => { fermerModal(); effacer(suite); };
+  });
 }
 
 /* ---------- Mes cours : toutes les années ---------- */
@@ -1932,7 +2103,7 @@ function ficheMembre(m) {
   });
 }
 
-/* ---------- Admin ▸ Organisation : annonce, années, matières, outils, images, sauvegarde ---------- */
+/* ---------- Admin ▸ Organisation : calendrier, années, matières, outils, images, sauvegarde ---------- */
 const copieCat = () => JSON.parse(JSON.stringify({ annees: CAT.annees, matieres: CAT.matieres, outils: CAT.outils, masques: CAT.masques, annonce: CAT.annonce || null, images: CAT.images || {}, verrous: CAT.verrous || {} }));
 
 /** Publie une nouvelle organisation : visible tout de suite par tout le monde. */
@@ -2027,17 +2198,14 @@ function vueOrganisation(onglets) {
       <div class="adm-cats">${o.categories.map(([cid, nom]) => { const off = (CAT.masques[o.id] || []).includes(cid); return `<span class="adm-cat-paire"><button type="button" class="adm-cat${off ? " off" : ""}" data-cat="${esc(cid)}" aria-pressed="${!off}">${esc(nom)}</button><button type="button" class="adm-cat-img" data-catimg="${esc(cid)}" aria-label="Image de ${esc(nom)}" title="Image de ${esc(nom)}">${imgs[cid] ? `<img data-media="${esc(imgs[cid])}" alt="">` : "🖼"}</button><button type="button" class="adm-cat-verrou" data-catverrou="${esc(cid)}" aria-pressed="${!!C.verrouDe(CAT, "c:" + o.id + ":" + cid)}" aria-label="Accès à ${esc(nom)}" title="Accès à ${esc(nom)}">${ICONE_VERROU}</button></span>`; }).join("")}</div>` : ""}
     </div>`;
   };
-  const ann = CAT.annonce;
 
   vue.innerHTML = `<h1 class="titre-vue">Admin</h1>${onglets}
   <div class="reglages admin-org">
     <p class="note adm-note">${catPublie ? "Chaque changement est publié tout de suite pour tous les membres." : "Organisation tirée de outils.js : le premier changement la publiera pour tous les membres."}</p>
 
-    <h2>Annonce</h2>
+    <h2>Calendrier</h2>
     <div class="groupe">
-      ${ann ? `<div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${ICONES.megaphone}</span><span class="ligne-txt"><b>${esc(ann.titre || "Annonce")}</b><small>${esc(ann.texte)}</small></span>
-        ${btnAdm("annonce", "", ICO.crayon, "Modifier l'annonce")}${btnAdm("suppr-annonce", "", ICO.poubelle, "Retirer l'annonce", "danger")}</div>`
-      : `<button class="ligne" type="button" data-adm="annonce" data-id=""><span class="ligne-ico" aria-hidden="true">${ICO.megaphone}</span><span class="ligne-txt"><b>Écrire une annonce</b><small>Un message en haut de l'accueil pour tout le monde</small></span><span class="chevron" aria-hidden="true">›</span></button>`}
+      <a class="ligne" href="#accueil"><span class="ligne-ico" aria-hidden="true">${ICONES.calendrier}</span><span class="ligne-txt"><b>Modifier le calendrier</b><small>Cours, TD, CC et partiels : directement sur l'accueil (« Ajouter un événement », ou un événement ▸ Modifier)</small></span><span class="chevron" aria-hidden="true">›</span></a>
     </div>
 
     <h2>Années</h2>
@@ -2487,8 +2655,6 @@ function actionAdmin(act, id) {
       break;
     }
     case "nouvel-outil": formNouvelOutil(id, null); break;
-    case "annonce": formAnnonce(); break;
-    case "suppr-annonce": confirmer("Retirer l'annonce ?", "Elle disparaît de l'accueil de tout le monde.", "Retirer", () => { const d = copieCat(); d.annonce = null; return publierCat(d, "Annonce retirée"); }); break;
     case "sauver": telechargerSauvegarde(); break;
     case "restaurer": choisirFichier("application/json,.json").then((f) => f && restaurerSauvegarde(f)); break;
   }
@@ -2716,7 +2882,7 @@ async function enregistrerBrouillon() {
 /* ---------- Navigation ---------- */
 const VUES = { accueil: vueAccueil, cours: vueCours, revoir: vueRevoir, erreurs: vueErreurs, recherche: vueRecherche, favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
 const LARGEUR_VUE = { profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
-const TITRES_VUE = { accueil: "Aujourd'hui", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Admin", "a-propos": "À propos" };
+const TITRES_VUE = { accueil: "Calendrier", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Admin", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
  *  (pas quand la même page est redessinée, par ex. à l'arrivée du catalogue : elle clignoterait). */

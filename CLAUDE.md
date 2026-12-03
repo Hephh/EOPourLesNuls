@@ -7,11 +7,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 ## Structure
 - `index.html` — l'appli, design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
-  téléphone. Vues `#accueil` (Aujourd'hui : maîtrise par catégorie, cours, colonne de droite),
+  téléphone. Vues `#accueil` (Aujourd'hui = **calendrier de la promo**, toute la page, voir « Calendrier » plus bas),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
   `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum et hématologie).
-  Nouveau visiteur (rien de commencé) : présentation du site en tête d'Aujourd'hui (`carteBienvenue`). Pied de page
-  commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ catégorie (`majBarreLaterale`, état gardé sur l'appareil) ;
+  Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ catégorie (`majBarreLaterale`, état gardé sur l'appareil) ;
   lien direct d'une catégorie : `lienCategorie` ou `chapitresTog` dans outils.js. Pages d'outils : `data-fil` et `data-retour` suivent la place
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
@@ -67,7 +66,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   puis seulement les blocs manqués, mini examen blanc, conseil de dormir), « Matin » 15 min (échauffement sur les points faibles,
   antisèche à lire ou écouter via speechSynthesis), « Examen blanc » (5 propositions énoncé → réponse, plusieurs justes, comme au
   CC), « Points faibles » (catégories < 70 % dans `Compte.maitrise`). Lien direct `?seance=veille|matin|examen#apprendre`
-  (encadré « Un examen demain ? » de l'accueil, modules marqués `apprendre: true` dans outils.js).
+  (modules marqués `apprendre: true` dans outils.js ; l'accueil n'affiche plus d'encadré, c'est le calendrier).
   Progression : `S.ap = { appris, c, duree, derniere, faibles }` ; tout l'état du module (clé = id, champ t) est synchronisé avec
   le compte : `enregistrerModule()` de compte.js → `users/{uid}.modules.<id>`, fusion « le plus récent gagne » dans synchroniser()
   (règles : champ `modules`). La maîtrise est publiée dans localStorage `maitrise:<id>` pour l'accueil et les lignes d'outils. Ton sobre, pas de « Bravo ».
@@ -249,13 +248,23 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   Un nouvel outil (nouvelle page) s'ajoute toujours dans `outils.js` ; l'admin choisit ensuite où il s'affiche.
   Si sa matière n'existe pas encore dans l'organisation publiée, `appliquerCatalogue()` la crée à l'affichage (tant que
   l'admin n'a pas placé l'outil) ; elle est enregistrée à la publication suivante de l'admin.
+- **Calendrier** (accueil, demande du propriétaire du 03/12/2026 : « un joli calendrier que l'administrateur peut modifier [...] il doit faire
+  toute la page d'accueil ») : cours, TD / pratique, CC, partiels, autre. `site/calendrier` = `{ evenements: { <id>: { date, debut, fin,
+  type: cours | td | cc | partiel | autre, matiere, prof, salle, titre, note, annee, serie } }, majLe }` (lu par les membres, écrit par
+  l'admin ; règle `match /site/calendrier`). compte.js : `calendrierLocal()` (localStorage `calendrier`), `chargerCalendrier()`,
+  `enregistrerEvenements({ <id>: événement | null })`, `nouvelIdEvenement()`. index.html : `vueAccueil` / `dessinerCalendrier`
+  (vue Semaine ou Mois, choix gardé dans `calendrier-vue` ; filtre d'année `calendrier-annee` si plusieurs années), « Prochains
+  contrôles » en tête (CC et partiels des 120 jours suivants, compte à rebours J-n, en rouge `--ko`), fiche d'un événement
+  (`ouvrirEvenement`, « Ajouter à l'agenda » = fichier .ics), admin : `formEvenement` (ajouter, modifier, dupliquer ; « Répéter chaque
+  semaine / deux semaines jusqu'au » = série ; modifier « les suivants de la série »), `supprimerEvenement` (celui-ci ou la suite).
+  L'ancienne annonce de l'accueil n'est plus affichée (Admin ▸ Organisation renvoie au calendrier).
 - Social (membres connectés seulement, tout passe par `compte.js`) :
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour
     par `synchroniser()`, `changerNom()`, `majAvatar()`, effacé avec le compte.
   - Commentaires d'un outil : `commentaires/{outil}/liste/{id}` = `{ de, nom, photo, avatar, texte (≤ 500), le }` ;
     bouton bulle sur chaque ligne d'outil ; l'auteur ou l'admin supprime.
   - Pas de messagerie privée (retirée à la demande du propriétaire).
-- Admin : onglets Tableau de bord (stats des comptes), Organisation (annonce, années, matières, outils, images,
+- Admin : onglets Tableau de bord (stats des comptes), Organisation (lien vers le calendrier, années, matières, outils, images,
   sauvegarde JSON), Comptes (accès, création, mots de passe), Membres (recherche, tri, fiche). Éditeur `#edit-<id>` pour les outils créés ici (import de QCM collés
   en texte : `Q:` / `+` juste / `-` faux / `E:` explication, ou `A)…` + `Réponse : A, C`).
 - Images (pas de Firebase Storage sur Spark) : réduites dans le navigateur, gardées en data URL. `medias/{id}` = `{ data, nom, le }`

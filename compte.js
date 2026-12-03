@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=25";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=26";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -288,7 +288,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=25"); } catch { return null; }
+  try { ref = await import("./outils.js?v=26"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -1062,6 +1062,83 @@ export async function enregistrerCatalogue(c) {
   await F.setDoc(F.doc(db, "site", "catalogue"), { ...propre, majLe: F.serverTimestamp() });
   garderCatalogue(propre);
   return propre;
+}
+
+/* ---------- Calendrier de l'accueil ----------
+   site/calendrier = { evenements: { <id>: { date, debut, fin, type, matiere, prof, salle, titre, note, annee, serie } }, majLe } :
+   lu par les membres, écrit par l'admin seul. Dernier état gardé sur l'appareil (localStorage « calendrier ») pour l'affichage immédiat.
+   type : cours | td | cc | partiel | autre ; serie = même identifiant pour les cours répétés chaque semaine. */
+export const TYPES_EVENEMENT = ["cours", "td", "cc", "partiel", "autre"];
+const idEvenementSur = (id) => typeof id === "string" && /^[a-z0-9]{1,24}$/.test(id);
+function evenementSur(e) {
+  if (!e || typeof e !== "object" || typeof e.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return null;
+  const heure = (h) => (typeof h === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : "");
+  const txt = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  return {
+    date: e.date, debut: heure(e.debut), fin: heure(e.fin),
+    type: TYPES_EVENEMENT.includes(e.type) ? e.type : "cours",
+    matiere: txt(e.matiere, 80), prof: txt(e.prof, 60), salle: txt(e.salle, 40), titre: txt(e.titre, 80), note: txt(e.note, 300),
+    annee: typeof e.annee === "string" && /^[a-z0-9-]{1,20}$/.test(e.annee) ? e.annee : "",
+    serie: idEvenementSur(e.serie) ? e.serie : "",
+  };
+}
+function calendrierSur(d) {
+  const res = {};
+  const ev = d && typeof d === "object" && d.evenements && typeof d.evenements === "object" ? d.evenements : {};
+  for (const [id, e] of Object.entries(ev)) { const s = idEvenementSur(id) && evenementSur(e); if (s) res[id] = s; }
+  return res;
+}
+let compteurEvenement = 0;
+/** Identifiant d'un nouvel événement (ou d'une nouvelle série). */
+export const nouvelIdEvenement = () => (Date.now().toString(36) + (compteurEvenement++).toString(36) + Math.random().toString(36).slice(2, 6)).slice(0, 24);
+/** Événements connus sur cet appareil : { <id>: événement }. */
+export function calendrierLocal() { return calendrierSur({ evenements: lire("calendrier", {}) }); }
+/** Événements publiés par l'admin (une seule lecture à la fois). */
+let calendrierEnCours = null;
+export function chargerCalendrier() {
+  return calendrierEnCours || (calendrierEnCours = lireCalendrier().finally(() => { calendrierEnCours = null; }));
+}
+async function lireCalendrier() {
+  await pret;
+  if (!fb || !courant) return calendrierLocal();
+  try {
+    const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "calendrier"));
+    const c = calendrierSur(snap.exists() ? snap.data() : null);
+    ecrire("calendrier", c);
+    return c;
+  } catch (e) {
+    console.warn("Calendrier illisible :", e.code || e.message);
+    return calendrierLocal();
+  }
+}
+/** Admin : ajoute, modifie (événement) ou retire (null) des événements : { <id>: événement | null }. */
+export async function enregistrerEvenements(maj) {
+  exigerComptes();
+  const { F, db } = fb;
+  const ref = F.doc(db, "site", "calendrier");
+  const propres = {};
+  for (const [id, e] of Object.entries(maj)) {
+    if (!idEvenementSur(id)) continue;
+    if (e === null) { propres[id] = null; continue; }
+    const s = evenementSur(e);
+    if (s) propres[id] = s;
+  }
+  const args = [];
+  for (const [id, e] of Object.entries(propres)) args.push(new F.FieldPath("evenements", id), e === null ? F.deleteField() : e);
+  if (!args.length) return calendrierLocal();
+  args.push(new F.FieldPath("majLe"), F.serverTimestamp());
+  try {
+    await F.updateDoc(ref, ...args);
+  } catch (e) {
+    if (e.code !== "not-found") throw e;
+    // tout premier événement : le document n'existe pas encore
+    await F.setDoc(ref, { evenements: Object.fromEntries(Object.entries(propres).filter(([, x]) => x)), majLe: F.serverTimestamp() });
+  }
+  // sur l'appareil tout de suite, puis relecture
+  const local = calendrierLocal();
+  for (const [id, e] of Object.entries(propres)) { if (e) local[id] = e; else delete local[id]; }
+  ecrire("calendrier", local);
+  return chargerCalendrier();
 }
 
 /* ---------- Images : compression dans le navigateur, médiathèque de l'admin ----------

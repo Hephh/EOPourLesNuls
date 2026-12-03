@@ -134,6 +134,15 @@ service cloud.firestore {
       allow create, update: if estAdmin() && techniquesValides(request.resource.data);
     }
 
+    // Calendrier de l'accueil (cours, TD, CC, partiels) : lu par les membres, écrit par l'admin seul.
+    match /site/calendrier {
+      allow read: if membre();
+      allow create, update: if estAdmin()
+        && request.resource.data.keys().hasOnly(['evenements', 'majLe'])
+        && request.resource.data.evenements is map && request.resource.data.evenements.size() <= 3000
+        && (!('majLe' in request.resource.data) || request.resource.data.majLe is timestamp);
+    }
+
     // Vidéos envoyées par l'admin (pas de Firebase Storage sur le plan gratuit) : compressées dans le navigateur,
     // découpées en morceaux d'1 Mo au plus. Lues par les membres connectés.
     match /videos/{id} {
