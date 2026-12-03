@@ -674,7 +674,7 @@ function razEtape() {
   taire();
 }
 function noter(ok) { SE.n++; if (ok) { SE.ok++; SE.serie++; } else SE.serie = 0; vibrer(ok); }
-const serieHtml = () => (ludique() && SE.serie >= 3 ? ' <span class="ap-serie">' + SE.serie + ' bonnes réponses de suite</span>' : '');
+const serieHtml = () => (ludique() && SE && SE.serie >= 3 ? ' <span class="ap-serie">' + SE.serie + ' bonnes réponses de suite</span>' : '');
 const ludique = () => document.documentElement.dataset.fun !== 'off';
 function chrono() {
   clearInterval(TIC);
