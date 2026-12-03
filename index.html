@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=29"></script>
+<script src="reglages.js?v=30"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=29";
-import * as C from "./compte.js?v=29";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=30";
+import * as C from "./compte.js?v=30";
 
 const R = window.Reglages;
 
@@ -384,8 +384,13 @@ const ICO_AGENDA = svg('<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><
 const CAL = (() => {
   let v = "semaine";
   try { v = localStorage.getItem("calendrier-vue") === "mois" ? "mois" : "semaine"; } catch {}
-  return { vue: v, ref: C.jourCle(), choisi: C.jourCle() };
+  let cal = "";
+  try { cal = localStorage.getItem("calendrier-admin") || ""; } catch {}
+  return { vue: v, ref: C.jourCle(), choisi: C.jourCle(), cal: /^[a-z0-9]{1,24}$/.test(cal) ? cal : "" };
 })();
+/** Calendrier affiché : celui choisi par l'admin, sinon celui du compte ("" = calendrier par défaut, GROUPE_CAL). */
+const calId = () => (jeSuisAdmin ? CAL.cal : C.monCalendrier());
+const nomCal = (id) => (id ? C.nomCalendrier(id) || "Calendrier" : GROUPE_CAL);
 const dateDe = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j); };
 const decaler = (cle, n) => { const d = dateDe(cle); d.setDate(d.getDate() + n); return C.jourCle(d); };
 const lundiDe = (cle) => decaler(cle, -((dateDe(cle).getDay() + 6) % 7));
@@ -397,7 +402,7 @@ const horaire = (e) => (e.debut ? heure(e.debut) + (e.fin ? " – " + heure(e.fi
 const nomEv = (e) => e.matiere || e.titre || typeEv(e).nom;
 const teinteEv = (e) => teinte(e.matiere || e.titre || e.type);
 /** Événements triés par date puis heure. */
-function evenementsCal(tous = C.calendrierLocal()) {
+function evenementsCal(tous = C.calendrierLocal(calId())) {
   return Object.entries(tous).map(([id, e]) => ({ id, ...e }))
     .sort((a, b) => a.date.localeCompare(b.date) || (a.debut || "").localeCompare(b.debut || ""));
 }
@@ -495,10 +500,11 @@ function heroCalendrier(evs, mois) {
     : "Aucun événement à venir.";
   return `<section class="cal-hero">
     <div class="cal-hero-date" aria-hidden="true"><span>${esc(d.toLocaleDateString("fr-FR", { weekday: "long" }))}</span><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("fr-FR", { month: "long" }))}</span></div>
-    <div class="cal-hero-txt"><span class="cal-hero-sur">${esc(dateDuJour())}</span><h1>Calendrier ${GROUPE_CAL}</h1>
+    <div class="cal-hero-txt"><span class="cal-hero-sur">${esc(dateDuJour())}</span><h1>Calendrier ${esc(nomCal(calId()))}</h1>
       <p>${ajd.length ? `Aujourd'hui : ${pluriel(ajd.length, "événement")}` : "Rien de prévu aujourd'hui"}</p><p class="cal-hero-suivant">${resume}</p></div>
     ${jeSuisAdmin ? `<div class="cal-hero-actions"><button class="btn cal-hero-btn" type="button" data-ajout="${mois ? CAL.choisi : auj}">${ICO_PLUS}Ajouter un événement</button>
-      <button class="btn cal-hero-btn doux" type="button" data-import>${ICO_AGENDA}Importer un emploi du temps</button></div>` : ""}
+      <button class="btn cal-hero-btn doux" type="button" data-import>${ICO_AGENDA}Importer un emploi du temps</button>
+      <button class="btn cal-hero-btn doux" type="button" data-calendriers>${ICONES.calendrier}Calendriers · ${esc(nomCal(CAL.cal))}</button></div>` : ""}
   </section>`;
 }
 
@@ -528,12 +534,12 @@ function vueMoisCal(evs) {
 }
 
 function vueAccueil() {
-  const r = rendu, avant = JSON.stringify(C.calendrierLocal());
+  const r = rendu, avant = JSON.stringify(C.calendrierLocal(calId()));
   dessinerCalendrier();
-  C.chargerCalendrier().then(() => { if (r === rendu && JSON.stringify(C.calendrierLocal()) !== avant) dessinerCalendrier(); });
+  C.chargerCalendrier(calId()).then(() => { if (r === rendu && JSON.stringify(C.calendrierLocal(calId())) !== avant) dessinerCalendrier(); });
 }
 function dessinerCalendrier() {
-  const tous = C.calendrierLocal();
+  const tous = C.calendrierLocal(calId());
   const evs = evenementsCal(tous), mois = CAL.vue === "mois";
   const l = lundiDe(CAL.ref), dim = decaler(l, 6);
   const titre = mois ? majuscule(fmtDate(CAL.ref, { month: "long", year: "numeric" }))
@@ -564,6 +570,7 @@ function dessinerCalendrier() {
     if (d.ev) return ouvrirEvenement(d.ev);
     if (d.ajout) return formEvenement(null, { date: d.ajout });
     if ("import" in d) return formImportCal();
+    if ("calendriers" in d) return gererCalendriers();
     if (d.jour) { CAL.choisi = d.jour; return dessinerCalendrier(); }
     if (d.nav) {
       const n = Number(d.nav);
@@ -578,7 +585,7 @@ function dessinerCalendrier() {
 
 /** Fiche d'un événement ; « Ajouter à l'agenda » pour tous, Modifier / Dupliquer / Supprimer pour l'admin. */
 function ouvrirEvenement(id) {
-  const e = C.calendrierLocal()[id];
+  const e = C.calendrierLocal(calId())[id];
   if (!e) return;
   const t = typeEv(e);
   const ligne = (ico, txt) => (txt ? `<li>${ico}<span>${txt}</span></li>` : "");
@@ -606,7 +613,7 @@ function telechargerIcs(id, e) {
   const d = e.date.replace(/-/g, ""), h = (x) => x.replace(":", "") + "00";
   const txt = (s) => String(s).replace(/[\;,]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
   const t = typeEv(e);
-  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EOPour les nuls//Calendrier " + GROUPE_CAL + "//FR", "BEGIN:VEVENT",
+  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EOPour les nuls//Calendrier " + nomCal(calId()).replace(/[^\w ]/g, "") + "//FR", "BEGIN:VEVENT",
     `UID:${id}@eopourlesnuls`, "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
     ...(e.debut ? [`DTSTART:${d}T${h(e.debut)}`, `DTEND:${d}T${h(e.fin || e.debut)}`] : [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${decaler(e.date, 1).replace(/-/g, "")}`]),
     "SUMMARY:" + txt((t.examen ? t.nom + " · " : "") + nomEv(e) + (e.titre && e.matiere ? " · " + e.titre : "")),
@@ -622,7 +629,7 @@ function telechargerIcs(id, e) {
 
 /** Admin : ajouter (id null, base = valeurs de départ) ou modifier un événement. */
 function formEvenement(id, base = {}) {
-  const e = id ? C.calendrierLocal()[id] : null;
+  const e = id ? C.calendrierLocal(calId())[id] : null;
   if (id && !e) return;
   const v = { type: "cours", date: C.jourCle(), debut: "", fin: "", matiere: "", prof: "", salle: "", titre: "", note: "", ...(e || {}), ...base };
   const mats = [...new Map(CAT.matieres.map((x) => [x.nom, x])).values()];
@@ -665,7 +672,7 @@ function formEvenement(id, base = {}) {
       const maj = {};
       if (id) {
         maj[id] = { ...d, serie: e.serie || "" };
-        if (e.serie && f.suite?.checked) for (const [k, x] of Object.entries(C.calendrierLocal())) if (k !== id && x.serie === e.serie && x.date > e.date) maj[k] = { ...d, date: x.date, serie: x.serie };
+        if (e.serie && f.suite?.checked) for (const [k, x] of Object.entries(C.calendrierLocal(calId()))) if (k !== id && x.serie === e.serie && x.date > e.date) maj[k] = { ...d, date: x.date, serie: x.serie };
       } else {
         const serie = pas ? C.nouvelIdEvenement() : "";
         for (let j = d.date; ; j = decaler(j, pas)) { maj[C.nouvelIdEvenement()] = { ...d, date: j, serie }; if (!pas || decaler(j, pas) > jusqua) break; }
@@ -673,7 +680,7 @@ function formEvenement(id, base = {}) {
       const b = $("[type=submit]", f);
       b.disabled = true;
       try {
-        await C.enregistrerEvenements(maj);
+        await C.enregistrerEvenements(maj, calId());
         const n = Object.keys(maj).length;
         fermerModal();
         toast(n > 1 ? `${n} événements enregistrés` : "Événement enregistré");
@@ -754,7 +761,7 @@ function formImportCal() {
     const calcul = () => {
       const du = f.du.value, au = f.au.value || "9999-12-31";
       const garder = fichier.filter(([, e]) => e.date >= du && e.date <= au && (f.vac.checked || e.titre !== "Vacances"));
-      const nouveaux = new Set(garder.map(([k]) => k)), tous = C.calendrierLocal();
+      const nouveaux = new Set(garder.map(([k]) => k)), tous = C.calendrierLocal(calId());
       const retirer = f.rempl.checked ? Object.keys(tous).filter((k) => !nouveaux.has(k) && tous[k].date >= du && tous[k].date <= au) : [];
       return { garder, retirer, maj: garder.filter(([k]) => tous[k]).length };
     };
@@ -788,7 +795,7 @@ function formImportCal() {
       b.disabled = true;
       try {
         const ids = Object.keys(maj);
-        for (let i = 0; i < ids.length; i += 400) await C.enregistrerEvenements(Object.fromEntries(ids.slice(i, i + 400).map((k) => [k, maj[k]])));
+        for (let i = 0; i < ids.length; i += 400) await C.enregistrerEvenements(Object.fromEntries(ids.slice(i, i + 400).map((k) => [k, maj[k]])), calId());
         fermerModal();
         toast(`${pluriel(garder.length, "événement")} importé${garder.length > 1 ? "s" : ""}`);
         if (garder.length) CAL.ref = CAL.choisi = garder[0][1].date;
@@ -798,12 +805,119 @@ function formImportCal() {
   });
 }
 
+/* ---------- Admin : plusieurs calendriers ----------
+   Calendrier par défaut (GROUPE_CAL, site/calendrier) pour tout le monde ; calendriers supplémentaires (compte.js : calendriers/{id})
+   suivis par les comptes choisis (comptes/{uid}.calendrier). L'admin choisit celui qu'il affiche et modifie (localStorage calendrier-admin). */
+function choisirCalAdmin(id) {
+  CAL.cal = id || "";
+  try { localStorage.setItem("calendrier-admin", CAL.cal); } catch {}
+  fermerModal();
+  if (vue.querySelector(".cal-page")) vueAccueil();
+}
+async function gererCalendriers() {
+  ouvrirModal(`<h3>Calendriers</h3><p class="cal-import-aide">Chargement…</p>`, (m) => m.classList.add("modal-cal"));
+  let liste, d;
+  try { [liste, d] = await Promise.all([C.listeCalendriers(), C.comptesAdmin()]); }
+  catch (x) { return ouvrirModal(`<h3>Calendriers</h3><p class="erreur">${esc(C.messageErreur(x) || "Lecture impossible.")}</p><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`); }
+  if (CAL.cal && !liste.some((x) => x.id === CAL.cal)) CAL.cal = "";
+  const nbComptes = (id) => Object.values(d.comptes).filter((c) => c.calendrier === id).length;
+  const carte = (id, nom, sous) => `<div class="cal-cal${id === CAL.cal ? " actif" : ""}">
+      <div class="cal-cal-txt"><b>${esc(nom)}</b><small>${esc(sous)}</small></div>
+      <div class="cal-cal-btns">${id === CAL.cal ? `<span class="cal-badge doux">Affiché</span>` : `<button class="btn btn-sm" type="button" data-voir="${id}">Afficher</button>`}
+        ${id ? `<button class="btn btn-sm" type="button" data-comptes="${id}">Comptes</button><button class="btn btn-sm" type="button" data-renommer="${id}">Renommer</button><button class="btn btn-sm btn-danger" type="button" data-suppr-cal="${id}" aria-label="Supprimer ${esc(nom)}">${ICONES.poubelle}</button>` : ""}</div></div>`;
+  ouvrirModal(`<h3>Calendriers</h3>
+    <p class="cal-import-aide">Chaque compte voit un seul calendrier : celui par défaut, ou celui qui lui est attribué (bouton « Comptes »). L'ajout d'événements et l'import s'appliquent au calendrier affiché.</p>
+    <div class="cal-cals">
+      ${carte("", GROUPE_CAL, `Par défaut · ${pluriel(Object.keys(C.calendrierLocal("")).length, "événement")} · tous les autres comptes`)}
+      ${liste.map((x) => carte(x.id, x.nom, `${pluriel(x.n, "événement")} · ${pluriel(nbComptes(x.id), "compte")}`)).join("")}
+    </div>
+    <form class="cal-cal-nouveau" novalidate><label class="champ-lab">Nouveau calendrier<input class="champ" name="nom" maxlength="40" placeholder="Ex. : P2A, rattrapage, Erasmus" required></label>
+      <button class="btn btn-primary" type="submit">${ICO_PLUS}Créer</button></form>
+    <p class="erreur" role="alert" hidden></p>
+    <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    m.classList.add("modal-cal");
+    const err = $(".erreur", m), faute = (x) => { err.textContent = C.messageErreur(x) || "Enregistrement impossible."; err.hidden = false; };
+    m.querySelectorAll("[data-voir]").forEach((b) => (b.onclick = () => choisirCalAdmin(b.dataset.voir)));
+    m.querySelectorAll("[data-comptes]").forEach((b) => (b.onclick = () => comptesCalendrier(b.dataset.comptes, d)));
+    m.querySelectorAll("[data-renommer]").forEach((b) => (b.onclick = () => {
+      const x = liste.find((y) => y.id === b.dataset.renommer);
+      ouvrirModal(`<h3>Renommer le calendrier</h3><form novalidate><input class="champ" name="nom" maxlength="40" value="${esc(x.nom)}" aria-label="Nom">
+        <p class="erreur" role="alert" hidden></p>
+        <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div></form>`, (m2) => {
+        const f = $("form", m2);
+        f.onsubmit = async (ev) => {
+          ev.preventDefault();
+          try { await C.nommerCalendrier(f.nom.value, x.id); toast("Calendrier renommé"); if (vue.querySelector(".cal-page")) dessinerCalendrier(); gererCalendriers(); }
+          catch (e) { const e2 = $(".erreur", f); e2.textContent = C.messageErreur(e) || "Nom manquant."; e2.hidden = false; }
+        };
+      });
+    }));
+    m.querySelectorAll("[data-suppr-cal]").forEach((b) => (b.onclick = () => {
+      const x = liste.find((y) => y.id === b.dataset.supprCal);
+      confirmer(`Supprimer « ${x.nom} » ?`, `${pluriel(x.n, "événement")} effacé${x.n > 1 ? "s" : ""} ; ${pluriel(nbComptes(x.id), "compte")} repasse${nbComptes(x.id) > 1 ? "nt" : ""} sur le calendrier ${GROUPE_CAL}.`, "Supprimer", async () => {
+        try { await C.supprimerCalendrier(x.id); toast("Calendrier supprimé"); if (CAL.cal === x.id) choisirCalAdmin(""); }
+        catch (e) { toast(C.messageErreur(e) || "Suppression impossible"); }
+      });
+    }));
+    const f = $(".cal-cal-nouveau", m);
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      if (!f.nom.value.trim()) { err.textContent = "Indiquer un nom."; err.hidden = false; return; }
+      $("[type=submit]", f).disabled = true;
+      try { const id = await C.nommerCalendrier(f.nom.value); toast("Calendrier créé"); choisirCalAdmin(id); }
+      catch (x) { faute(x); $("[type=submit]", f).disabled = false; }
+    };
+  });
+}
+/** Admin : comptes qui suivent un calendrier supplémentaire (cases à cocher, recherche). */
+function comptesCalendrier(id, d) {
+  const moi = C.utilisateur(), uids = new Set([...d.membres.map((x) => x.uid), ...Object.keys(d.comptes)]);
+  const lignes = [...uids].filter((u) => !moi || u !== moi.uid).map((uid) => {
+    const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
+    return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", compte: c };
+  }).sort((a, b) => ((b.compte?.calendrier === id) - (a.compte?.calendrier === id)) || a.nom.localeCompare(b.nom, "fr"));
+  const coche = new Set(lignes.filter((l) => l.compte?.calendrier === id).map((l) => l.uid));
+  const ailleurs = (l) => l.compte?.calendrier && l.compte.calendrier !== id ? C.nomCalendrier(l.compte.calendrier) || "un autre calendrier" : "";
+  ouvrirModal(`<h3>Comptes · ${esc(nomCal(id))}</h3>
+    <p class="cal-import-aide">Les comptes cochés voient ce calendrier à la place du calendrier ${esc(GROUPE_CAL)}.</p>
+    <input class="champ" type="search" data-q placeholder="Rechercher un nom ou un e-mail" aria-label="Rechercher">
+    <div class="cal-comptes"></div>
+    <p class="erreur" role="alert" hidden></p>
+    <div class="modal-btns"><button class="btn btn-primary" type="button" data-ok>Enregistrer</button><button class="btn" type="button" data-retour>Retour</button></div>`, (m) => {
+    m.classList.add("modal-cal");
+    const liste = $(".cal-comptes", m), err = $(".erreur", m);
+    const dessiner = () => {
+      const q = sansAccents($("[data-q]", m).value.trim());
+      const vus = lignes.filter((l) => !q || sansAccents(l.nom + " " + l.email).includes(q));
+      liste.innerHTML = vus.map((l) => `<label class="cal-coche"><input type="checkbox" data-uid="${esc(l.uid)}"${coche.has(l.uid) ? " checked" : ""}><span><b>${esc(l.nom)}</b><small>${esc(l.email || "")}${ailleurs(l) ? " · suit " + esc(ailleurs(l)) : ""}</small></span></label>`).join("") || `<p class="cal-rien">Aucun compte ne correspond.</p>`;
+      liste.querySelectorAll("[data-uid]").forEach((x) => (x.onchange = () => { if (x.checked) coche.add(x.dataset.uid); else coche.delete(x.dataset.uid); }));
+    };
+    $("[data-q]", m).oninput = dessiner;
+    dessiner();
+    $("[data-retour]", m).onclick = gererCalendriers;
+    $("[data-ok]", m).onclick = async (ev) => {
+      const b = ev.currentTarget;
+      b.disabled = true;
+      let n = 0;
+      try {
+        for (const l of lignes) {
+          const avant = l.compte?.calendrier === id, apres = coche.has(l.uid);
+          if (avant === apres) continue;
+          if (await C.definirCalendrierCompte(l, apres ? id : "")) { n++; if (l.compte && !d.comptes[l.uid]) d.comptes[l.uid] = l.compte; }
+        }
+        toast(n ? `${pluriel(n, "compte")} mis à jour` : "Aucun changement");
+        gererCalendriers();
+      } catch (x) { err.textContent = C.messageErreur(x) || "Enregistrement impossible."; err.hidden = false; b.disabled = false; }
+    };
+  });
+}
+
 /** Admin : supprimer un événement (ou, dans une série, celui-ci et les suivants). */
 function supprimerEvenement(id) {
-  const tous = C.calendrierLocal(), e = tous[id];
+  const tous = C.calendrierLocal(calId()), e = tous[id];
   if (!e) return;
   const effacer = async (ids) => {
-    try { await C.enregistrerEvenements(Object.fromEntries(ids.map((k) => [k, null]))); toast(ids.length > 1 ? `${ids.length} événements supprimés` : "Événement supprimé"); }
+    try { await C.enregistrerEvenements(Object.fromEntries(ids.map((k) => [k, null])), calId()); toast(ids.length > 1 ? `${ids.length} événements supprimés` : "Événement supprimé"); }
     catch (x) { toast(C.messageErreur(x) || "Suppression impossible"); }
     if (vue.querySelector(".cal-page")) dessinerCalendrier();
   };

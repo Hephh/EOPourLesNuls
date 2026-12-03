@@ -268,6 +268,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   semaine / deux semaines jusqu'au » = série ; modifier « les suivants de la série »), `supprimerEvenement` (celui-ci ou la suite).
   Import (admin, « Importer un emploi du temps ») : fichier .ics d'HyperPlanning (`lireIcs`, `formImportCal`), période Du/Au, vacances en option,
   « Remplacer » efface les autres événements de la période ; id stable `hp<numéro du cours>` (réimporter met à jour) ; « CC » dans le mémo = cc, matière « EXAMEN » = partiel, champ TD = td.
+  Plusieurs calendriers (demande du 03/12/2026 : « un calendrier différent pour certains utilisateurs ») : celui par défaut (`GROUPE_CAL`,
+  `site/calendrier`) et des calendriers supplémentaires `calendriers/{id}` = `{ nom, evenements, majLe }` ; un compte suit
+  `comptes/{uid}.calendrier` (absent = par défaut ; gardé dans `droits.calendrier`, `C.monCalendrier()`). Admin : bouton « Calendriers »
+  (`gererCalendriers` : afficher, créer, renommer, supprimer, `comptesCalendrier` = cases à cocher) ; ajout et import vont au calendrier
+  affiché (`calId()`, choix gardé dans `calendrier-admin`). compte.js : `listeCalendriers`, `nommerCalendrier`, `supprimerCalendrier`,
+  `definirCalendrierCompte`, et le paramètre `cal` de `calendrierLocal`, `chargerCalendrier`, `enregistrerEvenements` (localStorage `calendrier:<id>`).
   L'ancienne annonce de l'accueil n'est plus affichée (Admin ▸ Organisation renvoie au calendrier).
 - Social (membres connectés seulement, tout passe par `compte.js`) :
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour

@@ -5,7 +5,7 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=29";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=30";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -183,7 +183,7 @@ export const refusAcces = () => refus;
    (année, matière, outil) doivent être ouvertes. Seul le hash PBKDF2 est publié. Pas en direct : pris en compte à l'ouverture d'une page.
    Limite : les fichiers du site restent lisibles par leur adresse ; les contenus écrits dans l'admin (contenus/{id}) fermés à un compte
    sont aussi protégés par firestore.rules. */
-const CLE_DROITS = "droits"; // { uid, admin, contenus, etats } du dernier compte vérifié ici : affichage immédiat, puis vérification
+const CLE_DROITS = "droits"; // { uid, admin, contenus, etats, calendrier } du dernier compte vérifié ici : affichage immédiat, puis vérification
 export const CIBLE_SITE = "s:site";
 const CIBLE = /^[amoc]:[a-z0-9:_-]{1,90}$/;
 const objet = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
@@ -195,10 +195,10 @@ export function etatsSurs(e) {
 }
 const contenusSurs = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === "string").slice(0, 300) : []);
 let droits = lire(CLE_DROITS, null);
-if (droits) droits = { ...objet(droits), contenus: contenusSurs(objet(droits).contenus), etats: etatsSurs(objet(droits).etats) };
+if (droits) droits = { ...objet(droits), contenus: contenusSurs(objet(droits).contenus), etats: etatsSurs(objet(droits).etats), calendrier: idCalendrierSur(objet(droits).calendrier) };
 /** Droits du compte vérifié (compte = comptes/{uid}), gardés sur l'appareil ; la copie du catalogue suit (catégories fermées). */
 function ecrireDroits(admin, compte = {}) {
-  droits = { uid: courant.uid, admin: !!admin, contenus: admin ? [] : contenusSurs(compte.contenus), etats: admin ? {} : etatsSurs(compte.etats) };
+  droits = { uid: courant.uid, admin: !!admin, contenus: admin ? [] : contenusSurs(compte.contenus), etats: admin ? {} : etatsSurs(compte.etats), calendrier: admin ? "" : idCalendrierSur(compte.calendrier) };
   ecrire(CLE_DROITS, droits);
   const c = catalogueBrut();
   if (c) garderCatalogue(c); else drapeauVerrous(null);
@@ -288,7 +288,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=29"); } catch { return null; }
+  try { ref = await import("./outils.js?v=30"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -922,6 +922,7 @@ export async function majAcces(uid, o) {
     creePar: p.creePar || courant.uid, creeLe: p.creeLe || F.serverTimestamp(), majLe: F.serverTimestamp(),
     ...(Array.isArray(p.contenus) && p.contenus.length ? { contenus: p.contenus } : {}),
     ...(Object.keys(etatsSurs(p.etats)).length ? { etats: etatsSurs(p.etats) } : {}),
+    ...(idCalendrierSur(p.calendrier) ? { calendrier: p.calendrier } : {}),
   });
 }
 /** Réglage d'une cible pour un compte : "" (comme tout le monde) | "ouvert" | "maint" | "cache". */
@@ -1070,6 +1071,17 @@ export async function enregistrerCatalogue(c) {
    type : cours | td | cc | partiel | autre ; serie = même identifiant pour les cours répétés chaque semaine. */
 export const TYPES_EVENEMENT = ["cours", "td", "cc", "partiel", "autre"];
 const idEvenementSur = (id) => typeof id === "string" && /^[a-z0-9]{1,24}$/.test(id);
+/* Plusieurs calendriers : "" = calendrier par défaut (site/calendrier) ; les autres dans calendriers/{id} = { nom, evenements, majLe },
+   créés par l'admin. Un compte suit celui de comptes/{uid}.calendrier (absent = calendrier par défaut). */
+function idCalendrierSur(id) { return typeof id === "string" && /^[a-z0-9]{1,24}$/.test(id) ? id : ""; }
+/** Calendrier du compte connecté ("" = calendrier par défaut). */
+export function monCalendrier() { const d = droits && (!courant || droits.uid === courant.uid) ? droits : null; return d && !d.admin ? idCalendrierSur(d.calendrier) : ""; }
+const cleCal = (cal) => (cal ? "calendrier:" + cal : "calendrier");
+const refCal = (cal) => (cal ? fb.F.doc(fb.db, "calendriers", cal) : fb.F.doc(fb.db, "site", "calendrier"));
+const calDe = (cal) => idCalendrierSur(cal === undefined ? monCalendrier() : cal);
+/** Nom d'un calendrier supplémentaire, gardé sur l'appareil ("" s'il est inconnu). */
+export function nomCalendrier(cal) { const n = lire("calendriers-noms", {}); return cal && typeof n[cal] === "string" ? n[cal] : ""; }
+function garderNomCalendrier(cal, nom) { if (!cal) return; const n = objet(lire("calendriers-noms", {})); n[cal] = String(nom || "").slice(0, 40); ecrire("calendriers-noms", n); }
 function evenementSur(e) {
   if (!e || typeof e !== "object" || typeof e.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return null;
   const heure = (h) => (typeof h === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : "");
@@ -1092,30 +1104,73 @@ let compteurEvenement = 0;
 /** Identifiant d'un nouvel événement (ou d'une nouvelle série). */
 export const nouvelIdEvenement = () => (Date.now().toString(36) + (compteurEvenement++).toString(36) + Math.random().toString(36).slice(2, 6)).slice(0, 24);
 /** Événements connus sur cet appareil : { <id>: événement }. */
-export function calendrierLocal() { return calendrierSur({ evenements: lire("calendrier", {}) }); }
-/** Événements publiés par l'admin (une seule lecture à la fois). */
-let calendrierEnCours = null;
-export function chargerCalendrier() {
-  return calendrierEnCours || (calendrierEnCours = lireCalendrier().finally(() => { calendrierEnCours = null; }));
+export function calendrierLocal(cal) { return calendrierSur({ evenements: lire(cleCal(calDe(cal)), {}) }); }
+/** Événements publiés par l'admin (une seule lecture à la fois par calendrier). cal omis = calendrier du compte. */
+const calendrierEnCours = {};
+export function chargerCalendrier(cal) {
+  const c = calDe(cal);
+  return calendrierEnCours[c] || (calendrierEnCours[c] = lireCalendrier(c).finally(() => { delete calendrierEnCours[c]; }));
 }
-async function lireCalendrier() {
+async function lireCalendrier(cal) {
   await pret;
-  if (!fb || !courant) return calendrierLocal();
+  if (!fb || !courant) return calendrierLocal(cal);
   try {
-    const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "calendrier"));
+    const snap = await fb.F.getDoc(refCal(cal));
     const c = calendrierSur(snap.exists() ? snap.data() : null);
-    ecrire("calendrier", c);
+    if (cal && snap.exists()) garderNomCalendrier(cal, snap.data().nom);
+    ecrire(cleCal(cal), c);
     return c;
   } catch (e) {
     console.warn("Calendrier illisible :", e.code || e.message);
-    return calendrierLocal();
+    return calendrierLocal(cal);
   }
 }
-/** Admin : ajoute, modifie (événement) ou retire (null) des événements : { <id>: événement | null }. */
-export async function enregistrerEvenements(maj) {
+/** Admin : calendriers supplémentaires [{ id, nom, n (nombre d'événements) }], par nom. */
+export async function listeCalendriers() {
   exigerComptes();
   const { F, db } = fb;
-  const ref = F.doc(db, "site", "calendrier");
+  const s = await F.getDocs(F.collection(db, "calendriers"));
+  const l = s.docs.filter((d) => idCalendrierSur(d.id)).map((d) => { const x = d.data(); garderNomCalendrier(d.id, x.nom); return { id: d.id, nom: String(x.nom || "Sans nom").slice(0, 40), n: Object.keys(objet(x.evenements)).length }; });
+  return l.sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+}
+/** Admin : crée (id omis) ou renomme un calendrier supplémentaire ; renvoie son id. */
+export async function nommerCalendrier(nom, id) {
+  exigerComptes();
+  const { F } = fb, n = String(nom || "").trim().slice(0, 40);
+  if (!n) throw Object.assign(new Error("Nom requis"), { code: "app/nom-requis" });
+  const cal = idCalendrierSur(id) || nouvelIdEvenement();
+  if (id) await F.updateDoc(refCal(cal), "nom", n, "majLe", F.serverTimestamp());
+  else await F.setDoc(refCal(cal), { nom: n, evenements: {}, majLe: F.serverTimestamp() });
+  garderNomCalendrier(cal, n);
+  return cal;
+}
+/** Admin : supprime un calendrier supplémentaire ; ses comptes repassent sur le calendrier par défaut. */
+export async function supprimerCalendrier(cal) {
+  exigerComptes();
+  if (!idCalendrierSur(cal)) return;
+  const { F, db } = fb;
+  const s = await F.getDocs(F.query(F.collection(db, "comptes"), F.where("calendrier", "==", cal)));
+  for (const d of s.docs) await F.updateDoc(d.ref, "calendrier", F.deleteField(), "majLe", F.serverTimestamp());
+  await F.deleteDoc(refCal(cal));
+  try { localStorage.removeItem(cleCal(cal)); } catch {}
+}
+/** Admin : calendrier suivi par un compte ("" = par défaut). m = { uid, email, nom, compte } (fiche créée si besoin). */
+export async function definirCalendrierCompte(m, cal) {
+  exigerComptes();
+  const c = idCalendrierSur(cal);
+  if (idCalendrierSur(m.compte && m.compte.calendrier) === c) return false;
+  if (!m.compte) { await majAcces(m.uid, { statut: "actif", expire: null, email: m.email, nom: m.nom }); m.compte = {}; }
+  const { F, db } = fb;
+  await F.updateDoc(F.doc(db, "comptes", m.uid), "calendrier", c || F.deleteField(), "majLe", F.serverTimestamp());
+  if (c) m.compte.calendrier = c; else delete m.compte.calendrier;
+  return true;
+}
+/** Admin : ajoute, modifie (événement) ou retire (null) des événements : { <id>: événement | null } ; cal = calendrier ("" = par défaut). */
+export async function enregistrerEvenements(maj, cal = "") {
+  exigerComptes();
+  const { F } = fb;
+  cal = idCalendrierSur(cal);
+  const ref = refCal(cal);
   const propres = {};
   for (const [id, e] of Object.entries(maj)) {
     if (!idEvenementSur(id)) continue;
@@ -1132,13 +1187,14 @@ export async function enregistrerEvenements(maj) {
   } catch (e) {
     if (e.code !== "not-found") throw e;
     // tout premier événement : le document n'existe pas encore
+    if (cal) throw e; // calendrier supprimé entre-temps
     await F.setDoc(ref, { evenements: Object.fromEntries(Object.entries(propres).filter(([, x]) => x)), majLe: F.serverTimestamp() });
   }
   // sur l'appareil tout de suite, puis relecture
-  const local = calendrierLocal();
+  const local = calendrierLocal(cal);
   for (const [id, e] of Object.entries(propres)) { if (e) local[id] = e; else delete local[id]; }
-  ecrire("calendrier", local);
-  return chargerCalendrier();
+  ecrire(cleCal(cal), local);
+  return chargerCalendrier(cal);
 }
 
 /* ---------- Images : compression dans le navigateur, médiathèque de l'admin ----------

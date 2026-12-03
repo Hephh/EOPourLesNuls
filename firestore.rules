@@ -62,7 +62,8 @@ service cloud.firestore {
     match /comptes/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || estAdmin());
       allow create, update: if estAdmin()
-        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'etats', 'creePar', 'creeLe', 'majLe'])
+        && request.resource.data.keys().hasOnly(['email', 'nom', 'statut', 'type', 'expire', 'note', 'contenus', 'etats', 'calendrier', 'creePar', 'creeLe', 'majLe'])
+        && (!('calendrier' in request.resource.data) || (request.resource.data.calendrier is string && request.resource.data.calendrier.matches('[a-z0-9]{1,24}')))
         && (!('contenus' in request.resource.data) || (request.resource.data.contenus is list && request.resource.data.contenus.size() <= 300))
         && (!('etats' in request.resource.data) || (request.resource.data.etats is map && request.resource.data.etats.size() <= 300))
         && request.resource.data.statut in ['actif', 'suspendu']
@@ -139,6 +140,16 @@ service cloud.firestore {
       allow read: if membre();
       allow create, update: if estAdmin()
         && request.resource.data.keys().hasOnly(['evenements', 'majLe'])
+        && request.resource.data.evenements is map && request.resource.data.evenements.size() <= 3000
+        && (!('majLe' in request.resource.data) || request.resource.data.majLe is timestamp);
+    }
+    // Calendriers supplémentaires (un autre groupe, quelques comptes) : comptes/{uid}.calendrier désigne celui qu'un compte suit.
+    match /calendriers/{id} {
+      allow get: if membre();
+      allow list, delete: if estAdmin();
+      allow create, update: if estAdmin()
+        && request.resource.data.keys().hasOnly(['nom', 'evenements', 'majLe'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() > 0 && request.resource.data.nom.size() <= 40
         && request.resource.data.evenements is map && request.resource.data.evenements.size() <= 3000
         && (!('majLe' in request.resource.data) || request.resource.data.majLe is timestamp);
     }
