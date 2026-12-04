@@ -248,6 +248,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     expiré. « Sur invitation » : seuls les comptes créés ou validés par l'admin (fiche `comptes/{uid}` active) ; les autres
     voient « Accès en attente de validation ». Avant de passer en invitation, le bouton « Valider N comptes sans accès
     défini » donne une fiche active aux membres déjà inscrits.
+  - **Alerte e-mail** (demande du 04/12/2026 : « recevoir un mail quand un nouvel inscrit est en attente ») : Admin ▸ Comptes ▸ Alerte e-mail
+    (`formAlerte`) : clé d'accès Web3Forms (gratuite, créée sur web3forms.com à l'adresse de l'admin, jamais dans le dépôt) dans
+    `site/notifications` = `{ cle, actif, majLe }` (lu par tout compte connecté, écrit par l'admin ; règle `match /site/notifications`).
+    `verifierCompte()` → `alerterAttente()` : le navigateur de la personne en attente POST sur `api.web3forms.com/submit` (nom, e-mail, date,
+    lien vers l'admin), une fois par compte et par appareil (localStorage `alerte-attente:<uid>`), rien en observation. compte.js :
+    `lireNotifications`, `definirNotifications`, `testerNotifications` (bouton « Envoyer un essai »). Mention obligatoire dans À propos ▸ Données.
   - Créer un compte (nom, e-mail, mot de passe proposé au hasard, permanent ou temporaire) : `creerCompte()` passe par une
     seconde application Firebase en mémoire (`initializeAuth` + `inMemoryPersistence`), pour ne pas déconnecter l'admin.
     Les identifiants s'affichent une fois, à transmettre à la personne ; le mot de passe n'est enregistré nulle part.

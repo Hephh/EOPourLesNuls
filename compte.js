@@ -199,6 +199,7 @@ async function verifierCompte() {
       else if (exp) courant.expire = exp;
     } else if (invitation) refus = { raison: "attente" };
     try { localStorage.setItem(cleEtat(courant.uid), JSON.stringify(refus)); } catch {}
+    if (refus && refus.raison === "attente") alerterAttente(courant);
   } catch (e) {
     // hors ligne ou règles pas encore publiées : dernier état connu sur cet appareil
     try { refus = JSON.parse(localStorage.getItem(cleEtat(courant.uid))); } catch { refus = null; }
@@ -1072,6 +1073,55 @@ export async function definirModeAcces(mode) {
   exigerComptes();
   await fb.F.setDoc(fb.F.doc(fb.db, "site", "acces"), { mode: mode === "invitation" ? "invitation" : "libre", majLe: fb.F.serverTimestamp() });
 }
+/* ---------- Alerte e-mail à l'admin : nouvel inscrit en attente (mode « sur invitation ») ----------
+   Pas de serveur (plan Spark) : le navigateur de la personne en attente envoie le message par Web3Forms (api.web3forms.com),
+   avec la clé d'accès que l'admin a créée à son adresse (site/notifications = { cle, actif, majLe }, lisible par tout compte
+   connecté, puisque la personne en attente n'est pas encore membre). Une seule fois par compte et par appareil
+   (localStorage « alerte-attente:<uid> ») ; rien en mode observation. Mention dans À propos ▸ Données et confidentialité. */
+const WEB3FORMS = "https://api.web3forms.com/submit";
+async function envoyerAlerte(cle, sujet, lignes) {
+  const r = await fetch(WEB3FORMS, {
+    method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ access_key: cle, subject: sujet, from_name: "EOPour les nuls", ...lignes }),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.success === false) throw Object.assign(new Error(j.message || "Envoi refusé"), { code: "app/alerte" });
+}
+async function alerterAttente(u) {
+  if (OBS || !fb || !u) return;
+  const drapeau = "alerte-attente:" + u.uid;
+  try { if (localStorage.getItem(drapeau)) return; } catch { return; }
+  try {
+    const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "notifications"));
+    const d = snap.exists() ? snap.data() : {};
+    if (!d.actif || !d.cle) return;
+    await envoyerAlerte(d.cle, "Nouvel inscrit en attente : " + (u.nom || u.email || "sans nom"), {
+      Nom: u.nom || "—", "E-mail": u.email || "—",
+      Inscription: new Date().toLocaleString("fr-FR"),
+      "Valider l'accès": new URL("index.html#admin", import.meta.url).href + " (Admin ▸ Comptes)",
+    });
+    localStorage.setItem(drapeau, String(Date.now()));
+  } catch {} // hors ligne ou clé invalide : nouvel essai à la prochaine ouverture
+}
+/** Admin : réglage de l'alerte e-mail (clé Web3Forms, active ou non). */
+export async function lireNotifications() {
+  exigerComptes();
+  const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "notifications"));
+  const d = snap.exists() ? snap.data() : {};
+  return { cle: String(d.cle || ""), actif: d.actif === true };
+}
+export async function definirNotifications({ cle, actif }) {
+  exigerComptes();
+  cle = String(cle || "").trim();
+  if (cle && !/^[A-Za-z0-9-]{8,64}$/.test(cle)) throw Object.assign(new Error("Clé d'accès invalide"), { code: "app/cle" });
+  await fb.F.setDoc(fb.F.doc(fb.db, "site", "notifications"), { cle, actif: !!actif && !!cle, majLe: fb.F.serverTimestamp() });
+}
+/** Admin : e-mail d'essai avec la clé saisie. */
+export async function testerNotifications(cle) {
+  await envoyerAlerte(String(cle || "").trim(), "Essai de l'alerte « nouvel inscrit en attente »", {
+    Message: "Les alertes arriveront à cette adresse.", Envoi: new Date().toLocaleString("fr-FR"),
+  });
+}
 /** Admin : crée un compte e-mail + mot de passe sans quitter sa propre session (seconde instance de Firebase, en mémoire). */
 export async function creerCompte(o) {
   exigerComptes();
@@ -1762,6 +1812,8 @@ const MESSAGES = {
   "app/email-requis": "Saisissez votre adresse e-mail, puis choisissez « Mot de passe oublié ? ».",
   "app/mdp-maintenance": "Choisissez un mot de passe pour activer la maintenance.",
   "app/nom-requis": "Indiquez un prénom ou un pseudo.",
+  "app/cle": "Clé d'accès invalide : la copier telle quelle depuis Web3Forms.",
+  "app/alerte": "Envoi refusé par Web3Forms : vérifier la clé d'accès et l'adresse confirmée.",
   "app/comptes-indisponibles": "Les comptes ne sont pas disponibles pour le moment.",
   "app/image": "Ce fichier n'est pas une image lisible (JPEG, PNG ou WebP).",
   "app/image-lourde": "Image trop lourde, même réduite. Choisissez une image plus petite.",

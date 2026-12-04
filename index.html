@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=34";
-import * as C from "./compte.js?v=36";
+import * as C from "./compte.js?v=37";
 
 const R = window.Reglages;
 
@@ -94,6 +94,7 @@ const ICONES = {
   installer: svg('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'),
   poubelle: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
+  mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'),
   graphique: svg('<path d="M5 20v-7M10.5 20V5M16 20v-10M21 20H3"/>'),
 };
 
@@ -1951,6 +1952,7 @@ function vueAPropos() {
       <div class="carte ap-texte">
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
         <p>Pour la sécurité du site, chaque connexion et chaque activité (date et heure, pages consultées, scores, appareil, navigateur, adresse IP et ville approximative) sont enregistrées dans l'historique du compte, visible par l'administrateur seul et effacé après 90 jours. L'adresse IP et la ville sont obtenues auprès du service ipapi.co (ou ipwho.is).</p>
+        <p>Lorsque l'inscription est soumise à validation, le nom et l'adresse e-mail d'une nouvelle inscription sont transmis à l'administrateur par e-mail, via le service Web3Forms, afin qu'il valide l'accès.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
     <p class="note ap-version">EOPour les nuls · version 19</p>
@@ -2156,6 +2158,7 @@ async function vueComptes(onglets) {
       <small>${d.mode === "invitation" ? "Seuls les comptes que vous créez ou validez entrent ; une nouvelle inscription arrive « en attente » ci-dessous." : "Toute personne qui crée un compte entre, sauf les comptes suspendus ou dont l'accès temporaire a expiré."}</small>
     </div>
     <button class="ligne" type="button" data-acte="maintenance"><span class="ligne-ico" aria-hidden="true">${ICONE_MAINT}</span><span class="ligne-txt"><b>Maintenance</b><small>${C.etatMaintenance() ? "Active : les membres voient l'écran de maintenance" : "Fermer le site pour tout le monde ou pour certaines personnes, avec un message et une image"}</small></span>${C.etatMaintenance() ? `<span class="acces-badge acces-suspendu">Active</span>` : ""}<span class="chevron" aria-hidden="true">›</span></button>
+    <button class="ligne" type="button" data-acte="alerte"><span class="ligne-ico" aria-hidden="true">${ICONES.mail}</span><span class="ligne-txt"><b>Alerte e-mail</b><small>Recevoir un e-mail à chaque nouvelle inscription en attente de validation</small></span><span class="chevron" aria-hidden="true">›</span></button>
     ${sansAcces.length ? `<button class="ligne" type="button" data-acte="valider"><span class="ligne-ico" aria-hidden="true">${ICONES.badge}</span><span class="ligne-txt"><b>Valider ${pluriel(sansAcces.length, "compte")} sans accès défini</b><small>Accès permanent, à faire avant de passer « sur invitation » pour ne bloquer personne</small></span><span class="chevron" aria-hidden="true">›</span></button>` : ""}</div>
     <h2>Comptes</h2>
     <div class="groupe"><button class="ligne" type="button" data-acte="creer"><span class="ligne-ico" aria-hidden="true">${ICO.plus}</span><span class="ligne-txt"><b>Créer un compte</b><small>Permanent ou temporaire, avec un mot de passe à transmettre à la personne</small></span><span class="chevron" aria-hidden="true">›</span></button></div>
@@ -2196,6 +2199,41 @@ async function vueComptes(onglets) {
   $('[data-acte="creer"]').onclick = creerCompteModal;
   $('[data-acte="mon-mdp"]')?.addEventListener("click", changerMonMotDePasse);
   $('[data-acte="maintenance"]')?.addEventListener("click", formMaintenance);
+  $('[data-acte="alerte"]')?.addEventListener("click", () => formAlerte(d.mode));
+}
+/* Alerte e-mail « nouvel inscrit en attente » : clé d'accès Web3Forms (gratuite, liée à l'adresse de l'admin), site/notifications. */
+async function formAlerte(mode) {
+  let d;
+  try { d = await C.lireNotifications(); } catch (e) { toast(C.messageErreur(e) || "Lecture impossible"); return; }
+  ouvrirModal(`<h3>Alerte e-mail</h3>
+    <form id="f-alerte" class="adm-form" novalidate>
+      <p class="sub">Un e-mail est envoyé dès qu'une personne inscrite arrive « en attente » (site « Sur invitation »)${mode === "invitation" ? "" : " ; le site est actuellement en inscription libre : aucune attente, donc aucune alerte"}.</p>
+      <ol class="sub alerte-etapes"><li>Ouvrir <a href="https://web3forms.com" target="_blank" rel="noopener">web3forms.com</a>, saisir l'adresse qui doit recevoir les alertes, puis « Create Access Key ».</li><li>Copier la clé reçue par e-mail et la coller ci-dessous.</li></ol>
+      <button class="ligne" type="button" role="switch" id="fa-actif" aria-checked="${d.actif}"><span class="ligne-txt"><b>Alerte activée</b><small>Un seul e-mail par personne</small></span><span class="interrupteur"></span></button>
+      <label class="champ-lab" for="fa-cle">Clé d'accès Web3Forms</label>
+      <input class="champ" id="fa-cle" type="text" maxlength="64" autocomplete="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx">
+      <p class="erreur" id="fa-err" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-essai>Envoyer un essai</button><button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    const cle = $("#fa-cle", m), actif = $("#fa-actif", m);
+    cle.value = d.cle;
+    const err = (t) => { const p = $("#fa-err", m); p.textContent = t || ""; p.hidden = !t; };
+    actif.onclick = () => actif.setAttribute("aria-checked", String(actif.getAttribute("aria-checked") !== "true"));
+    $("[data-essai]", m).onclick = async (e) => {
+      if (!cle.value.trim()) return err("Coller d'abord la clé d'accès.");
+      e.target.disabled = true; err("");
+      try { await C.testerNotifications(cle.value); toast("E-mail d'essai envoyé"); }
+      catch (x) { err(C.messageErreur(x)); }
+      e.target.disabled = false;
+    };
+    $("#f-alerte", m).onsubmit = async (e) => {
+      e.preventDefault(); err("");
+      const on = actif.getAttribute("aria-checked") === "true";
+      if (on && !cle.value.trim()) return err("Coller la clé d'accès pour activer l'alerte.");
+      try { await C.definirNotifications({ cle: cle.value, actif: on }); fermerModal(); toast(on ? "Alerte activée" : "Alerte désactivée"); }
+      catch (x) { err(C.messageErreur(x) || "Enregistrement impossible"); }
+    };
+  });
 }
 function gererCompte(l, mode) {
   if (!l) return;

@@ -80,6 +80,16 @@ service cloud.firestore {
       allow create, update: if estAdmin() && request.resource.data.keys().hasOnly(['mode', 'majLe']) && request.resource.data.mode in ['libre', 'invitation'];
     }
 
+    // Alerte e-mail de l'admin (nouvel inscrit en attente) : clé Web3Forms, lue par tout compte connecté
+    // (le navigateur de la personne en attente envoie l'alerte), écrite par l'admin seul.
+    match /site/notifications {
+      allow read: if request.auth != null;
+      allow create, update: if estAdmin()
+        && request.resource.data.keys().hasOnly(['cle', 'actif', 'majLe'])
+        && request.resource.data.cle is string && request.resource.data.cle.size() <= 64
+        && request.resource.data.actif is bool;
+    }
+
     // Maintenance : lue par tous (l'écran s'affiche avant la connexion), écrite par l'admin seul ; mot de passe = empreinte PBKDF2 ;
     // image facultative en data URL (petite, réduite par le site).
     match /site/maintenance {
