@@ -339,3 +339,17 @@ body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;backgr
 .ecm-f .ecm-txt span{-webkit-line-clamp:3;font-size:.9rem}
 .ecm-f .ecm-cmd{justify-content:center;gap:16px}
 .ecm-f .ecm-jouer{width:52px;height:52px}
+
+/* ---------- petites animations des schémas (animerSchemas dans app.js) ---------- */
+.fig svg[data-an] .an-b{transform-box:fill-box;transform-origin:center;opacity:0}
+.fig svg[data-an] .fl{stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.fig svg.an-vu .an-b{animation:an-in .55s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i) * 70ms)}
+.fig svg.an-vu .an-b.an-f{animation:an-in .55s cubic-bezier(.3,1.4,.5,1) both,an-flot 4.2s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms),calc(var(--i) * -.9s)}
+.fig svg.an-vu .fl{animation:an-trait .8s ease-out both;animation-delay:calc(.15s + var(--i) * 90ms)}
+@keyframes an-in{from{opacity:0;scale:.55}to{opacity:1;scale:1}}
+@keyframes an-flot{0%,100%{translate:0 0}50%{translate:0 -1.6px}}
+@keyframes an-trait{0%{stroke-dashoffset:1;opacity:0}12%{opacity:1}100%{stroke-dashoffset:0;opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+  html:not([data-anim="off"]) .fig .s-saut,html:not([data-anim="off"]) .fig .s-lent,html:not([data-anim="off"]) .fig .s-lien,html:not([data-anim="off"]) .fig .s-fib-x{animation:an-tir 1.4s linear infinite}
+}
+@keyframes an-tir{to{stroke-dashoffset:-14}}

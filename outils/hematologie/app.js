@@ -175,6 +175,28 @@ function figure(id) {
     <div class="etp-d" aria-live="polite"><h4>${esc(s.pas[0][0])}</h4><p data-lex>${s.pas[0][1]}</p></div>
     <div class="etp-b"><button class="btn" type="button" data-act="pas-moins" disabled>Précédent</button><button class="btn btn-primary" type="button" data-act="pas-plus">Suivant</button></div></div></div>`;
 }
+/* petites animations des schémas (demandées le 04/12/2026) : à l'arrivée à l'écran, les flèches se tracent et les cellules
+   apparaissent l'une après l'autre, puis globules et plaquettes flottent doucement ; tracés pointillés en mouvement (CSS).
+   Rien si les animations sont coupées (réglage du site) ou si l'appareil demande moins de mouvement. */
+const animOk = () => document.documentElement.dataset.anim !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ioFig = "IntersectionObserver" in window ? new IntersectionObserver((l) => { for (const e of l) if (e.isIntersecting) { e.target.classList.add("an-vu"); ioFig.unobserve(e.target); } }, { threshold: 0.25 }) : null;
+function animerSchemas(racine) {
+  if (!ioFig || !animOk()) return;
+  for (const sv of racine.querySelectorAll(".fig svg:not([data-an])")) {
+    sv.setAttribute("data-an", "1");
+    let i = 0;
+    for (const el of sv.querySelectorAll(".s-gr, .s-pq, .s-gb, .s-ac")) {
+      if (el.closest("defs, .an-b")) continue;
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "an-b" + (i < 16 ? " an-f" : ""));
+      g.style.setProperty("--i", i++);
+      el.replaceWith(g); g.append(el);
+    }
+    sv.querySelectorAll(".fl").forEach((f, k) => { f.setAttribute("pathLength", "1"); f.style.setProperty("--i", k); });
+    ioFig.observe(sv);
+  }
+}
+new MutationObserver(() => animerSchemas(document)).observe(document.body, { childList: true, subtree: true });
 function allerPas(et, n) {
   const s = H.schemas[et.dataset.sch], N = s.pas.length;
   n = Math.max(1, Math.min(N, n));
