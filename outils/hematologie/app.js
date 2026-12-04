@@ -650,10 +650,14 @@ const ICO_EC = {
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></svg>',
   prec: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5v14M18 6l-8 6 8 6z"/></svg>',
   suiv: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 5v14M6 6l8 6-8 6z"/></svg>',
+  pip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="2"/><rect x="12" y="11.5" width="7" height="5.5" rx="1" fill="currentColor"/></svg>',
+  ouvrir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h5v5M20 4l-7 7M9 20H4v-5M4 20l7-7"/></svg>',
+  fermer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   rep: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></svg>'
 };
 /* zone du lecteur : seule partie redessinée pendant la lecture */
 function lecteurEc() {
+  majMini();
   const z = $("ec-lect");
   if (!z) return;
   const it = EC.l[EC.i], seg = it.s[EC.j] || it.s[0], n = EC.l.length;
@@ -687,7 +691,7 @@ function libererVerrou() { try { if (EC.verrou) EC.verrou.release(); } catch (e)
 function jouerEc() {
   if ((!VOIX_OK && !AUDIO_OK) || !EC.l.length) return;
   if (AUDIO_OK && !EC.audio) EC.audio = new Audio(); // créé pendant l'appui : iOS autorise ensuite les lectures enchaînées
-  EC.joue = true; verrouEcran(); dire1();
+  EC.joue = true; EC.actif = true; verrouEcran(); dire1();
 }
 /* lit le segment courant, puis attend son silence, puis passe au suivant */
 function dire1() {
@@ -743,6 +747,64 @@ if ("mediaSession" in navigator) try {
 } catch (e) {}
 if (VOIX_OK) speechSynthesis.addEventListener && speechSynthesis.addEventListener("voiceschanged", () => { if (vue === "ecoute" && !EC.joue) vueEcoute(); });
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && EC.joue) verrouEcran(); });
+
+/* ---------- mini-lecteur : l'écoute continue pendant les autres onglets (Cas, QCM…) ----------
+   Bandeau flottant au-dessus de la barre du bas (en bas à droite sur ordinateur), et sur les navigateurs qui le permettent
+   (Chrome, Edge sur ordinateur : Document Picture-in-Picture) une fenêtre flottante au-dessus des autres applications. */
+const PIP_OK = "documentPictureInPicture" in window;
+let PIP = null, miniFerme = false;
+function miniHtml(fenetre) {
+  const it = EC.l[EC.i]; if (!it) return "";
+  const seg = it.s[EC.j] || it.s[0], qi = it.s.findIndex((x) => x.attente), q = it.s[qi];
+  const attente = EC.fin > Date.now() && EC.j === qi;
+  const txt = q ? (EC.j > qi ? it.s.filter((x, k) => k > qi && k <= EC.j).map((x) => x.t).join(" ") : q.t) : seg.t;
+  const pct = (100 * (EC.i + (EC.j + 1) / it.s.length) / EC.l.length).toFixed(1);
+  return `<div class="ecm${fenetre ? " ecm-f" : ""}${EC.joue ? " joue" : ""}"><i class="ecm-prog" style="width:${pct}%"></i>
+    <div class="ecm-txt"><small>${esc(it.sous)} · ${EC.i + 1}/${EC.l.length}${attente ? ` · réponse dans ${Math.ceil((EC.fin - Date.now()) / 1000)} s` : q && EC.j > qi ? " · réponse" : ""}</small><b>${esc(it.titre)}</b><span>${esc(txt)}</span></div>
+    <div class="ecm-cmd"><button type="button" class="ecm-b" data-ecm="prec" aria-label="Élément précédent"${EC.i ? "" : " disabled"}>${ICO_EC.prec}</button>
+      <button type="button" class="ecm-b ecm-jouer" data-ecm="jouer" aria-label="${EC.joue ? "Pause" : "Lecture"}">${EC.joue ? ICO_EC.pause : ICO_EC.lire}</button>
+      <button type="button" class="ecm-b" data-ecm="suiv" aria-label="Élément suivant"${EC.i + 1 < EC.l.length ? "" : " disabled"}>${ICO_EC.suiv}</button>
+      ${fenetre ? "" : `${PIP_OK ? `<button type="button" class="ecm-b ecm-p" data-ecm="pip" aria-label="Fenêtre flottante" title="Fenêtre flottante">${ICO_EC.pip}</button>` : ""}
+      <button type="button" class="ecm-b ecm-p" data-ecm="ouvrir" aria-label="Ouvrir l'écoute" title="Ouvrir l'écoute">${ICO_EC.ouvrir}</button>
+      <button type="button" class="ecm-b ecm-p" data-ecm="fermer" aria-label="Arrêter et fermer" title="Arrêter et fermer">${ICO_EC.fermer}</button>`}</div></div>`;
+}
+function majMini() {
+  let z = $("ec-mini");
+  const voir = EC.l.length && EC.actif && !miniFerme && vue !== "ecoute" && !PIP;
+  if (!voir) { if (z) z.hidden = true; document.body.classList.remove("ec-mini-on"); }
+  else {
+    if (!z) { z = document.createElement("div"); z.id = "ec-mini"; z.setAttribute("role", "region"); z.setAttribute("aria-label", "Écoute en cours"); document.body.append(z); }
+    z.hidden = false; z.innerHTML = miniHtml(false); document.body.classList.add("ec-mini-on");
+  }
+  if (PIP) { const r = PIP.document.getElementById("ec-pip"); if (r) r.innerHTML = EC.l.length ? miniHtml(true) : ""; }
+}
+async function ouvrirPip() {
+  if (!PIP_OK || PIP) return;
+  try {
+    PIP = await documentPictureInPicture.requestWindow({ width: 380, height: 210 });
+    const d = PIP.document;
+    for (const l of document.querySelectorAll('link[rel="stylesheet"]')) { const c = d.createElement("link"); c.rel = "stylesheet"; c.href = l.href; d.head.append(c); }
+    d.documentElement.setAttribute("data-theme", document.documentElement.getAttribute("data-theme") || "light");
+    if (document.documentElement.dataset.nuance) d.documentElement.dataset.nuance = document.documentElement.dataset.nuance;
+    d.title = "Écoute · Hématologie";
+    d.body.className = "ecm-corps"; d.body.innerHTML = '<div id="ec-pip"></div>';
+    d.addEventListener("click", clicMini);
+    PIP.addEventListener("pagehide", () => { PIP = null; majMini(); });
+    majMini();
+  } catch (e) { PIP = null; toast("Fenêtre flottante indisponible"); }
+}
+function clicMini(e) {
+  const b = e.target.closest("[data-ecm]"); if (!b) return;
+  const a = b.dataset.ecm;
+  if (a === "jouer") { if (EC.joue) { arreterEc(); lecteurEc(); } else jouerEc(); }
+  else if (a === "prec") allerEc(EC.i - 1);
+  else if (a === "suiv") allerEc(EC.i + 1);
+  else if (a === "pip") ouvrirPip();
+  else if (a === "ouvrir") location.hash = "#ecoute";
+  else if (a === "fermer") { arreterEc(); EC.actif = false; lecteurEc(); }
+}
+document.addEventListener("click", clicMini);
+addEventListener("hashchange", () => { miniFerme = false; majMini(); });
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-ec]");
   if (!b || b.tagName === "SELECT") return;

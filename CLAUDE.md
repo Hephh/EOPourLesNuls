@@ -94,7 +94,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `outils/hematologie/generer-audio.py`** (mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
   tableaux linéarisés, symboles et unités en toutes lettres, notes mémo/piège/à vérifier), Questions, Chiffres, Définitions : énoncé, silence de
   3, 5 ou 8 s pour chercher, puis réponse ; par chapitre ; vitesse ×0,8 à ×1,5, voix française au choix ; précédent, répéter, suivant, liste ;
-  écran maintenu allumé pendant la lecture (Wake Lock), commandes de l'écran verrouillé (Media Session) ; réglages et position sur l'appareil,
+  mini-lecteur flottant sur les autres onglets du module pendant la lecture (`#ec-mini`, `majMini`, demandé le 04/12/2026 : « un joli mode pip pour avoir l'audio en faisant les questions »), fenêtre flottante hors du navigateur sur Chrome/Edge ordinateur (Document Picture-in-Picture, `ouvrirPip`) ; écran maintenu allumé pendant la lecture (Wake Lock), commandes de l'écran verrouillé (Media Session) ; réglages et position sur l'appareil,
   localStorage `hematologie-ecoute` ; sans voix disponible : lecture à l'écran segment par segment), Lexique. « Séance du jour » : cas, QCM et définitions mélangés,
   le moins su d'abord. Les mots du lexique sont soulignés une fois par bloc (`data-lex`, fonction `lier`) et ouvrent une définition
   (bulle sur ordinateur, feuille en bas sur téléphone) ; un sigle n'est reconnu qu'en majuscules. Bulle : Définition, Plus simple, Autrement, Schéma, Tout (`aides.js`, une entrée par terme,
