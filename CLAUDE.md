@@ -160,6 +160,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     Ou « Modifier » ▸ Vidéo de l'école : coller le lien du post (la vidéo est lue sur Padlet à l'enregistrement ; lien vidé =
     plus de vidéo). Les animations restantes sont des dessins originaux (pas de reprise des vidéos ni des polycopiés).
   - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.
+- `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par
+  firebase.json) : `hallmark` et `impeccable` (design), `ponytail*` (moins de code), skills de Matt Pocock (`diagnosing-bugs`, `tdd`,
+  `grill-me`, `handoff`…), `web-perf` (Cloudflare). Licence d'origine dans chaque dossier. Les règles de ce fichier priment sur elles
+  (ton, vouvoiement, pas d'emoji, couleurs de style.css, pas de framework ni de build).
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).
 
 ## Ajouter un outil
