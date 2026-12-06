@@ -10,7 +10,7 @@ un chiffre ou une définition change : seuls les textes nouveaux sont générés
   4. python3 outils/hematologie/generer-audio.py --voix <dossier>/fr_FR-siwis-medium.onnx
 
 Les textes viennent de la page elle-même (window.HEMATO.segmentsEcoute(), mêmes règles de lecture que l'appli) ;
-nom d'un fichier = cleAudio(texte) de app.js (FNV-1a 32 bits sur les unités UTF-16, puis la longueur en base 36).
+nom d'un fichier = cleAudio(texte) de ecoute/moteur.js (FNV-1a 32 bits sur les unités UTF-16, puis la longueur en base 36).
 """
 import argparse, json, os, subprocess, sys, tempfile, wave
 from concurrent.futures import ProcessPoolExecutor
@@ -71,7 +71,7 @@ def main():
         with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f: f.write(EXPORT); js = f.name
         seg = json.loads(subprocess.run(["node", js, a.site], capture_output=True, text=True, check=True).stdout); os.unlink(js)
     for k, t in seg:
-        if cle(t) != k: sys.exit("clé différente de app.js pour : " + t)
+        if cle(t) != k: sys.exit("clé différente de ecoute/moteur.js pour : " + t)
     os.makedirs(SORTIE, exist_ok=True)
     voulus = {k: t for k, t in seg}
     for f in os.listdir(SORTIE):

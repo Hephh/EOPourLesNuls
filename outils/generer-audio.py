@@ -13,7 +13,7 @@ définition change : seuls les textes nouveaux sont générés, les fichiers dev
      --liste pour voir les voix françaises ; --essai "texte" pour écouter une voix dans essai.mp3)
 
 Les textes viennent de la page elle-même (window.<MODULE>.segmentsEcoute(), mêmes règles de lecture que l'appli) ;
-nom d'un fichier = cleAudio(texte) de app.js (FNV-1a 32 bits sur les unités UTF-16, puis la longueur en base 36).
+nom d'un fichier = cleAudio(texte) de ecoute/moteur.js (FNV-1a 32 bits sur les unités UTF-16, puis la longueur en base 36).
 """
 import argparse, base64, json, os, ssl, subprocess, sys, tempfile, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -93,7 +93,7 @@ def main():
     with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f: f.write(EXPORT); js = f.name
     seg = json.loads(subprocess.run(["node", js, a.site, a.module, globale], capture_output=True, text=True, check=True).stdout); os.unlink(js)
     for k, t in seg:
-        if cle(t) != k: sys.exit("clé différente de app.js pour : " + t)
+        if cle(t) != k: sys.exit("clé différente de ecoute/moteur.js pour : " + t)
     os.makedirs(sortie, exist_ok=True)
     voulus = dict(seg)
     for f in os.listdir(sortie):
