@@ -5,7 +5,42 @@
 const CACHE = "eopourlesnuls-v1";
 
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+// À l'activation : retirer du cache principal les fichiers audio et les anciennes versions déjà rangés par l'ancien service worker
+self.addEventListener("activate", (e) => e.waitUntil((async () => {
+  await self.clients.claim();
+  const c = await caches.open(CACHE), derniere = new Map();
+  for (const k of await c.keys()) {
+    const u = new URL(k.url);
+    if (u.pathname.endsWith(".mp3")) { await c.delete(k); continue; }
+    if (!u.searchParams.has("v")) continue;
+    const n = Number(u.searchParams.get("v")) || 0, d = derniere.get(u.pathname);
+    if (!d) derniere.set(u.pathname, { n, k });
+    else if (n > d.n) { await c.delete(d.k); derniere.set(u.pathname, { n, k }); }
+    else await c.delete(k);
+  }
+})()));
+
+/* Le cache ne grossit pas sans fin : une seule copie par fichier versionné (style.css?v=N : les anciens N sont effacés),
+   et les fichiers audio de l'onglet Écoute dans un cache à part, limité aux AUDIO_MAX derniers écoutés. */
+const AUDIO = "eopourlesnuls-audio", AUDIO_MAX = 300;
+async function ranger(req, rep) {
+  const u = new URL(req.url);
+  if (u.pathname.endsWith(".mp3")) {
+    const c = await caches.open(AUDIO);
+    await c.put(req, rep);
+    const cles = await c.keys(); // dans l'ordre d'ajout
+    await Promise.all(cles.slice(0, Math.max(0, cles.length - AUDIO_MAX)).map((k) => c.delete(k)));
+    return;
+  }
+  const c = await caches.open(CACHE);
+  if (u.searchParams.has("v")) {
+    for (const k of await c.keys()) {
+      const ku = new URL(k.url);
+      if (ku.pathname === u.pathname && ku.searchParams.has("v") && ku.search !== u.search) await c.delete(k);
+    }
+  }
+  await c.put(req, rep);
+}
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
@@ -19,7 +54,7 @@ self.addEventListener("fetch", (e) => {
         : fetch(req, { cache: "no-cache" }));
       if (rep.ok) {
         const copie = rep.clone();
-        e.waitUntil(caches.open(CACHE).then((c) => c.put(req, copie)));
+        e.waitUntil(ranger(req, copie));
       }
       return rep;
     } catch (err) {

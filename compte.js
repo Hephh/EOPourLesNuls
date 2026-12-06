@@ -1802,21 +1802,31 @@ export async function ajouterCommentaire(outil, texte) {
   await F.addDoc(listeCommentaires(outil), {
     de: courant.uid, nom: courant.nom, photo: courant.photo || null, avatar: courant.avatar || null, texte, le: F.serverTimestamp(),
   });
+  oublierNbCom(outil);
 }
 /** L'auteur ou l'admin. */
 export async function supprimerCommentaire(outil, id) {
   exigerComptes();
   await fb.F.deleteDoc(fb.F.doc(fb.db, "commentaires", outil, "liste", id));
+  oublierNbCom(outil);
 }
-/** Nombre de commentaires par outil : { id: n } (0 si illisible). */
+/** Nombre de commentaires par outil : { id: n } (0 si illisible). Gardé 10 min dans l'onglet (sessionStorage « nb-com ») :
+    un comptage coûte environ 3 lectures Firestore (règles comprises), à chaque liste d'outils affichée sinon (quota gratuit : 50 000/jour). */
+const CLE_NB_COM = "nb-com", DUREE_NB_COM = 10 * 60000;
+const lireNbCom = () => { try { const c = JSON.parse(sessionStorage.getItem(CLE_NB_COM)); return c && typeof c === "object" ? c : {}; } catch { return {}; } };
+const ecrireNbCom = (c) => { try { sessionStorage.setItem(CLE_NB_COM, JSON.stringify(c)); } catch {} };
+function oublierNbCom(outil) { const c = lireNbCom(); delete c[outil]; ecrireNbCom(c); }
 export async function nbCommentaires(ids) {
   await pret;
   const res = {};
   if (!fb || !courant) return res;
-  const { F } = fb;
+  const { F } = fb, cache = lireNbCom(), maintenant = Date.now();
   await Promise.all(ids.map(async (id) => {
-    try { res[id] = (await F.getCountFromServer(listeCommentaires(id))).data().count; } catch { res[id] = 0; }
+    const c = cache[id];
+    if (c && maintenant - c.t < DUREE_NB_COM) { res[id] = c.n; return; }
+    try { res[id] = (await F.getCountFromServer(listeCommentaires(id))).data().count; cache[id] = { n: res[id], t: maintenant }; } catch { res[id] = 0; }
   }));
+  ecrireNbCom(cache);
   return res;
 }
 
