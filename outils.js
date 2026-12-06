@@ -45,6 +45,18 @@ export const OUTILS = [
     lienCategorie: "#cat-"
   },
   {
+    id: "physio-sn",
+    titre: "Physiologie du SN",
+    annee: "P2",
+    matiere: "Physiologie",
+    type: "Annales, fiches, 164 questions",
+    description: "Préparation du partiel : 15 questions d'annales avec réponses modèles et sujet complet noté, fiches illustrées (potentiel d'action, synapse, moelle, réflexes), QCM, cartes, écoute et lexique.",
+    fichier: "outils/physio-sn.html",
+    emoji: "🧠",
+    categories: [["organisation", "Organisation du système nerveux"], ["cellules", "Neurones et gliocytes"], ["signaux", "Signaux électriques du neurone"], ["synapse", "Synapses et neurotransmetteurs"], ["moelle", "Moelle épinière et nerfs spinaux"], ["reflexes", "Réflexes et arcs réflexes"], ["encephale", "Encéphale"]],
+    lienCategorie: "#fiches/"
+  },
+  {
     id: "duodenum",
     titre: "Duodénum",
     annee: "P2",

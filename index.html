@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=34";
-import * as C from "./compte.js?v=37";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=35";
+import * as C from "./compte.js?v=38";
 
 const R = window.Reglages;
 
@@ -341,6 +341,13 @@ function chargerLexiqueHem() {
   if (LEXIQUE_HEM) return Promise.resolve(LEXIQUE_HEM);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
   return script("outils/hematologie/donnees.js?v=1").then(() => script("outils/hematologie/lexique.js?v=1")).then(() => (LEXIQUE_HEM = (window.HEMATO && window.HEMATO.lexique) || []));
+}
+/* Lexique de physiologie du SN, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
+let LEXIQUE_SN = null;
+function chargerLexiqueSn() {
+  if (LEXIQUE_SN) return Promise.resolve(LEXIQUE_SN);
+  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
+  return script("outils/physio-sn/donnees.js?v=1").then(() => script("outils/physio-sn/lexique.js?v=1")).then(() => (LEXIQUE_SN = (window.PHYSIOSN && window.PHYSIOSN.lexique) || []));
 }
 /* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE_DUO = null;
@@ -1083,6 +1090,7 @@ function ouvrirPalette() {
       ...(LEXIQUE || []).map((t) => ({ titre: t.t, sous: "Lexique M.E. · " + String(t.d || "").slice(0, 70), href: "outils/me-revision.html#lexique", ico: "Aa", outil: "me-revision" })),
       ...((CAT.masques.duodenum || []).includes("digestion") ? [] : LEXIQUE_DUO || []).map(([t, , d]) => ({ titre: t, sous: "Lexique duodénum · " + String(d || "").slice(0, 70), href: "outils/duodenum.html#lexique", ico: "Aa", outil: "duodenum" })),
       ...(LEXIQUE_HEM || []).filter((t) => !(CAT.masques.hematologie || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique hématologie · " + String(t.d || "").slice(0, 70), href: "outils/hematologie.html#lexique/" + t.id, ico: "Aa", outil: "hematologie" })),
+      ...(LEXIQUE_SN || []).filter((t) => !(CAT.masques["physio-sn"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique physiologie du SN · " + String(t.d || "").slice(0, 70), href: "outils/physio-sn.html#lexique/" + t.id, ico: "Aa", outil: "physio-sn" })),
       { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
@@ -1118,13 +1126,14 @@ function ouvrirPalette() {
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirPaletteAvecLexique(); }
 });
-/** Les lexiques (M.E., duodénum, hématologie) sont chargés à la première ouverture, puis la recherche s'ouvre. */
+/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN) sont chargés à la première ouverture, puis la recherche s'ouvre. */
 function ouvrirPaletteAvecLexique() {
   const vis = (id) => outilsVisibles().some((o) => o.id === id);
   const attentes = [];
   if (!LEXIQUE && vis("me-revision")) attentes.push(chargerLexique());
   if (!LEXIQUE_DUO && vis("duodenum")) attentes.push(chargerLexiqueDuo());
   if (!LEXIQUE_HEM && vis("hematologie")) attentes.push(chargerLexiqueHem());
+  if (!LEXIQUE_SN && vis("physio-sn")) attentes.push(chargerLexiqueSn());
   if (!attentes.length) return ouvrirPalette();
   Promise.all(attentes).then(ouvrirPalette);
 }

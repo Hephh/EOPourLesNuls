@@ -9,7 +9,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum et hématologie).
+  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie et physiologie du SN).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ catégorie (`majBarreLaterale`, état gardé sur l'appareil) ;
   lien direct d'une catégorie : `lienCategorie` ou `chapitresTog` dans outils.js. Pages d'outils : `data-fil` et `data-retour` suivent la place
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
@@ -104,6 +104,30 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   pulpes de la rate 80 + 25 %, t-PA et urokinase, albumine en plasmaphérèse, sites de la moelle, paludisme et Chagas).
   Textes au style nominal, sans tutoiement ni adresse au lecteur. Nouveau terme : l'ajouter à `lexique.js` et à `aides.js` (une forme ne peut
   appartenir qu'à un terme) ; nouvelle question : id jamais réutilisé.
+- **Physiologie du SN** (P2, matière Physiologie ; créé le 06/12/2026 à partir des notes du propriétaire, de notes d'élèves et de deux
+  annales ; l'enseignant dicte un manuel d'anatomie-physiologie : jamais recopié) : `outils/physio-sn.html` + dossier `outils/physio-sn/`, même moteur
+  que l'hématologie (`app.js` adapté, `window.PHYSIOSN`). `donnees.js` (7 chapitres : organisation, cellules, signaux, synapse, moelle, reflexes,
+  encephale (notes d'élèves) ; 105 QCM de cours), `annales.js` (15 questions d'annales a1…a15 : `t` « Question N », `pts` barème, `sc`, `qs`
+  [{ q, d, r réponse modèle corrigée, k mots-clés, o propositions, e, m }] ; `H.questions()` = 164 questions, src « cours » ou « cas »),
+  `fiches.js` (blocs `{ id, t, h, s schémas, w widget "pa" | "cond", n notes, p: 1 = annoncé au partiel, an: annales liées }`, `H.chiffres`),
+  `lexique.js` (≈ 135 termes, `H.aides` construit à partir de s, a, f, p), `schemas.js` (24 schémas SVG originaux, style atlas : trait bleu nuit, aplats
+  pâles, couleur réservée au sens : influx orange, sensitif bleu, moteur rouge, ions ; jetons `--at-*` en tête de `style.css`, clair et sombre),
+  `style.css` (copie de celui de l'hématologie + section 9 propre au module). Les annales sont au centre (« 99 % de chance de tomber ») : onglet
+  Annales (Tableau, Cartes, Rappel, QCM, Sujet = les 15 questions à la suite, rédigées puis comparées aux réponses modèles, note /20 estimée
+  d'après les mots-clés et le barème), moitié d'annales dans l'examen blanc, lien « Annales : Question N » sous chaque bloc lié, pages
+  transverses Annoncé au partiel, Erreurs corrigées (notes `corr` : erreurs des notes et des corrigés qui circulent), Mnémos, Pièges, À vérifier, Chiffres.
+  Schémas : `H.schemas[id] = { o: zones du corps, l, svg, pas? }` ; en étapes : `data-on` (mis en valeur) et `data-seul` (visible à cette étape) ;
+  **repère « rayons X »** (demande du 06/12/2026 : « à chaque fois le mettre en xray ») : `H.situer(o)` dessine une silhouette translucide
+  (squelette ivoire, système nerveux) avec la zone entourée, affichée à gauche de la légende (`figcaption.cap-ou`) ; zones : encephale, moelle,
+  lombaire, nerf, genou, jambes, tube, tete, partout. Influx animé (WAAPI, seulement à l'écran, jamais si mouvement réduit ou `data-anim="off"`) :
+  `.a-inf[data-mv]` = `saut:x0:pas:n`, `ligne:x0:x1`, `chemin` (CSS offset-path), `flash:i:n` ; `data-cyc`, `data-t`, `data-del`. Programme :
+  la progression est un axone myélinisé (étapes = nœuds de Ranvier, l'influx saute jusqu'à la dernière étape atteinte). Widgets des fiches :
+  stimulus et réponse (`widgetPA` : fréquence des PA selon l'intensité), course des fibres A, B, C (`widgetCond`). Contrôle des schémas :
+  aucune étiquette hors du cadre ni superposée, à 360 px, à chaque étape (mesuré le 06/12/2026 ; refaire la mesure après toute retouche).
+  Progression : localStorage `physio-sn` (synchronisée par `enregistrerModule`), maîtrise `maitrise:physio-sn` ; `revision.html` (`MODULES_CAS`).
+  Écoute : mêmes réglages que l'hématologie, localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
+  `audio/index.js` (`window.PHYSIOSN_AUDIO`, vide tant qu'ils ne sont pas générés : voix de l'appareil). Écarts entre notes, corrigés et manuel :
+  « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
