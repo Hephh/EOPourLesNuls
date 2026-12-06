@@ -60,6 +60,7 @@ main:focus{outline:none}
 .pband{background:var(--surface);border:1px solid var(--line);border-radius:var(--rayon);box-shadow:var(--ombre);padding:20px clamp(16px,3vw,28px) 22px;margin-bottom:14px}
 .pband h2{margin-bottom:6px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+@media (max-width:640px){.pband>.btns{flex-wrap:nowrap;gap:8px}.pband>.btns>.btn{flex:1 1 0;min-width:0;padding-inline:10px;gap:6px;font-size:.92rem;white-space:nowrap}}
 .btn svg{flex:none}
 .btn.adm{border-style:dashed}
 .btn.adm.danger{color:var(--ko)}

@@ -1016,7 +1016,6 @@ body:has(.invite-install.avec-fleche) .invite-install { bottom: calc(env(safe-ar
 :root[data-anim="off"] .invite-install { animation: none; }
 
 /* ---------- Page d'une année : matières l'une sous l'autre ---------- */
-.matiere-bloc + .matiere-bloc { margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--line-2); }
 
 /* ---------- Réglages : choix du thème en grille ---------- */
 .segmente.grille-themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -1197,6 +1196,8 @@ a.annee-carte:hover, .annee-carte:has(.annee-carte-lien):hover { border-color: v
 /* Page d'une année */
 .matiere-bloc { display: flex; flex-direction: column; gap: 14px; }
 .matiere-bloc + .matiere-bloc { padding-top: 22px; border-top: 1px solid var(--line-2); }
+/* Astuce clavier (Ctrl K) : inutile sur un écran tactile */
+@media (hover: none) { .astuce-clavier { display: none; } }
 .page .matiere-tete { padding: 0; border-radius: 14px; color: var(--text); text-decoration: none; }
 .page a.matiere-tete:hover h2 { color: var(--accent-ink); }
 .matiere-nom { flex: 1; min-width: 0; }
