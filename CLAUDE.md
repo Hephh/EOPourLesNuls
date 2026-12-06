@@ -197,7 +197,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.
 - `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par
   firebase.json) : `hallmark` et `impeccable` (design), `ponytail*` (moins de code), skills de Matt Pocock (`diagnosing-bugs`, `tdd`,
-  `grill-me`, `handoff`…), `web-perf` (Cloudflare). Licence d'origine dans chaque dossier. Les règles de ce fichier priment sur elles
+  `grill-me`, `handoff`…), `web-perf` (Cloudflare) ; ajoutées le 06/12/2026 : `anatomy` (figures isométriques SVG interactives, exemples sans leurs HTML et PDF générés)
+  et `diagram-design` (schémas HTML/SVG ; style à caler sur les variables de style.css). Serveur MCP Recraft (images) déclaré dans `.mcp.json`. Licence d'origine dans chaque dossier. Les règles de ce fichier priment sur elles
   (ton, vouvoiement, pas d'emoji, couleurs de style.css, pas de framework ni de build).
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).
 
