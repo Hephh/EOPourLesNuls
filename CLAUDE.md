@@ -331,6 +331,15 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   semaine / deux semaines jusqu'au » = série ; modifier « les suivants de la série »), `supprimerEvenement` (celui-ci ou la suite).
   Import (admin, « Importer un emploi du temps ») : fichier .ics d'HyperPlanning (`lireIcs`, `formImportCal`), période Du/Au, vacances en option,
   « Remplacer » efface les autres événements de la période ; id stable `hp<numéro du cours>` (réimporter met à jour) ; « CC » dans le mémo = cc, matière « EXAMEN » = partiel, champ TD = td.
+  Recherche et filtres (demande du 06/12/2026 : « le meilleur de chacun des concurrents comme pronote hyperplaning », surtout sur téléphone) :
+  champ de recherche instantanée (`CAL.q`, `filtrerCal`, `texteEv` : matière, titre, enseignant, salle, note, type, état, date en toutes lettres ;
+  sans accents ; mots surlignés par `surligne`) → vue Résultats (`vueResultatsCal` : nombre, heures hors annulés, à venir, prochain, export .ics
+  groupé `enregistrerIcs`, passés repliés) ; puces de filtre (`puceFiltres` : Examens, Cours, TD, Annulés/modifiés, puis les matières ; choix
+  gardé dans localStorage `calendrier-filtres`) ; vues Semaine, Mois, Liste (`vueListeCal`, deux semaines) dans `calendrier-vue` ; titre de la
+  période = sauter à une date (`#cal-date`) ; balayage gauche/droite (jour en vue Semaine sur téléphone, sinon période) ; raccourcis clavier
+  `/` (recherche), ← → (période), `t` (aujourd'hui). État d'un cours (comme Pronote) : champ `etat` = "" | modifie | annule (`evenementSur`
+  de compte.js, select « Statut » de `formEvenement`, import d'un cours STATUS:CANCELLED = annulé, export .ics STATUS:CANCELLED) ; badge
+  `ETATS_EV`, classe `classeEv` (annulé barré) ; un cours annulé ne compte ni dans « En cours / Prochain » ni dans les heures.
   Plusieurs calendriers (demande du 03/12/2026 : « un calendrier différent pour certains utilisateurs ») : celui par défaut (`GROUPE_CAL`,
   `site/calendrier`) et des calendriers supplémentaires `calendriers/{id}` = `{ nom, evenements, majLe }` ; un compte suit
   `comptes/{uid}.calendrier` (absent = par défaut ; gardé dans `droits.calendrier`, `C.monCalendrier()`). Admin : bouton « Calendriers »

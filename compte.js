@@ -1354,6 +1354,7 @@ function evenementSur(e) {
     matiere: txt(e.matiere, 80), prof: txt(e.prof, 60), salle: txt(e.salle, 40), titre: txt(e.titre, 80), note: txt(e.note, 300),
     annee: typeof e.annee === "string" && /^[a-z0-9-]{1,20}$/.test(e.annee) ? e.annee : "",
     serie: idEvenementSur(e.serie) ? e.serie : "",
+    etat: e.etat === "annule" || e.etat === "modifie" ? e.etat : "", // cours annulé ou modifié (salle, horaire, enseignant)
   };
 }
 function calendrierSur(d) {
