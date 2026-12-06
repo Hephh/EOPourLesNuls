@@ -3,6 +3,7 @@
 Plateforme de révision ostéo (P1 à P5), partagée entre étudiants, au ton **professionnel** (voir « Ton et rédaction »).
 HTML/CSS/JS pur (modules ES) : pas de build, pas de npm, pas de framework, pas de serveur.
 Le propriétaire débute : réponds en français et résume en une phrase ce que tu as changé.
+Après chaque mise à jour poussée sur la branche (bêta), finir en proposant directement de publier sur le site (« Publier sur le site ? ») ; ne pousser sur `main` qu'après son accord.
 
 ## Structure
 - `index.html` — l'appli, design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
