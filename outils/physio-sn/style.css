@@ -189,8 +189,9 @@
 .notes.trans .nt{grid-template-columns:14em minmax(0,1fr)}
 .notes.trans .nt>b{font-size:.9rem;letter-spacing:0;text-transform:none;padding-top:0;color:var(--text)}
 @container duo (max-width:520px){.nt,.notes.trans .nt{grid-template-columns:1fr;gap:0}}
-.dbloc .bgrid .fig{position:sticky;top:76px}
-@container duo (max-width:759px){.dbloc .bgrid .fig{position:relative;top:auto}}
+/* Schéma qui suit la lecture sur ordinateur : seulement s'il est seul dans sa colonne (deux schémas collés au même endroit se superposaient) */
+.dbloc>.bgrid>div:last-child>.fig:only-child{position:sticky;top:76px}
+@container duo (max-width:759px){.dbloc>.bgrid>div:last-child>.fig:only-child{position:static}}
 .dbloc table td:first-child{font-weight:650}
 .vf{display:grid;gap:8px;margin:8px 0 12px}
 .vf details{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
