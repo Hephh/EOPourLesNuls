@@ -282,7 +282,7 @@ function vueProgramme() {
   h.innerHTML = `<div class="pband">
     <h2>Physiologie du système nerveux</h2>
     <p>Préparation du partiel : ${pl(nAn, "question d'annale", "questions d'annales")} avec réponses modèles corrigées, fiches illustrées, ${pl(QS.filter((q) => q.src === "cours").length, "QCM", "QCM")} de cours, cartes et écoute.</p>
-    <figure class="route rt-axone"><svg viewBox="0 0 360 142" role="img" aria-label="Progression : fiches ${Math.round(pF * 100)} %, annales ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %, examen blanc ${Math.round(best * 100)} %">
+    <figure class="route rt-axone"><svg viewBox="0 0 360 142" role="group" aria-label="Progression : fiches ${Math.round(pF * 100)} %, annales ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %, examen blanc ${Math.round(best * 100)} %">
       <path class="rt-o" d="${ROUTE}"/><path class="rt-i" d="${ROUTE}"/><path class="rt-myo" id="rt-myo" d="${ROUTE}"/><path class="rt-my" id="rt-my" d="${ROUTE}"/><path class="rt-inf" id="rt-inf" d="${ROUTE}"/><g id="rt-st"></g>
       <g class="rt-pa" id="rt-pa"><circle class="a-inf-h" r="12"/><circle class="a-inf-c" r="4"/></g></svg></figure>
     <div class="entree">

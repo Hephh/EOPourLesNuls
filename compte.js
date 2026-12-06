@@ -1277,9 +1277,10 @@ async function jetonGoogleHosting() {
   } finally { App.deleteApp(appli).catch(() => {}); }
 }
 const URL_HOSTING = () => "https://firebasehosting.googleapis.com/v1beta1/sites/" + encodeURIComponent(FIREBASE_CONFIG.projectId);
-async function appelHosting(chemin, init = {}) {
+const appelHosting = (chemin, init) => appelGoogle(URL_HOSTING() + chemin, init);
+async function appelGoogle(url, init = {}) {
   const jeton = await jetonGoogleHosting();
-  const r = await fetch(URL_HOSTING() + chemin, { ...init, headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" } });
+  const r = await fetch(url, { ...init, headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" } });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) {
     if (r.status === 401) jetonHosting = null;
@@ -1314,7 +1315,29 @@ export async function versionBeta() {
   let x = {};
   try { const r = await fetch(url + "/beta.json", { cache: "no-store" }); if (r.ok) x = objet(await r.json()); } catch {}
   const t = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
-  return { url, maj: Date.parse(c.updateTime) || 0, expire: Date.parse(c.expireTime) || 0, branche: t(x.branche, 100), commit: t(x.commit, 40), titre: t(x.titre, 200) };
+  return { url, maj: Date.parse(c.updateTime) || 0, expire: Date.parse(c.expireTime) || 0, branche: t(x.branche, 100), commit: t(x.commit, 40), titre: t(x.titre, 200),
+    nb: Array.isArray(x.changements) ? x.changements.length : 0, version: (c.release && c.release.version && c.release.version.status === "FINALIZED" && c.release.version.name) || "",
+    regles: typeof x.regles === "string" && /service cloud\.firestore/.test(x.regles) ? x.regles : "" };
+}
+/** Admin : publie la version bêta sur le site (même fichiers, sans nouvelle construction) ; d'abord les règles Firestore de la bêta
+    (beta.json), si elles diffèrent de celles en service. b = résultat de versionBeta(). → { regles: true si elles ont été publiées }.
+    La branche n'est pas fusionnée dans main par ce bouton : la prochaine mise en ligne depuis main doit la contenir (voir CLAUDE.md). */
+const URL_REGLES = "https://firebaserules.googleapis.com/v1/";
+export async function publierBeta(b) {
+  if (!b || !b.version) throw Object.assign(new Error("Aucune version bêta prête à publier."), { code: "app/beta" });
+  let regles = false;
+  if (b.regles) {
+    const projet = "projects/" + FIREBASE_CONFIG.projectId, rel = await appelGoogle(URL_REGLES + projet + "/releases/cloud.firestore").catch(() => null);
+    const actuel = rel && rel.rulesetName ? await appelGoogle(URL_REGLES + rel.rulesetName).catch(() => null) : null;
+    const texte = actuel && actuel.source && actuel.source.files && actuel.source.files[0] ? actuel.source.files[0].content : "";
+    if (texte.trim() !== b.regles.trim()) {
+      const rs = await appelGoogle(URL_REGLES + projet + "/rulesets", { method: "POST", body: JSON.stringify({ source: { files: [{ name: "firestore.rules", content: b.regles }] } }) });
+      await appelGoogle(URL_REGLES + projet + "/releases/cloud.firestore", { method: "PATCH", body: JSON.stringify({ release: { name: projet + "/releases/cloud.firestore", rulesetName: rs.name } }) });
+      regles = true;
+    }
+  }
+  await restaurerVersion(b.version, ("Bêta publiée · " + [b.commit, b.titre].filter(Boolean).join(" · ")).slice(0, 200));
+  return { regles };
 }
 
 /* ---------- Calendrier de l'accueil ----------

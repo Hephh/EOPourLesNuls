@@ -301,7 +301,7 @@
 .ec-liste ol{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border-top:1px solid var(--line)}
 .ec-liste li button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .ec-liste li button small{flex:none;color:var(--ink2)}
-.ec-liste li button[aria-current]{font-weight:700;color:var(--accent)}
+.ec-liste li button[aria-current]{font-weight:700;color:var(--accent-ink)}
 .juge-t .btn[aria-pressed="true"]{border-color:transparent;color:#fff}
 .juge-t .btn[data-n="2"][aria-pressed="true"]{background:var(--ok)}
 .juge-t .btn[data-n="0"][aria-pressed="true"]{background:var(--ko)}
@@ -343,8 +343,8 @@ body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;backgr
 /* ---------- petites animations des schémas (animerSchemas dans app.js) ---------- */
 .fig svg[data-an] .an-b{transform-box:fill-box;transform-origin:center;opacity:0}
 .fig svg[data-an] .fl{stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
-.fig svg.an-vu .an-b{animation:an-in .55s cubic-bezier(.3,1.4,.5,1) both;animation-delay:calc(var(--i) * 70ms)}
-.fig svg.an-vu .an-b.an-f{animation:an-in .55s cubic-bezier(.3,1.4,.5,1) both,an-flot 4.2s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms),calc(var(--i) * -.9s)}
+.fig svg.an-vu .an-b{animation:an-in .55s cubic-bezier(.25,1,.5,1) both;animation-delay:calc(var(--i) * 70ms)}
+.fig svg.an-vu .an-b.an-f{animation:an-in .55s cubic-bezier(.25,1,.5,1) both,an-flot 4.2s ease-in-out infinite;animation-delay:calc(var(--i) * 70ms),calc(var(--i) * -.9s)}
 .fig svg.an-vu .fl{animation:an-trait .8s ease-out both;animation-delay:calc(.15s + var(--i) * 90ms)}
 @keyframes an-in{from{opacity:0;scale:.55}to{opacity:1;scale:1}}
 @keyframes an-flot{0%,100%{translate:0 0}50%{translate:0 -1.6px}}

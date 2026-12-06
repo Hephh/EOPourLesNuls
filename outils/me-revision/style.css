@@ -604,3 +604,4 @@ h1,h2,h3,h4,.qcompo-t{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
 .perf-b{display:block;height:7px;border-radius:99px;background:var(--bg2);overflow:hidden}
 .perf-b i{display:block;height:100%;border-radius:99px}
 .qcompo-aside .qquick{grid-template-columns:1fr;margin:0}
+.top .crumb{padding-block:14px;margin-block:-14px}.top .crumb a{display:inline-block;padding-block:14px;margin-block:-14px} /* zone tactile de 44 px sans changer la hauteur de l'en-tête */

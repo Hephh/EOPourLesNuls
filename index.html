@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=36"></script>
+<script src="reglages.js?v=37"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=39">
+<link rel="stylesheet" href="style.css?v=40">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=35";
-import * as C from "./compte.js?v=41";
+import * as C from "./compte.js?v=42";
 
 const R = window.Reglages;
 
@@ -2654,7 +2654,7 @@ async function historiqueMembre(m) {
 
 /* ---------- Admin ▸ Organisation ▸ Versions du site (Firebase Hosting, compte.js : versionsSite, restaurerVersion) ---------- */
 const erreurVersion = (e) => (String(e.code || "").startsWith("app/") ? e.message : C.messageErreur(e)) || "Opération impossible.";
-const TYPES_VERSION = { DEPLOY: "Mise en ligne", ROLLBACK: "Restauration", SITE_DISABLE: "Site désactivé" };
+const TYPES_VERSION = { DEPLOY: "Mise en ligne", ROLLBACK: "Restauration ou bêta publiée", SITE_DISABLE: "Site désactivé" };
 async function historiqueVersions() {
   ouvrirModal(`<h3>Versions du site</h3><p class="cal-import-aide">Connexion au compte Google du projet…</p>`, (m) => m.classList.add("modal-cal"));
   let l;
@@ -2718,8 +2718,13 @@ async function ouvrirBeta() {
     <p class="cal-import-aide">Version en développement, à une adresse séparée réservée à l'administrateur. Mêmes comptes et mêmes données que le site : ce qui y est enregistré l'est réellement. À la première ouverture, une connexion est demandée.</p>
     <div class="versions"><div class="version actuelle"><div class="version-txt"><b>${esc(b.titre || "Dernier envoi")}</b><small>${esc([b.branche && "Branche " + b.branche, b.commit, b.maj && "publiée " + quand(b.maj)].filter(Boolean).join(" · "))}</small>${b.expire ? `<span>Expire ${esc(quand(b.expire))} sans nouvel envoi</span>` : ""}</div><span class="cal-badge doux">Bêta</span></div></div>
     <p class="cal-import-aide">Connexion Google refusée sur la bêta (« domaine non autorisé ») : ajouter <b>${esc(new URL(b.url).hostname)}</b> dans console Firebase ▸ Authentication ▸ Paramètres ▸ Domaines autorisés (une seule fois : l'adresse ne change pas).</p>
-    <div class="modal-btns"><a class="btn btn-primary" href="${esc(lien)}" target="_blank" rel="noopener" data-ouvrir>Ouvrir la version bêta</a><button class="btn" type="button" data-copier>Copier l'adresse</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    <div class="modal-btns"><a class="btn btn-primary" href="${esc(lien)}" target="_blank" rel="noopener" data-ouvrir>Ouvrir la version bêta</a>${b.version ? `<button class="btn" type="button" data-publier>Publier sur le site</button>` : ""}<button class="btn" type="button" data-copier>Copier l'adresse</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
     m.classList.add("modal-cal");
+    $("[data-publier]", m)?.addEventListener("click", () => confirmer("Publier la version bêta ?", `${b.titre ? "« " + b.titre + " »" + (b.nb > 1 ? ` et ${b.nb - 1} autre${b.nb > 2 ? "s" : ""} modification${b.nb > 2 ? "s" : ""}` : "") + ". " : ""}Elle remplace le site pour tout le monde en quelques secondes, avec ses règles Firestore si elles ont changé. Retour possible par l'historique des mises en ligne.`, "Publier", async () => {
+      toast("Publication…");
+      try { const r = await C.publierBeta(b); toast(r.regles ? "Version bêta publiée, règles Firestore comprises" : "Version bêta publiée"); }
+      catch (e) { toast(erreurVersion(e)); }
+    }));
     $("[data-ouvrir]", m).addEventListener("click", () => setTimeout(fermerModal, 0));
     $("[data-copier]", m).onclick = () => navigator.clipboard?.writeText(lien).then(() => toast("Adresse copiée"), () => toast(lien));
   });
@@ -2862,7 +2867,7 @@ function vueOrganisation(onglets) {
     <h2>Versions du site</h2>
     <div class="groupe">
       <button class="ligne" type="button" data-adm="versions" data-id=""><span class="ligne-ico" aria-hidden="true">${ICO_HEURE}</span><span class="ligne-txt"><b>Historique des mises en ligne</b><small>Revenir à une version précédente du site (compte Google du projet demandé)</small></span><span class="chevron" aria-hidden="true">›</span></button>
-      <button class="ligne" type="button" data-adm="beta" data-id=""><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Version bêta</b><small>Essayer la version en développement avant sa mise en ligne, dans un nouvel onglet</small></span><span class="chevron" aria-hidden="true">›</span></button>
+      <button class="ligne" type="button" data-adm="beta" data-id=""><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Version bêta</b><small>Essayer la version en développement dans un nouvel onglet, puis la publier sur le site</small></span><span class="chevron" aria-hidden="true">›</span></button>
     </div>
 
     <h2>Sauvegarde</h2>

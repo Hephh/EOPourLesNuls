@@ -310,7 +310,7 @@
 .ec-liste ol{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border-top:1px solid var(--line)}
 .ec-liste li button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
 .ec-liste li button small{flex:none;color:var(--ink2)}
-.ec-liste li button[aria-current]{font-weight:700;color:var(--accent)}
+.ec-liste li button[aria-current]{font-weight:700;color:var(--accent-ink)}
 .juge-t .btn[aria-pressed="true"]{border-color:transparent;color:#fff}
 .juge-t .btn[data-n="2"][aria-pressed="true"]{background:var(--ok)}
 .juge-t .btn[data-n="0"][aria-pressed="true"]{background:var(--ko)}

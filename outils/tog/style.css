@@ -146,7 +146,7 @@ main:focus{outline:none}
 .opt.juste{border-color:var(--ok);background:var(--ok-soft)}
 .opt.juste .k{background:var(--ok);color:#fff}
 .opt.fausse{border-color:var(--ko);background:var(--ko-soft)}
-.opt.fausse .k{background:var(--ko);color:#fff}
+.opt.fausse .k{background:var(--ko-plein,var(--ko));color:#fff}
 .opt.terne{opacity:.6}
 .ap-ordre{list-style:none;counter-reset:o;margin:0 0 12px;padding:0;display:grid;gap:6px}
 .ap-ordre li{counter-increment:o;display:grid;grid-template-columns:2em minmax(0,1fr);align-items:center;gap:8px}
@@ -342,3 +342,4 @@ main:focus{outline:none}
 .ng-carte>b{font-size:1.02rem}
 .ng-art{color:var(--muted);font-size:.8rem;font-weight:650}
 .ng-repere{padding-top:6px;border-top:1px dashed var(--line);font-size:.9rem}
+.top .crumb{padding-block:14px;margin-block:-14px}.top .crumb a{display:inline-block;padding-block:14px;margin-block:-14px} /* zone tactile de 44 px sans changer la hauteur de l'en-tête */

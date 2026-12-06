@@ -250,7 +250,7 @@ function vueProgramme() {
     <p class="sur">Contrôle continu</p>
     <h2>Hématologie</h2>
     <p>QCM et choix unique, sur l'ensemble des synthèses. Cas cliniques : de la plasmaphérèse (incluse) à la fin du TD.</p>
-    <figure class="route"><svg viewBox="0 0 360 124" role="img" aria-label="Progression : fiches ${Math.round(pF * 100)} %, cas ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %"><path class="s-rt" d="${d}"/><path class="s-rt2" id="rt2" d="${d}"/>${st.map(([v, n, p, x, y]) => `<a href="#${v}" class="stn${p >= .8 ? " done" : ""}"><circle cx="${x}" cy="${y}" r="11"/><path class="ck" d="M${x - 5},${y} l4,4 l7,-8"/><text x="${x}" y="${y > 60 ? y + 32 : y - 20}" text-anchor="middle" class="tb">${n}</text></a>`).join("")}</svg></figure>
+    <figure class="route"><svg viewBox="0 0 360 124" role="group" aria-label="Progression : fiches ${Math.round(pF * 100)} %, cas ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %"><path class="s-rt" d="${d}"/><path class="s-rt2" id="rt2" d="${d}"/>${st.map(([v, n, p, x, y]) => `<a href="#${v}" class="stn${p >= .8 ? " done" : ""}"><circle cx="${x}" cy="${y}" r="11"/><path class="ck" d="M${x - 5},${y} l4,4 l7,-8"/><text x="${x}" y="${y > 60 ? y + 32 : y - 20}" text-anchor="middle" class="tb">${n}</text></a>`).join("")}</svg></figure>
     <div class="entree">
       <button type="button" class="fort" data-act="seance"><b>Séance du jour</b><span>Environ 10 minutes : cas, QCM et définitions mélangés, en commençant par ce qui n'est pas acquis.</span></button>
       <a href="#cas"><b>Cas cliniques</b><span>${H.cas.filter((c) => vu(c.ch)).length} cas, ${cq.filter(su).length} réponses sues sur ${cq.length}.</span></a>

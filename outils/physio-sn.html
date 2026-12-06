@@ -6,14 +6,14 @@
 <title>Physiologie du SN · EOPour les nuls</title>
 <meta name="description" content="Révision de physiologie du système nerveux (P2) : annales corrigées, fiches illustrées, QCM, cartes, écoute et lexique.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=36"></script>
+<script src="../reglages.js?v=37"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=39">
-<link rel="stylesheet" href="viscere/style.css?v=8">
-<link rel="stylesheet" href="physio-sn/style.css?v=1">
+<link rel="stylesheet" href="../style.css?v=40">
+<link rel="stylesheet" href="viscere/style.css?v=9">
+<link rel="stylesheet" href="physio-sn/style.css?v=2">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -63,10 +63,10 @@
 <script src="physio-sn/schemas.js?v=1"></script>
 <script src="physio-sn/fiches.js?v=1"></script>
 <script src="physio-sn/audio/index.js"></script>
-<script src="physio-sn/app.js?v=1"></script>
+<script src="physio-sn/app.js?v=2"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=41";
+import * as Compte from "../compte.js?v=42";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

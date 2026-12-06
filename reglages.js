@@ -76,29 +76,89 @@
 })();
 
 /* Version bêta (Admin ▸ Organisation ▸ Version bêta) : canal de prévisualisation « beta » de Firebase Hosting, publié par GitHub Actions
-   à chaque envoi sur une branche autre que main (adresse eopourlesnuls--beta-….web.app). Bandeau avec le dernier envoi (beta.json). */
+   à chaque envoi sur une branche autre que main (adresse eopourlesnuls--beta-….web.app). Bandeau : date de la dernière modification ;
+   touché, il ouvre l'historique des modifications (beta.json, généré par .github/beta-info.js), comme l'historique des versions d'un
+   tableur. beta.json est relu toutes les 30 s (onglet visible) : une modification arrivée entre-temps affiche « Actualiser »,
+   sans recharger la page d'elle-même. Textes insérés par textContent seulement. */
 (function () {
   if (!/--beta-/.test(location.hostname)) return;
   var base = document.currentScript ? document.currentScript.src : location.href;
   var publique = location.protocol + "//" + location.hostname.replace(/--beta-[a-z0-9]+/, "") + "/";
   document.documentElement.setAttribute("data-beta", "");
+  var info = null, charge = null, d, quand, titre, maj, panneau, liste, sous;
+  var el = function (tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
+  var depuis = function (iso) {
+    var t = Date.parse(iso); if (!t) return "";
+    var m = Math.round((Date.now() - t) / 60000);
+    if (m < 1) return "à l'instant";
+    if (m < 60) return "il y a " + m + " min";
+    if (m < 24 * 60) return "il y a " + Math.round(m / 60) + " h";
+    return new Date(t).toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }) + " à " + new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  };
+  var dessinerListe = function () {
+    if (!liste || !info) return;
+    liste.textContent = "";
+    var l = Array.isArray(info.changements) ? info.changements : [];
+    if (!l.length) liste.append(el("p", "beta-vide", "Aucune modification par rapport au site en ligne."));
+    l.forEach(function (c, i) {
+      var li = el("li", "beta-modif" + (charge && c.commit && charge.indexOf(c.commit) < 0 ? " nouveau" : ""));
+      var tete = el("div", "beta-modif-tete");
+      tete.append(el("time", "", depuis(c.le)));
+      if (i === 0) tete.append(el("span", "beta-etiquette", "Dernière"));
+      if (li.classList.contains("nouveau")) tete.append(el("span", "beta-etiquette nouveau", "Nouveau"));
+      li.append(tete, el("b", "", String(c.titre || "")));
+      if (c.details) { var p = el("p", "", String(c.details)); p.onclick = function () { p.classList.toggle("ouvert"); }; li.append(p); }
+      liste.append(li);
+    });
+    sous.textContent = (info.branche ? "Branche " + info.branche + " · " : "") + "mise à jour " + depuis(info.le);
+  };
+  var fermer = function () { if (panneau) { panneau.hidden = true; titre.parentElement.setAttribute("aria-expanded", "false"); } };
+  var ouvrir = function () {
+    if (!panneau) {
+      panneau = el("section", "beta-panneau"); panneau.setAttribute("aria-label", "Modifications de la bêta");
+      var tete = el("header", "beta-panneau-tete"), tx = el("div"), x = el("button", "beta-x", "Fermer");
+      tx.append(el("h2", "", "Modifications de la bêta"), sous = el("small"));
+      x.type = "button"; x.onclick = fermer;
+      tete.append(tx, x);
+      liste = el("ol", "beta-liste");
+      panneau.append(tete, liste);
+      document.body.append(panneau);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") fermer(); });
+    }
+    panneau.hidden = false; titre.parentElement.setAttribute("aria-expanded", "true");
+    dessinerListe();
+    if (charge === null && info) charge = info.commit ? (info.changements || []).map(function (c) { return c.commit; }).join(" ") : "";
+  };
+  var appliquer = function (x) {
+    if (!x || !d) return;
+    var nouveau = info && x.commit && info.commit !== x.commit;
+    info = x;
+    if (charge === null) charge = (x.changements || []).map(function (c) { return c.commit; }).join(" ");
+    titre.textContent = String(x.titre || x.branche || "Branche de développement").slice(0, 120);
+    if (nouveau) { maj.hidden = false; d.classList.add("a-jour"); }
+    quand.textContent = (d.classList.contains("a-jour") ? "Nouvelle modification · " : "Bêta · modifiée ") + depuis(x.le);
+    d.title = [x.branche, x.commit].filter(Boolean).join(" · ");
+    if (panneau && !panneau.hidden) dessinerListe();
+  };
+  var lire = function () {
+    return fetch(new URL("beta.json", base).href, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(appliquer).catch(function () {});
+  };
   var bandeau = function () {
     if (!document.body || document.querySelector(".beta-bandeau")) return;
-    var d = document.createElement("div"), ic = document.createElement("span"), t = document.createElement("span"), l = document.createElement("small"), n = document.createElement("b"), b = document.createElement("button");
-    d.className = "obs-bandeau beta-bandeau"; d.setAttribute("role", "status");
-    ic.className = "obs-ic"; ic.setAttribute("aria-hidden", "true");
+    d = el("div", "obs-bandeau beta-bandeau"); d.setAttribute("role", "status");
+    var ic = el("span", "obs-ic"); ic.setAttribute("aria-hidden", "true");
     ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>';
-    t.className = "obs-txt"; l.textContent = "Version bêta · données réelles"; n.textContent = "Branche de développement";
-    t.append(l, n);
-    b.type = "button"; b.textContent = "Quitter";
+    var t = el("button", "obs-txt beta-ouvrir"); t.type = "button"; t.setAttribute("aria-expanded", "false"); t.title = "Historique des modifications";
+    t.append(quand = el("small", "", "Version bêta · données réelles"), titre = el("b", "", "Branche de développement"));
+    t.onclick = function () { if (panneau && !panneau.hidden) fermer(); else ouvrir(); };
+    maj = el("button", "beta-maj", "Actualiser"); maj.type = "button"; maj.hidden = true; maj.onclick = function () { location.reload(); };
+    var b = el("button", "", "Quitter"); b.type = "button";
     b.onclick = function () { window.close(); setTimeout(function () { location.href = publique; }, 150); };
-    d.append(ic, t, b);
+    d.append(ic, t, maj, b);
     document.body.append(d);
-    fetch(new URL("beta.json", base).href, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
-      if (!x) return;
-      n.textContent = String(x.titre || x.branche || n.textContent).slice(0, 120);
-      d.title = [x.branche, x.commit].filter(Boolean).join(" · ");
-    }).catch(function () {});
+    lire();
+    setInterval(function () { if (document.visibilityState === "visible") lire(); }, 30000);
+    document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") lire(); });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bandeau); else bandeau();
 })();

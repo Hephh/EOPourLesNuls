@@ -35,6 +35,8 @@ jobs:
 
       - uses: actions/checkout@v4
         if: steps.cle.outputs.ok == '1'
+        with:
+          fetch-depth: 0 # historique complet : liste des modifications de la bêta depuis main
 
       - uses: actions/setup-node@v4
         if: steps.cle.outputs.ok == '1'
@@ -60,7 +62,6 @@ jobs:
         run: |
           printf '%s' "$CLE" > "$RUNNER_TEMP/cle.json"
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
-          node -e 'const g = (f) => require("child_process").execSync("git log -1 --format=" + f).toString().trim();
-            require("fs").writeFileSync("beta.json", JSON.stringify({ branche: process.env.BRANCHE.slice(0, 100), commit: g("%h"), titre: g("%s").slice(0, 200), le: new Date().toISOString() }));'
+          node .github/beta-info.js
           npx --yes firebase-tools hosting:channel:deploy beta --expires 30d --project eopourlesnuls --non-interactive
           rm -f "$RUNNER_TEMP/cle.json"

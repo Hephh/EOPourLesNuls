@@ -299,7 +299,7 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .zb.z0{fill:var(--line)}
 :is(#duo,#defpop) svg .zbt{font-size:13px;font-weight:700;fill:var(--accent-text);stroke:none}
 :is(#duo,#defpop) svg .zbt.z0{fill:var(--muted)}
-.sxh{margin:4px 0 8px}
+.sxh{margin:4px 0 8px;font-size:1.02rem}
 .clr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;margin:0;font-weight:700}
 .pats{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,21em),1fr));gap:12px;margin:16px 0 8px}
 .patc{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surface);box-shadow:var(--ombre)}
@@ -344,7 +344,7 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .opt.juste{border-color:var(--ok);background:var(--ok-soft)}
 .opt.juste .k{background:var(--ok);color:#fff}
 .opt.fausse{border-color:var(--ko);background:var(--ko-soft)}
-.opt.fausse .k{background:var(--ko);color:#fff}
+.opt.fausse .k{background:var(--ko-plein,var(--ko));color:#fff}
 .opt.terne{opacity:.6}
 .fb{margin:14px 0;padding:14px 16px;border-radius:14px}
 .fb.bien{background:var(--ok-soft)}
@@ -543,3 +543,5 @@ dl.pos dd{margin:0}
 .ap-corr-l.fausse{border-color:var(--ko);background:var(--ko-soft)}
 .big small{font-size:.4em}
 .src-det summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
+.top .crumb{padding-block:14px;margin-block:-14px}.top .crumb a{display:inline-block;padding-block:14px;margin-block:-14px} /* zone tactile de 44 px sans changer la hauteur de l'en-tête */
+.src-det li a{display:inline-block;padding-block:12px;margin-block:-8px} /* liens des sources : 44 px au toucher */

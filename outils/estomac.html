@@ -6,13 +6,13 @@
 <title>Estomac · EOPour les nuls</title>
 <meta name="description" content="Révision de l'estomac (pratique) : mobilité, repérage, tests, moyens d'union, techniques, cartes et quiz.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=36"></script>
+<script src="../reglages.js?v=37"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=39">
-<link rel="stylesheet" href="viscere/style.css?v=8">
+<link rel="stylesheet" href="../style.css?v=40">
+<link rel="stylesheet" href="viscere/style.css?v=9">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -223,14 +223,14 @@
 <path class="traube" d="M286,146 Q322,166 332,212 Q300,200 286,146 Z"/>
 <circle class="pt" cx="203" cy="66" r="5"/><circle class="pt" cx="118" cy="209" r="5"/>
 <circle class="navel" cx="180" cy="262" r="5"/>
-<line class="lead" x1="198" y1="64" x2="150" y2="44"/><text x="146" y="38" text-anchor="end" class="tb">cardia</text><text x="146" y="53" text-anchor="end" class="tm" style="font-size:11px">7e cartilage costal G</text>
+<line class="lead" x1="198" y1="64" x2="150" y2="44"/><text x="146" y="38" text-anchor="end" class="tb">cardia</text><text x="146" y="53" text-anchor="end" class="tm" style="font-size:12px">7e cartilage costal G</text>
 <line class="lead" x1="300" y1="32" x2="270" y2="36"/><text x="376" y="28" text-anchor="end" class="tm" style="font-size:12px">5e EIC gauche</text>
 <text x="66" y="128" class="tw" style="font-size:12px">foie</text>
-<text x="104" y="190" text-anchor="end" class="tb">pylore</text><text x="104" y="203" text-anchor="end" class="tm" style="font-size:11px">4 cm au-dessus de</text><text x="104" y="216" text-anchor="end" class="tm" style="font-size:11px">l'ombilic (plan L1)</text>
+<text x="104" y="190" text-anchor="end" class="tb">pylore</text><text x="104" y="203" text-anchor="end" class="tm" style="font-size:12px">4 cm au-dessus de</text><text x="104" y="216" text-anchor="end" class="tm" style="font-size:12px">l'ombilic (plan L1)</text>
 <text x="324" y="234" text-anchor="middle" class="tc">Traube</text>
-<text x="364" y="252" text-anchor="end" class="tm" style="font-size:11px">rate</text>
+<text x="364" y="252" text-anchor="end" class="tm" style="font-size:12px">rate</text>
 <text x="192" y="258" class="tm">ombilic</text>
-<text x="40" y="276" class="tm" style="font-size:11px">côlon transverse</text>
+<text x="40" y="276" class="tm" style="font-size:12px">côlon transverse</text>
 </svg>
 <figcaption>Vue de face : la gauche du patient est à droite du dessin. Schéma de repérage, proportions simplifiées.</figcaption>
 </figure>
@@ -326,7 +326,7 @@
 <text x="342" y="128" text-anchor="middle" class="tw">rate</text>
 <text x="226" y="150" text-anchor="middle" class="tp">estomac</text>
 <text x="26" y="300" class="tm" style="font-size:12px">côlon transverse</text>
-<text x="224" y="300" text-anchor="middle" class="tp" style="font-size:11px">grand épiploon</text>
+<text x="224" y="300" text-anchor="middle" class="tp" style="font-size:12px">grand épiploon</text>
 <text x="260" y="44" class="tc">gastro-phrénique</text>
 <text x="40" y="146" class="tc">petit épiploon</text>
 <text x="222" y="262" class="tc">gastro-colique</text>
@@ -526,7 +526,7 @@
 <script src="viscere/moteur.js?v=7"></script>
 <script type="module">
 // Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
-import * as Compte from "../compte.js?v=41";
+import * as Compte from "../compte.js?v=42";
 window.Compte = Compte;
 // Catégories masquées par l'admin (Admin ▸ Organisation)
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
