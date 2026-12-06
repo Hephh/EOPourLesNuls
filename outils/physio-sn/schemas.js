@@ -317,13 +317,17 @@ svg: svg(360, 272, T(90, 18, "Divergent", "tb ts2") + T(270, 18, "Convergent", "
 /* ================================================================== moelle */
 const ANG = (cx, cy, r, a) => [f(cx + r * Math.cos((a * Math.PI) / 180)), f(cy + r * Math.sin((a * Math.PI) / 180))];
 S.meninges = { o: ["moelle"], l: "Coupe de la moelle dans le canal vertébral : méninges et LCR.",
-svg: svg(360, 262, `<g transform="translate(92 128) scale(.85) translate(-110 -124)">` + P("M110,24 L120,52 C160,56 186,84 190,120 C192,150 178,176 160,188 L164,236 C164,248 56,248 56,236 L60,188 C42,176 28,150 30,120 C34,84 60,56 100,52 Z", "a-os")
+svg: svg(360, 262, `<g transform="translate(92 128) scale(.85) translate(-110 -124)">` + (() => { const d = [[110, 2], [119, 5], [123, 18], [125, 40], [142, 52], [168, 62], [188, 70], [204, 70], [213, 78], [209, 92], [194, 106], [190, 126], [186, 150], [177, 172], [164, 186]];
+    const arc = lisse([...d, ...d.slice(1).reverse().map(([x, y]) => [220 - x, y])], true);
+    return P(arc, "mn-os mn-ombre") + P("M60,212 C60,190 84,180 110,180 C136,180 160,190 160,212 C160,240 138,258 110,258 C82,258 60,240 60,212 Z", "mn-os mn-ombre")
+      + [[84, 220], [98, 238], [124, 236], [138, 216], [110, 226], [92, 204], [128, 200], [112, 246], [76, 236], [144, 232]].map(([x, y], i) => E(x, y, 4 + (i % 3), 2.6 + (i % 2), "mn-trait", (i * 37) % 180)).join("")
+      + P("M194,90 C198,86 204,84 208,86 M26,90 C22,86 16,84 12,86", "mn-trait"); })()
   + C(110, 124, 64, "a-graisse") + C(110, 124, 54, "a-dure") + C(110, 124, 50, "a-arach") + C(110, 124, 48.5, "a-lcr")
   + [0, 40, 80, 130, 170, 210, 250, 300, 340].map((a) => { const [x1, y1] = ANG(110, 124, 48, a), [x2, y2] = ANG(110, 124, 40, a + 12); return P(`M${x1},${y1} L${x2},${y2}`, "a-trab"); }).join("")
   + `<g transform="translate(110 126) scale(.78)"><path class="a-pie" vector-effect="non-scaling-stroke" d="${D_ME}"/><path class="a-sg" vector-effect="non-scaling-stroke" d="${D_H}"/><circle class="a-canal" vector-effect="non-scaling-stroke" cx="0" cy="6" r="2.4"/></g>` + `</g>`
   + [[0, 74, -62, "Vertèbre", ""], [0, 59, -40, "Cavité épidurale", "graisse"], [0, 54, -20, "Dure-mère", ""], [0, 50, -2, "Arachnoïde", ""], [0, 45, 16, "Espace sous-arachnoïdien", "LCR"], [0, 39, 34, "Pie-mère", "collée à la moelle"], [0, 20, 56, "Moelle épinière", ""]]
-    .map(([, r, a, t, s], i) => { const [x0, y0] = ANG(110, 124, r, a), ly = 28 + i * 33; return L(f(92 + (x0 - 110) * 0.85), f(128 + (y0 - 124) * 0.85), 174, ly - 4) + T(178, ly, t, "tb ts2", "start") + (s ? T(178, ly + 14, s, "ts tm", "start") : ""); }).join("")
-  + T(92, 30, "postérieur", "ts tm") + T(92, 254, "antérieur (corps vertébral)", "ts tm"), "Méninges de la moelle") };
+    .map(([, r, a, t, s], i) => { const [x0, y0] = ANG(110, 124, r, a), ly = 28 + i * 33; return L(f(92 + (x0 - 110) * 0.85), f(128 + (y0 - 124) * 0.85), 174, ly - 4) + T(178, ly, t, "tb ts2", "start") + (s ? T(178, ly + 15, s, "ts tm", "start") : ""); }).join("")
+  + T(92, 30, "postérieur", "ts tm") + T(92, 258, "antérieur (corps vertébral)", "ts tm"), "Méninges de la moelle") };
 
 /* colonne : vertèbres C (10 px), T (11 px), L (15 px), sacrum, coccyx ; moelle de y = 8 au cône (y = 232) */
 const VERT = [...Array.from({ length: 7 }, (_, i) => [16 + i * 10, 8]), ...Array.from({ length: 12 }, (_, i) => [86 + i * 11, 9]), ...Array.from({ length: 5 }, (_, i) => [219 + i * 15, 13])];
