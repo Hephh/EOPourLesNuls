@@ -29,9 +29,12 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   (`firestore:rules`, déclaré dans `firebase.json`).
 - `manifest.webmanifest`, `icones/` — appli installable (écran d'accueil).
 - `sw.js` — service worker « réseau d'abord » (hors-ligne), requêtes en `cache: "no-cache"` (toujours revérifiées auprès du serveur).
-  Rien à modifier quand le site change. `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
+  Rien à modifier quand le site change. Fichiers audio (.mp3) dans un cache à part `eopourlesnuls-audio` (300 derniers gardés) ;
+  pour les autres, une seule copie par chemin (les anciens `?v=` sont effacés à l'enregistrement et à l'activation). `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
   Appli installée restée ouverte : compte.js (`verifierVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
   s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte), une page d'outil affiche le bandeau « Mettre à jour » (`.maj-version`).
+- `calendrier-ics.js` — `lireIcs` (lecture d'un .ics d'HyperPlanning), module importé par index.html ; testé par `tests/ics.test.mjs`
+  (`node --test tests/*.test.mjs` ; `tests/` n'est pas publié). Toute retouche de `lireIcs` : relancer les tests.
 - `404.html` — page d'erreur ; seule exception à la règle des chemins relatifs (chemins absolus depuis la racine `/…`).
 - `outils/<id>.html` — un outil = une page (CSS/JS en ligne + `../reglages.js` + `../style.css` + `../compte.js`).
 - `outils/contenu.html?id=…` — page commune des outils **créés depuis l'admin** (QCM, fiche / schéma) : contenu lu dans
@@ -94,6 +97,9 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   `outils/hematologie/generer-audio.py`** (mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
   tableaux linéarisés, symboles et unités en toutes lettres, notes mémo/piège/à vérifier), Questions, Chiffres, Définitions : énoncé, silence de
   3, 5 ou 8 s pour chercher, puis réponse ; par chapitre ; vitesse ×0,8 à ×1,5, voix française au choix ; précédent, répéter, suivant, liste ;
+  moteur de l'Écoute commun avec la physiologie du SN : `outils/ecoute/moteur.js` (`window.creerEcoute(o)`, chargé avant app.js ; app.js ne
+  garde que ses réglages : clé localStorage, fichiers audio, nom, 2e contenu « Questions » ou « Annales » (`mode`, `liste`), règles de lecture
+  en plus (`dire`), notes lues en plus (`notes`)) ;
   mini-lecteur flottant sur les autres onglets du module pendant la lecture (`#ec-mini`, `majMini`, demandé le 04/12/2026 : « un joli mode pip pour avoir l'audio en faisant les questions »), fenêtre flottante hors du navigateur sur Chrome/Edge ordinateur (Document Picture-in-Picture, `ouvrirPip`) ; écran maintenu allumé pendant la lecture (Wake Lock), commandes de l'écran verrouillé (Media Session) ; réglages et position sur l'appareil,
   localStorage `hematologie-ecoute` ; sans voix disponible : lecture à l'écran segment par segment), Lexique. « Séance du jour » : cas, QCM et définitions mélangés,
   le moins su d'abord. Les mots du lexique sont soulignés une fois par bloc (`data-lex`, fonction `lier`) et ouvrent une définition
@@ -125,7 +131,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   stimulus et réponse (`widgetPA` : fréquence des PA selon l'intensité), course des fibres A, B, C (`widgetCond`). Contrôle des schémas :
   aucune étiquette hors du cadre ni superposée, à 360 px, à chaque étape (mesuré le 06/12/2026 ; refaire la mesure après toute retouche).
   Progression : localStorage `physio-sn` (synchronisée par `enregistrerModule`), maîtrise `maitrise:physio-sn` ; `revision.html` (`MODULES_CAS`).
-  Écoute : mêmes réglages que l'hématologie, localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
+  Écoute : même moteur que l'hématologie (`ecoute/moteur.js`), localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
   `audio/index.js` (`window.PHYSIOSN_AUDIO`, vide tant qu'ils ne sont pas générés : voix de l'appareil). Écarts entre notes, corrigés et manuel :
   « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
@@ -202,8 +208,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 
 ## Règles
 - Chemins **relatifs** uniquement (le site reste ainsi déplaçable), sauf `404.html`.
-- Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol.
-- Couleurs : variables de `style.css` uniquement. Jamais le logo, le nom, les icônes ni les couleurs d'Instagram.
+- Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone
+  agrandie par `padding-block` + `margin-block` négatif (même place à l'écran) ; seuls les liens dans le texte font exception.
+- Couleurs : variables de `style.css` uniquement (contraste AA vérifié avec axe : `--accent` sombre `#585ced` ; fond rouge avec texte blanc :
+  `--ko-plein`, plus foncé en sombre). Jamais le logo, le nom, les icônes ni les couleurs d'Instagram.
 - Données venant des membres (noms, avatars, photos…) : toujours échappées avec `esc()`, jamais injectées brutes en HTML.
 - Progression et comptes : passer par `compte.js`, ne pas écrire dans Firestore depuis une page.
 - `synchroniser()` (compte.js) réécrit tout le document du membre : tout nouveau champ doit y être ajouté,
@@ -264,7 +272,9 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 ## Comptes (Firebase, plan gratuit Spark)
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
 - Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
-  activite{ "AAAA-MM-JJ": n }, creeLe, vuLe }`. La règle `match /users/{uid}` est indispensable (synchro, scores,
+  activite{ "AAAA-MM-JJ": n }, creeLe, vuLe, remise? }`. Favoris : la liste du compte fait foi (un favori retiré ne revient plus
+  depuis un autre appareil). `remise` = date de « Réinitialiser ma progression » : un appareil qui a une remise plus ancienne efface
+  sa progression locale à la synchro suivante (`synchroniser()`, règle `profilValide`). La règle `match /users/{uid}` est indispensable (synchro, scores,
   détection de l'admin) : elle avait disparu par erreur avec la messagerie, ne jamais la retirer.
 - Admin = UID listé dans `estAdmin()` de `firestore.rules`. L'onglet Admin s'affiche quand les règles
   autorisent la lecture de tous les profils. Il a quatre parties : Tableau de bord, Organisation, Comptes et Membres.
@@ -354,7 +364,8 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour
     par `synchroniser()`, `changerNom()`, `majAvatar()`, effacé avec le compte.
   - Commentaires d'un outil : `commentaires/{outil}/liste/{id}` = `{ de, nom, photo, avatar, texte (≤ 500), le }` ;
-    bouton bulle sur chaque ligne d'outil ; l'auteur ou l'admin supprime.
+    bouton bulle sur chaque ligne d'outil ; l'auteur ou l'admin supprime. Nombre de commentaires gardé 10 min par onglet
+    (`nbCommentaires`, sessionStorage `nb-com`, `oublierNbCom` après un ajout ou une suppression) : quota de lectures du plan gratuit.
   - Pas de messagerie privée (retirée à la demande du propriétaire).
 - Admin : onglets Tableau de bord (stats des comptes), Organisation (lien vers le calendrier, années, matières, outils, images,
   sauvegarde JSON), Comptes (accès, création, mots de passe), Membres (recherche, tri, fiche). Éditeur `#edit-<id>` pour les outils créés ici (import de QCM collés
@@ -391,6 +402,14 @@ Version bêta (`ouvrirBeta`, compte.js `versionBeta` : API Hosting `channels/bet
 de celui de l'observation), mêmes comptes et **mêmes données** (écritures réelles), accès réservé à l'admin (`BETA` de compte.js →
 `refus = { raison: "beta" }`, carte de `carteRefus`) ; l'observation d'un compte y fonctionne aussi. Domaine à ajouter une fois dans
 Firebase ▸ Authentication ▸ Domaines autorisés si le compte de service n'a pas le rôle « Administrateur Firebase Authentication ».
+Suivi des modifications (demande du 06/12/2026 : « affiche les modifications en live sur la beta [...] pas encombrant ») : `.github/beta-info.js`
+écrit dans `beta.json` aussi `changements` (commits `origin/main..HEAD`, sans les lignes Co-Authored-By et Claude-Session) et `regles` (texte de
+firestore.rules). reglages.js : le bandeau bêta affiche la dernière modification ; un appui ouvre le panneau `.beta-panneau` (historique, détails
+dépliables) ; `beta.json` relu toutes les 30 s tant que la page est visible, bouton « Actualiser » quand un nouveau commit est publié.
+**Publier sur le site** (demande du 06/12/2026 : « le bouton publier directement sur la page admin pour pousser de la beta vers le main ») :
+bouton de la fenêtre Version bêta → `publierBeta(b)` de compte.js : publie d'abord les règles de la bêta si elles diffèrent (API Firebase Rules :
+nouveau ruleset puis `releases/cloud.firestore`), puis met la version de la bêta en ligne (`restaurerVersion`). **Cela ne fusionne pas la branche
+dans `main`** : fusionner la branche dans `main` avant ou avec le push suivant sur `main`, sinon ce push remet en ligne l'ancien site.
 Ancienne adresse https://hephh.github.io/EOPourLesNuls/ (GitHub Pages) : à désactiver sur sa demande.
 Cache : `reglages.js`, `style.css`, `outils.js`, `compte.js` et `firebase-config.js` sont chargés avec `?v=N`.
 Dès qu'un commit modifie l'un d'eux, remplacer `?v=N` par `?v=N+1` **dans tous les fichiers** (y compris `404.html` ;
