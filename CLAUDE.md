@@ -278,7 +278,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   sa progression locale à la synchro suivante (`synchroniser()`, règle `profilValide`). La règle `match /users/{uid}` est indispensable (synchro, scores,
   détection de l'admin) : elle avait disparu par erreur avec la messagerie, ne jamais la retirer.
 - Admin = UID listé dans `estAdmin()` de `firestore.rules`. L'onglet Admin s'affiche quand les règles
-  autorisent la lecture de tous les profils. Il a quatre parties : Tableau de bord, Organisation, Comptes et Membres.
+  autorisent la lecture de tous les profils. Il a quatre sections (refonte du 06/12/2026) : Aperçu, Contenus, Personnes et Site (détail plus bas).
 - Admin ▸ Comptes (accès au site et mots de passe) :
   - `comptes/{uid}` = `{ email, nom, statut: actif | suspendu, type: permanent | temporaire, expire (date ou null), note (≤ 120),
     contenus? (accès directs aux contenus restreints), creePar, creeLe, majLe }` : écrit par l'admin seul, lu par le membre concerné. Un compte temporaire perd l'accès à la fin
@@ -368,8 +368,17 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
     bouton bulle sur chaque ligne d'outil ; l'auteur ou l'admin supprime. Nombre de commentaires gardé 10 min par onglet
     (`nbCommentaires`, sessionStorage `nb-com`, `oublierNbCom` après un ajout ou une suppression) : quota de lectures du plan gratuit.
   - Pas de messagerie privée (retirée à la demande du propriétaire).
-- Admin : onglets Tableau de bord (stats des comptes), Organisation (lien vers le calendrier, années, matières, outils, images,
-  sauvegarde JSON), Comptes (accès, création, mots de passe), Membres (recherche, tri, fiche). Éditeur `#edit-<id>` pour les outils créés ici (import de QCM collés
+- Admin (refonte du 06/12/2026 : « réorganise le panel admin entièrement pour optimiser à fond fonctionnellement et esthétiquement ») :
+  barre de quatre sections `.adm-nav` (`SECTIONS_ADMIN`, section gardée dans localStorage `admin-onglet`, pastille rouge = inscriptions en attente) :
+  **Aperçu** (`sectionApercu` : « À traiter » = inscriptions en attente, accès temporaires qui finissent dans la semaine, accès expirés,
+  maintenance active, chacun mène au bon filtre ; raccourcis ; chiffres d'activité en une bande ; graphiques, outils les plus joués, séries),
+  **Contenus** (`sectionContenus` : calendrier, années, matières ; outils en lignes dépliables `ligneOutilAdm` / `brancherOutil`, une seule
+  ouverte (`outilDeplie`), recherche et filtres par année, hors accueil, cachés ; corbeille des outils ; « Titre et emoji » = `formOutil`),
+  **Personnes** (`sectionPersonnes` : comptes et membres réunis par `personnesDe`, recherche, filtres par accès : en attente, temporaires,
+  expirés, suspendus, corbeille ; tri ; `fichePersonne` = statistiques + accès + Historique, Observer, réinitialisation, suppression),
+  **Site** (`sectionSite` : inscription libre ou sur invitation, maintenance, alerte e-mail, version bêta, historique des mises en ligne,
+  sauvegarde JSON, mon mot de passe). Comptes et membres : `donneesAdmin()` (C.comptesAdmin, relu au plus une fois par minute) ;
+  après toute écriture sur un compte : `rafraichirAdmin()` (le cache est vidé, la position de la page est gardée). Éditeur `#edit-<id>` pour les outils créés ici (import de QCM collés
   en texte : `Q:` / `+` juste / `-` faux / `E:` explication, ou `A)…` + `Réponse : A, C`).
 - Images (pas de Firebase Storage sur Spark) : réduites dans le navigateur, gardées en data URL. `medias/{id}` = `{ data, nom, le }`
   (admin) ; `<img data-media="id">` est rempli tout seul (`hydraterMedias`). Photo de profil importée : champ `image`
@@ -390,14 +399,14 @@ sinon (ou si l'action échoue, onglet Actions du dépôt), demander au propriét
 `cd ~/eo-deploy && git pull && firebase deploy --only hosting,firestore:rules --project eopourlesnuls`
 (cette commande publie aussi `firestore.rules` : plus besoin de les coller dans la console)
 (si Firebase refuse : `firebase login --no-localhost`, c'est lui qui saisit le code).
-Versions (demande du 03/12/2026 : « reverse les versions depuis l'espace admin ») : Admin ▸ Organisation ▸ Versions du site
+Versions (demande du 03/12/2026 : « reverse les versions depuis l'espace admin ») : Admin ▸ Site ▸ Historique des mises en ligne
 (`historiqueVersions`) liste les mises en ligne de Firebase Hosting et remet en ligne une version (compte.js : `versionsSite`, `restaurerVersion`,
 API `firebasehosting.googleapis.com/v1beta1`, jeton OAuth Google, portée `auth/firebase`, demandé par une fenêtre Google sur une seconde
 instance de Firebase en mémoire, gardé 50 min en mémoire). Ne touche ni les données ni les règles. Le workflow publie avec `-m "<commit> · <titre>"`.
 **Version bêta** (demande du 06/12/2026 : « prévisualiser la branche en beta sur l'espace admin un peu comme l'observation de compte ») :
 tout push sur une autre branche que `main` est publié par le même workflow sur le canal de prévisualisation `beta` de Firebase Hosting
 (`hosting:channel:deploy beta --expires 30d`, règles Firestore non publiées), avec `beta.json` = `{ branche, commit, titre, le }` (généré
-par le workflow, jamais dans le dépôt ; en-tête CORS pour l'adresse publique dans firebase.json). Admin ▸ Organisation ▸ Versions du site ▸
+par le workflow, jamais dans le dépôt ; en-tête CORS pour l'adresse publique dans firebase.json). Admin ▸ Site ▸
 Version bêta (`ouvrirBeta`, compte.js `versionBeta` : API Hosting `channels/beta`, même jeton Google que les versions) ouvre l'adresse
 `eopourlesnuls--beta-….web.app` dans un nouvel onglet. Sur cette adresse : `html[data-beta]` et bandeau `.beta-bandeau` (reglages.js, au-dessus
 de celui de l'observation), mêmes comptes et **mêmes données** (écritures réelles), accès réservé à l'admin (`BETA` de compte.js →
