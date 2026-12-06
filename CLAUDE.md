@@ -27,7 +27,10 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
 - `firebase-config.js` — config publique du projet Firebase (`null` = comptes désactivés, le site marche quand même).
 - `firestore.rules` — règles de sécurité Firestore, publiées par la commande de mise en ligne
   (`firestore:rules`, déclaré dans `firebase.json`).
-- `manifest.webmanifest`, `icones/` — appli installable (écran d'accueil).
+- `manifest.webmanifest`, `icones/` — appli installable (écran d'accueil). Logo du 06/12/2026 (image fournie par le propriétaire, cadre cuivré,
+  rachis et main ; « rends le texte un peu plus visible ») : plaque du texte assombrie et ombre autour des lettres, fond transparent,
+  PNG en 256 couleurs : `icone-192.png` (aussi favicon de toutes les pages), `icone-512.png`, `icone-maskable-512.png` (logo à 80 % sur fond
+  bleu nuit, pour Android), `apple-touch-icon.png` (180 px, fond bleu nuit). La marque « EO » de la barre latérale reste en texte (logo illisible à 32 px).
 - `sw.js` — service worker « réseau d'abord » (hors-ligne), requêtes en `cache: "no-cache"` (toujours revérifiées auprès du serveur).
   Rien à modifier quand le site change. Fichiers audio (.mp3) dans un cache à part `eopourlesnuls-audio` (300 derniers gardés) ;
   pour les autres, une seule copie par chemin (les anciens `?v=` sont effacés à l'enregistrement et à l'activation). `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
