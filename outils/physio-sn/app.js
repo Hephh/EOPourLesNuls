@@ -19,6 +19,16 @@ const QS = H.questions(), Q = new Map(QS.map((q) => [q.id, q]));
 const LEX = Object.fromEntries(H.lexique.map((t) => [t.id, t]));
 const CAS = Object.fromEntries(H.cas.map((c) => [c.id, c]));
 
+/* ---------- typographie : jamais de « ? », « ! », « : », « ; » ou « » » seul en début de ligne ----------
+   Espace insécable posée à l'affichage seulement (les données et les fichiers audio ne changent pas). */
+const INSEC = /(?<=\S) (?=[?!;:»])/g;
+function insecables(racine) {
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (/^(TEXTAREA|SCRIPT|STYLE|INPUT)$/.test(n.parentNode && n.parentNode.nodeName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (/ [?!;:»]|« /.test(n.data)) n.data = n.data.replace(INSEC, (m, i, t) => (t[i + 1] === ":" ? "\u00a0" : "\u202f")).replace(/« /g, "«\u00a0");
+}
+new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 || n.nodeType === 3) insecables(n.nodeType === 1 ? n : n.parentNode || document.body); }).observe(document.body, { childList: true, subtree: true });
+insecables(document.body);
+
 /* ---------- chapitres masqués par l'admin (Admin ▸ Organisation) ---------- */
 let masques = new Set();
 function lireMasques(c) { masques = new Set(c && c.masques && Array.isArray(c.masques[ID]) ? c.masques[ID] : []); }
@@ -466,7 +476,7 @@ function vueAnnales() {
     <div class="outils-l"><label><input type="checkbox" data-act="cas-rev"${CFG.rev ? " checked" : ""}> Seulement ce qui n'est pas su</label>${CFG.mode === "tableau" ? `<label><input type="checkbox" data-act="cas-masque"${CFG.masque ? " checked" : ""}> Masquer les réponses</label>` : ""}</div>
     <p class="sub">${aide}</p>`
     + (!l.length ? `<p class="vide-d">Toutes les annales de cette sélection sont sues.</p>` : CFG.mode === "tableau" ? `<div class="caslist">${l.map(ligneCas).join("")}</div>`
-      : `<div class="btns"><button class="btn btn-primary" type="button" data-act="cas-go">Commencer : ${CFG.mode === "qcm" ? pl(nm, "question") : CFG.mode === "reflexes" ? pl(n, "carte") : pl(n, "question")}${CFG.mode === "sujet" ? ` · ${pts(l.reduce((s, c) => s + (c.pts || 0), 0))}` : ""}</button></div>`);
+      : `<div class="btns"><button class="btn btn-primary" type="button" data-act="cas-go">Commencer : ${CFG.mode === "qcm" ? pl(nm, "question") : CFG.mode === "reflexes" ? pl(n, "carte") : pl(n, "question")}${CFG.mode === "sujet" && l.some((c) => c.pts) ? ` · ${pts(l.reduce((s, c) => s + (c.pts || 0), 0))}` : ""}</button></div>`);
   if (CFG.mode === "tableau") lierTout(h);
 }
 const point = (k) => `<span class="etat-p${su(k) ? " su" : S.f[k] ? " rev" : ""}" title="${su(k) ? "su" : S.f[k] ? "à revoir" : "pas encore vu"}"></span>`;

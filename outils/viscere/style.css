@@ -448,6 +448,9 @@ dl.pos dd{margin:0}
 
 /* ---------- mode apprentissage ---------- */
 @media(max-width:999px){.mtabs:has(a:nth-child(7)) a{font-size:.64rem}}
+/* 7 onglets sur un petit téléphone : libellés resserrés, jamais coupés au bord */
+@media(max-width:400px){.mtabs:has(a:nth-child(7)){grid-auto-columns:auto}.mtabs:has(a:nth-child(7)) a{padding-inline:0;font-size:.6rem}}
+@media(max-width:999px){.mtabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .more .ap-lien{border-style:solid;background:var(--accent-soft)}
 .ap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 4px}
 .ap-stats div{display:grid;gap:2px;padding:12px;border-radius:14px;background:var(--bg)}
