@@ -96,6 +96,87 @@
 .a-tout .a-snc{fill:color-mix(in srgb,var(--accent) 45%,var(--surface))} .a-tout .a-nerf{stroke:var(--accent);stroke-width:2.6}
 .a-inf{opacity:0} .a-inf-h{fill:url(#a-g-glow)} .a-inf-c{fill:#fff;stroke:var(--at-inf);stroke-width:1.6}
 
+/* ---------- 1 bis. rendu « manuel » (demande du 06/12/2026 : schémas comme dans un manuel d'anatomie-physiologie, redessinés) ----------
+   Tissus en volume : neurones dorés, noyaux violets, myéline nacrée, muscle rouge strié, os ivoire, cortex rosé, LCR bleu.
+   Dégradés mn-* dans physio-sn.html ; ombre portée douce (filtre mn-ombre) sur les pièces principales. */
+:root{
+  --mn-ink:#3b2f2a; --mn-ombre:#2b1d14;
+  --mn-neu0:#fff6dc; --mn-neu1:#f4d48c; --mn-neu2:#d6a044; --mn-neu-o:#8c5f1c; --mn-neu-h:#fff8e6;
+  --mn-noy0:#b49ad8; --mn-noy1:#6d4fa3; --mn-noy-o:#4a3378; --mn-nucl:#2e1d52;
+  --mn-glie0:#e6f5ec; --mn-glie1:#97cfae; --mn-glie-o:#3f7d5c;
+  --mn-my0:#ffffff; --mn-my1:#f2ead9; --mn-my2:#cdbb98; --mn-my-o:#9a8462;
+  --mn-mu0:#f2a49a; --mn-mu1:#d1554b; --mn-mu2:#9b2f2a; --mn-mu-o:#7a2420; --mn-str:#7a2420;
+  --mn-os0:#fffaf0; --mn-os1:#f0e2c4; --mn-os2:#d5bd8e; --mn-os-o:#9c8256;
+  --mn-sg0:#c9b3ae; --mn-sg1:#a68e8a; --mn-sg-o:#7d6763;
+  --mn-sb0:#fffdf8; --mn-sb1:#efe6d8; --mn-sb-o:#8f7f6c;
+  --mn-cx0:#fbe1da; --mn-cx1:#eebcb0; --mn-cx2:#cf8d82; --mn-cx-o:#8f5148; --mn-sil:#a8645a;
+  --mn-peau0:#fbe3d2; --mn-peau1:#eab899; --mn-peau-o:#a46e50;
+  --mn-lcr0:#e3f2fc; --mn-lcr1:#b6d9f1; --mn-lcr-o:#5f8fb5;
+  --mn-dure0:#ece3d6; --mn-dure1:#cdbda6; --mn-dure-o:#7e6a50;
+  --mn-cap0:#f6a7a0; --mn-cap1:#d9463b; --mn-cap2:#9e2420; --mn-cap-o:#7c1d19;
+  --mn-nerf0:#fff7d8; --mn-nerf1:#f1d78a; --mn-nerf2:#c9a24a; --mn-nerf-o:#8a6a22;
+  --mn-ves:#cfe9d9; --mn-tendon:#f4eee0; --mn-tendon-o:#a89878;
+}
+:root[data-theme="dark"]{
+  --mn-ink:#eadfd6; --mn-ombre:#000;
+  --mn-neu0:#d9b56a; --mn-neu1:#a8792e; --mn-neu2:#6d4a17; --mn-neu-o:#f0cf8a; --mn-neu-h:#f6dca2;
+  --mn-noy0:#a98bd6; --mn-noy1:#563b8c; --mn-noy-o:#cdb8f2; --mn-nucl:#1f1338;
+  --mn-glie0:#5f9e7c; --mn-glie1:#2d5c45; --mn-glie-o:#9fe0bc;
+  --mn-my0:#e9e2d4; --mn-my1:#b8ab92; --mn-my2:#7b6d55; --mn-my-o:#e0d1b2;
+  --mn-mu0:#d77a70; --mn-mu1:#a03a32; --mn-mu2:#5e1b17; --mn-mu-o:#f0a097; --mn-str:#3e0f0c;
+  --mn-os0:#d9ccb0; --mn-os1:#a8956f; --mn-os2:#6e5d40; --mn-os-o:#e2cfa5;
+  --mn-sg0:#8f7a76; --mn-sg1:#5e4d4a; --mn-sg-o:#c9b3ae;
+  --mn-sb0:#3a352e; --mn-sb1:#2a2620; --mn-sb-o:#c9bba6;
+  --mn-cx0:#c99187; --mn-cx1:#965b51; --mn-cx2:#5f332c; --mn-cx-o:#f0bdb3; --mn-sil:#3b1d18;
+  --mn-peau0:#c99a7c; --mn-peau1:#8a5e43; --mn-peau-o:#efc3a4;
+  --mn-lcr0:#2c5a7c; --mn-lcr1:#1b3b55; --mn-lcr-o:#8cc3ea;
+  --mn-dure0:#6d6150; --mn-dure1:#463d31; --mn-dure-o:#d6c5ab;
+  --mn-cap0:#e0786f; --mn-cap1:#a8302a; --mn-cap2:#5c1512; --mn-cap-o:#f5a39b;
+  --mn-nerf0:#d9bd70; --mn-nerf1:#a5802f; --mn-nerf2:#634a14; --mn-nerf-o:#f2d58e;
+  --mn-ves:#3e6b54; --mn-tendon:#cfc5ae; --mn-tendon-o:#efe3c6;
+}
+.a-neu,.a-p.a-neu{fill:url(#mn-neu);stroke:var(--mn-neu-o);stroke-width:1.3;filter:url(#mn-ombre)}
+.a-neu2{fill:var(--mn-neu0);stroke:var(--mn-neu-o)}
+.a-tube-o{stroke:var(--mn-neu-o)} .a-tube{stroke:var(--mn-neu1)} .a-tube-h{fill:none;stroke:var(--mn-neu-h);stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.a-tube.sen{stroke:var(--mn-neu1)}
+.a-tube-c{fill:var(--mn-neu1);stroke:var(--mn-neu-o)}
+.a-noy{fill:url(#mn-noy);stroke:var(--mn-noy-o);stroke-width:1} .a-nucl{fill:var(--mn-nucl)}
+.a-my{fill:url(#mn-my);stroke:var(--mn-my-o);stroke-width:1.1} .a-my-l{stroke:var(--mn-my-o)} .a-spire{stroke:var(--mn-my-o)}
+.a-bout{fill:url(#mn-neu);stroke:var(--mn-neu-o)}
+.a-glie{fill:url(#mn-glie);stroke:var(--mn-glie-o);filter:url(#mn-ombre)}
+.a-pied{fill:var(--mn-glie1);stroke:var(--mn-glie-o)}
+.a-cap{fill:url(#mn-cap);stroke:var(--mn-cap-o)}
+.a-mu{fill:url(#mn-mu);stroke:var(--mn-mu-o);filter:url(#mn-ombre)} .a-str{stroke:var(--mn-str);opacity:.45}
+.a-os{fill:url(#mn-os);stroke:var(--mn-os-o)} .a-os-l,.a-cote{stroke:var(--mn-os-o)}
+.a-tube.os{stroke:var(--mn-os1)} .a-tube-o.os{stroke:var(--mn-os-o)}
+.a-tendon{stroke:var(--mn-tendon)} 
+.a-sg{fill:url(#mn-sg);stroke:var(--mn-sg-o)} .a-sb{fill:url(#mn-sb);stroke:var(--mn-sb-o);filter:url(#mn-ombre)}
+.a-canal,.a-lcr{fill:url(#mn-lcr);stroke:var(--mn-lcr-o)}
+.a-dure{fill:url(#mn-dure);stroke:var(--mn-dure-o)}
+.a-cerv,.a-tronc{fill:url(#mn-cx);stroke:var(--mn-cx-o);filter:url(#mn-ombre)} .a-sillon{stroke:var(--mn-sil)}
+.a-p{fill:url(#mn-peau);stroke:var(--mn-peau-o)}
+.a-gang{fill:url(#mn-nerf);stroke:var(--mn-nerf-o)} .a-nerf{stroke:var(--mn-nerf2)}
+.a-ves{fill:url(#mn-ves);stroke:var(--mn-glie-o)}
+.a-fuseau{fill:var(--mn-my0);stroke:var(--at-sen)}
+/* nouvelles pièces du rendu manuel */
+.mn-o{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.mn-ombre{filter:url(#mn-ombre)}
+.mn-reflet{fill:#fff;opacity:.55;stroke:none} :root[data-theme="dark"] .mn-reflet{opacity:.22}
+.mn-trait{fill:none;stroke:var(--mn-ink);stroke-width:1;opacity:.35;stroke-linecap:round}
+.mn-nissl{fill:var(--mn-noy1);opacity:.35}
+.mn-mito{fill:#f2b8a0;stroke:#b0634a;stroke-width:.8} .mn-mito-l{fill:none;stroke:#b0634a;stroke-width:.7}
+:root[data-theme="dark"] .mn-mito{fill:#8a4a38;stroke:#e9a58c} :root[data-theme="dark"] .mn-mito-l{stroke:#e9a58c}
+.mn-cx{fill:url(#mn-cx);stroke:var(--mn-cx-o);stroke-width:1.3} .mn-gyr{fill:none;stroke:var(--mn-sil);stroke-width:1.2;stroke-linecap:round;opacity:.75}
+.mn-sb{fill:url(#mn-sb);stroke:var(--mn-sb-o);stroke-width:1} .mn-sg{fill:url(#mn-sg);stroke:var(--mn-sg-o);stroke-width:1}
+.mn-os{fill:url(#mn-os);stroke:var(--mn-os-o);stroke-width:1.2;stroke-linejoin:round}
+.mn-mu{fill:url(#mn-mu);stroke:var(--mn-mu-o);stroke-width:1.2;stroke-linejoin:round}
+.mn-peau{fill:url(#mn-peau);stroke:var(--mn-peau-o);stroke-width:1.2;stroke-linejoin:round}
+.mn-lcr{fill:url(#mn-lcr);stroke:var(--mn-lcr-o);stroke-width:1}
+.mn-dure{fill:url(#mn-dure);stroke:var(--mn-dure-o);stroke-width:1.3}
+.mn-nerf{fill:url(#mn-nerf);stroke:var(--mn-nerf-o);stroke-width:1.1}
+.mn-cap{fill:url(#mn-cap);stroke:var(--mn-cap-o);stroke-width:1}
+.mn-tendon{fill:var(--mn-tendon);stroke:var(--mn-tendon-o);stroke-width:1.1}
+
 /* ---------- 2. fiche ---------- */
 .fich-tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-top:4px}
 .fich-tete p{margin:0;color:var(--muted);font-size:.9rem}
@@ -416,3 +497,14 @@ body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;backgr
 .pn-src q{display:block;margin-top:4px;font-style:italic;quotes:"« " " »"}
 .pn-src small{display:block;margin-top:6px;color:var(--muted)}
 mark.pn{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--accent) 22%,transparent) 55%);color:inherit;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* vidéo du sommaire */
+.prog-video{margin-top:28px}
+.yt-cadre{position:relative;aspect-ratio:16/9;max-width:640px;border-radius:16px;overflow:hidden;background:#000;box-shadow:var(--ombre)}
+.yt-cadre iframe,.yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt{padding:0;background:#000;cursor:pointer}
+.yt img{width:100%;height:100%;object-fit:cover;display:block;opacity:.92;transition:opacity .2s}
+.yt:hover img,.yt:focus-visible img{opacity:1}
+.yt-play{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;border-radius:14px;background:var(--accent);color:var(--accent-text);display:grid;place-items:center}
+.yt-play svg{width:30px;height:30px}
+.yt:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}

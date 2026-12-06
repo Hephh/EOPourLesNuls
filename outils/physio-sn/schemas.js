@@ -22,7 +22,8 @@ const RC = (x, y, w, h, c, r) => `<rect class="${c}" x="${x}" y="${y}" width="${
 const BT = (cx, cy, w, lignes, c) => { const h = 16 * lignes.length + 12; return RC(cx - w / 2, cy - h / 2, w, h, "a-box " + (c || ""), 10) + lignes.map((t, i) => T(cx, cy - h / 2 + 21 + i * 16 - 1, t, i ? "bt ts tm" : "bt tb ts2")).join(""); };
 const NUM = (x, y, n, on) => `<g class="a-num"${on ? ` data-on="${on}"` : ""}><circle cx="${x}" cy="${y}" r="9"/>${T(x, y + 4, n, "bt")}</g>`;
 /* prolongements en volume : tous les contours, puis tous les intérieurs (les embranchements se fondent) */
-const TUBES = (l, c) => l.map(([d, w]) => P(d, "a-tube-o " + (c || ""), `stroke-width:${f(w + 2.6)}`)).join("") + l.map(([d, w]) => P(d, "a-tube " + (c || ""), `stroke-width:${w}`)).join("");
+const TUBES = (l, c) => l.map(([d, w]) => P(d, "a-tube-o " + (c || ""), `stroke-width:${f(w + 2.6)}`)).join("") + l.map(([d, w]) => P(d, "a-tube " + (c || ""), `stroke-width:${w}`)).join("")
+  + (c === "os" || c === "peau" ? "" : `<g transform="translate(-.5 -.6)">${l.filter(([, w]) => w >= 2.4).map(([d, w]) => P(d, "a-tube-h", `stroke-width:${f(w * 0.32)}`)).join("")}</g>`);
 /* courbe lisse passant par des points (Catmull-Rom) */
 const lisse = (p, ferme) => {
   const n = p.length, g = (i) => p[ferme ? (i + n) % n : Math.max(0, Math.min(n - 1, i))];
@@ -34,9 +35,13 @@ const lisse = (p, ferme) => {
   return d + (ferme ? "Z" : "");
 };
 const blob = (cx, cy, rx, ry, n, amp, ph) => lisse(Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI, k = 1 + amp * Math.sin(i * 2.3 + (ph || 0)); return [cx + rx * k * Math.cos(a), cy + ry * k * Math.sin(a)]; }), true);
+/* sillon sinueux de (x0, y0) à (x1, y1) : ondulation perpendiculaire (circonvolutions) */
+const sinueux = (x0, y0, x1, y1, amp, n, ph) => { const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l, k = n * 3; return lisse(Array.from({ length: k + 1 }, (_, i) => { const t = i / k, o = amp * Math.sin(t * n * Math.PI + (ph || 0)) * Math.sin(t * Math.PI) ** 0.4; return [x0 + dx * t + nx * o, y0 + dy * t + ny * o]; })); };
 const onde = (cx, cy, rx, ry, a, n) => lisse(Array.from({ length: n * 4 }, (_, i) => { const t = (i / (n * 4)) * 2 * Math.PI, k = 1 + a * Math.cos(n * t); return [cx + rx * k * Math.cos(t), cy + ry * k * Math.sin(t)]; }), true);
 const NOY = (x, y, r) => C(x, y, r, "a-noy") + C(x + r * 0.3, y - r * 0.25, f(r * 0.32), "a-nucl");
-const SOMA = (x, y, r, c, ph) => P(blob(x, y, r, r * 0.9, 7, 0.1, ph), c || "a-neu") + NOY(x - r * 0.05, y, f(r * 0.38));
+/* corps de Nissl : grains violets autour du noyau (corps cellulaires assez grands) */
+const NISSL = (x, y, r) => Array.from({ length: Math.round(r * 0.9) }, (_, i) => { const a = i * 2.39996, d = r * (0.5 + 0.32 * ((i * 7) % 5) / 4); return E(f(x + d * Math.cos(a)), f(y + d * 0.9 * Math.sin(a)), f(r * 0.09 + 0.6), f(r * 0.05 + 0.5), "mn-nissl", Math.round(a * 57) % 180); }).join("");
+const SOMA = (x, y, r, c, ph) => P(blob(x, y, r, r * 0.9, 7, 0.1, ph), c || "a-neu") + (r >= 12 ? NISSL(x - r * 0.05, y, r) : "") + NOY(x - r * 0.05, y, f(r * 0.38)) + E(f(x - r * 0.4), f(y - r * 0.45), f(r * 0.22), f(r * 0.12), "mn-reflet", -30);
 const IONS = { na: "Na⁺", k: "K⁺", cl: "Cl⁻", ca: "Ca²⁺", an: "A⁻" };
 const ION = (x, y, k) => `<g class="ion ion-${k}"><circle cx="${x}" cy="${y}" r="${k === "ca" ? 9.5 : 8.5}"/>${T(x, y + 3, IONS[k], "bt")}</g>`;
 /* influx : halo + cœur ; placé par translate, animé à l'intérieur */
@@ -128,18 +133,18 @@ const NEURONE = (ox, oy) => {
     + P(`M${x(96)},${y(93)} C${x(104)},${y(99)} ${x(110)},${y(101)} ${x(116)},${y(102)} L${x(116)},${y(106)} C${x(110)},${y(107)} ${x(104)},${y(109)} ${x(96)},${y(115)} Z`, "a-neu")
     + SOMA(x(76), y(104), 23, "a-neu", 0.4)
     + TUBES([[`M${x(114)},${y(104)} H${x(298)}`, 4.4], [`M${x(296)},${y(104)} C${x(308)},${y(104)} ${x(314)},${y(92)} ${x(324)},${y(84)}`, 3], [`M${x(296)},${y(104)} H${x(332)}`, 3], [`M${x(296)},${y(104)} C${x(308)},${y(104)} ${x(314)},${y(118)} ${x(324)},${y(126)}`, 3]])
-    + [128, 170, 212, 254].map((a) => RC(x(a), y(95), 34, 18, "a-my", 8)).join("") + E(x(145), y(94), 7, 2.6, "a-noy")
+    + [128, 170, 212, 254].map((a) => RC(x(a), y(95), 34, 18, "a-my", 8) + E(x(a + 17), y(96.5), 7, 2.4, "a-noy") + P(`M${x(a + 4)},${y(99)} H${x(a + 30)}`, "mn-reflet mn-o", "stroke:#fff;stroke-width:2;opacity:.7")).join("")
     + [[326, 82], [334, 104], [326, 128]].map(([a, b]) => C(x(a), y(b), 6, "a-bout")).join("");
 };
 S.neurone = { o: ["nerf"], l: "Le neurone : les dendrites reçoivent, le corps cellulaire entretient, l'axone conduit le PA jusqu'aux boutons terminaux.",
 svg: svg(360, 214, NEURONE(0, 0)
   + INF(116, 104, "saut:0:46:4", ' data-cyc="3400" data-t="1500"')
   + T(6, 24, "Dendrites", "tb ts2", "start") + T(6, 39, "reçoivent", "ts tm", "start")
-  + L(110, 99, 112, 70) + T(104, 52, "Zone gâchette", "tb ts2", "start") + T(104, 66, "naissance du PA", "ts tm", "start")
+  + L(110, 99, 112, 70) + T(104, 52, "Zone gâchette", "tb ts2", "start") + T(104, 68, "naissance du PA", "ts tm", "start")
   + L(250, 95, 262, 74) + T(268, 66, "Nœud de Ranvier", "tb ts2")
   + L(187, 113, 178, 130) + T(172, 144, "Gaine de myéline", "tb ts2")
   + L(286, 107, 276, 130) + T(272, 144, "Axone", "tb ts2")
-  + T(356, 152, "Boutons", "tb ts2", "end") + T(356, 166, "terminaux", "tb ts2", "end")
+  + T(356, 152, "Boutons", "tb ts2", "end") + T(356, 168, "terminaux", "tb ts2", "end")
   + L(92, 120, 112, 168) + T(116, 180, "Corps cellulaire", "tb ts2", "start") + T(116, 195, "noyau, organites", "ts tm", "start")
   + FL("M246,190 H342", "fl-i", "fl-i") + T(294, 207, "sens de l'influx", "ts tm"), "Structure d'un neurone") };
 
@@ -435,34 +440,62 @@ svg: svg(360, 284, RC(166, 10, 28, 150, "a-snc", 12) + RC(174, 16, 12, 138, "a-s
 
 /* =============================================================== encéphale */
 S.encephale = { o: ["encephale"], l: "Coupe sagittale de l'encéphale : cerveau, diencéphale, tronc cérébral, cervelet.",
-svg: svg(360, 280, `<g transform="translate(-13 6) scale(.86)">` + P(blob(196, 196, 42, 24, 10, 0.04), "a-cerv") + P("M166,196 C182,186 210,186 228,196 M162,206 C184,196 214,198 232,208 M170,216 C188,208 210,210 226,218", "a-l2")
-  + P("M178,150 C176,164 180,172 182,180 C176,190 178,208 186,214 C188,226 190,250 192,276 L206,276 C206,250 208,226 212,214 C220,206 222,190 214,180 C214,170 212,158 208,150 Z", "a-tronc")
-  + P("M181,180 H215 M186,214 H212", "a-l2")
-  + P("M40,150 C24,120 28,70 64,46 C102,20 174,14 224,30 C274,46 300,86 296,130 C294,156 282,170 264,176 C248,180 234,174 222,166 C206,156 196,152 182,154 C156,158 136,172 112,176 C86,180 54,172 40,150 Z", "a-p a-cerveau")
-  + P("M70,70 C90,60 110,64 120,76 M150,46 C160,60 176,62 190,54 M230,60 C240,74 256,78 270,72 M56,110 C70,104 82,110 90,122 M250,110 C262,104 276,110 284,122", "a-l2")
-  + P("M100,118 C130,92 206,86 244,110 C236,120 222,116 208,110 C178,102 144,106 116,126 Z", "a-calleux")
-  + E(186, 128, 18, 12, "a-dien") + E(166, 146, 11, 7, "a-dien2") + `</g>`
-  + [[200, 98, 254, 16, "Corps calleux"], [202, 126, 252, 118, "Thalamus"], [212, 170, 252, 150, "Mésencéphale"], [214, 196, 252, 176, "Pont"], [208, 224, 252, 204, "Bulbe"], [234, 210, 252, 232, "Cervelet"]]
-    .map(([x, y, lx, ly, t]) => L(f(-13 + x * 0.86), f(6 + y * 0.86), lx, ly) + T(lx + 4, ly + 4, t, "ts tb", "start")).join("")
-  + T(256, 138, "tronc cérébral :", "ts tm", "start")
-  + L(f(-13 + 70 * 0.86), f(6 + 64 * 0.86), 34, 30) + T(8, 24, "Cerveau", "tb ts2", "start")
-  + L(f(-13 + 166 * 0.86), f(6 + 134 * 0.86), 80, 172) + T(8, 176, "diencéphale", "ts tm", "start")
-  + L(f(-13 + 160 * 0.86), f(6 + 150 * 0.86), 100, 198) + T(8, 204, "Hypothalamus", "ts tb", "start")
-  + L(f(-13 + 194 * 0.86), f(6 + 262 * 0.86), 138, 236) + T(134, 240, "Moelle épinière", "ts tb", "end"), "Coupe sagittale de l'encéphale") };
+svg: svg(360, 280,
+  /* cervelet : écorce plissée (folia en couches) et arbre de vie (substance blanche) */
+  P("M168,172 C170,154 196,148 222,154 C244,160 250,182 242,204 C232,226 204,232 184,224 C170,218 164,198 168,172 Z", "mn-cx")
+  + [0.84, 0.68, 0.52].map((k) => `<path class="mn-gyr" style="stroke-width:.8" transform="translate(${f(206 * (1 - k))} ${f(190 * (1 - k))}) scale(${k})" d="M168,172 C170,154 196,148 222,154 C244,160 250,182 242,204 C232,226 204,232 184,224 C170,218 164,198 168,172 Z"/>`).join("")
+  + P("M176,190 L198,190 M196,190 C204,182 212,172 220,164 M199,190 C210,186 222,182 234,180 M199,191 C210,195 222,199 236,201 M197,192 C204,201 211,210 218,218 M209,176 l8,-2 M212,183 l6,4 M214,197 l4,-6 M210,207 l8,0", "mn-o", "stroke:var(--mn-sb1);stroke-width:2.6")
+  /* tronc cérébral et moelle */
+  + P("M128,134 C124,148 122,156 120,164 C108,172 108,192 122,198 C124,212 130,224 140,232 L141,276 L161,276 L162,232 C170,222 172,210 170,196 C172,180 168,158 162,138 Z", "a-tronc")
+  + P("M121,166 C132,170 150,170 164,166 M122,198 C134,201 152,201 168,197", "mn-trait")
+  + P("M166,176 L176,186 L168,196 Z", "mn-lcr")
+  /* hémisphère : face médiale, circonvolutions */
+  + P("M34,154 C14,132 12,84 36,54 C62,22 120,10 168,16 C210,22 240,50 246,92 C250,118 244,138 232,146 C216,154 198,152 184,148 C172,144 162,140 150,138 C134,138 120,150 104,158 C80,168 52,168 34,154 Z", "mn-cx mn-ombre")
+  + P("M58,124 C52,76 102,44 152,44 C196,44 226,70 224,108", "mn-gyr") + [[30, 120, 58, 56, 3, 3], [76, 30, 82, 56, 3, 2, 1], [108, 22, 112, 50, 3, 2], [150, 18, 148, 46, 3, 2, 2], [184, 24, 176, 48, 3, 2], [214, 38, 198, 58, 3, 2, 1],
+     [234, 70, 216, 84, 2, 2], [214, 96, 244, 120, 3, 3], [230, 136, 208, 140, 2, 1], [40, 140, 66, 132, 2, 2], [96, 150, 76, 156, 2, 1], [24, 92, 44, 104, 2, 1]]
+    .map(([a, b, c, d, amp, n, ph]) => P(sinueux(a, b, c, d, amp, n, ph), "mn-gyr")).join("")
+  /* corps calleux, ventricule latéral, diencéphale, hypophyse */
+  + P("M66,118 C70,78 120,62 160,64 C194,66 214,84 214,106 C214,116 206,120 200,114 C196,90 178,80 156,80 C116,80 90,94 84,118 C82,128 72,128 66,118 Z", "mn-sb")
+  + P("M86,118 C92,98 116,88 156,88 C180,88 194,96 198,110 C190,106 176,104 160,106 C126,108 104,114 92,126 Z", "mn-lcr", "opacity:.75")
+  + E(146, 122, 22, 12, "a-dien") + P(blob(112, 140, 12, 8, 8, 0.06, 1), "a-dien2")
+  + P("M106,147 C104,154 104,160 102,164", "mn-o", "stroke:var(--mn-cx-o);stroke-width:2") + E(100, 168, 7, 5, "mn-cx")
+  + [[150, 70, 252, 16, "Corps calleux"], [162, 120, 252, 58, "Thalamus"], [152, 146, 252, 100, "Mésencéphale"], [232, 196, 252, 190, "Cervelet"]]
+    .map(([x, y, lx, ly, t]) => L(x, y, lx, ly) + T(lx + 4, ly + 4, t, "ts tb", "start")).join("")
+  + T(256, 42, "diencéphale :", "ts tm", "start") + T(256, 84, "tronc cérébral :", "ts tm", "start")
+  + L(64, 40, 36, 26) + T(8, 22, "Cerveau", "tb ts2", "start")
+  + [[110, 144, 100, 184, "Hypothalamus"], [100, 172, 100, 204, "Hypophyse"], [112, 184, 100, 226, "Pont"], [126, 214, 100, 248, "Bulbe"]]
+    .map(([x, y, lx, ly, t]) => L(x, y, lx, ly - 4) + T(lx - 4, ly, t, "ts tb", "end")).join("")
+  + L(142, 260, 136, 268) + T(132, 274, "Moelle épinière", "ts tb", "end"), "Coupe sagittale de l'encéphale") };
 
 S.aires = { o: ["encephale"], l: "Hémisphère gauche, vue latérale : aires motrices, sensitives et du langage.",
-svg: svg(360, 290, P("M40,132 C28,90 60,40 122,30 C182,20 262,30 302,70 C332,100 330,150 300,168 C284,178 262,176 246,184 C230,200 196,204 174,196 C150,186 134,196 108,192 C78,186 58,170 52,156 C46,150 42,142 40,132 Z", "a-p a-cerveau")
-  + P(blob(276, 212, 34, 18, 10, 0.04), "a-cerv") + P("M226,190 C228,206 232,226 236,250 L250,250 C248,228 246,208 246,192 Z", "a-tronc")
-  + P("M196,28 C188,60 180,90 170,140 C164,140 158,140 152,140 C162,90 172,58 182,26 Z", "a-aire-mot") + P("M200,28 C192,60 184,90 176,140 C184,142 190,142 196,142 C202,94 210,60 216,32 Z", "a-aire-sen")
-  + P(blob(112, 150, 18, 12, 8, 0.08), "a-aire-lang") + P(blob(236, 152, 20, 13, 8, 0.08, 2), "a-aire-lang") + P(blob(196, 166, 22, 8, 8, 0.06, 1), "a-aire-sen") + P(blob(302, 118, 16, 22, 8, 0.06, 3), "a-aire-sen")
-  + P("M110,166 C150,150 190,146 236,140", "a-sillon") + P("M182,26 C178,60 170,100 164,140", "a-sillon")
-  + P("M70,70 C80,60 96,62 104,72 M240,56 C250,66 262,66 272,60 M120,116 C130,110 146,112 152,120", "a-l2")
+svg: (() => {
+  const CER = "M36,150 C20,110 36,60 86,40 C140,20 220,20 272,40 C312,58 334,100 324,138 C318,160 300,172 278,180 C256,190 234,200 206,202 C178,204 150,200 128,190 C114,184 108,174 112,166 C98,164 80,166 64,164 C50,162 40,158 36,150 Z";
+  return svg(360, 290, `<defs><clipPath id="mn-clip-aires"><path d="${CER}"/></clipPath></defs>`
+  /* tronc cérébral et cervelet, sous l'hémisphère */
+  + P("M212,186 C210,210 216,226 218,252 L236,252 C236,232 240,212 238,186 Z", "a-tronc") + P("M211,206 C218,210 232,210 239,205", "mn-trait")
+  + P(blob(272, 198, 46, 22, 12, 0.03), "mn-cx mn-ombre") + [190, 198, 206, 214].map((y, k) => P(sinueux(232 + k * 3, y, 314 - k * 4, y + 2, 1.6, 6, k), "mn-gyr", "stroke-width:.8")).join("")
+  /* hémisphère et circonvolutions */
+  + P(CER, "mn-cx mn-ombre")
+  + `<g clip-path="url(#mn-clip-aires)">`
+  + P("M172,22 C166,52 160,70 158,86 C154,104 150,120 144,144 L170,138 C176,116 180,100 184,82 C186,66 192,50 198,22 Z", "a-aire-mot")
+  + P("M198,22 C192,50 186,66 184,82 C180,100 176,116 170,138 L194,132 C200,112 206,96 210,80 C214,62 218,46 226,22 Z", "a-aire-sen")
+  + P(blob(122, 150, 20, 11, 8, 0.08), "a-aire-lang") + P(blob(240, 146, 21, 12, 8, 0.08, 2), "a-aire-lang") + P(blob(200, 154, 22, 7, 8, 0.06, 1), "a-aire-sen") + P(blob(312, 122, 16, 22, 8, 0.06, 3), "a-aire-sen")
+  + [[52, 64, 150, 52, 4, 5], [44, 100, 146, 90, 4, 6, 1], [42, 132, 110, 128, 3, 3, 2], [72, 46, 92, 86, 3, 2], [110, 34, 120, 84, 3, 3, 1], [134, 30, 140, 70, 3, 2, 2], [62, 112, 70, 150, 3, 2],
+     [124, 178, 268, 160, 4, 7, 1], [132, 194, 276, 176, 4, 7], [150, 168, 160, 196, 2, 1], [232, 168, 238, 196, 2, 1],
+     [216, 60, 296, 96, 4, 5], [236, 30, 246, 64, 3, 2, 1], [262, 40, 286, 70, 3, 2], [244, 104, 304, 120, 3, 4, 2], [222, 96, 228, 128, 2, 2],
+     [300, 64, 314, 100, 3, 2, 1], [282, 140, 316, 158, 3, 2], [296, 120, 312, 136, 2, 1]]
+    .map(([a, b, c, d, amp, n, ph]) => P(sinueux(a, b, c, d, amp, n, ph), "mn-gyr")).join("")
+  + `</g>`
+  + P("M112,162 C140,152 180,142 228,132 C242,129 250,122 256,110", "a-sillon") + P("M198,24 C192,50 186,66 184,82 C180,100 176,116 170,138", "a-sillon")
+  + P(CER, "mn-o", "stroke:var(--mn-cx-o);stroke-width:1.3")
   + L(170, 40, 150, 12) + T(146, 14, "Motrice primaire", "ts tb", "end")
   + L(206, 40, 236, 20) + T(356, 14, "Somesthésique primaire", "ts tb", "end")
-  + L(104, 158, 60, 210) + T(8, 224, "Broca : parole", "ts tb", "start") + T(8, 238, "(muscles de la parole)", "ts tm", "start")
-    + L(254, 146, 334, 162) + T(352, 176, "Wernicke :", "ts tb", "end") + T(352, 190, "compréhension", "ts tm", "end")
-  + L(196, 172, 170, 232) + T(170, 246, "Auditive", "ts tb")
-  + L(314, 104, 336, 86) + T(352, 80, "Visuelle", "ts tb", "end")
-  + T(76, 102, "frontal", "ts tm") + T(250, 100, "pariétal", "ts tm") + T(300, 146, "occipital", "ts tm") + T(150, 182, "temporal", "ts tm")
-  + RC(8, 270, 10, 10, "a-aire-mot", 3) + T(22, 279, "motrice", "ts", "start") + RC(84, 270, 10, 10, "a-aire-sen", 3) + T(98, 279, "sensitive", "ts", "start") + RC(172, 270, 10, 10, "a-aire-lang", 3) + T(186, 279, "langage (associative)", "ts", "start"), "Aires du cortex") };
+  + L(112, 156, 60, 210) + T(8, 222, "Broca : parole", "ts tb", "start") + T(8, 239, "(muscles de la parole)", "ts tm", "start")
+  + L(258, 150, 334, 166) + T(352, 180, "Wernicke :", "ts tb", "end") + T(352, 197, "compréhension", "ts tm", "end")
+  + L(200, 158, 170, 232) + T(170, 246, "Auditive", "ts tb")
+  + L(318, 104, 336, 86) + T(352, 80, "Visuelle", "ts tb", "end")
+  + L(296, 212, 320, 242) + T(352, 256, "Cervelet", "ts tb", "end")
+  + T(76, 84, "frontal", "ts tm") + T(256, 82, "pariétal", "ts tm") + T(272, 126, "occipital", "ts tm") + T(150, 178, "temporal", "ts tm")
+  + RC(8, 270, 10, 10, "a-aire-mot", 3) + T(22, 279, "motrice", "ts", "start") + RC(84, 270, 10, 10, "a-aire-sen", 3) + T(98, 279, "sensitive", "ts", "start") + RC(172, 270, 10, 10, "a-aire-lang", 3) + T(186, 279, "langage (associative)", "ts", "start"), "Aires du cortex");
+})() };
 })();

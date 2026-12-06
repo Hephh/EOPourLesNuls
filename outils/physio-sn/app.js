@@ -268,6 +268,8 @@ addEventListener("hashchange", () => afficher(true));
    l'ouverture l'influx saute de nœud en nœud jusqu'à la dernière étape atteinte (conduction saltatoire). */
 const ROUTE = "M16,74 C42,100 72,98 98,74 C124,50 150,36 180,52 C208,68 224,96 254,88 C284,80 302,50 344,54";
 let routeVue = false;
+/* vidéo du sommaire (demande du 06/12/2026 : « j'aime bien cette vidéo, inclus-la dans le sommaire ») : lecteur YouTube sans cookies, chargé au clic */
+const VIDEO_YT = "oK3esXMQxaI";
 function vueProgramme() {
   const h = $("v-programme");
   if (SER.programme) { rendreSerie(h); return; }
@@ -294,6 +296,7 @@ function vueProgramme() {
       <a href="#fiches/partiel"><b>Annoncé au partiel</b><span>${pl(nP, "point signalé", "points signalés")} par l'enseignant, sur une page.</span></a>
     </div>
   </div>
+  <section class="prog-video"><h2>En vidéo</h2>${VIDEO_YT ? `<div class="yt-cadre"><button class="yt" type="button" data-act="video" aria-label="Lire la vidéo (YouTube)"><img src="https://i.ytimg.com/vi/${VIDEO_YT}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></button></div><p class="sub">Vidéo YouTube, chargée seulement au clic.</p>` : ""}</section>
   <section class="two"><div>
     <h2>Chapitres</h2>
     <ul class="prog-l">${chsVus().map((ch) => { const a = avancement(ch), n = H.cas.filter((c) => c.ch === ch).length; return `<li><a href="#fiches/${ch}"><span><b>${esc(NOMS[ch])}</b><small>${a.blocs}/${a.nb} blocs, ${a.ok}/${a.nq} questions réussies${n ? ", " + pl(n, "annale") : ""}</small></span>${meter(a.pct)}<span class="fl-d" aria-hidden="true">›</span></a></li>`; }).join("")}</ul>
@@ -751,6 +754,7 @@ document.addEventListener("click", (e) => {
   else if (act === "pa-niv") { WPA.n = +b.dataset.v; majPA(); }
   else if (act === "cond-go") courseFibres(b.closest(".wcond"));
   else if (act === "sujet") { CFG.mode = "sujet"; CFG.ch = ""; CFG.rev = false; lancer("annales", H.cas.filter((c) => vu(c.ch)).flatMap((c) => c.qs.map((_, i) => itemR(c, i))), { sujet: true }); }
+  else if (act === "video") { const c = b.closest(".yt-cadre"); c.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${VIDEO_YT}?rel=0&playsinline=1&autoplay=1" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; }
   else if (act === "seance") seance();
   else if (act === "erreurs") serieErreurs();
   else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les blocs acquis, les cartes et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
