@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=35"></script>
+<script src="reglages.js?v=36"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=38">
+<link rel="stylesheet" href="style.css?v=39">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=35";
-import * as C from "./compte.js?v=39";
+import * as C from "./compte.js?v=40";
 
 const R = window.Reglages;
 
@@ -1769,6 +1769,9 @@ function vuePorte() {
   else brancherConnexion(vuePorte);
 }
 function carteRefus(u, r) {
+  if (r.raison === "beta") return `<section class="carte connexion" aria-labelledby="t-refus"><h2 id="t-refus">Version bêta</h2><p>Cette adresse sert à essayer les nouveautés avant leur mise en ligne : elle est réservée à l'administrateur.</p><p class="sub">Compte : ${esc(u.email || u.nom)}</p>
+    <a class="btn btn-plein" href="${esc(location.protocol + "//" + location.hostname.replace(/--beta-[a-z0-9]+/, "") + "/")}">Aller sur le site</a>
+    <button class="btn" type="button" id="btn-sortir-porte">Se déconnecter</button></section>`;
   const titre = r.raison === "attente" ? "Accès en attente de validation" : r.raison === "suspendu" ? "Accès suspendu" : "Accès temporaire terminé";
   const texte = r.raison === "attente" ? "Votre compte est bien créé : l'admin du site doit maintenant valider votre accès. Réessayez un peu plus tard."
     : r.raison === "suspendu" ? "L'accès de ce compte a été suspendu par l'admin du site."
@@ -2690,6 +2693,38 @@ async function historiqueVersions() {
   });
 }
 
+/* ---------- Admin ▸ Organisation ▸ Version bêta (compte.js : versionBeta ; bandeau : reglages.js) ----------
+   Chaque envoi sur une branche autre que main est publié par GitHub Actions sur le canal « beta » de Firebase Hosting : adresse séparée,
+   mêmes comptes et mêmes données. Ouverte dans un nouvel onglet (lien : pas de fenêtre bloquée), comme l'observation d'un compte. */
+const ICONE_BETA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>`;
+async function ouvrirBeta() {
+  ouvrirModal(`<h3>Version bêta</h3><p class="cal-import-aide">Connexion au compte Google du projet…</p>`, (m) => m.classList.add("modal-cal"));
+  let b;
+  try { b = await C.versionBeta(); }
+  catch (e) {
+    const popup = /popup/.test(e.code || "");
+    return ouvrirModal(`<h3>Version bêta</h3>
+      <p class="erreur">${esc(popup ? "Fenêtre Google bloquée ou fermée : autoriser les fenêtres pour ce site, puis recommencer." : erreurVersion(e))}</p>
+      <p class="cal-import-aide">Le compte Google choisi doit être propriétaire (ou éditeur) du projet Firebase. Autre possibilité : console Firebase ▸ Hosting ▸ Canaux de prévisualisation.</p>
+      <div class="modal-btns"><button class="btn btn-primary" type="button" data-encore>Réessayer</button><a class="btn" href="https://console.firebase.google.com/project/eopourlesnuls/hosting/sites" target="_blank" rel="noopener">Console Firebase</a><button class="btn" type="button" data-fermer>Fermer</button></div>`,
+      (m) => { m.classList.add("modal-cal"); $("[data-encore]", m).onclick = ouvrirBeta; });
+  }
+  const quand = (t) => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  if (!b) return ouvrirModal(`<h3>Version bêta</h3>
+    <p class="cal-import-aide">Aucune version bêta en ligne. Elle est publiée automatiquement à chaque envoi sur une branche de développement (autre que main), puis expire après 30 jours sans nouvel envoi.</p>
+    <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => m.classList.add("modal-cal"));
+  const lien = b.url + "/index.html#accueil";
+  ouvrirModal(`<h3>Version bêta</h3>
+    <p class="cal-import-aide">Version en développement, à une adresse séparée réservée à l'administrateur. Mêmes comptes et mêmes données que le site : ce qui y est enregistré l'est réellement. À la première ouverture, une connexion est demandée.</p>
+    <div class="versions"><div class="version actuelle"><div class="version-txt"><b>${esc(b.titre || "Dernier envoi")}</b><small>${esc([b.branche && "Branche " + b.branche, b.commit, b.maj && "publiée " + quand(b.maj)].filter(Boolean).join(" · "))}</small>${b.expire ? `<span>Expire ${esc(quand(b.expire))} sans nouvel envoi</span>` : ""}</div><span class="cal-badge doux">Bêta</span></div></div>
+    <p class="cal-import-aide">Connexion Google refusée sur la bêta (« domaine non autorisé ») : ajouter <b>${esc(new URL(b.url).hostname)}</b> dans console Firebase ▸ Authentication ▸ Paramètres ▸ Domaines autorisés (une seule fois : l'adresse ne change pas).</p>
+    <div class="modal-btns"><a class="btn btn-primary" href="${esc(lien)}" target="_blank" rel="noopener" data-ouvrir>Ouvrir la version bêta</a><button class="btn" type="button" data-copier>Copier l'adresse</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    m.classList.add("modal-cal");
+    $("[data-ouvrir]", m).addEventListener("click", () => setTimeout(fermerModal, 0));
+    $("[data-copier]", m).onclick = () => navigator.clipboard?.writeText(lien).then(() => toast("Adresse copiée"), () => toast(lien));
+  });
+}
+
 /* ---------- Admin ▸ Organisation : calendrier, années, matières, outils, images, sauvegarde ---------- */
 const copieCat = () => JSON.parse(JSON.stringify({ annees: CAT.annees, matieres: CAT.matieres, outils: CAT.outils, masques: CAT.masques, annonce: CAT.annonce || null, images: CAT.images || {}, verrous: CAT.verrous || {} }));
 
@@ -2827,6 +2862,7 @@ function vueOrganisation(onglets) {
     <h2>Versions du site</h2>
     <div class="groupe">
       <button class="ligne" type="button" data-adm="versions" data-id=""><span class="ligne-ico" aria-hidden="true">${ICO_HEURE}</span><span class="ligne-txt"><b>Historique des mises en ligne</b><small>Revenir à une version précédente du site (compte Google du projet demandé)</small></span><span class="chevron" aria-hidden="true">›</span></button>
+      <button class="ligne" type="button" data-adm="beta" data-id=""><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Version bêta</b><small>Essayer la version en développement avant sa mise en ligne, dans un nouvel onglet</small></span><span class="chevron" aria-hidden="true">›</span></button>
     </div>
 
     <h2>Sauvegarde</h2>
@@ -3249,6 +3285,7 @@ function actionAdmin(act, id) {
     case "nouvel-outil": formNouvelOutil(id, null); break;
     case "sauver": telechargerSauvegarde(); break;
     case "versions": historiqueVersions(); break;
+    case "beta": ouvrirBeta(); break;
     case "restaurer": choisirFichier("application/json,.json").then((f) => f && restaurerSauvegarde(f)); break;
   }
 }

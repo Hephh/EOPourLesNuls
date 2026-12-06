@@ -382,6 +382,15 @@ Versions (demande du 03/12/2026 : « reverse les versions depuis l'espace admin 
 (`historiqueVersions`) liste les mises en ligne de Firebase Hosting et remet en ligne une version (compte.js : `versionsSite`, `restaurerVersion`,
 API `firebasehosting.googleapis.com/v1beta1`, jeton OAuth Google, portée `auth/firebase`, demandé par une fenêtre Google sur une seconde
 instance de Firebase en mémoire, gardé 50 min en mémoire). Ne touche ni les données ni les règles. Le workflow publie avec `-m "<commit> · <titre>"`.
+**Version bêta** (demande du 06/12/2026 : « prévisualiser la branche en beta sur l'espace admin un peu comme l'observation de compte ») :
+tout push sur une autre branche que `main` est publié par le même workflow sur le canal de prévisualisation `beta` de Firebase Hosting
+(`hosting:channel:deploy beta --expires 30d`, règles Firestore non publiées), avec `beta.json` = `{ branche, commit, titre, le }` (généré
+par le workflow, jamais dans le dépôt ; en-tête CORS pour l'adresse publique dans firebase.json). Admin ▸ Organisation ▸ Versions du site ▸
+Version bêta (`ouvrirBeta`, compte.js `versionBeta` : API Hosting `channels/beta`, même jeton Google que les versions) ouvre l'adresse
+`eopourlesnuls--beta-….web.app` dans un nouvel onglet. Sur cette adresse : `html[data-beta]` et bandeau `.beta-bandeau` (reglages.js, au-dessus
+de celui de l'observation), mêmes comptes et **mêmes données** (écritures réelles), accès réservé à l'admin (`BETA` de compte.js →
+`refus = { raison: "beta" }`, carte de `carteRefus`) ; l'observation d'un compte y fonctionne aussi. Domaine à ajouter une fois dans
+Firebase ▸ Authentication ▸ Domaines autorisés si le compte de service n'a pas le rôle « Administrateur Firebase Authentication ».
 Ancienne adresse https://hephh.github.io/EOPourLesNuls/ (GitHub Pages) : à désactiver sur sa demande.
 Cache : `reglages.js`, `style.css`, `outils.js`, `compte.js` et `firebase-config.js` sont chargés avec `?v=N`.
 Dès qu'un commit modifie l'un d'eux, remplacer `?v=N` par `?v=N+1` **dans tous les fichiers** (y compris `404.html` ;

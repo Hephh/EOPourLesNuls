@@ -75,6 +75,34 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bandeau); else bandeau();
 })();
 
+/* Version bêta (Admin ▸ Organisation ▸ Version bêta) : canal de prévisualisation « beta » de Firebase Hosting, publié par GitHub Actions
+   à chaque envoi sur une branche autre que main (adresse eopourlesnuls--beta-….web.app). Bandeau avec le dernier envoi (beta.json). */
+(function () {
+  if (!/--beta-/.test(location.hostname)) return;
+  var base = document.currentScript ? document.currentScript.src : location.href;
+  var publique = location.protocol + "//" + location.hostname.replace(/--beta-[a-z0-9]+/, "") + "/";
+  document.documentElement.setAttribute("data-beta", "");
+  var bandeau = function () {
+    if (!document.body || document.querySelector(".beta-bandeau")) return;
+    var d = document.createElement("div"), ic = document.createElement("span"), t = document.createElement("span"), l = document.createElement("small"), n = document.createElement("b"), b = document.createElement("button");
+    d.className = "obs-bandeau beta-bandeau"; d.setAttribute("role", "status");
+    ic.className = "obs-ic"; ic.setAttribute("aria-hidden", "true");
+    ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>';
+    t.className = "obs-txt"; l.textContent = "Version bêta · données réelles"; n.textContent = "Branche de développement";
+    t.append(l, n);
+    b.type = "button"; b.textContent = "Quitter";
+    b.onclick = function () { window.close(); setTimeout(function () { location.href = publique; }, 150); };
+    d.append(ic, t, b);
+    document.body.append(d);
+    fetch(new URL("beta.json", base).href, { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (x) {
+      if (!x) return;
+      n.textContent = String(x.titre || x.branche || n.textContent).slice(0, 120);
+      d.title = [x.branche, x.commit].filter(Boolean).join(" · ");
+    }).catch(function () {});
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bandeau); else bandeau();
+})();
+
 (function () {
   var DEFAUTS = {
     theme: "clair",           // clair | papier | menthe | auto (suit le téléphone) | sombre | oled (noir pur) | nuit

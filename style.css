@@ -1712,7 +1712,7 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 .cal-coche input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
 
 /* Calendrier : recherche instantanée, filtres en puces, vue Liste, cours annulés ou modifiés (index.html, dessinerCorps) */
-.cal-cherche { display: grid; gap: 10px; }
+.cal-cherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .cal-champ { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); }
 .cal-champ:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .cal-champ svg { flex: none; width: 18px; height: 18px; }
@@ -1795,6 +1795,11 @@ html[data-anim="off"] .obs-bandeau .obs-ic::after { animation: none; }
 .obs-bandeau .obs-txt b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .obs-bandeau button { flex: none; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-weight: 700; cursor: pointer; }
 @media (min-width: 1000px) { .obs-bandeau { left: calc(50% + var(--side-w) / 2); bottom: 16px; } }
+/* Version bêta (reglages.js) : même bandeau, couleur de l'accent ; au-dessus de celui de l'observation si les deux sont ouverts */
+.beta-bandeau .obs-ic { background: color-mix(in srgb, var(--accent) 30%, transparent); color: var(--surface); }
+.beta-bandeau .obs-ic::after { background: var(--accent); }
+html[data-observation] .beta-bandeau { bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 72px); }
+@media (min-width: 1000px) { html[data-observation] .beta-bandeau { bottom: 78px; } }
 
 /* Admin ▸ Versions du site */
 .versions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-height: 60vh; overflow-y: auto; }

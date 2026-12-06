@@ -181,12 +181,15 @@ function surAuth() {
    type: "permanent" | "temporaire", expire (date ou null), note, creePar, creeLe, majLe } ; site/acces = { mode: "libre" | "invitation" }.
    « libre » : tout compte connecté entre, sauf suspendu ou expiré ; « invitation » : seulement les comptes créés ou validés par l'admin.
    Vérifié ici à chaque connexion (écran adapté) et par firestore.rules (fonction membre()). L'admin entre toujours. */
-let refus = null; // null, ou { raison: "attente" | "suspendu" | "expire", expire }
+let refus = null; // null, ou { raison: "attente" | "suspendu" | "expire" | "beta", expire }
+/** Version bêta (canal de prévisualisation « beta » de Firebase Hosting) : réservée à l'admin. */
+export const BETA = typeof location !== "undefined" && /--beta-/.test(location.hostname);
 const cleEtat = (uid) => "acces-compte:" + uid;
 async function verifierCompte() {
   refus = null;
   if (!fb || !courant) return;
   if (await testerAdmin()) { ecrireDroits(true); return; }
+  if (BETA && !OBS) { refus = { raison: "beta" }; return; } // version bêta : admin seulement (ou admin en observation)
   try {
     const { F, db } = fb;
     const [c, m] = await Promise.all([F.getDoc(F.doc(db, "comptes", courant.uid)), F.getDoc(F.doc(db, "site", "acces"))]);
@@ -1285,6 +1288,20 @@ export async function versionsSite() {
 export async function restaurerVersion(version, message) {
   if (!/^sites\/[^/]+\/versions\/[A-Za-z0-9_-]+$/.test(String(version))) throw Object.assign(new Error("Version inconnue"), { code: "app/version" });
   return appelHosting("/channels/live/releases?versionName=" + encodeURIComponent(version), { method: "POST", body: JSON.stringify({ message: String(message || "").slice(0, 200) }) });
+}
+
+/** Admin : version bêta, publiée par GitHub Actions à chaque envoi sur une branche autre que main (canal « beta », mêmes comptes et
+    mêmes données que le site). { url, maj, expire (ms), branche, commit, titre } ou null s'il n'y en a pas. */
+export async function versionBeta() {
+  let c;
+  try { c = await appelHosting("/channels/beta"); }
+  catch (e) { if (e.code === "app/hosting-404") return null; throw e; }
+  const url = String(c.url || "").replace(/\/$/, "");
+  if (!/^https:\/\/[a-z0-9-]+--beta-[a-z0-9]+\.web\.app$/.test(url)) return null;
+  let x = {};
+  try { const r = await fetch(url + "/beta.json", { cache: "no-store" }); if (r.ok) x = objet(await r.json()); } catch {}
+  const t = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
+  return { url, maj: Date.parse(c.updateTime) || 0, expire: Date.parse(c.expireTime) || 0, branche: t(x.branche, 100), commit: t(x.commit, 40), titre: t(x.titre, 200) };
 }
 
 /* ---------- Calendrier de l'accueil ----------
