@@ -179,4 +179,54 @@ H.questions = function () {
   }
   return l;
 };
+/* Passages des fiches qui répondent à une annale : marqués dans la fiche (fond teinté et lien « Annale · Question N »).
+   [bloc de la fiche, texte repéré, annale] ; « liste: » devant le texte = toute la liste ou le tableau qui le contient.
+   Le texte est cherché dans la ligne, le paragraphe ou l'élément de liste le plus petit qui le contient. */
+H.marques = [
+  ["org-mission", "Mission principale", "a1"],
+  ["org-mission", "Autres missions", "a1"],
+  ["org-mission", "liste:les perceptions", "a1"],
+  ["org-structures", "Environ 2 kg", "a1"],
+  ["org-structures", "100 milliards de neurones", "a1"], ["org-structures", "100 milliards de neurones", "a7"],
+  ["org-structures", "100 millions de neurones", "a1"], ["org-structures", "100 millions de neurones", "a7"],
+  ["org-structures", "Et aussi", "a1"],
+  ["org-structures", "Faisceau de centaines", "a7"],
+  ["org-fonctions", "liste:Sensorielle", "a6"],
+  ["org-divisions", "SNC = encéphale", "a6"],
+  ["org-divisions", "SNP = tout le reste", "a6"],
+  ["org-divisions", "liste:SN somatique (SNS)", "a8"],
+  ["org-enterique", "Neurones sensitifs", "a3"],
+  ["org-enterique", "Neurones moteurs", "a3"],
+  ["org-enterique", "la plus active dans le tube digestif", "a3"],
+  ["cel-neurone", "seules cellules électriquement excitables", "a10"],
+  ["cel-neurone", "liste:Corps cellulaire", "a9"],
+  ["cel-neurone", "Synapse : point de communication", "a9"],
+  ["cel-classes", "Structural", "a9"],
+  ["cel-glie", "Six types", "a5"],
+  ["cel-glie", "Trois différences", "a5"],
+  ["cel-glie", "liste:ne produisent ni ne transmettent", "a5"],
+  ["cel-glie", "Après une lésion", "a11"],
+  ["cel-glie-snc", "liste:Astrocyte", "a5"], ["cel-glie-snc", "liste:Astrocyte", "a11"],
+  ["cel-glie-snp", "liste:Cellule satellite", "a5"], ["cel-glie-snp", "liste:Cellule satellite", "a11"],
+  ["cel-myeline", "Neurolemmocyte : pendant", "a11"],
+  ["cel-myeline", "Oligodendrocyte : une quinzaine", "a11"],
+  ["cel-sbsg", "liste:Contient", "a12"],
+  ["cel-reparation", "ne se divisent pas", "a11"],
+  ["cel-reparation", "SNP : une dendrite", "a11"],
+  ["cel-reparation", "SNC : réparation quasi inexistante", "a11"],
+  ["sig-deux", "liste:Courte et longue", "a2"],
+  ["sig-canaux", "liste:De fuite", "a4"],
+  ["sig-repos", "faible accumulation d'ions négatifs", "a2"],
+  ["sig-repos", "au voisinage de la membrane", "a2"],
+  ["sig-pa", "Loi du tout ou rien", "a2"], ["sig-pa", "Loi du tout ou rien", "a10"],
+  ["syn-def", "Point de communication entre deux neurones", "a9"],
+  ["syn-chim", "liste:Le Ca²⁺ entre", "a10"],
+  ["me-lcr", "liste:Protection mécanique", "a15"],
+  ["rf-def", "Réflexe : série d'actions", "a13"],
+  ["rf-arc", "Arc réflexe : trajet", "a13"],
+  ["rf-arc", "liste:extrémité distale d'un neurone sensitif", "a13"],
+  ["rf-myotatique", "en réponse à son étirement", "a14"],
+  ["rf-myotatique", "liste:stimule les fuseaux neuromusculaires", "a14"],
+  ["rf-myotatique", "Intérêt : rétablir", "a14"]
+];
 })();

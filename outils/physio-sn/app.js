@@ -354,6 +354,29 @@ function dessinerRoute(st, tot) {
 const noteSur20 = (x) => (Math.round(x * 200) / 10).toString().replace(".", ",");
 
 /* ---------- fiches ---------- */
+/* Passages qui répondent à une annale (H.marques) : fond teinté et lien vers la question. */
+const espaces = (t) => t.replace(/\s+/g, " ");
+function marquerAnnales(h) {
+  const cibles = new Map(); // élément → [annales]
+  for (const [bloc, texte, id] of H.marques || []) {
+    const c = CAS[id], art = h.querySelector("#bl-" + bloc);
+    if (!c || !vu(c.ch) || !art) continue;
+    const liste = texte.startsWith("liste:"), t = espaces(liste ? texte.slice(6) : texte);
+    const el = [...art.querySelectorAll(":scope > .bgrid > [data-lex] :is(p, li, tr, h4), :scope > [data-lex] :is(p, li, tr, h4), :scope > .etroit :is(p, li, tr, h4)")]
+      .filter((x) => !x.closest(".notes, .an-liens") && espaces(x.textContent).includes(t)).pop();
+    const cible = el && (liste ? el.closest("table, ol, ul") || el : el);
+    if (!cible) { console.warn("Annale non repérée :", bloc, texte); continue; }
+    if (!cibles.has(cible)) cibles.set(cible, []);
+    if (!cibles.get(cible).includes(id)) cibles.get(cible).push(id);
+  }
+  for (const [el, ids] of cibles) {
+    const liens = ids.map((id) => `<a class="an-tag" href="#annales/${id}" title="${esc(CAS[id].t)} des annales : ${esc(CAS[id].sc)}">Annale · ${esc(CAS[id].t.replace("Question ", "Q"))}</a>`).join("");
+    if (/^(OL|UL)$/.test(el.tagName)) el.querySelectorAll(":scope > li").forEach((li) => li.classList.add("an-m"));
+    else el.classList.add("an-m");
+    if (/^(TABLE|OL|UL)$/.test(el.tagName)) el.insertAdjacentHTML("beforebegin", `<div class="an-tags">${liens}</div>`);
+    else (el.tagName === "TR" ? el.lastElementChild : el).insertAdjacentHTML("beforeend", ` <span class="an-tags">${liens}</span>`);
+  }
+}
 const NOTE = { memo: "Mnémo", piege: "Piège", verif: "À vérifier", corr: "Corrigé", hors: "Hors cours" };
 const notes = (l) => (l && l.length ? `<div class="notes">${l.map(([k, t]) => `<p class="nt ${k}"><b>${NOTE[k]}</b><span>${t}</span></p>`).join("")}</div>` : "");
 /* passages marqués « +++ » ou « au partiel » dans les notes du propriétaire : citation sous le titre, texte repris surligné (mark.pn) */
@@ -375,6 +398,7 @@ function vueFiches() {
     }).join("")
     + `<div class="fin"><h3>Vérifier ce chapitre</h3><div class="btns"><button class="btn btn-primary" type="button" data-act="verif-ch" data-ch="${ch}">10 questions sur ce chapitre</button>${cas ? `<a class="btn" href="#annales/${ch}">${pl(cas, "question d'annale", "questions d'annales")}</a>` : ""}${suiv ? `<a class="btn" href="#fiches/${suiv}">Chapitre suivant : ${esc(NOMS[suiv])}</a>` : ""}</div></div>`;
   lierTout(h);
+  marquerAnnales(h);
   if (h.querySelector(".wpa")) majPA();
 }
 function pageTransverse(page) {

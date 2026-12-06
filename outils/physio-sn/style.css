@@ -452,6 +452,16 @@ body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;backgr
 .partiel{display:inline-block;vertical-align:.15em;margin-left:6px;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);font:650 .72rem/1.5 Inter,system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
 .an-liens{margin:10px 0 0;font-size:.9rem;color:var(--muted)}
 .an-liens a{color:var(--accent-ink);font-weight:600}
+/* Passage tombé en annale : fond teinté et lien vers la question */
+p.an-m,li.an-m,h4.an-m{background:var(--accent-soft);border-radius:8px;box-shadow:-6px 0 0 var(--accent-soft),6px 0 0 var(--accent-soft)}
+tr.an-m>td,tr.an-m>th{background:var(--accent-soft)}
+table.an-m{box-shadow:inset 3px 0 0 var(--accent)}
+table.an-m :is(td,th):first-child{padding-left:12px}
+.an-tags{display:inline-flex;flex-wrap:wrap;gap:4px;vertical-align:baseline}
+div.an-tags{display:flex;margin:8px 0 -2px}
+.an-tag{display:inline-flex;align-items:center;min-height:24px;padding:1px 9px;border-radius:99px;background:var(--accent);color:var(--accent-text,#fff);font-size:.72rem;font-weight:700;letter-spacing:.01em;white-space:nowrap;text-decoration:none;position:relative}
+.an-tag::after{content:"";position:absolute;inset:-10px -2px}
+.an-tag:hover{filter:brightness(1.08)}
 .pts{display:inline-block;padding:1px 8px;border:1px solid var(--line);border-radius:99px;font:650 .78rem/1.5 Inter,system-ui,sans-serif;color:var(--text);letter-spacing:0}
 .casl:target{background:var(--accent-soft);border-color:var(--accent)}
 .nt.corr>b{color:var(--ok)}
