@@ -68,7 +68,7 @@ function viderAppareil() {
     // progression des modules (duodénum, estomac, T.O.G.…) : elle est dans le compte, on ne la laisse pas à un autre membre
     for (const id of listeModules()) localStorage.removeItem(id);
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques" || cle === "droits"
+      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques" || cle === "droits" || cle === "remise"
         || cle.startsWith("score:outils/") || cle.startsWith("maitrise:")) localStorage.removeItem(cle);
     }
   } catch {}
@@ -557,6 +557,10 @@ async function synchroniser() {
   const snap = await F.getDoc(ref);
   const distant = snap.exists() ? snap.data() : {};
 
+  // Progression remise à zéro depuis un autre appareil : la copie de cet appareil est plus ancienne, on l'efface d'abord
+  const remise = Number(distant.remise) > 0 ? Math.floor(Number(distant.remise)) : 0;
+  if (remise > (Number(lire("remise", 0)) || 0)) { effacerProgressionLocale(); ecrire("remise", remise); }
+
   // Scores : on garde le meilleur de l'appareil et du compte
   const scores = {};
   for (const [id, s] of Object.entries(distant.scores || {})) {
@@ -568,8 +572,9 @@ async function synchroniser() {
   }
   for (const [id, s] of Object.entries(scores)) ecrire(cleScore(id), s);
 
-  // Favoris : union des deux
-  const favoris = new Set([...(Array.isArray(distant.favoris) ? distant.favoris : []), ...favorisLocaux()]);
+  // Favoris : chaque clic est déjà écrit dans le compte (basculerFavori), qui fait donc foi ; ceux de l'appareil
+  // ne servent qu'au premier passage (compte sans favoris). Une union ferait revenir un favori retiré sur un autre appareil.
+  const favoris = new Set(Array.isArray(distant.favoris) ? distant.favoris : favorisLocaux());
   ecrireFavoris(favoris);
 
   // Activité : maximum par jour
@@ -623,6 +628,7 @@ async function synchroniser() {
     revisions,
     modules,
     ...(cal ? { cal } : {}),
+    ...(remise ? { remise } : {}),
     creeLe: distant.creeLe || F.serverTimestamp(),
     vuLe: F.serverTimestamp(),
   });
@@ -758,7 +764,7 @@ export function basculerFavori(id, forcer) {
 }
 
 /** Efface scores et jours d'activité (favoris conservés), ici et sur le compte. false = compte injoignable. */
-export async function reinitialiserProgression() {
+function effacerProgressionLocale() {
   try {
     for (const cle of Object.keys(localStorage)) {
       if (cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/") || cle.startsWith("maitrise:")) localStorage.removeItem(cle);
@@ -766,10 +772,17 @@ export async function reinitialiserProgression() {
     for (const id of listeModules()) localStorage.removeItem(id);
     localStorage.removeItem("modules");
   } catch {}
+}
+/* Remise à zéro : sa date (users/{uid}.remise, ms) est gardée dans le compte ; un autre appareil qui ne l'a pas encore vue
+   efface sa copie locale avant de fusionner (sinon il remettrait les anciens scores). Dernière date vue : localStorage « remise ». */
+export async function reinitialiserProgression() {
+  effacerProgressionLocale();
+  const remise = Date.now();
+  ecrire("remise", remise);
   await pret;
   if (!fb || !courant) return true;
   try {
-    await fb.F.updateDoc(fb.F.doc(fb.db, "users", courant.uid), { scores: {}, activite: {}, revisions: {}, modules: {} });
+    await fb.F.updateDoc(fb.F.doc(fb.db, "users", courant.uid), { scores: {}, activite: {}, revisions: {}, modules: {}, remise });
     return true;
   } catch (e) {
     console.warn("Réinitialisation non synchronisée :", e.code || e.message);
@@ -781,7 +794,7 @@ export async function reinitialiserProgression() {
    L'état complet d'un module (blocs compris, cartes, mode apprentissage) est gardé sur l'appareil sous la clé = id du
    module, avec t = date de dernière modification ; la liste des modules est dans « modules ». Connecté, il est aussi
    enregistré dans users/{uid}.modules.<id> (le plus récent gagne à la synchronisation) : on reprend sur un autre appareil. */
-const CLES_RESERVEES = new Set(["modules", "revisions", "activite", "favoris", "catalogue", "reglages", "techniques", "session"]);
+const CLES_RESERVEES = new Set(["modules", "revisions", "activite", "favoris", "catalogue", "reglages", "techniques", "session", "remise"]);
 const idModuleValide = (id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id) && !CLES_RESERVEES.has(id);
 function listeModules() { const l = lire("modules", []); return Array.isArray(l) ? l.filter(idModuleValide) : []; }
 function etatModule(id) { const e = lire(id, null); return e && typeof e === "object" && !Array.isArray(e) ? e : null; }
