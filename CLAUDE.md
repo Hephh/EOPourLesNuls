@@ -409,8 +409,8 @@ instance de Firebase en mémoire, gardé 50 min en mémoire). Ne touche ni les d
 **Version bêta** (demande du 06/12/2026 : « prévisualiser la branche en beta sur l'espace admin un peu comme l'observation de compte ») :
 tout push sur une autre branche que `main` est publié par le même workflow sur le canal de prévisualisation `beta` de Firebase Hosting
 (`hosting:channel:deploy beta --expires 30d`, règles Firestore non publiées), avec `beta.json` = `{ branche, commit, titre, le }` (généré
-par le workflow, jamais dans le dépôt ; en-tête CORS pour l'adresse publique dans firebase.json). Admin ▸ Site ▸
-Version bêta (`ouvrirBeta`, compte.js `versionBeta` : API Hosting `channels/beta`, même jeton Google que les versions) ouvre l'adresse
+par le workflow, jamais dans le dépôt ; en-tête CORS pour l'adresse publique dans firebase.json). Admin ▸ Site ▸ « Ouvrir la version bêta » (lien direct vers `ADRESSE_BETA`, adresse fixe du canal, sans compte Google : demande du 06/12/2026,
+« ne pas avoir à me connecter à chaque fois ») ; « Publier la version bêta » (`ouvrirBeta`, compte.js `versionBeta` : API Hosting `channels/beta`, même jeton Google que les versions) ouvre l'adresse
 `eopourlesnuls--beta-….web.app` dans un nouvel onglet. Sur cette adresse : `html[data-beta]` et bandeau `.beta-bandeau` (reglages.js, au-dessus
 de celui de l'observation), mêmes comptes et **mêmes données** (écritures réelles), accès réservé à l'admin (`BETA` de compte.js →
 `refus = { raison: "beta" }`, carte de `carteRefus`) ; l'observation d'un compte y fonctionne aussi. Domaine à ajouter une fois dans

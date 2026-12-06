@@ -2254,7 +2254,7 @@ function sectionApercu(z, d, lignes) {
       <button class="btn" type="button" data-rac="creer">${ICO.plus}<span>Créer un compte</span></button>
       <a class="btn" href="#accueil">${ICONES.calendrier}<span>Modifier le calendrier</span></a>
       <button class="btn" type="button" data-rac="outil">${ICONES.qcm}<span>Créer un outil</span></button>
-      <button class="btn" type="button" data-rac="beta">${ICONE_BETA}<span>Version bêta</span></button>
+      ${C.BETA ? `<button class="btn" type="button" data-rac="beta">${ICONE_BETA}<span>Publier sur le site</span></button>` : `<a class="btn" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}<span>Version bêta</span></a>`}
     </div>
     <h2>Activité</h2>
     <div class="groupe adm-chiffres">
@@ -2279,7 +2279,7 @@ function sectionApercu(z, d, lignes) {
   z.querySelectorAll("[data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
   $('[data-rac="creer"]', z).onclick = creerCompteModal;
   $('[data-rac="outil"]', z).onclick = () => { const a = anneeDe(anneeAdmin) || CAT.annees[0]; if (a) formNouvelOutil(a.id, null); else toast("Créer d'abord une année (Contenus)"); };
-  $('[data-rac="beta"]', z).onclick = ouvrirBeta;
+  $('[data-rac="beta"]', z)?.addEventListener("click", ouvrirBeta);
   $("#stats-maj", z).onclick = rafraichirAdmin;
 }
 
@@ -2353,7 +2353,8 @@ function sectionSite(z, d) {
     </div>
     <h2>Mises en ligne</h2>
     <div class="groupe">
-      ${ligneLien('data-adm="beta" data-id=""', ICONE_BETA, "Version bêta", "Essayer la version en développement dans un nouvel onglet, puis la publier sur le site")}
+      ${C.BETA ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Version en développement, dans un nouvel onglet ; connexion gardée d'une visite à l'autre</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
+      ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Détail du dernier envoi et mise en ligne sur le site (compte Google du projet demandé)")}
       ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des mises en ligne", "Revenir à une version précédente du site (compte Google du projet demandé)")}
     </div>
     <h2>Sauvegarde de l'organisation</h2>
@@ -2694,6 +2695,9 @@ async function historiqueVersions() {
    Chaque envoi sur une branche autre que main est publié par GitHub Actions sur le canal « beta » de Firebase Hosting : adresse séparée,
    mêmes comptes et mêmes données. Ouverte dans un nouvel onglet (lien : pas de fenêtre bloquée), comme l'observation d'un compte. */
 const ICONE_BETA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>`;
+/** Adresse fixe du canal de prévisualisation « beta » de Firebase Hosting : l'ouvrir ne demande plus le compte Google du projet
+    (demande du 06/12/2026 : « ne pas avoir à me connecter à chaque fois pour accéder à la bêta ») ; seule la publication le demande. */
+const ADRESSE_BETA = "https://eopourlesnuls--beta-amsw522w.web.app/";
 async function ouvrirBeta() {
   ouvrirModal(`<h3>Version bêta</h3><p class="cal-import-aide">Connexion au compte Google du projet…</p>`, (m) => m.classList.add("modal-cal"));
   let b;
