@@ -350,7 +350,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   sans accents ; mots surlignés par `surligne`) → vue Résultats (`vueResultatsCal` : nombre, heures hors annulés, à venir, prochain, export .ics
   groupé `enregistrerIcs`, passés repliés) ; puces de filtre (`puceFiltres` : Examens, Cours, TD, Annulés/modifiés, puis les matières ; choix
   gardé dans localStorage `calendrier-filtres`) ; vues Semaine, Mois, Liste (`vueListeCal`, deux semaines) dans `calendrier-vue` ; titre de la
-  période = sauter à une date (`#cal-date`) ; balayage gauche/droite (jour en vue Semaine sur téléphone, sinon période) ; raccourcis clavier
+  période = sauter à une date (`#cal-date`) ; le week-end sans cours d'ici dimanche, ouverture et « Aujourd'hui » sur la semaine suivante (`departCal`, vues Semaine et Liste) ; balayage gauche/droite (jour en vue Semaine sur téléphone, sinon période) ; raccourcis clavier
   `/` (recherche), ← → (période), `t` (aujourd'hui). État d'un cours (comme Pronote) : champ `etat` = "" | modifie | annule (`evenementSur`
   de compte.js, select « Statut » de `formEvenement`, import d'un cours STATUS:CANCELLED = annulé, export .ics STATUS:CANCELLED) ; badge
   `ETATS_EV`, classe `classeEv` (annulé barré) ; un cours annulé ne compte ni dans « En cours / Prochain » ni dans les heures.
