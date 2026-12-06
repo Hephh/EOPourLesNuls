@@ -1775,6 +1775,10 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 .cal-vide p b { color: var(--text); }
 .cal-page mark { padding: 0 1px; border-radius: 3px; background: color-mix(in srgb, var(--accent) 24%, transparent); color: inherit; }
 .cal-ag-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Note d'un cours (contenu de la séance) : discrète, coupée proprement ; en entier dans la fiche de l'événement */
+.cal-ag-note.court { color: var(--muted); font-style: italic; }
+.cal-bloc .cal-note { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; align-self: stretch; margin-top: 3px; white-space: normal; text-align: left; font-style: italic; }
+@media (max-width: 760px) { .cal-bloc .cal-note { -webkit-line-clamp: 1; } }
 /* cours annulé ou modifié */
 .cal-badge.etat-annule { background: var(--text); color: var(--bg); }
 .cal-badge.etat-modifie { background: var(--accent); color: var(--accent-text); }
