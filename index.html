@@ -211,7 +211,7 @@ function place(o) {
   let m = matiereDe(p.matiere);
   if (p.matiere !== null && (!m || m.annee !== annee)) m = CAT.matieres.find((x) => x.annee === annee && x.nom === o.matiere) || null;
   if (m && m.annee !== annee) m = null;
-  return { annee, matiere: m, cache: !!p.cache || !!p.supprime || (!!o.beta && !C.BETA), nouveau: !!p.nouveau, supprime: !!p.supprime };
+  return { annee, matiere: m, cache: !!p.cache || !!p.supprime, enBeta: !!o.beta && !C.BETA, nouveau: !!p.nouveau, supprime: !!p.supprime };
 }
 /* ---------- Accès : années, matières, outils, catégories ----------
    Réglé dans Admin ▸ Organisation ▸ Accès (CAT.verrous : ouvert, restreint, en maintenance ou masqué pour tout le monde) et par personne
@@ -231,10 +231,10 @@ function verrouOutil(o) {
   const m = place(o).matiere;
   return m && !matiereOuverte(m) ? "m:" + m.id : accesCible("o:" + o.id) ? null : "o:" + o.id;
 }
-const outilsVisibles = () => OUTILS.filter((o) => { const p = place(o); return !p.cache && !fermeeParMdp(anneeDe(p.annee)) && !verrouOutil(o); });
+const outilsVisibles = () => OUTILS.filter((o) => { const p = place(o); return !p.cache && !p.enBeta && !fermeeParMdp(anneeDe(p.annee)) && !verrouOutil(o); });
 const outilsAnnee = (a) => outilsVisibles().filter((o) => place(o).annee === a.id);
 /** Outils d'une année, cadenas compris (sauf ceux que l'admin masque aux personnes sans accès). */
-const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || etatDe(k) !== "cache"; });
+const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.enBeta || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || etatDe(k) !== "cache"; });
 /** Matières d'une année visibles ici, et « Autres » si des outils n'ont pas de matière. */
 const AUTRES = { id: "_autres", nom: "Autres", emoji: "📦", complet: "Autres outils", prof: "" };
 const matieresVisibles = (a) => matieresAnnee(a).filter((m) => !matiereMasquee(m)).concat(outilsAffiches(a).some((o) => !place(o).matiere) ? [AUTRES] : []);
@@ -2434,7 +2434,7 @@ function contenusCompte(l) {
     const cats = (o.categories || []).filter(([id]) => !(CAT.masques[o.id] || []).includes(id));
     return ligne("o:" + o.id, o.titre, 2) + (cats.length ? `<details class="cc-cats niv2"><summary>${CHEVRON}${esc(o.titre)} : ${pluriel(cats.length, "catégorie")}</summary>${cats.map(([id, nom]) => ligne("c:" + o.id + ":" + id, nom, 3)).join("")}</details>` : "");
   };
-  const presents = OUTILS.filter((o) => { const p = place(o); return !p.supprime && !p.cache; });
+  const presents = OUTILS.filter((o) => { const p = place(o); return !p.supprime && !p.cache && !p.enBeta; });
   const annees = CAT.annees.filter((a) => !a.verrou).map((a) => {
     const ms = matieresAnnee(a), outils = presents.filter((o) => place(o).annee === a.id);
     if (!ms.length && !outils.length) return "";
@@ -2755,7 +2755,7 @@ function vueOrganisation(onglets) {
     const p = place(o);
     const an = anneeDe(p.annee);
     const imgs = (CAT.images || {})[o.id] || {};
-    const alerte = p.cache ? "Caché : n'apparaît nulle part"
+    const alerte = p.enBeta ? "En validation : visible seulement sur la version bêta" : p.cache ? "Caché : n'apparaît nulle part"
       : p.annee === "-" ? "Hors accueil : seulement dans la recherche"
       : an?.verrou ? `${an.nom} est verrouillée : cet outil n'est visible par personne`
       : `Affiché en ${an ? an.nom : "?"} › ${p.matiere ? p.matiere.nom : "Autres"}`;
