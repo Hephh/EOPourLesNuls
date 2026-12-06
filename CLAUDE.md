@@ -410,6 +410,10 @@ dépliables) ; `beta.json` relu toutes les 30 s tant que la page est visible, bo
 bouton de la fenêtre Version bêta → `publierBeta(b)` de compte.js : publie d'abord les règles de la bêta si elles diffèrent (API Firebase Rules :
 nouveau ruleset puis `releases/cloud.firestore`), puis met la version de la bêta en ligne (`restaurerVersion`). **Cela ne fusionne pas la branche
 dans `main`** : fusionner la branche dans `main` avant ou avec le push suivant sur `main`, sinon ce push remet en ligne l'ancien site.
+**Outil en validation** (demande du 06/12/2026 : « les nouveautés sur le module physio restent dans beta le temps que je valide ») : `beta: true` sur
+une entrée de `OUTILS` = visible seulement sur l'adresse bêta (badge « Bêta ») ; sur le site principal il est caché partout (`place()` d'index.html)
+et sa page affiche « Pas encore ouvert » (`verrousFermes` de compte.js → cible `b:<id>`, aussi écartée par `revision.html`). Ainsi `main` peut
+recevoir toute la branche sans mettre l'outil en ligne ; pour l'ouvrir : retirer `beta: true` (et monter `outils.js?v=`). Actuellement : `physio-sn`.
 Ancienne adresse https://hephh.github.io/EOPourLesNuls/ (GitHub Pages) : à désactiver sur sa demande.
 Cache : `reglages.js`, `style.css`, `outils.js`, `compte.js` et `firebase-config.js` sont chargés avec `?v=N`.
 Dès qu'un commit modifie l'un d'eux, remplacer `?v=N` par `?v=N+1` **dans tous les fichiers** (y compris `404.html` ;

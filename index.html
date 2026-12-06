@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=35";
-import * as C from "./compte.js?v=42";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=36";
+import * as C from "./compte.js?v=43";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -211,7 +211,7 @@ function place(o) {
   let m = matiereDe(p.matiere);
   if (p.matiere !== null && (!m || m.annee !== annee)) m = CAT.matieres.find((x) => x.annee === annee && x.nom === o.matiere) || null;
   if (m && m.annee !== annee) m = null;
-  return { annee, matiere: m, cache: !!p.cache || !!p.supprime, nouveau: !!p.nouveau, supprime: !!p.supprime };
+  return { annee, matiere: m, cache: !!p.cache || !!p.supprime || (!!o.beta && !C.BETA), nouveau: !!p.nouveau, supprime: !!p.supprime };
 }
 /* ---------- Accès : années, matières, outils, catégories ----------
    Réglé dans Admin ▸ Organisation ▸ Accès (CAT.verrous : ouvert, restreint, en maintenance ou masqué pour tout le monde) et par personne
@@ -1336,7 +1336,7 @@ function ligneOutil(o, cats = false) {
   return `<div class="ligne-outil" data-id="${esc(o.id)}">
     <a class="lo-lien" href="${esc(o.fichier)}">
       <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${badgeAcces("o:" + o.id)}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
+      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${o.beta ? ` <span class="badge-nouveau">Bêta</span>` : ""}${badgeAcces("o:" + o.id)}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
         <span class="lo-desc">${esc(o.description)}</span>
         ${mm != null ? `<span class="jauge"><i style="width:${mm}%"></i></span>` : s ? `<span class="jauge"><i style="width:${Math.round((s.best / s.total) * 100)}%"></i></span>` : ""}</span>
     </a>
