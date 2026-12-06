@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=42">
 </head>
 <body class="app">
 
@@ -237,7 +237,9 @@ const outilsAnnee = (a) => outilsVisibles().filter((o) => place(o).annee === a.i
 const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.enBeta || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || etatDe(k) !== "cache"; });
 /** Matières d'une année visibles ici, et « Autres » si des outils n'ont pas de matière. */
 const AUTRES = { id: "_autres", nom: "Autres", emoji: "📦", complet: "Autres outils", prof: "" };
-const matieresVisibles = (a) => matieresAnnee(a).filter((m) => !matiereMasquee(m)).concat(outilsAffiches(a).some((o) => !place(o).matiere) ? [AUTRES] : []);
+/** Matière dont tous les outils sont en validation (bêta) : cachée sur le site principal, comme ses outils. */
+const matiereEnBeta = (a, m) => !outilsMatiere(a, m).length && OUTILS.some((o) => { const p = place(o); return p.enBeta && p.annee === a.id && p.matiere?.id === m.id; });
+const matieresVisibles = (a) => matieresAnnee(a).filter((m) => !matiereMasquee(m) && !matiereEnBeta(a, m)).concat(outilsAffiches(a).some((o) => !place(o).matiere) ? [AUTRES] : []);
 const outilsMatiere = (a, m) => outilsAffiches(a).filter((o) => (place(o).matiere?.id || AUTRES.id) === m.id);
 const chapitresFermes = (o) => (o.categories || []).filter(([id]) => !(CAT.masquesBase[o.id] || []).includes(id) && ["ferme", "maint"].includes(etatDe("c:" + o.id + ":" + id)));
 /** Catégories d'un outil avec leur lien direct (chapitres pour T.O.G.), sans celles qui sont masquées : [{ id, nom, href, etat, cible, m, pct }]. */
@@ -315,7 +317,7 @@ function cartesAnnees() {
   return `<div class="annees-cartes">${CAT.annees.filter((a) => !anneeMasquee(a)).map((a) => {
     if (a.verrou) return `<div class="annee-carte verrou"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous || "Bientôt")}</small></div>`;
     if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-carte protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${maint ? ICONE_MAINT : ICONE_VERROU}</span><small>${esc(a.sous ? a.sous + " · " : "")}${maint ? "En maintenance" : "Accès restreint"}</small></a>`; }
-    const mats = matieresAnnee(a).filter((m) => !matiereMasquee(m)), nbO = outilsAnnee(a).length;
+    const mats = matieresAnnee(a).filter((m) => !matiereMasquee(m) && !matiereEnBeta(a, m)), nbO = outilsAnnee(a).length;
     return `<div class="annee-carte" style="--c: ${couleurAnnee(a)};">
       <a class="annee-carte-lien" href="#${esc(a.id)}"><span class="annee-carte-tete"><b>${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="${esc(a.nom)}">` : esc(a.nom)}</b><small>${esc(a.sous || "")}</small></span></a>
       ${mats.length ? `<span class="puces-mat">${mats.slice(0, 6).map((m) => `<a href="#${esc(a.id)}/${esc(m.id)}">${matiereOuverte(m) ? "" : iconeEtat(etatDe("m:" + m.id))}${esc(m.nom)}</a>`).join("")}</span>` : ""}
@@ -397,7 +399,7 @@ const CAL = (() => {
   try { cal = localStorage.getItem("calendrier-admin") || ""; } catch {}
   let f = [];
   try { const l = JSON.parse(localStorage.getItem("calendrier-filtres") || "[]"); if (Array.isArray(l)) f = l.filter((x) => typeof x === "string" && x.length < 100).slice(0, 30); } catch {}
-  return { vue: v, ref: C.jourCle(), choisi: C.jourCle(), cal: /^[a-z0-9]{1,24}$/.test(cal) ? cal : "", q: "", f: new Set(f) };
+  return { vue: v, ref: C.jourCle(), choisi: C.jourCle(), cal: /^[a-z0-9]{1,24}$/.test(cal) ? cal : "", q: "", f: new Set(f), mats: false };
 })();
 /** Calendrier affiché : celui choisi par l'admin, sinon celui du compte ("" = calendrier par défaut, GROUPE_CAL). */
 const calId = () => (jeSuisAdmin ? CAL.cal : C.monCalendrier());
@@ -637,9 +639,12 @@ function puceFiltres(evs) {
   const mats = [...nb].sort((a, b) => b[1] - a[1]).slice(0, 16).map(([n]) => n);
   for (const k of CAL.f) if (k.startsWith("m:") && !mats.includes(k.slice(2))) mats.push(k.slice(2));
   mats.sort((a, b) => a.localeCompare(b, "fr"));
+  // matières repliées par défaut (une seule ligne de filtres) : seules celles déjà choisies restent visibles
+  const vues = CAL.mats ? mats : mats.filter((n) => CAL.f.has("m:" + n));
+  const bascule = mats.length > vues.length || CAL.mats ? `<button class="puce cal-puce cal-mats" type="button" data-mats aria-expanded="${!!CAL.mats}">${CAL.mats ? "Moins de matières" : `Matières<b>${mats.length}</b>`}${CHEVRON}</button>` : "";
   const puce = (k, html, cl) => `<button class="puce cal-puce${cl ? " " + cl : ""}" type="button" data-filtre="${esc(k)}" aria-pressed="${CAL.f.has(k)}">${html}</button>`;
   return FILTRES_TYPE.filter(([k]) => k !== "etat" || evs.some((e) => ETATS_EV[e.etat])).map(([k, t]) => puce("t:" + k, esc(t), k === "examen" ? "examen" : "")).join("")
-    + (mats.length ? `<span class="cal-sep" aria-hidden="true"></span>` + mats.map((n) => puce("m:" + n, `<i style="--h:${teinte(n)}" aria-hidden="true"></i>${esc(n)}`)).join("") : "");
+    + (mats.length ? `<span class="cal-sep" aria-hidden="true"></span>` + vues.map((n) => puce("m:" + n, `<i style="--h:${teinte(n)}" aria-hidden="true"></i>${esc(n)}`)).join("") + bascule : "");
 }
 /** Période affichée : semaine, mois ou quinzaine (vue Liste). */
 function titrePeriode() {
@@ -686,6 +691,7 @@ function dessinerCalendrier() {
     if (d.jour) { CAL.choisi = d.jour; return dessinerCorps(); }
     if (d.nav) return naviguerCal(Number(d.nav));
     if (d.cvue) { CAL.vue = d.cvue; try { localStorage.setItem("calendrier-vue", d.cvue); } catch {} return dessinerCorps(); }
+    if ("mats" in d) { CAL.mats = !CAL.mats; dessinerCorps(); return $("#cal-filtres [data-mats]")?.focus({ preventScroll: true }); }
     if (d.filtre) {
       CAL.f.has(d.filtre) ? CAL.f.delete(d.filtre) : CAL.f.add(d.filtre);
       try { localStorage.setItem("calendrier-filtres", JSON.stringify([...CAL.f])); } catch {}

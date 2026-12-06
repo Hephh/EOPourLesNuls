@@ -1572,7 +1572,7 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-g-heures span { position: absolute; right: 8px; top: calc(var(--k) * var(--hh)); transform: translateY(-50%); color: var(--muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
 .cal-g-col { position: relative; border-left: 1px solid var(--line-2); background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hh) - 1px), var(--line-2) calc(var(--hh) - 1px) var(--hh)); }
 .cal-g-col.auj { background-color: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
-.cal-g-col.passe .cal-bloc:not(.examen) { opacity: .55; }
+.cal-g-col.passe .cal-bloc:not(.examen) { opacity: .7; }
 .cal-maintenant { position: absolute; left: -1px; right: 0; top: calc(var(--d) * var(--hh) / 60); z-index: 1; height: 2px; background: var(--ko); pointer-events: none; }
 .cal-maintenant::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ko); }
 .cal-bloc { position: absolute; top: calc(var(--d) * var(--hh) / 60 + 1px); left: calc(var(--i) * 100% / var(--n) + 3px); width: calc(100% / var(--n) - 6px); height: calc(var(--l) * var(--hh) / 60 - 3px);
@@ -1612,7 +1612,7 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-ag-det svg { width: 14px; height: 14px; }
 .cal-ag.examen .cal-ag-corps { border-left-color: var(--ko); background: var(--ko-soft); box-shadow: inset 0 0 0 1.5px var(--ko); }
 .cal-ag.examen .cal-nom { color: var(--ko); }
-.cal-ag.passe { opacity: .55; }
+.cal-ag.passe { opacity: .7; }
 .cal-ag.passe.examen { opacity: 1; }
 .cal-encours { padding: 1px 8px; border-radius: 99px; background: var(--ok); color: #fff; font-size: .68rem; font-weight: 750; }
 .cal-ev-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -1709,6 +1709,9 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 .cal-puce.examen { color: var(--ko); }
 .cal-puce.examen[aria-pressed="true"] { border-color: var(--ko); background: var(--ko-soft); }
 .cal-sep { flex: none; width: 1px; margin: 8px 2px; background: var(--line); }
+.cal-mats { color: var(--muted); }
+.cal-mats svg { width: 14px; height: 14px; transform: rotate(90deg); transition: transform .15s; }
+.cal-mats[aria-expanded="true"] svg { transform: rotate(-90deg); }
 @media (min-width: 1000px) { .cal-filtres { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; overflow: visible; } .cal-puce { min-height: 38px; } }
 .cal-statut { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; margin: -4px 0 0; color: var(--muted); font-size: .85rem; }
 .cal-statut:empty { display: none; }
@@ -1907,3 +1910,4 @@ html[data-observation] .beta-panneau { bottom: calc(var(--nav-h) + env(safe-area
   .adm-o-etats:empty { display: none; }
   .adm-o-corps { padding-left: 14px; }
 }
+.marque:focus-visible { outline-offset: -3px; border-radius: 12px; }
