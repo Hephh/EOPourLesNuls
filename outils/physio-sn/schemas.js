@@ -47,10 +47,11 @@ const ION = (x, y, k) => `<g class="ion ion-${k}"><circle cx="${x}" cy="${y}" r=
 /* influx : halo + cœur ; placé par translate, animé à l'intérieur */
 const INF = (x, y, mv, o) => `<g transform="translate(${x} ${y})"><g class="a-inf" data-mv="${mv}"${o || ""}><circle class="a-inf-h" r="10"/><circle class="a-inf-c" r="3.4"/></g></g>`;
 const INFC = (d, o) => `<g class="a-inf" data-mv="chemin" style="offset-path:path('${d}')"${o || ""}><circle class="a-inf-h" r="10"/><circle class="a-inf-c" r="3.4"/></g>`;
-/* coupe de moelle (face dorsale en haut) : substance blanche, substance grise en H, canal central */
-const D_H = "M-5,-4 C-9,-18 -20,-32 -29,-40 C-33,-44 -38,-41 -35,-35 C-31,-26 -28,-16 -30,-7 C-39,-3 -48,4 -50,14 C-52,25 -45,35 -35,36 C-25,37 -15,28 -7,17 L7,17 C15,28 25,37 35,36 C45,35 52,25 50,14 C48,4 39,-3 30,-7 C28,-16 31,-26 35,-35 C38,-41 33,-44 29,-40 C20,-32 9,-18 5,-4 Z";
-const D_ME = "M0,-48 C34,-48 62,-30 62,0 C62,30 36,50 8,50 L0,40 L-8,50 C-36,50 -62,30 -62,0 C-62,-30 -34,-48 0,-48 Z";
-const MOELLE = (cx, cy, s, att) => `<g transform="translate(${cx} ${cy}) scale(${s})"${att || ""}><path class="a-sb" vector-effect="non-scaling-stroke" d="${D_ME}"/><path class="a-l2" vector-effect="non-scaling-stroke" d="M0,-48 V-34"/><path class="a-sg" vector-effect="non-scaling-stroke" d="${D_H}"/><circle class="a-canal" vector-effect="non-scaling-stroke" cx="0" cy="6" r="2.4"/></g>`;
+/* coupe de moelle (face dorsale en haut) : substance blanche (sillon médian postérieur, fissure médiane antérieure profonde),
+   substance grise en H (cornes dorsales fines dont l'apex reste sous la surface, cornes ventrales larges), canal central dans la commissure grise */
+const D_H = "M5,-2 C8,-14 15,-27 22,-36 C25,-40 30,-40 29,-35 C27,-27 24,-19 24,-10 C30,-6 42,-1 46,8 C50,19 47,32 36,34 C26,36 15,26 7,13 L-7,13 C-15,26 -26,36 -36,34 C-47,32 -50,19 -46,8 C-42,-1 -30,-6 -24,-10 C-24,-19 -27,-27 -29,-35 C-30,-40 -25,-40 -22,-36 C-15,-27 -8,-14 -5,-2 Z";
+const D_ME = "M0,-48 C34,-48 62,-30 62,0 C62,30 36,50 5,50 L1.2,25 L-1.2,25 L-5,50 C-36,50 -62,30 -62,0 C-62,-30 -34,-48 0,-48 Z";
+const MOELLE = (cx, cy, s, att) => `<g transform="translate(${cx} ${cy}) scale(${s})"${att || ""}><path class="a-sb" vector-effect="non-scaling-stroke" d="${D_ME}"/><path class="a-l2" vector-effect="non-scaling-stroke" d="M0,-48 V-5"/><path class="a-sg" vector-effect="non-scaling-stroke" d="${D_H}"/><circle class="a-canal" vector-effect="non-scaling-stroke" cx="0" cy="6" r="2.4"/></g>`;
 /* bicouche lipidique horizontale de x0 à x1, centrée en y, sans les intervalles [a, b] (canaux) */
 const BICOUCHE = (x0, x1, y, trous) => {
   let s = `<rect class="a-mb" x="${x0}" y="${y - 12}" width="${x1 - x0}" height="24" rx="0"/>`;
@@ -87,7 +88,7 @@ const S = (H.schemas = {});
 S["carte-sn"] = { l: "Le système nerveux : SNC (encéphale et moelle, en couleur) et SNP (nerfs, ganglions, plexus, récepteurs).",
 svg: svg(360, 346, P(SIL, "a-peau-x") + E(110, 36, 25, 29, "a-peau-x") + OS_X()
   + P(blob(110, 31, 17, 14, 9, 0.06, 1), "a-snc") + P("M98,28 C104,22 112,26 116,20 M100,38 C106,34 114,40 122,34", "a-l2")
-  + P("M110,46 L110,192", "a-snc-l")
+  + P("M110,46 L110,172", "a-snc-l") + P("M110,172 L110,192 M108.6,172 C107.5,180 106.5,186 106,192 M111.4,172 C112.5,180 113.5,186 114,192", "a-nerf")
   + `<g class="a-nerfs">` + P("M104,50 L94,56 M116,50 L126,56 M105,54 L97,62 M115,54 L123,62", "a-nerf")
   + P("M110,92 C96,94 74,98 64,108 C58,124 52,148 46,168", "a-nerf") + P("M110,92 C124,94 146,98 156,108 C162,124 168,148 174,168", "a-nerf")
   + [112, 124, 136, 148, 160].map((y) => P(`M110,${y} C98,${y + 1} 84,${y + 3} 70,${y + 7} M110,${y} C122,${y + 1} 136,${y + 3} 150,${y + 7}`, "a-nerf")).join("")
@@ -118,10 +119,10 @@ svg: svg(360, 206, T(46, 22, "1. Sensorielle", "tb ts2") + T(46, 37, "détecter"
 
 S.organisation = { o: ["partout"], l: "Les divisions du système nerveux.",
 svg: svg(360, 300, BT(180, 26, 176, ["Système nerveux"])
-  + P("M180,40 V54 H84 V64 M180,54 H268 V64", "a-l2") + P("M268,120 V136 M64,150 V136 H300 V150 M182,136 V150", "a-l2") + P("M182,226 V238 H140 V248 M182,238 H244 V248", "a-l2")
+  + P("M180,40 V54 H84 V64 M180,54 H268 V64", "a-l2") + P("M268,120 V136 M64,150 V136 H300 V150 M182,136 V150", "a-l2") + P("M182,226 V238 H122 V248 M182,238 H248 V248", "a-l2")
   + BT(84, 92, 140, ["SNC", "encéphale", "moelle épinière"], "snc") + BT(268, 92, 164, ["SNP", "nerfs, ganglions,", "récepteurs, plexus"])
   + BT(64, 188, 118, ["Somatique", "volontaire", "muscles", "squelettiques"]) + BT(182, 188, 112, ["Autonome", "involontaire", "cœur, muscles", "lisses, glandes"]) + BT(300, 188, 112, ["Entérique", "involontaire", "tube digestif"])
-  + BT(140, 272, 100, ["Sympathique", "urgence"]) + BT(244, 272, 116, ["Parasympathique", "repos, digestion"]), "Divisions du système nerveux") };
+  + BT(122, 272, 104, ["Sympathique", "urgence"]) + BT(248, 272, 132, ["Parasympathique", "repos, digestion"]), "Divisions du système nerveux") };
 
 /* ================================================================ cellules */
 const NEURONE = (ox, oy) => {
@@ -316,18 +317,24 @@ svg: svg(360, 272, T(90, 18, "Divergent", "tb ts2") + T(270, 18, "Convergent", "
 
 /* ================================================================== moelle */
 const ANG = (cx, cy, r, a) => [f(cx + r * Math.cos((a * Math.PI) / 180)), f(cy + r * Math.sin((a * Math.PI) / 180))];
-S.meninges = { o: ["moelle"], l: "Coupe de la moelle dans le canal vertébral : méninges et LCR.",
-svg: svg(360, 262, `<g transform="translate(92 128) scale(.85) translate(-110 -124)">` + (() => { const d = [[110, 2], [119, 5], [123, 18], [125, 40], [142, 52], [168, 62], [188, 70], [204, 70], [213, 78], [209, 92], [194, 106], [190, 126], [186, 150], [177, 172], [164, 186]];
-    const arc = lisse([...d, ...d.slice(1).reverse().map(([x, y]) => [220 - x, y])], true);
-    return P(arc, "mn-os mn-ombre") + P("M60,212 C60,190 84,180 110,180 C136,180 160,190 160,212 C160,240 138,258 110,258 C82,258 60,240 60,212 Z", "mn-os mn-ombre")
-      + [[84, 220], [98, 238], [124, 236], [138, 216], [110, 226], [92, 204], [128, 200], [112, 246], [76, 236], [144, 232]].map(([x, y], i) => E(x, y, 4 + (i % 3), 2.6 + (i % 2), "mn-trait", (i * 37) % 180)).join("")
-      + P("M194,90 C198,86 204,84 208,86 M26,90 C22,86 16,84 12,86", "mn-trait"); })()
-  + C(110, 124, 64, "a-graisse") + C(110, 124, 54, "a-dure") + C(110, 124, 50, "a-arach") + C(110, 124, 48.5, "a-lcr")
-  + [0, 40, 80, 130, 170, 210, 250, 300, 340].map((a) => { const [x1, y1] = ANG(110, 124, 48, a), [x2, y2] = ANG(110, 124, 40, a + 12); return P(`M${x1},${y1} L${x2},${y2}`, "a-trab"); }).join("")
-  + `<g transform="translate(110 126) scale(.78)"><path class="a-pie" vector-effect="non-scaling-stroke" d="${D_ME}"/><path class="a-sg" vector-effect="non-scaling-stroke" d="${D_H}"/><circle class="a-canal" vector-effect="non-scaling-stroke" cx="0" cy="6" r="2.4"/></g>` + `</g>`
-  + [[0, 74, -62, "Vertèbre", ""], [0, 59, -40, "Cavité épidurale", "graisse"], [0, 54, -20, "Dure-mère", ""], [0, 50, -2, "Arachnoïde", ""], [0, 45, 16, "Espace sous-arachnoïdien", "LCR"], [0, 39, 34, "Pie-mère", "collée à la moelle"], [0, 20, 56, "Moelle épinière", ""]]
-    .map(([, r, a, t, s], i) => { const [x0, y0] = ANG(110, 124, r, a), ly = 28 + i * 33; return L(f(92 + (x0 - 110) * 0.85), f(128 + (y0 - 124) * 0.85), 174, ly - 4) + T(178, ly, t, "tb ts2", "start") + (s ? T(178, ly + 15, s, "ts tm", "start") : ""); }).join("")
-  + T(92, 30, "postérieur", "ts tm") + T(92, 258, "antérieur (corps vertébral)", "ts tm"), "Méninges de la moelle") };
+/* Coupe transversale d'une vertèbre thoracique (postérieur en haut). Canal vertébral centré en (86, 112), rayon 42 :
+   sa paroi antérieure est la face postérieure du corps vertébral, ses parois latérales les pédicules, sa paroi postérieure les lames.
+   Sac dural (rayon 36) un peu en avant : cavité épidurale plus large en arrière. Moelle (demi-largeur 22) nettement plus petite que le sac :
+   espace sous-arachnoïdien visible tout autour. Arachnoïde accolée à la dure-mère ; pie-mère collée à la moelle, jusque dans la fissure. */
+S.meninges = { o: ["moelle"], l: "Coupe transversale de la moelle dans le canal vertébral : méninges, espaces et LCR.",
+svg: svg(360, 262, (() => { const d = [[86, 4], [92, 7], [95, 20], [96, 40], [98, 55], [111, 61], [123, 69], [134, 79], [150, 80], [164, 84], [168, 92], [163, 100], [149, 102], [139, 106], [140, 124], [139, 142], [133, 176]];
+    const arc = lisse([...d, ...d.slice(1).reverse().map(([x, y]) => [172 - x, y])], true);
+    const corps = "M36,184 C36,162 42,148 60,146 L112,146 C130,148 136,162 136,184 C136,214 116,232 86,232 C56,232 36,214 36,184 Z";
+    const spong = Array.from({ length: 70 }, (_, i) => { const a = i * 2.39996, r = 4 + 36 * Math.sqrt((i + .5) / 70); const x = 86 + r * 1.2 * Math.cos(a), y = 196 + r * 0.74 * Math.sin(a); return y < 160 ? "" : E(f(x), f(y), 1.2, .8, "mn-trait", (i * 47) % 180); }).join("");
+    return P(arc, "mn-os mn-ombre") + P(corps, "mn-os mn-ombre") + `<g style="stroke:none">${P(arc, "mn-os")}${P(corps, "mn-os")}</g>` + spong
+      + `<path class="mn-trait" d="M43,186 C43,168 49,158 64,156 L108,156 C123,158 129,168 129,186 C129,210 112,225 86,225 C60,225 43,210 43,186 Z"/>`; })()
+  + C(86, 112, 42, "a-graisse")
+  + C(86, 115, 36, "a-dure") + C(86, 115, 33, "a-lcr") + C(86, 115, 33, "a-arach")
+  + [-70, -20, 25, 70, 110, 160, 205, 250].map((a) => { const [x1, y1] = ANG(86, 115, 33, a), [x2, y2] = ANG(86, 116, 23, a + 8); return P(`M${x1},${y1} L${x2},${y2}`, "a-trab"); }).join("")
+  + `<g transform="translate(86 116) scale(.36)"><path class="a-pie" vector-effect="non-scaling-stroke" d="${D_ME}"/><path class="a-l2" vector-effect="non-scaling-stroke" d="M0,-48 V-5"/><path class="a-sg" vector-effect="non-scaling-stroke" d="${D_H}"/><circle class="a-canal" vector-effect="non-scaling-stroke" cx="0" cy="6" r="2.4"/></g>`
+  + [[120, 76, "Vertèbre", "lame"], [120, 92, "Cavité épidurale", "graisse"], [119.5, 106, "Dure-mère", ""], [119, 115, "Arachnoïde", "avasculaire"], [111.5, 124, "Espace sous-arachnoïdien", "LCR"], [102.4, 129, "Pie-mère", "collée à la moelle"], [92, 122, "Moelle épinière", ""]]
+    .map(([x, y, t, s], i) => { const ly = 26 + i * 33; return L(x, y, 174, ly - 4) + T(178, ly, t, "tb ts2", "start") + (s ? T(178, ly + 15, s, "ts tm", "start") : ""); }).join("")
+  + T(36, 24, "postérieur", "ts tm") + T(86, 254, "antérieur (corps vertébral)", "ts tm"), "Méninges de la moelle") };
 
 /* colonne : vertèbres C (10 px), T (11 px), L (15 px), sacrum, coccyx ; moelle de y = 8 au cône (y = 232) */
 const VERT = [...Array.from({ length: 7 }, (_, i) => [16 + i * 10, 8]), ...Array.from({ length: 12 }, (_, i) => [86 + i * 11, 9]), ...Array.from({ length: 5 }, (_, i) => [219 + i * 15, 13])];
@@ -348,31 +355,31 @@ svg: svg(360, 352, VERT.map(([y, h]) => RC(128, y, 44, h, "a-os a-vert", 3)).joi
 S["coupe-moelle"] = { o: ["moelle"], l: "Coupe de moelle : l'influx sensitif entre par la racine dorsale, la commande motrice sort par la racine ventrale.",
 svg: svg(360, 262, MOELLE(122, 124, 1.15)
   + TUBES([["M168,82 C192,70 208,62 222,62", 7], ["M244,62 C262,64 274,92 288,110", 7], ["M166,168 C200,170 252,136 288,116", 7], ["M286,112 H356", 12], ["M76,82 C56,72 44,68 28,68", 7], ["M78,168 C58,170 42,162 30,154", 7]])
-  + E(233, 62, 14, 10, "a-gang") + E(36, 68, 10, 8, "a-gang")
-  + P("M356,104 H290 C276,96 266,66 244,62 M233,57 V50", "a-sen") + C(233, 47, 4.5, "a-sen-s") + P("M222,62 C206,62 188,70 160,86 C152,92 146,98 140,104", "a-sen") + FL("M330,92 H300", "fl-sen", "fl-sen")
+  + E(233, 60, 15, 12, "a-gang") + E(36, 68, 10, 8, "a-gang")
+  + P("M356,104 H290 C276,96 266,66 244,62 M233,61.5 V58", "a-sen") + C(233, 54, 4.5, "a-sen-s") + P("M222,62 C206,62 188,70 160,86 C152,92 146,98 140,104", "a-sen") + FL("M330,92 H300", "fl-sen", "fl-sen")
   + C(152, 150, 5.5, "a-mot-s") + P("M156,152 C186,166 230,150 284,118 H356", "a-mot") + FL("M300,128 H330", "fl-mot", "fl-mot")
   + T(122, 18, "postérieur (dorsal)", "ts tm") + T(122, 196, "antérieur (ventral)", "ts tm")
   + L(150, 82, 172, 36) + T(176, 34, "Corne dorsale : sensitive", "tb ts", "start")
-  + L(234, 52, 248, 40) + T(252, 50, "Ganglion spinal", "tb ts", "start")
+  + L(244, 52, 250, 46) + T(252, 50, "Ganglion spinal", "tb ts", "start")
   + L(292, 104, 300, 70) + T(352, 68, "Racine dorsale", "tb ts", "end")
   + L(320, 114, 324, 150) + T(352, 162, "Nerf spinal (mixte)", "tb ts", "end")
   + L(244, 140, 250, 180) + T(250, 194, "Racine ventrale", "tb ts")
-  + L(140, 158, 152, 218) + T(150, 232, "Corne ventrale : motrice", "tb ts", "start")
+  + L(142, 150, 152, 218) + T(150, 232, "Corne ventrale : motrice", "tb ts", "start")
   + L(68, 140, 30, 200) + T(8, 214, "Substance blanche", "tb ts", "start")
   + L(122, 131, 84, 240) + T(8, 250, "Canal central", "ts tm", "start"), "Coupe transversale de la moelle") };
 
 S.voies = { o: ["encephale", "moelle"], l: "Les voies se croisent : chaque hémisphère sent et commande le côté opposé du corps.",
 svg: svg(360, 336, P("M180,22 C120,14 60,30 44,62 C34,84 52,104 86,106 C120,108 150,100 176,104 Z", "a-p") + P("M184,22 C244,14 300,30 316,62 C326,84 308,104 274,106 C240,108 210,100 184,104 Z", "a-p")
   + E(162, 96, 14, 9, "a-dien") + E(198, 96, 14, 9, "a-dien") + P("M170,108 C168,130 170,150 168,170 L192,170 C190,150 192,130 190,108 Z", "a-tronc") + RC(168, 170, 24, 140, "a-snc", 10) + L(180, 14, 180, 320, "a-milieu")
-  + P("M196,94 C230,86 256,64 270,46", "a-sen") + P("M198,96 C202,140 204,200 202,276 C198,284 186,288 162,290 C120,292 80,288 44,296", "a-sen") + FL("M90,289 C110,290 126,290 140,290", "fl-sen", "fl-sen")
-  + P("M240,40 C226,70 196,100 186,130 C184,150 186,162 180,176 C176,184 172,190 172,206 C170,230 172,250 172,262 C150,262 100,256 52,252", "a-mot") + FL("M120,256 C100,255 84,254 70,253", "fl-mot", "fl-mot")
+  + P("M196,94 C230,86 256,64 270,46", "a-sen") + P("M198,96 C190,110 186,130 186,170 C186,220 186,262 186,276 C186,284 182,290 174,290", "a-sen") + P("M174,290 C130,291 80,290 44,296", "a-sen") + FL("M90,289 C110,290 126,290 140,290", "fl-sen", "fl-sen")
+  + P("M240,40 C226,70 196,100 182,130 C180,142 181,150 180,156 C179,162 174,166 174,172 C174,200 174,240 174,262", "a-mot") + P("M174,262 C150,262 100,256 52,252", "a-mot") + FL("M120,256 C100,255 84,254 70,253", "fl-mot", "fl-mot")
   + RC(14, 244, 30, 20, "a-mu", 8) + C(44, 296, 4, "a-rec")
   + L(260, 56, 300, 126) + T(296, 140, "Cortex", "ts tb") + T(296, 154, "somesthésique", "ts tb")
   + L(238, 44, 238, 22) + T(242, 18, "Cortex moteur", "ts tb", "start")
   + L(146, 96, 94, 136) + T(92, 140, "Thalamus", "ts tb", "end")
-  + L(182, 178, 226, 196) + T(230, 192, "Décussation", "ts tb", "start") + T(230, 206, "pyramides du bulbe", "ts tm", "start")
+  + [[174, 290], [198, 96], [174, 262]].map(([x, y]) => C(x, y, 3.4, "a-relais")).join("") + L(178, 162, 226, 188) + T(230, 192, "Décussation", "ts tb", "start") + T(230, 206, "pyramides du bulbe", "ts tm", "start")
   + T(14, 236, "muscle", "ts tm", "start") + T(14, 316, "récepteur cutané", "ts tm", "start")
-  + RC(214, 230, 140, 82, "a-box", 10) + P("M226,250 H244", "a-sen") + T(250, 254, "sensitive", "ts tb", "start") + T(250, 268, "spino-thalamique", "ts tm", "start") + P("M226,284 H244", "a-mot") + T(250, 288, "motrice", "ts tb", "start") + T(250, 302, "pyramidale", "ts tm", "start")
+  + RC(214, 216, 140, 98, "a-box", 10) + P("M226,234 H244", "a-sen") + T(250, 238, "sensitive", "ts tb", "start") + T(250, 252, "spino-thalamique", "ts tm", "start") + P("M226,268 H244", "a-mot") + T(250, 272, "motrice", "ts tb", "start") + T(250, 286, "pyramidale", "ts tm", "start") + C(235, 300, 3.4, "a-relais") + T(250, 304, "relais (synapse)", "ts tm", "start")
   + T(90, 330, "côté gauche du corps", "ts tm") + T(270, 330, "hémisphère droit", "ts tm"), "Croisement des voies sensitive et motrice") };
 
 /* ================================================================ réflexes */
@@ -387,17 +394,17 @@ pas: [
 svg: svg(360, 252, `<g data-on="1">${RC(6, 30, 96, 40, "a-p", 10)}${P("M6,40 C30,34 60,46 102,38", "a-l2")}${C(40, 50, 4.5, "a-rec")}</g>`
   + `<g data-on="5">${P(blob(70, 196, 52, 20, 12, 0.03), "a-mu")}${P("M26,190 H114 M22,196 H118 M26,202 H114", "a-str")}</g>`
   + `<g data-on="3">${MOELLE(276, 116, 0.95)}</g>`
-  + `<g data-on="2">${P("M40,50 C80,50 150,40 216,44", "a-sen")}${E(226, 46, 12, 8, "a-gang")}${P("M238,46 C252,50 260,62 266,78", "a-sen")}</g>`
-  + `<g data-on="3">${C(278, 104, 4.5, "a-inter")}${P("M266,80 C270,90 274,98 276,102 M280,108 C282,122 286,132 288,140", "a-inter-l")}</g>`
-  + `<g data-on="4">${C(290, 144, 5.5, "a-mot-s")}${P("M286,148 C262,170 200,180 150,186 C130,188 120,190 112,194", "a-mot")}${P("M112,194 l-6,-5 M112,194 l-7,3", "a-mot")}</g>`
-  + `<g data-seul="1">${INFC("M40,50 C80,50 150,40 216,44", ' data-cyc="2200" data-t="1600"')}</g><g data-seul="2">${INFC("M40,50 C80,50 150,40 216,44 C234,44 252,50 266,78", ' data-cyc="2600" data-t="2000"')}</g>`
-  + `<g data-seul="3">${INFC("M266,78 C272,92 276,100 278,104 C282,122 286,132 290,144", ' data-cyc="1800" data-t="1200"')}</g><g data-seul="4 5">${INFC("M290,144 C262,170 200,180 150,186 C130,188 120,190 112,194", ' data-cyc="2400" data-t="1800"')}</g>`
+  + `<g data-on="2">${P("M40,50 C80,50 150,40 216,44", "a-sen")}${E(226, 44, 12, 10, "a-gang")}${P("M226,44 V42.5", "a-sen")}${C(226, 39, 3.4, "a-sen-s")}${P("M236,44 C243,52 246,64 248,76", "a-sen")}</g>`
+  + `<g data-on="3">${P("M248,76 C252,88 255,98 257,106", "a-sen")}${C(258, 110, 4.5, "a-inter")}${P("M256,114 C252,121 248,127 245,131", "a-inter-l")}</g>`
+  + `<g data-on="4">${C(242, 136, 5.5, "a-mot-s")}${P("M240,141 C238,152 232,160 220,166 C190,178 150,186 112,194", "a-mot")}${P("M112,194 l-6,-5 M112,194 l-7,3", "a-mot")}</g>`
+  + `<g data-seul="1">${INFC("M40,50 C80,50 150,40 216,44", ' data-cyc="2200" data-t="1600"')}</g><g data-seul="2">${INFC("M40,50 C80,50 150,40 216,44 C232,44 244,58 248,76", ' data-cyc="2600" data-t="2000"')}</g>`
+  + `<g data-seul="3">${INFC("M248,76 C252,90 255,100 258,110 C252,120 248,128 242,136", ' data-cyc="1800" data-t="1200"')}</g><g data-seul="4 5">${INFC("M242,136 C238,152 232,160 220,166 C190,178 150,186 112,194", ' data-cyc="2400" data-t="1800"')}</g>`
   + NUM(40, 86, 1, "1") + T(56, 90, "Récepteur", "ts tb", "start")
   + NUM(112, 70, 2, "2") + T(128, 74, "Neurone sensitif", "ts tb", "start")
   + NUM(336, 72, 3, "3") + T(336, 56, "Intégration", "ts tb", "end")
   + NUM(222, 196, 4, "4") + T(222, 220, "Neurone moteur", "ts tb")
   + NUM(70, 236, 5, "5") + T(86, 240, "Effecteur : muscle", "ts tb", "start")
-  + T(226, 30, "ganglion spinal", "ts tm") + T(276, 182, "moelle", "ts tm"), "Arc réflexe en cinq éléments") };
+  + T(226, 26, "ganglion spinal", "ts tm") + T(276, 182, "moelle", "ts tm"), "Arc réflexe en cinq éléments") };
 
 const JAMBE = (rot) => `<g${rot ? ` transform="rotate(${rot} 200 192)"` : ""}>${RC(182, 186, 40, 116, "a-peau-x", 20)}${RC(195, 198, 12, 100, "a-os", 6)}${P("M206,190 C210,196 210,204 206,212", "a-tendon")}</g>`;
 S.myotatique = { o: ["genou", "lombaire"], l: "Le réflexe myotatique (rotulien) pas à pas.",
@@ -417,16 +424,16 @@ svg: svg(360, 306, `<g data-seul="1 2 3 4">${JAMBE(0)}</g><g data-seul="5 6">${J
   + `<g data-seul="1">${P("M246,222 L230,200", "a-marteau")}${RC(220, 188, 22, 10, "a-marteau-t", 3)}${P("M250,186 C258,196 258,212 250,222", "a-l2")}</g>`
   + `<g data-on="1">${E(110, 172, 15, 4.5, "a-fuseau")}${P("M100,172 C102,168 104,176 106,172 C108,168 110,176 112,172 C114,168 116,176 118,172", "a-sen-fin")}</g>`
   + MOELLE(290, 64, 0.72)
-  + `<g data-on="2 3">${P("M110,168 C114,110 170,46 238,40", "a-sen")}${E(246, 40, 9, 6, "a-gang")}${P("M254,40 C266,40 272,40 278,42 C282,52 282,66 280,80", "a-sen")}</g>`
-  + `<g data-on="3 4 5">${C(280, 86, 5, "a-mot-s")}${P("M276,90 C262,110 196,120 156,146 C148,152 144,160 142,170", "a-mot")}${P("M142,170 l-5,-4 M142,170 l-1,-6", "a-mot")}</g>`
-  + `<g data-on="6">${P("M280,64 C288,70 296,76 300,82", "a-sen")}${C(302, 86, 4, "a-inh-s")}${C(306, 98, 5, "a-mot-s")}${P("M304,104 C300,140 230,180 180,198 C160,204 140,206 120,206", "a-mot a-mot2")}${T(356, 138, "interneurone", "ts tb", "end")}${T(356, 152, "inhibiteur", "ts tb", "end")}${L(304, 92, 326, 126)}</g>`
-  + `<g data-seul="2">${INFC("M110,168 C114,110 170,46 238,40 C262,40 276,40 278,42 C282,52 282,66 280,80", ' data-cyc="2600" data-t="2000"')}</g>`
-  + `<g data-seul="4">${INFC("M280,86 C262,110 196,120 156,146 C148,152 144,160 142,170", ' data-cyc="2200" data-t="1600"')}</g>`
+  + `<g data-on="2 3">${P("M110,168 C114,110 170,46 238,40", "a-sen")}${E(246, 38, 10, 8, "a-gang")}${P("M246,38.5 V36.2", "a-sen")}${C(246, 33, 3, "a-sen-s")}${P("M255,40 C260,38 265,35 268,35 C266,48 263,60 262,69", "a-sen")}</g>`
+  + `<g data-on="3 4 5">${C(261, 74, 4.5, "a-mot-s")}${P("M259,78 C250,104 196,120 156,146 C148,152 144,160 142,170", "a-mot")}${P("M142,170 l-5,-4 M142,170 l-1,-6", "a-mot")}</g>`
+  + `<g data-on="6">${P("M265,50 C272,54 277,60 279,63", "a-sen")}${C(280, 67, 3.4, "a-inh-s")}${P("M278,70 C276,74 275,76 274,77", "a-sen")}${C(271, 80, 4.5, "a-mot-s")}${P("M270,85 C264,120 230,180 180,198 C160,204 140,206 120,206", "a-mot a-mot2")}${T(356, 138, "interneurone", "ts tb", "end")}${T(356, 152, "inhibiteur", "ts tb", "end")}${L(283, 69, 326, 126)}</g>`
+  + `<g data-seul="2">${INFC("M110,168 C114,110 170,46 238,40 C250,40 262,38 268,35 C266,48 263,60 262,69", ' data-cyc="2600" data-t="2000"')}</g>`
+  + `<g data-seul="4">${INFC("M261,74 C250,104 196,120 156,146 C148,152 144,160 142,170", ' data-cyc="2200" data-t="1600"')}</g>`
   + L(106, 168, 72, 108) + T(8, 96, "Fuseau", "ts tb", "start") + T(8, 110, "neuromusculaire", "ts tb", "start")
   + T(8, 136, "Quadriceps", "ts tb", "start") + T(30, 238, "Ischio-jambiers", "ts tb", "start")
   + `<g data-seul="5">${T(8, 150, "contraction", "ts tc", "start")}</g><g data-seul="6">${T(30, 252, "relâchement", "ts tc", "start")}</g>`
   + L(209, 204, 236, 250) + T(240, 262, "Tendon rotulien", "ts tb", "start")
-  + T(246, 26, "ganglion spinal", "ts tm") + T(290, 116, "moelle", "ts tm"), "Réflexe myotatique") };
+  + T(246, 22, "ganglion spinal", "ts tm") + T(290, 116, "moelle", "ts tm"), "Réflexe myotatique") };
 
 S.retrait = { o: ["jambes", "lombaire"], l: "Retrait de la jambe piquée (ipsilatéral) et extension de l'autre (extension croisée, controlatéral), sur plusieurs segments.",
 svg: svg(360, 284, RC(166, 10, 28, 150, "a-snc", 12) + RC(174, 16, 12, 138, "a-sg", 6) + L(180, 6, 180, 166, "a-milieu") + [56, 104].map((y) => L(166, y, 194, y, "a-l2")).join("")
@@ -483,7 +490,7 @@ svg: (() => {
   + `<g clip-path="url(#mn-clip-aires)">`
   + P("M172,22 C166,52 160,70 158,86 C154,104 150,120 144,144 L170,138 C176,116 180,100 184,82 C186,66 192,50 198,22 Z", "a-aire-mot")
   + P("M198,22 C192,50 186,66 184,82 C180,100 176,116 170,138 L194,132 C200,112 206,96 210,80 C214,62 218,46 226,22 Z", "a-aire-sen")
-  + P(blob(122, 150, 20, 11, 8, 0.08), "a-aire-lang") + P(blob(240, 146, 21, 12, 8, 0.08, 2), "a-aire-lang") + P(blob(200, 154, 22, 7, 8, 0.06, 1), "a-aire-sen") + P(blob(312, 122, 16, 22, 8, 0.06, 3), "a-aire-sen")
+  + P(blob(126, 143, 20, 10, 8, 0.08), "a-aire-lang") + P(blob(240, 146, 21, 12, 8, 0.08, 2), "a-aire-lang") + P(blob(200, 154, 22, 7, 8, 0.06, 1), "a-aire-sen") + P(blob(312, 122, 16, 22, 8, 0.06, 3), "a-aire-sen")
   + [[52, 64, 150, 52, 4, 5], [44, 100, 146, 90, 4, 6, 1], [42, 132, 110, 128, 3, 3, 2], [72, 46, 92, 86, 3, 2], [110, 34, 120, 84, 3, 3, 1], [134, 30, 140, 70, 3, 2, 2], [62, 112, 70, 150, 3, 2],
      [124, 178, 268, 160, 4, 7, 1], [132, 194, 276, 176, 4, 7], [150, 168, 160, 196, 2, 1], [232, 168, 238, 196, 2, 1],
      [216, 60, 296, 96, 4, 5], [236, 30, 246, 64, 3, 2, 1], [262, 40, 286, 70, 3, 2], [244, 104, 304, 120, 3, 4, 2], [222, 96, 228, 128, 2, 2],
@@ -494,7 +501,7 @@ svg: (() => {
   + P(CER, "mn-o", "stroke:var(--mn-cx-o);stroke-width:1.3")
   + L(170, 40, 150, 12) + T(146, 14, "Motrice primaire", "ts tb", "end")
   + L(206, 40, 236, 20) + T(356, 14, "Somesthésique primaire", "ts tb", "end")
-  + L(112, 156, 60, 210) + T(8, 222, "Broca : parole", "ts tb", "start") + T(8, 239, "(muscles de la parole)", "ts tm", "start")
+  + L(112, 148, 60, 210) + T(8, 222, "Broca : parole", "ts tb", "start") + T(8, 239, "(muscles de la parole)", "ts tm", "start")
   + L(258, 150, 334, 166) + T(352, 180, "Wernicke :", "ts tb", "end") + T(352, 197, "compréhension", "ts tm", "end")
   + L(200, 158, 170, 232) + T(170, 246, "Auditive", "ts tb")
   + L(318, 104, 336, 86) + T(352, 80, "Visuelle", "ts tb", "end")
@@ -502,4 +509,41 @@ svg: (() => {
   + T(76, 84, "frontal", "ts tm") + T(256, 82, "pariétal", "ts tm") + T(272, 126, "occipital", "ts tm") + T(150, 178, "temporal", "ts tm")
   + RC(8, 270, 10, 10, "a-aire-mot", 3) + T(22, 279, "motrice", "ts", "start") + RC(84, 270, 10, 10, "a-aire-sen", 3) + T(98, 279, "sensitive", "ts", "start") + RC(172, 270, 10, 10, "a-aire-lang", 3) + T(186, 279, "langage (associative)", "ts", "start"), "Aires du cortex");
 })() };
+/* ======================================================= illustrations libres
+   Illustrations Servier Medical Art (CC BY-SA 3.0), dans physio-sn/img/, légendes françaises ajoutées par-dessus (numéros + liste).
+   ILL(fichier, largeur, hauteur de l'image dans le viewBox, marques [n, x, y, xFlèche?, yFlèche?], légendes [texte, …]) */
+const SERVIER = { n: "Servier Medical Art", u: "https://smart.servier.com/", l: "CC BY-SA 3.0", lu: "https://creativecommons.org/licenses/by-sa/3.0/deed.fr" };
+const ILL = (fichier, w, h, marques, legendes, titre, cols, iw) => {
+  /* iw : largeur de l'image si la légende est à droite (image haute) ; sinon légende dessous, sur cols colonnes */
+  const cote = !!iw, lig = cote ? legendes.length : Math.ceil(legendes.length / (cols || 2)), H = cote ? h : h + 20 + lig * 19, y0 = cote ? (h - lig * 22) / 2 + 11 : h + 22;
+  return svg(w, H, `<image href="physio-sn/img/${fichier}" x="0" y="0" width="${iw || w}" height="${h}"/>`
+    + marques.map(([n, x, y, px, py]) => (px !== undefined ? `<path class="il-fl" d="M${x},${y} L${px},${py}"/>` + C(px, py, 2, "il-pt") : "") + NUM(x, y, n)).join("")
+    + legendes.map((t, i) => { const col = cote || i < lig ? 0 : 1, row = cote ? i : i % lig, x = cote ? iw + 8 : col ? w / 2 + 14 : 6, y = y0 + row * (cote ? 22 : 19); return NUM(x + 9, y, i + 1) + T(x + 24, y + 4.5, t, "ts", "start"); }).join(""), titre);
+};
+S["encephale-il"] = { o: ["encephale"], cr: SERVIER, l: "Coupe sagittale médiane de l'encéphale (face à droite) : cerveau, diencéphale, tronc cérébral, cervelet.",
+svg: ILL("encephale-sagittal.webp", 360, 326,
+  [[1, 133.6, 40], [2, 200, 95], [3, 170, 137], [4, 238, 176, 198, 172], [5, 250, 214, 221, 208], [6, 184, 188], [7, 180, 224], [8, 164, 270], [9, 159, 311], [10, 107, 231]],
+  ["Cortex cérébral", "Corps calleux", "Thalamus", "Hypothalamus", "Hypophyse", "Mésencéphale", "Pont", "Bulbe rachidien", "Moelle épinière", "Cervelet"], "Coupe sagittale de l'encéphale, illustration légendée") };
+
+
+S["meninges-crane"] = { o: ["encephale"], cr: SERVIER, l: "Méninges autour de l'encéphale (coupe frontale au sommet du crâne) : mêmes trois méninges que pour la moelle ; le LCR circule dans l'espace sous-arachnoïdien.",
+svg: ILL("meninges-crane.webp", 360, 254,
+  [[1, 161, 29], [2, 64, 105], [3, 44, 145], [4, 125, 110, 130, 131], [5, 150, 172, 151, 147], [6, 105, 172, 127, 143], [7, 274, 161], [8, 313, 200], [9, 202, 222], [10, 161, 93, 159, 123], [11, 205, 81, 172, 119]],
+  ["Peau du crâne", "Os du crâne", "Dure-mère", "Arachnoïde", "Espace sous-arachnoïdien : LCR", "Pie-mère", "Cortex : substance grise", "Substance blanche", "Faux du cerveau : repli de la dure-mère", "Sinus veineux", "Granulations arachnoïdiennes"], "Méninges crâniennes, illustration légendée", 1) };
+S["neurone-il"] = { o: ["nerf"], cr: SERVIER, l: "Neurone multipolaire myélinisé : dendrites, corps cellulaire et ses organites, axone gainé de myéline, terminaisons axonales.",
+svg: ILL("neurone.webp", 360, 191,
+  [[1, 100, 182, 127, 145], [2, 160, 25, 151, 80], [3, 110, 86], [4, 92, 132, 111, 104], [5, 128, 140, 131, 103], [6, 172, 58, 166, 89], [7, 192, 128, 185, 95], [8, 231, 58, 231, 89], [9, 265, 128, 265.2, 89], [10, 322, 20, 345, 52]],
+  ["Dendrites", "Corps cellulaire", "Noyau", "Corps de Nissl", "Mitochondrie", "Cône d'implantation", "Gaine de myéline", "Axone", "Nœud de Ranvier", "Bouton terminal"], "Neurone, illustration légendée") };
+S["moelle-il"] = { o: ["moelle"], cr: SERVIER, l: "Coupe transversale de la moelle (face postérieure en haut) : substance grise en H, substance blanche en cordons.",
+svg: ILL("moelle-coupe.webp", 360, 231,
+  [[1, 180, 18], [2, 180, 218], [3, 108, 86], [4, 116, 160], [5, 150, 120, 180, 125], [6, 230, 150, 180, 131], [7, 144, 40], [8, 26, 110], [9, 140, 200]],
+  ["Sillon médian postérieur", "Fissure médiane antérieure", "Corne dorsale", "Corne ventrale", "Commissure grise", "Canal central", "Cordon postérieur", "Cordon latéral", "Cordon antérieur"], "Coupe de moelle, illustration légendée") };
+S["synapse-il"] = { o: ["partout"], cr: SERVIER, l: "Synapse chimique : exocytose des vésicules, diffusion des neurotransmetteurs dans la fente, fixation sur la membrane postsynaptique.",
+svg: ILL("synapse.webp", 360, 264.7,
+  [[1, 78.8, 97.2], [2, 88.0, 129.5], [3, 165.4, 221.1, 136.2, 213.0], [4, 28.2, 161.9, 46.1, 183.4], [5, 20.4, 242.9, 66.9, 214.7], [6, 148.2, 255.6, 116.2, 238.2], [7, 92.2, 255.6]],
+  ["Bouton terminal", "Vésicule synaptique", "Neurotransmetteurs", "Exocytose", "Fente synaptique", "Membrane postsynaptique", "Neurone postsynaptique"], "Synapse chimique, illustration légendée", 1, 176) };
+S["nerf-il"] = { o: ["nerf"], cr: SERVIER, l: "Un nerf : faisceaux d'axones entourés de tissu conjonctif, avec ses vaisseaux sanguins ; un axone myélinisé est sorti de son faisceau.",
+svg: ILL("nerf.webp", 360, 178,
+  [[1, 75, 94], [2, 195, 47], [3, 300, 145, 304, 106], [4, 275, 162, 226, 112], [5, 110, 20, 171, 94]],
+  ["Enveloppe conjonctive (épinèvre)", "Faisceau d'axones", "Axone myélinisé", "Vaisseaux sanguins", "Tissu conjonctif"], "Structure d'un nerf, illustration légendée", 1) };
 })();

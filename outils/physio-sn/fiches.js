@@ -22,7 +22,7 @@ organisation: { resume: "Une mission, trois fonctions, deux sous-systèmes : la 
       + `<p>Le système nerveux agit par des <b>influx nerveux</b> (potentiels d'action). Autres missions :</p>`
       + ul(["les <b>perceptions</b> ;", "les <b>comportements</b> ;", "la <b>mémoire</b> ;", "les <b>mouvements volontaires</b>."]),
     n: [["memo", "<b>P</b>erception, <b>C</b>omportement, <b>M</b>émoire, <b>M</b>ouvement : « <b>P</b>etit <b>C</b>afé, <b>M</b>ême <b>M</b>atin »."]] },
-  { id: "org-structures", t: "Structures et définitions", s: ["carte-sn"], an: ["a1", "a7"],
+  { id: "org-structures", t: "Structures et définitions", s: ["carte-sn", "nerf-il"], an: ["a1", "a7"],
     h: ul(["Environ <b>2 kg</b>, soit <b>3 %</b> de la masse corporelle : un des plus petits des 11 systèmes, l'un des plus complexes.",
       "<b>Encéphale</b> : environ <b>100 milliards de neurones</b> ; <b>12 paires de nerfs crâniens</b>.",
       "<b>Moelle épinière</b> : dans le canal vertébral, descend de l'encéphale par le foramen magnum ; environ <b>100 millions de neurones</b> ; <b>31 paires de nerfs spinaux</b> (rachidiens).",
@@ -60,7 +60,7 @@ organisation: { resume: "Une mission, trois fonctions, deux sous-systèmes : la 
 
 /* ================================================================== cellules */
 cellules: { resume: "Deux familles de cellules : les neurones conduisent, les gliocytes protègent, nourrissent et isolent.", blocs: [
-  { id: "cel-neurone", t: "Le neurone", s: ["neurone"], an: ["a9", "a10"],
+  { id: "cel-neurone", t: "Le neurone", s: ["neurone-il", "neurone"], an: ["a9", "a10"],
     h: `<p>Avec les myocytes, seules cellules <b>électriquement excitables</b> : une stimulation fait naître un potentiel d'action qui se propage sans perdre de force, à 0,5 à 130 m/s.</p>`
       + tab(["Partie", "Rôle"], [
         ["Corps cellulaire", "Noyau et organites : fabrique ce dont le neurone a besoin (protéines, neurotransmetteurs), le maintient en vie. De 5 à 135 µm."],
@@ -195,7 +195,7 @@ synapse: { resume: "Le passage d'un neurone à l'autre : synapse électrique ou 
     h: ul(["Le PA passe directement d'une cellule à l'autre par des <b>jonctions communicantes</b>, faites d'une centaine de <b>connexons</b> (tunnels protéiques).",
       "Avantages : <b>rapidité</b> et <b>synchronisation</b> d'un groupe de cellules.",
       "Où : muscle lisse des viscères, muscle cardiaque, SNC de l'embryon."]) },
-  { id: "syn-chim", t: "Synapse chimique : la transmission", s: ["synapse"], an: ["a10"],
+  { id: "syn-chim", t: "Synapse chimique : la transmission", s: ["synapse-il", "synapse"], an: ["a10"],
     h: ol(["Le PA arrive au <b>bouton terminal</b> et ouvre des <b>canaux Ca²⁺ voltage-dépendants</b>.",
         "Le <b>Ca²⁺ entre</b> et déclenche l'<b>exocytose</b> des vésicules synaptiques.",
         "Les <b>neurotransmetteurs</b> diffusent dans la <b>fente synaptique</b> (20 à 50 nm, liquide interstitiel).",
@@ -264,7 +264,7 @@ moelle: { resume: "La moelle épinière, autoroute et centre réflexe : protecti
         ["Pie-mère", "Mince, transparente, <b>adhère</b> au tissu nerveux ; nombreux vaisseaux qui apportent O₂ et nutriments ; se prolonge en filum terminal"]]),
     n: [["memo", "De dehors en dedans : « <b>D</b>ure <b>A</b>raignée <b>P</b>ie » : la <b>D</b>ame <b>A</b>ime la <b>P</b>izza."],
       ["corr", "Les notes placent le LCR dans l'espace sous-dural : il circule dans l'espace <b>sous-arachnoïdien</b>."]] },
-  { id: "me-lcr", t: "Le liquide cérébrospinal (LCR)", p: 1, an: ["a15"],
+  { id: "me-lcr", t: "Le liquide cérébrospinal (LCR)", s: ["meninges-crane"], p: 1, an: ["a15"],
     h: `<p>Circule en permanence autour de l'encéphale et de la moelle, et dans leurs cavités (ventricules, canal central). Produit à partir du sang par les épendymocytes, qui favorisent aussi sa circulation.</p>`
       + tab(["Fonction", "Explication"], [
         ["Protection mécanique", "Coussin liquide qui amortit les secousses et évite que le tissu nerveux heurte les parois osseuses ; l'encéphale flotte dans la cavité crânienne"],
@@ -285,7 +285,7 @@ moelle: { resume: "La moelle épinière, autoroute et centre réflexe : protecti
       "<b>Racine ventrale</b> (antérieure) : surtout des axones <b>moteurs</b>.",
       "Les deux s'unissent : le nerf spinal est <b>mixte</b>."]),
     n: [["memo", "<b>D</b>orsale = <b>D</b>étecte (sensitif) ; <b>V</b>entrale = <b>V</b>a vers le muscle (moteur)."]] },
-  { id: "me-interne", t: "Anatomie interne",
+  { id: "me-interne", t: "Anatomie interne", s: ["moelle-il"],
     h: ul(["Deux sillons divisent la moelle en moitiés droite et gauche : <b>fissure médiane antérieure</b>, large et profonde ; <b>sillon médian postérieur</b>, étroit et superficiel.",
       "<b>Substance grise</b> en H ou en papillon : corps cellulaires, dendrites, axones amyélinisés, gliocytes. Barre du H = <b>commissure grise</b>, percée du <b>canal central</b> (LCR), relié en haut au 4e ventricule.",
       "<b>Cornes</b> : dorsales (sensitives), ventrales (corps des motoneurones somatiques) et, dans les segments thoraciques, lombaires supérieurs et sacrés, <b>latérales</b> (noyaux moteurs autonomes).",
@@ -365,7 +365,7 @@ encephale: { resume: "D'après les notes d'un autre élève : barrière hémato-
       "Passent lentement : ions, créatinine, urée.",
       "Bloquées : <b>protéines</b> et la plupart des <b>antibiotiques</b>."]),
     n: [["memo", "La BHE est un videur : les gras entrent, le glucose a son badge, les gros restent dehors."]] },
-  { id: "en-tronc", t: "Le tronc cérébral", s: ["encephale"],
+  { id: "en-tronc", t: "Le tronc cérébral", s: ["encephale-il", "encephale"],
     h: tab(["Partie", "Rôles", "Nerfs crâniens"], [
         ["Bulbe rachidien", "Centre <b>cardiovasculaire</b> (fréquence et force du cœur, diamètre des vaisseaux), centre de la <b>rythmicité respiratoire</b>, réflexes : vomissement, toux, éternuement, hoquet, déglutition ; <b>décussation des pyramides</b>", "VIII à XII"],
         ["Pont", "Centres <b>pneumotaxique</b> et <b>apneustique</b> (respiration) ; relais du cortex moteur vers le cervelet", "V à VIII"],

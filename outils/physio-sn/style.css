@@ -53,7 +53,7 @@
 .a-gang{fill:var(--at-f2);stroke:var(--at-ink);stroke-width:1.2}
 .a-rec{fill:var(--at-inf);stroke:none} .a-rec-l{fill:none;stroke:var(--at-inf);stroke-width:1.6;stroke-linecap:round}
 .a-intestin{fill:none;stroke:var(--at-f3);stroke-width:7;stroke-linecap:round} .a-plexus{fill:none;stroke:var(--at-ink2);stroke-width:1.3;stroke-dasharray:1.5 3;stroke-linecap:round}
-.a-box{fill:var(--surface);stroke:var(--at-ink2);stroke-width:1.2} .a-box.snc{stroke:var(--accent);fill:var(--at-snc)}
+.a-relais{fill:var(--surface);stroke:var(--at-ink);stroke-width:1.5} .a-box{fill:var(--surface);stroke:var(--at-ink2);stroke-width:1.2} .a-box.snc{stroke:var(--accent);fill:var(--at-snc)}
 .a-sep{stroke:var(--line);stroke-width:1.2} .a-axe{stroke:var(--at-ink2);stroke-width:1.2} .a-zero{stroke:var(--at-f3);stroke-width:1;stroke-dasharray:2 4}
 .a-seuil{stroke:var(--accent);stroke-width:1.3;stroke-dasharray:5 4}
 .a-pa{fill:none;stroke:var(--at-ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round} .a-pa-on{fill:none;stroke:var(--at-inf);stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
@@ -508,3 +508,9 @@ mark.pn{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--accen
 .yt-play{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;border-radius:14px;background:var(--accent);color:var(--accent-text);display:grid;place-items:center}
 .yt-play svg{width:30px;height:30px}
 .yt:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+
+/* illustrations libres (Servier Medical Art) : numéros posés sur l'image, crédit sous la légende */
+.fig-cr{display:block;margin-top:4px;font-size:.78em;color:var(--texte-doux,var(--at-ink2))}
+.fig-cr a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.il-fl{fill:none;stroke:var(--at-ink);stroke-width:1.1}
+.il-pt{fill:var(--at-ink)}

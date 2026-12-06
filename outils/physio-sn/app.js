@@ -171,7 +171,9 @@ function figure(id) {
   const s = H.schemas[id];
   if (!s) return "";
   /* silhouette « rayons X » à côté de la légende : où se trouve ce qui est dessiné */
-  const cap = s.o && H.situer ? `<figcaption class="cap-ou"><span class="ou" title="Situation dans le corps">${H.situer(s.o)}</span><span>${esc(s.l)}</span></figcaption>` : `<figcaption>${esc(s.l)}</figcaption>`;
+  /* crédit d'une illustration sous licence libre (s.cr = { n, u, l, lu }) */
+  const cr = s.cr ? `<small class="fig-cr">Illustration : <a href="${s.cr.u}" target="_blank" rel="noopener">${esc(s.cr.n)}</a>, licence <a href="${s.cr.lu}" target="_blank" rel="noopener">${esc(s.cr.l)}</a>, légendes ajoutées</small>` : "";
+  const cap = s.o && H.situer ? `<figcaption class="cap-ou"><span class="ou" title="Situation dans le corps">${H.situer(s.o)}</span><span>${esc(s.l)}${cr}</span></figcaption>` : `<figcaption>${esc(s.l)}${cr}</figcaption>`;
   if (!s.pas) return `<figure class="fig">${s.svg}${cap}</figure>`;
   return `<div class="etp bgrid" data-sch="${id}" data-pas="1"><figure class="fig">${s.svg}${cap}</figure><div>
     <ol class="etp-t" aria-label="Étapes">${s.pas.map((p, i) => `<li><button type="button" data-act="pas" data-n="${i + 1}"${i ? "" : ' aria-current="step"'} aria-label="Étape ${i + 1} : ${esc(p[0])}">${i + 1}</button></li>`).join("")}</ol>
