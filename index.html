@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=37";
-import * as C from "./compte.js?v=44";
+import * as C from "./compte.js?v=45";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -402,7 +402,7 @@ const CAL = (() => {
   return { vue: v, ref: C.jourCle(), choisi: C.jourCle(), cal: /^[a-z0-9]{1,24}$/.test(cal) ? cal : "", q: "", f: new Set(f), mats: false };
 })();
 /** Calendrier affiché : celui choisi par l'admin, sinon celui du compte ("" = calendrier par défaut, GROUPE_CAL). */
-const calId = () => (jeSuisAdmin ? CAL.cal : C.monCalendrier());
+const calId = () => (jeSuisAdmin ? (CAL.cal = C.calendrierAdmin() ?? CAL.cal) : C.monCalendrier());
 const nomCal = (id) => (id ? C.nomCalendrier(id) || "Calendrier" : GROUPE_CAL);
 const dateDe = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j); };
 const decaler = (cle, n) => { const d = dateDe(cle); d.setDate(d.getDate() + n); return C.jourCle(d); };
@@ -950,10 +950,11 @@ function formImportCal() {
 
 /* ---------- Admin : plusieurs calendriers ----------
    Calendrier par défaut (GROUPE_CAL, site/calendrier) pour tout le monde ; calendriers supplémentaires (compte.js : calendriers/{id})
-   suivis par les comptes choisis (comptes/{uid}.calendrier). L'admin choisit celui qu'il affiche et modifie (localStorage calendrier-admin). */
+   suivis par les comptes choisis (comptes/{uid}.calendrier). L'admin choisit celui qu'il affiche et modifie : gardé dans son compte (users/{uid}.cal, C.calendrierAdmin), donc le même sur tous ses appareils. */
 function choisirCalAdmin(id) {
   CAL.cal = id || "";
   try { localStorage.setItem("calendrier-admin", CAL.cal); } catch {}
+  C.choisirMonCalendrier(CAL.cal).catch(() => {}); // même calendrier sur l'ordinateur et le téléphone
   fermerModal();
   if (vue.querySelector(".cal-page")) vueAccueil();
 }

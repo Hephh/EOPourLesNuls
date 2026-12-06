@@ -1370,6 +1370,8 @@ function choixCalLocal() {
   const c = objet(lire(CLE_CHOIX_CAL, null)), uid = courant ? courant.uid : droits && droits.uid;
   return uid && c.uid === uid ? choixCalSur(c) : null;
 }
+/** Admin : calendrier affiché, gardé dans son compte pour être le même sur tous ses appareils (null = pas encore choisi). */
+export function calendrierAdmin() { const c = choixCalLocal(); return c ? c.id : null; }
 /** Calendrier du compte connecté ("" = calendrier par défaut). */
 export function monCalendrier() {
   const d = droits && (!courant || droits.uid === courant.uid) ? droits : null;
@@ -1379,6 +1381,7 @@ export function monCalendrier() {
 /** Membre : choisit son calendrier ("" = par défaut), sur l'appareil puis dans son compte. */
 export async function choisirMonCalendrier(cal) {
   const choix = { id: idCalendrierSur(cal), t: Date.now() };
+  if (courant) ecrire(CLE_CHOIX_CAL, { uid: courant.uid, ...choix }); // sur l'appareil tout de suite
   await pret;
   if (!fb || !courant) return;
   ecrire(CLE_CHOIX_CAL, { uid: courant.uid, ...choix });

@@ -361,7 +361,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `site/calendrier`) et des calendriers supplémentaires `calendriers/{id}` = `{ nom, evenements, majLe }` ; un compte suit
   `comptes/{uid}.calendrier` (absent = par défaut ; gardé dans `droits.calendrier`, `C.monCalendrier()`). Admin : bouton « Calendriers »
   (`gererCalendriers` : afficher, créer, renommer, supprimer, `comptesCalendrier` = cases à cocher) ; ajout et import vont au calendrier
-  affiché (`calId()`, choix gardé dans `calendrier-admin`). compte.js : `listeCalendriers`, `nommerCalendrier`, `supprimerCalendrier`,
+  affiché (`calId()`, choix gardé dans le compte de l'admin, `users/{uid}.cal` via `C.calendrierAdmin()` / `choisirMonCalendrier`, donc le même sur tous ses appareils ; ancien `calendrier-admin` en repli). compte.js : `listeCalendriers`, `nommerCalendrier`, `supprimerCalendrier`,
   `definirCalendrierCompte`, `choisirMonCalendrier`, `calendrierAChoisir`, `calendrierDuMembre`, et le paramètre `cal` de `calendrierLocal`, `chargerCalendrier`, `enregistrerEvenements` (localStorage `calendrier:<id>`).
   Choix par le membre (demande du 03/12/2026) : à la connexion s'il n'a ni choix ni attribution et qu'il existe au moins un calendrier
   supplémentaire (`proposerCalendrier` → `choisirCalendrier`), puis Réglages ▸ Calendrier ; `users/{uid}.cal = { id, t }` (synchronisé,
