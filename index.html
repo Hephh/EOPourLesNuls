@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=43">
+<link rel="stylesheet" href="style.css?v=44">
 </head>
 <body class="app">
 
@@ -520,9 +520,9 @@ function heroCalendrier(evs, mois) {
     <div class="cal-hero-date" aria-hidden="true"><span>${esc(d.toLocaleDateString("fr-FR", { weekday: "long" }))}</span><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("fr-FR", { month: "long" }))}</span></div>
     <div class="cal-hero-txt"><span class="cal-hero-sur">${esc(dateDuJour())}</span><h1>Calendrier ${esc(nomCal(calId()))}</h1>
       <p>${actifs.length ? `Aujourd'hui : ${pluriel(actifs.length, "événement")}` : "Rien de prévu aujourd'hui"}${annules ? ` (${annules} annulé${annules > 1 ? "s" : ""})` : ""}</p><p class="cal-hero-suivant">${resume}</p></div>
-    ${jeSuisAdmin ? `<div class="cal-hero-actions"><button class="btn cal-hero-btn" type="button" data-ajout="${mois ? CAL.choisi : auj}">${ICO_PLUS}Ajouter un événement</button>
-      <button class="btn cal-hero-btn doux" type="button" data-import>${ICO_AGENDA}Importer un emploi du temps</button>
-      <button class="btn cal-hero-btn doux" type="button" data-calendriers>${ICONES.calendrier}Calendriers · ${esc(nomCal(CAL.cal))}</button></div>` : ""}
+    ${jeSuisAdmin ? `<div class="cal-hero-actions"><button class="btn cal-hero-btn" type="button" data-ajout="${mois ? CAL.choisi : auj}">${ICO_PLUS}<span>Ajouter<span class="cal-long"> un événement</span></span></button>
+      <button class="btn cal-hero-btn doux" type="button" data-import>${ICO_AGENDA}<span>Importer<span class="cal-long"> un emploi du temps</span></span></button>
+      <button class="btn cal-hero-btn doux" type="button" data-calendriers>${ICONES.calendrier}<span><span class="cal-long">Calendriers · </span>${esc(nomCal(CAL.cal))}</span></button></div>` : ""}
   </section>`;
 }
 
