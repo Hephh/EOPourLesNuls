@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=40">
+<link rel="stylesheet" href="style.css?v=41">
 </head>
 <body class="app">
 
@@ -237,7 +237,9 @@ const outilsAnnee = (a) => outilsVisibles().filter((o) => place(o).annee === a.i
 const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.enBeta || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || etatDe(k) !== "cache"; });
 /** Matières d'une année visibles ici, et « Autres » si des outils n'ont pas de matière. */
 const AUTRES = { id: "_autres", nom: "Autres", emoji: "📦", complet: "Autres outils", prof: "" };
-const matieresVisibles = (a) => matieresAnnee(a).filter((m) => !matiereMasquee(m)).concat(outilsAffiches(a).some((o) => !place(o).matiere) ? [AUTRES] : []);
+/** Matière dont tous les outils sont en validation (bêta) : cachée sur le site principal, comme ses outils. */
+const matiereEnBeta = (a, m) => !outilsMatiere(a, m).length && OUTILS.some((o) => { const p = place(o); return p.enBeta && p.annee === a.id && p.matiere?.id === m.id; });
+const matieresVisibles = (a) => matieresAnnee(a).filter((m) => !matiereMasquee(m) && !matiereEnBeta(a, m)).concat(outilsAffiches(a).some((o) => !place(o).matiere) ? [AUTRES] : []);
 const outilsMatiere = (a, m) => outilsAffiches(a).filter((o) => (place(o).matiere?.id || AUTRES.id) === m.id);
 const chapitresFermes = (o) => (o.categories || []).filter(([id]) => !(CAT.masquesBase[o.id] || []).includes(id) && ["ferme", "maint"].includes(etatDe("c:" + o.id + ":" + id)));
 /** Catégories d'un outil avec leur lien direct (chapitres pour T.O.G.), sans celles qui sont masquées : [{ id, nom, href, etat, cible, m, pct }]. */
@@ -315,7 +317,7 @@ function cartesAnnees() {
   return `<div class="annees-cartes">${CAT.annees.filter((a) => !anneeMasquee(a)).map((a) => {
     if (a.verrou) return `<div class="annee-carte verrou"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous || "Bientôt")}</small></div>`;
     if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-carte protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${maint ? ICONE_MAINT : ICONE_VERROU}</span><small>${esc(a.sous ? a.sous + " · " : "")}${maint ? "En maintenance" : "Accès restreint"}</small></a>`; }
-    const mats = matieresAnnee(a).filter((m) => !matiereMasquee(m)), nbO = outilsAnnee(a).length;
+    const mats = matieresAnnee(a).filter((m) => !matiereMasquee(m) && !matiereEnBeta(a, m)), nbO = outilsAnnee(a).length;
     return `<div class="annee-carte" style="--c: ${couleurAnnee(a)};">
       <a class="annee-carte-lien" href="#${esc(a.id)}"><span class="annee-carte-tete"><b>${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="${esc(a.nom)}">` : esc(a.nom)}</b><small>${esc(a.sous || "")}</small></span></a>
       ${mats.length ? `<span class="puces-mat">${mats.slice(0, 6).map((m) => `<a href="#${esc(a.id)}/${esc(m.id)}">${matiereOuverte(m) ? "" : iconeEtat(etatDe("m:" + m.id))}${esc(m.nom)}</a>`).join("")}</span>` : ""}
@@ -2174,6 +2176,9 @@ async function vueAdmin() {
     else vueMembres(onglets, liste);
   }
   vue.querySelectorAll("[data-onglet]").forEach((b) => (b.onclick = () => { ongletAdmin = b.dataset.onglet; vueAdmin(); }));
+  // accès direct à la version bêta, visible dans chaque onglet (sur le site principal seulement)
+  if (!C.BETA && r === rendu) $(".admin-onglets")?.insertAdjacentHTML("afterend", `<div class="groupe adm-beta-acces"><a class="ligne" href="${ADRESSE_BETA}index.html#admin" target="_blank" rel="noopener">
+    <span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Version bêta</b><small>Nouveautés en cours de validation (admin réorganisé, physiologie du SN), dans un nouvel onglet ; « Publier sur le site » depuis Organisation ▸ Version bêta</small></span><span class="chevron" aria-hidden="true">›</span></a></div>`);
 }
 
 /* ---------- Admin ▸ Tableau de bord ---------- */
@@ -2652,6 +2657,8 @@ async function historiqueVersions() {
    Chaque envoi sur une branche autre que main est publié par GitHub Actions sur le canal « beta » de Firebase Hosting : adresse séparée,
    mêmes comptes et mêmes données. Ouverte dans un nouvel onglet (lien : pas de fenêtre bloquée), comme l'observation d'un compte. */
 const ICONE_BETA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>`;
+/** Adresse fixe du canal de prévisualisation « beta » de Firebase Hosting (créée au premier envoi d'une branche). */
+const ADRESSE_BETA = "https://eopourlesnuls--beta-amsw522w.web.app/";
 async function ouvrirBeta() {
   ouvrirModal(`<h3>Version bêta</h3><p class="cal-import-aide">Connexion au compte Google du projet…</p>`, (m) => m.classList.add("modal-cal"));
   let b;
