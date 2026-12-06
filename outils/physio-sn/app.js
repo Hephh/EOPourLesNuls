@@ -341,6 +341,8 @@ const noteSur20 = (x) => (Math.round(x * 200) / 10).toString().replace(".", ",")
 /* ---------- fiches ---------- */
 const NOTE = { memo: "Mnémo", piege: "Piège", verif: "À vérifier", corr: "Corrigé", hors: "Hors cours" };
 const notes = (l) => (l && l.length ? `<div class="notes">${l.map(([k, t]) => `<p class="nt ${k}"><b>${NOTE[k]}</b><span>${t}</span></p>`).join("")}</div>` : "");
+/* passages marqués « +++ » ou « au partiel » dans les notes du propriétaire : citation sous le titre, texte repris surligné (mark.pn) */
+const sourcePn = (b) => (b.pn ? `<p class="pn-src"><b>Signalé dans les notes de cours</b>${b.pn.map((c) => `<q>${esc(c)}</q>`).join("")}<small>Passage repris : surligné dans le bloc.</small></p>` : "");
 const PAGES = { partiel: ["Annoncé au partiel", ""], memos: ["Moyens mnémotechniques", "memo"], pieges: ["Pièges", "piege"], corrections: ["Erreurs corrigées", "corr"], verifier: ["Points à vérifier", "verif"], chiffres: ["Chiffres à retenir", ""] };
 function vueFiches() {
   const h = $("v-fiches"), page = PAGES[arg[0]] ? arg[0] : null;
@@ -353,7 +355,7 @@ function vueFiches() {
       const fait = S.b.includes(b.id), figs = (b.s || []).map(figure).join("");
       const an = (b.an || []).filter((id) => CAS[id] && vu(CAS[id].ch)), lAn = an.length ? `<p class="an-liens">Annales : ${an.map((id) => `<a href="#annales/${id}">${esc(CAS[id].t)}</a>`).join(", ")}</p>` : "";
       const texte = `<div data-lex>${b.h || ""}${b.w === "pa" ? widgetPA() : b.w === "cond" ? widgetCond() : ""}${notes(b.n)}${lAn}</div>`;
-      return `<article class="dbloc${b.p ? " partiel-b" : ""}" id="bl-${b.id}"><h3>${esc(b.t)}${b.p ? ` <span class="partiel">Annoncé au partiel</span>` : ""}</h3>${b.large ? (b.h ? `<div data-lex>${b.h}</div>` : "") + figs + `<div data-lex>${notes(b.n)}</div>` : figs ? `<div class="bgrid">${texte}<div>${figs}</div></div>` : `<div class="etroit" style="margin-inline:0;max-width:820px">${texte}</div>`}
+      return `<article class="dbloc${b.p ? " partiel-b" : ""}" id="bl-${b.id}"><h3>${esc(b.t)}${b.p ? ` <span class="partiel">Annoncé au partiel</span>` : ""}</h3>${sourcePn(b)}${b.large ? (b.h ? `<div data-lex>${b.h}</div>` : "") + figs + `<div data-lex>${notes(b.n)}</div>` : figs ? `<div class="bgrid">${texte}<div>${figs}</div></div>` : `<div class="etroit" style="margin-inline:0;max-width:820px">${texte}</div>`}
         <button class="btn compris${fait ? " fait" : ""}" type="button" data-act="bloc" data-b="${b.id}" aria-pressed="${fait}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${fait ? "Bloc acquis" : "Marquer comme acquis"}</span></button></article>`;
     }).join("")
     + `<div class="fin"><h3>Vérifier ce chapitre</h3><div class="btns"><button class="btn btn-primary" type="button" data-act="verif-ch" data-ch="${ch}">10 questions sur ce chapitre</button>${cas ? `<a class="btn" href="#annales/${ch}">${pl(cas, "question d'annale", "questions d'annales")}</a>` : ""}${suiv ? `<a class="btn" href="#fiches/${suiv}">Chapitre suivant : ${esc(NOMS[suiv])}</a>` : ""}</div></div>`;
@@ -361,9 +363,9 @@ function vueFiches() {
   if (h.querySelector(".wpa")) majPA();
 }
 function pageTransverse(page) {
-  if (page === "partiel") return `<p class="sub">Points que l'enseignant a annoncés pour le partiel (notes de cours) et sujets des annales les mieux notés.</p>` + chsVus().map((ch) => {
+  if (page === "partiel") return `<p class="sub">Points que l'enseignant a annoncés pour le partiel : passages marqués « +++ » ou « au partiel » dans les notes de cours (cités), et sujets des annales les mieux notés.</p>` + chsVus().map((ch) => {
     const l = H.fiches[ch].blocs.filter((b) => b.p);
-    return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><ul class="prog-l">${l.map((b) => `<li><a href="#fiches/${ch}/${b.id}"><span><b>${esc(b.t)}</b>${(b.an || []).length ? `<small>Annales : ${b.an.filter((id) => CAS[id]).map((id) => esc(CAS[id].t)).join(", ")}</small>` : ""}</span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>`).join("")}</ul>` : "";
+    return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><ul class="prog-l">${l.map((b) => `<li><a href="#fiches/${ch}/${b.id}"><span><b>${esc(b.t)}</b>${b.pn ? `<small>Notes de cours : ${b.pn.map((c) => "« " + esc(c) + " »").join(" ; ")}</small>` : ""}${(b.an || []).length ? `<small>Annales : ${b.an.filter((id) => CAS[id]).map((id) => esc(CAS[id].t)).join(", ")}</small>` : ""}</span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>`).join("")}</ul>` : "";
   }).join("");
   if (page === "chiffres") return chsVus().map((ch) => { const l = H.chiffres.filter((c) => c.ch === ch); return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><table class="chif"><tbody>${l.map((c) => `<tr><td>${esc(c.q)}</td><td>${esc(c.r)}</td></tr>`).join("")}</tbody></table>` : ""; }).join("");
   const k = PAGES[page][1];

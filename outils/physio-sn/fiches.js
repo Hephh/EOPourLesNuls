@@ -1,5 +1,6 @@
 /* Physiologie du système nerveux (P2) : fiches. Un chapitre = des blocs { id, t: titre, h: texte (HTML), s: schéma(s) de
-   schemas.js, w: widget interactif (pa, cond), n: notes, p: 1 si l'enseignant l'a annoncé au partiel, an: annales liées }.
+   schemas.js, w: widget interactif (pa, cond), n: notes, p: 1 si l'enseignant l'a annoncé au partiel, pn: passages
+   marqués « +++ » ou « au partiel » dans les notes du propriétaire (cités tels quels ; le texte repris est entouré de <mark class="pn">), an: annales liées }.
    Notes : [type, texte], type = memo (mnémotechnique), piege, verif (à vérifier), corr (corrigé : erreur des notes ou des
    corrigés qui circulent), hors (hors cours). Source : notes de cours (cours dicté d'après Tortora et Derrickson,
    « Principes d'anatomie et de physiologie »), notes d'autres élèves pour l'encéphale. Les id ne changent jamais (progression).
@@ -132,10 +133,10 @@ signaux: { resume: "Comment un neurone fabrique et conduit un signal : canaux, p
         ["Mécanosensible", "Sous une stimulation mécanique : étirement, pression, vibration", "<b>PG</b> (potentiel récepteur)"]]),
     n: [["memo", "<b>F-V-L-M</b> : « <b>F</b>aites <b>V</b>ite, <b>L</b>e <b>M</b>atch ». Le <b>V</b>oltage fait le PA ; <b>L</b>igand et <b>M</b>écano font les PG."],
       ["piege", "Annale (5,5 points) : citer les 4, expliquer chacun, puis dire pour 3 d'entre eux le phénomène électrique. Ne pas oublier le canal de fuite."]] },
-  { id: "sig-repos", t: "Le potentiel de repos", s: ["repos"], p: 1, an: ["a2"],
+  { id: "sig-repos", t: "Le potentiel de repos", s: ["repos"], p: 1, an: ["a2"], pn: ["Le potentiel de repos tient d'une part à la faible accumulation d'ions négatifs […] énergie potentielle. +++++"],
     h: ul(["Au repos, l'intérieur est négatif par rapport à l'extérieur : en général <b>−70 mV</b> (de −40 à −90 mV selon les neurones).",
-      "Il tient à une <b>faible accumulation d'ions négatifs</b> dans le cytoplasme, juste contre la <b>face interne</b> de la membrane, et à une <b>faible accumulation d'ions positifs</b> dans le liquide extracellulaire, juste contre la <b>face externe</b>.",
-      "Cette séparation de charges est une <b>énergie potentielle</b>. Elle n'existe qu'au voisinage de la membrane : le reste du cytoplasme et du liquide extracellulaire est <b>électriquement neutre</b>.",
+      "<mark class=\"pn\">Il tient à une <b>faible accumulation d'ions négatifs</b> dans le cytoplasme, juste contre la <b>face interne</b> de la membrane, et à une <b>faible accumulation d'ions positifs</b> dans le liquide extracellulaire, juste contre la <b>face externe</b>.</mark>",
+      "<mark class=\"pn\">Cette séparation de charges est une <b>énergie potentielle</b>.</mark> Elle n'existe qu'au voisinage de la membrane : le reste du cytoplasme et du liquide extracellulaire est <b>électriquement neutre</b>.",
       "Plus la répartition des charges est inégale, plus le potentiel de repos est grand.",
       "Liquide extracellulaire riche en <b>Na⁺</b> (et Cl⁻) ; cytoplasme riche en <b>K⁺</b> (et anions protéiques). Les <b>pompes Na⁺/K⁺</b> (ATP) font sortir 3 Na⁺ et entrer 2 K⁺ : elles entretiennent ces différences."]),
     n: [["memo", "Comme une pile : les charges sont rangées de part et d'autre de la membrane, pas dans tout le volume. « <b>Na</b>ge dehors, <b>K</b>aché dedans. »"],
@@ -212,12 +213,12 @@ synapse: { resume: "Le passage d'un neurone à l'autre : synapse électrique ou 
       "<b>Temporelle</b> : neurotransmetteur libéré <b>plusieurs fois, rapidement, par un seul bouton</b>.",
       "Les deux se combinent ; PPSE et PPSI s'additionnent : si la somme atteint le seuil, un PA naît."]),
     n: [["memo", "Spatiale = plusieurs <b>endroits</b> ; temporelle = plusieurs <b>moments</b>."]] },
-  { id: "syn-nt", t: "Neurotransmetteurs à petites molécules", p: 1,
-    h: `<p>Près d'une centaine connus. <b>Beaucoup de neurotransmetteurs sont aussi des hormones</b>, et certains neurones du SNC sont des cellules endocrines. Deux catégories : petites molécules et neuropeptides.</p>`
+  { id: "syn-nt", t: "Neurotransmetteurs à petites molécules", p: 1, pn: ["De nombreux neurotransmetteurs sont aussi des hormones +++", "Ces 3 neurotransmetteurs font partie de la famille des : catécholamines ++"],
+    h: `<p>Près d'une centaine connus. <mark class="pn"><b>Beaucoup de neurotransmetteurs sont aussi des hormones</b></mark>, et certains neurones du SNC sont des cellules endocrines. Deux catégories : petites molécules et neuropeptides.</p>`
       + tab(["Neurotransmetteur", "Effets"], [
         ["Acétylcholine (ACh)", "SNP : <b>excitatrice</b> à la jonction neuromusculaire, <b>inhibitrice</b> sur le cœur. SNC : éveil cortical, attention, concentration, apprentissage, mémoire, stratégie"],
         ["Acides aminés", "<b>Glutamate</b> : principal excitateur du SNC ; aspartate : excitateur ; <b>GABA</b> : principal inhibiteur du SNC (environ un tiers des synapses de l'encéphale)"],
-        ["Amines biogènes (acides aminés décarboxylés)", "<b>Catécholamines</b> : adrénaline, noradrénaline (éveil, rêve, humeur), dopamine (émotions, plaisir, dépendance ; tonus des muscles squelettiques). Et la <b>sérotonine</b> : perception sensorielle, thermorégulation, humeur, appétit, sommeil"],
+        ["Amines biogènes (acides aminés décarboxylés)", "<mark class=\"pn\"><b>Catécholamines</b> : adrénaline, noradrénaline</mark> (éveil, rêve, humeur), <mark class=\"pn\">dopamine</mark> (émotions, plaisir, dépendance ; tonus des muscles squelettiques). Et la <b>sérotonine</b> : perception sensorielle, thermorégulation, humeur, appétit, sommeil"],
         ["ATP et purines", "Excitateurs, dans le SNC et le SNP"],
         ["Monoxyde d'azote (NO)", "Gaz <b>jamais stocké</b>, fabriqué à la demande, action immédiate. SNC : mémoire, apprentissage. SNP : vasodilatation, érection"]]),
     n: [["memo", "Catécholamines : « <b>A</b>dèle <b>N</b>e <b>D</b>ort pas » : Adrénaline, Noradrénaline, Dopamine."],
@@ -303,16 +304,16 @@ moelle: { resume: "La moelle épinière, autoroute et centre réflexe : protecti
 
 /* =================================================================== réflexes */
 reflexes: { resume: "Annoncé au partiel : la définition du réflexe, l'arc réflexe et ses cinq éléments, le réflexe myotatique pas à pas.", blocs: [
-  { id: "rf-def", t: "Définition et classement", p: 1, an: ["a13"],
-    h: `<p class="def-forte"><b>Réflexe</b> : série d'actions <b>rapides</b>, <b>automatiques</b> et <b>involontaires</b>, déclenchée en réponse à un <b>stimulus particulier</b>.</p>`
+  { id: "rf-def", t: "Définition et classement", p: 1, an: ["a13"], pn: ["Les réflexes et arc-réflexes +++ (au partiel)", "+++ Réflexe : une série d'actions rapides, automatiques, et involontaires déclenchée en réponse à des stimuli particuliers."],
+    h: `<p class="def-forte"><mark class="pn"><b>Réflexe</b> : série d'actions <b>rapides</b>, <b>automatiques</b> et <b>involontaires</b>, déclenchée en réponse à un <b>stimulus particulier</b>.</mark></p>`
       + tab(["Critère", "Types"], [
         ["Origine", "<b>Innés</b> (inconditionnés) : retirer la main d'une plaque chaude avant même de sentir la chaleur. <b>Acquis</b> (conditionnés) : freinage d'urgence en voiture"],
         ["Lieu d'intégration", "<b>Spinaux</b> : substance grise de la moelle. <b>Crâniens</b> : tronc cérébral"],
         ["Effecteur", "<b>Somatiques</b> : muscles squelettiques. <b>Autonomes</b> (viscéraux) : muscles lisses, muscle cardiaque, glandes, hors de la conscience"]])
       + `<p>Prévisibles et reproductibles : ils renseignent sur l'état du système nerveux.</p>`,
     n: [["memo", "<b>R-A-I</b> : <b>R</b>apide, <b>A</b>utomatique, <b>I</b>nvolontaire… en réponse à un stimulus."], ["corr", "Les notes écrivent « acquis ou inconditionnés » : les réflexes acquis sont <b>conditionnés</b>."]] },
-  { id: "rf-arc", t: "L'arc réflexe : cinq éléments", s: ["arc-reflexe"], p: 1, an: ["a13"],
-    h: `<p><b>Arc réflexe</b> : trajet suivi par les influx nerveux qui produisent un réflexe.</p>`
+  { id: "rf-arc", t: "L'arc réflexe : cinq éléments", s: ["arc-reflexe"], p: 1, an: ["a13"], pn: ["Les réflexes et arc-réflexes +++ (au partiel)", "+++ Arc réflexe : le trajet qu'empruntent les influx nerveux qui produisent les réflexes. Cet arc réflexe se compose de 5 éléments fonctionnels."],
+    h: `<p><mark class="pn"><b>Arc réflexe</b> : trajet suivi par les influx nerveux qui produisent un réflexe.</mark></p>`
       + ol(["<b>Récepteur sensoriel</b> : extrémité distale d'un neurone sensitif (dendrite), avec ou sans cellule associée ; le stimulus y fait naître un PG puis, au seuil, un PA.",
         "<b>Neurone sensitif</b> (afférent) : l'influx suit l'axone jusqu'aux terminaisons, dans la substance grise de la moelle (ou du tronc cérébral).",
         "<b>Centre d'intégration</b> : une ou plusieurs régions de substance grise. Une seule synapse : arc <b>monosynaptique</b> ; un ou plusieurs interneurones : arc <b>polysynaptique</b> (le plus fréquent).",
