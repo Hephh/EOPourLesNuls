@@ -1632,7 +1632,11 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-ag-corps small { color: var(--muted); font-size: .82rem; }
 .cal-ag-det { display: flex; flex-wrap: wrap; gap: 2px 12px; }
 .cal-ag-det span { display: inline-flex; align-items: center; gap: 4px; }
-.cal-ag-det svg { width: 14px; height: 14px; }
+.cal-ag-det svg { width: 15px; height: 15px; color: var(--ev-trait); }
+/* Enseignant et salle : bien lisibles (la note reste en retrait) */
+.cal-ag-corps .cal-ag-det { color: var(--text); font-size: .88rem; font-weight: 600; }
+.cal-bloc small:not(.cal-note) { color: var(--text); font-weight: 600; }
+.cal-bloc .cal-salle svg { color: var(--ev-trait); }
 .cal-ag.examen .cal-ag-corps { border-left-color: var(--ko); background: var(--ko-soft); box-shadow: inset 0 0 0 1.5px var(--ko); }
 .cal-ag.examen .cal-nom { color: var(--ko); }
 .cal-ag.passe { opacity: .7; }
