@@ -546,4 +546,8 @@ S["nerf-il"] = { o: ["nerf"], cr: SERVIER, l: "Un nerf : faisceaux d'axones ento
 svg: ILL("nerf.webp", 360, 178,
   [[1, 75, 94], [2, 195, 47], [3, 300, 145, 304, 106], [4, 275, 162, 226, 112], [5, 110, 20, 171, 94]],
   ["Enveloppe conjonctive (épinèvre)", "Faisceau d'axones", "Axone myélinisé", "Vaisseaux sanguins", "Tissu conjonctif"], "Structure d'un nerf, illustration légendée", 1) };
+S["glie-il"] = { o: ["encephale"], cr: SERVIER, l: "Les quatre gliocytes du SNC.",
+svg: svg(360, 340, `<image href="physio-sn/img/glie-snc.webp" x="0" y="0" width="360" height="302"/>`
+  + [[90, 144, "Astrocyte", "BHE, soutien des neurones"], [270, 144, "Oligodendrocyte", "myéline du SNC"], [90, 316, "Microglie", "phagocytose"], [270, 316, "Épendymocyte", "ventricules, LCR"]]
+    .map(([x, y, t, s]) => T(x, y, t, "tb ts2") + T(x, y + 16, s, "ts tm")).join(""), "Gliocytes du SNC, illustrations") };
 })();

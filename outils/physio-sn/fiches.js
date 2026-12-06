@@ -81,7 +81,7 @@ cellules: { resume: "Deux familles de cellules : les neurones conduisent, les gl
       + ol(["ils ne produisent ni ne transmettent de <b>potentiels d'action</b> ;", "ils peuvent <b>se diviser</b> et se multiplier chez l'adulte ;", "ils sont <b>plus petits</b> mais <b>5 à 50 fois plus nombreux</b>."])
       + `<p>Après une lésion ou une maladie, des gliocytes comblent la place des neurones disparus.</p>`,
     n: [["memo", "SNC : « <b>A</b>h <b>O</b>ui, <b>M</b>a <b>É</b>quipe » (Astrocytes, Oligodendrocytes, Microglie, Épendymocytes). SNP : <b>S</b>chwann et <b>S</b>atellites, les deux <b>S</b>."]] },
-  { id: "cel-glie-snc", t: "Gliocytes du SNC", p: 1, an: ["a5", "a11"],
+  { id: "cel-glie-snc", t: "Gliocytes du SNC", s: ["glie-il"], p: 1, an: ["a5", "a11"],
     h: tab(["Gliocyte", "Aspect", "Fonctions"], [
         ["Astrocyte", "Le plus nombreux et le plus grand ; en étoile, nombreux prolongements qui entourent les capillaires", "Acteur principal de la <b>barrière hémato-encéphalique</b> (protège des substances du sang) ; soutien (microfilaments) ; maintien du milieu chimique propice aux influx ; rôle supposé dans la formation des synapses, l'apprentissage et la mémoire ; chez l'embryon, croissance et migration des neurones"],
         ["Oligodendrocyte", "Ressemble à l'astrocyte, plus petit, moins de prolongements", "Forme et entretient la <b>gaine de myéline du SNC</b>, sur plusieurs axones ou plusieurs segments d'un même axone"],
