@@ -91,10 +91,11 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   (en plus de `viscere/style.css`). Onglets : Programme, Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
   réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
   chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Écoute (demandée le 03/12/2026 : « un moyen d'apprentissage différent
-  comme podcast ») : « voix du site » = fichiers MP3 générés à l'avance (04/12/2026, « la voix est horrible, trop monotone ») avec Piper,
-  voix française Siwis (CC BY 4.0, crédit dans À propos ▸ Contenus), un fichier par segment dans `outils/hematologie/audio/<cleAudio(texte)>.mp3`,
+  comme podcast ») : « voix du site » = fichiers MP3 générés à l'avance (04/12/2026, « la voix est horrible, trop monotone ») avec Google Cloud
+  Text-to-Speech (06/12/2026, à la place de Piper), voix `fr-FR-Chirp3-HD-Charon` choisie par le propriétaire parmi trois essais (crédit dans
+  À propos ▸ Contenus ; clé d'API dans `GOOGLE_TTS_API_KEY`, projet Google Cloud séparé, jamais dans le dépôt), un fichier par segment dans `outils/hematologie/audio/<cleAudio(texte)>.mp3`,
   liste `audio/index.js` (`window.HEMATO_AUDIO`) ; **tout changement de texte d'une fiche, question, chiffre ou définition : relancer
-  `outils/hematologie/generer-audio.py`** (mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
+  `python3 outils/generer-audio.py --module hematologie`** (commun aux deux modules, mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
   tableaux linéarisés, symboles et unités en toutes lettres, notes mémo/piège/à vérifier), Questions, Chiffres, Définitions : énoncé, silence de
   3, 5 ou 8 s pour chercher, puis réponse ; par chapitre ; vitesse ×0,8 à ×1,5, voix française au choix ; précédent, répéter, suivant, liste ;
   moteur de l'Écoute commun avec la physiologie du SN : `outils/ecoute/moteur.js` (`window.creerEcoute(o)`, chargé avant app.js ; app.js ne
@@ -132,7 +133,7 @@ Le propriétaire débute : réponds en français et résume en une phrase ce que
   aucune étiquette hors du cadre ni superposée, à 360 px, à chaque étape (mesuré le 06/12/2026 ; refaire la mesure après toute retouche).
   Progression : localStorage `physio-sn` (synchronisée par `enregistrerModule`), maîtrise `maitrise:physio-sn` ; `revision.html` (`MODULES_CAS`).
   Écoute : même moteur que l'hématologie (`ecoute/moteur.js`), localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
-  `audio/index.js` (`window.PHYSIOSN_AUDIO`, vide tant qu'ils ne sont pas générés : voix de l'appareil). Écarts entre notes, corrigés et manuel :
+  `audio/index.js` (`window.PHYSIOSN_AUDIO`), même voix Google Charon ; **tout changement de texte : relancer `python3 outils/generer-audio.py --module physio-sn`**. Écarts entre notes, corrigés et manuel :
   « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et

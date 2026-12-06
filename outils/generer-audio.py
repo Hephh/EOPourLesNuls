@@ -20,7 +20,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 MODULES = {"hematologie": ("HEMATO", "HEMATO_AUDIO"), "physio-sn": ("PHYSIOSN", "PHYSIOSN_AUDIO")}
-VOIX = "fr-FR-Chirp3-HD-Leda"
+VOIX = "fr-FR-Chirp3-HD-Charon"
 API = "https://texttospeech.googleapis.com/v1/"
 
 # Export des segments : la page est ouverte sans Firebase (compte.js remplacé par un bouchon), seul le JavaScript du module compte.
@@ -67,6 +67,9 @@ def appel(chemin, corps=None):
         except urllib.error.HTTPError as e:
             if e.code in (429, 500, 502, 503, 504) and essai < 5: time.sleep(2 ** essai); continue
             sys.exit(f"API Text-to-Speech : {e.code} {e.read().decode('utf-8', 'replace')[:400]}")
+        except (urllib.error.URLError, ConnectionError, TimeoutError):
+            if essai < 5: time.sleep(2 ** essai); continue
+            raise
 
 def synthese(texte, voix):
     r = appel("text:synthesize", {"input": {"text": texte}, "voice": {"languageCode": "fr-FR", "name": voix},
@@ -98,11 +101,13 @@ def main():
     voulus = dict(seg)
     for f in os.listdir(sortie):
         if f.endswith(".mp3") and (a.tout or f[:-4] not in voulus): os.unlink(os.path.join(sortie, f))
-    a_faire = [(k, t) for k, t in voulus.items() if not os.path.exists(os.path.join(sortie, k + ".mp3"))]
+    a_faire = [(k, t) for k, t in voulus.items() 
+              if not os.path.exists(f := os.path.join(sortie, k + ".mp3")) or not os.path.getsize(f)]  # fichier vide = à refaire
     print(len(voulus), "textes,", len(a_faire), "à générer,", sum(len(t) for _, t in a_faire), "caractères")
     def un(kt):
         k, t = kt
-        open(os.path.join(sortie, k + ".mp3"), "wb").write(synthese(t, a.voix))
+        son = synthese(t, a.voix)  # avant open() : jamais de fichier vide si l'appel échoue
+        open(os.path.join(sortie, k + ".mp3"), "wb").write(son)
     with ThreadPoolExecutor(6) as ex:
         for n, _ in enumerate(ex.map(un, a_faire), 1):
             if n % 100 == 0: print(n, "/", len(a_faire), flush=True)

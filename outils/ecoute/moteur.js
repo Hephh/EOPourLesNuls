@@ -18,7 +18,7 @@ const ECFG = (() => { try { return Object.assign({ mode: "fiche", ch: "", vit: 1
 if (o.migrerVoix && !ECFG.v2) { ECFG.v2 = 1; ECFG.voix = ""; } // 04/12/2026 (hématologie) : voix du site par défaut, même si une voix de l'appareil avait été choisie
 const ecSave = () => { try { localStorage.setItem(o.cle, JSON.stringify(ECFG)); } catch (e) {} };
 const VOIX_OK = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
-/* voix du site : fichiers MP3 générés à l'avance (Piper, voix Siwis, outils/hematologie/generer-audio.py), un par segment,
+/* voix du site : fichiers MP3 générés à l'avance (Google Cloud Text-to-Speech, voix Chirp 3 HD Charon, outils/generer-audio.py), un par segment,
    nommés d'après le texte (cleAudio) ; liste o.audio (window.HEMATO_AUDIO…). Segment sans fichier ou illisible : voix de l'appareil. */
 const cleAudio = (t) => { let h = 0x811c9dc5; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(16).padStart(8, "0") + t.length.toString(36); };
 const AUDIO_OK = !!o.audio && typeof Audio !== "undefined";
