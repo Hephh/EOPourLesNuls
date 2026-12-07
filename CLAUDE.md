@@ -203,6 +203,20 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (ton, vouvoiement, pas d'emoji, couleurs de style.css, pas de framework ni de build).
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).
 
+## Skills : déclenchement automatique
+Demande du 07/12/2026 : « gère tout seul l'utilisation des skills ». Claude choisit et lance les skills sans attendre qu'on les nomme,
+selon la taille de la tâche ; il ne demande pas la permission et ne cite la skill utilisée qu'en une courte mention.
+- Petite retouche (texte, couleur, bug évident, une ou deux lignes) : aucune skill, ou `ponytail` seulement.
+- Bug, comportement inattendu, page cassée : `systematic-debugging` (ou `diagnosing-bugs` pour une lenteur).
+- Nouvelle fonctionnalité ou changement sur plusieurs fichiers : `brainstorming` (court, sans questions inutiles quand la demande est claire),
+  puis `writing-plans` et `executing-plans` ; `test-driven-development` / `tdd` pour la logique testable (`tests/*.test.mjs`).
+- Interface nouvelle ou refonte visuelle : `frontend-design` et `impeccable` (retouche d'une interface existante : `impeccable` seul) ;
+  schéma : `diagram-design` ou `anatomy`.
+- Avant d'annoncer « terminé » : `verification-before-completion` (captures à 360 px et sur ordinateur, tests, aucun lien cassé).
+- Audit ou revue demandés : `ponytail-audit`, `ponytail-review`, `impeccable audit`. Plan à éprouver : `grill-me`. Lenteur de chargement : `web-perf`.
+Les règles de ce fichier priment sur les skills : pas de pull request ni de worktree, pas de push sur `main` sans accord (« Publier sur le site ? »),
+vouvoiement, pas d'emoji, couleurs de style.css, ni framework ni build.
+
 ## Ajouter un outil
 1. Créer `outils/<id>.html` (minuscules, tirets, sans accents ni espaces).
    Pour un QCM : copier le modèle, changer le titre et l'emoji de l'en-tête, remplacer seulement `QUESTIONS`.
