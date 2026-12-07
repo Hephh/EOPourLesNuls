@@ -1928,9 +1928,22 @@ html[data-observation] .beta-panneau { bottom: calc(var(--nav-h) + env(safe-area
 .fiche-tete small { display: block; overflow-wrap: anywhere; }
 .fiche-tete .acces-badge { display: inline-block; margin-top: 6px; }
 .fiche-acces { display: grid; gap: 6px; margin-top: 4px; }
-.fiche-acces .ligne { padding-inline: 0; }
-.fiche-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line-2); }
-.fiche-actions .btn-sm { min-height: 44px; }
+/* Fiche d'une personne (Admin ▸ Personnes) : actions rapides, encadrés Accès et Compte, boutons toujours visibles en bas */
+.fiche-rapide { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.fiche-rapide .btn { gap: 8px; }
+.fiche-rapide svg { width: 18px; height: 18px; }
+.fiche-vide { display: flex; align-items: center; gap: 8px; margin: 4px 0 0 !important; padding: 10px 12px; border-radius: 12px; background: var(--bg-2); font-size: .85rem !important; }
+.fiche-vide svg { flex: none; width: 18px; height: 18px; }
+.fiche-titre { margin: 14px 0 0; color: var(--muted); font-size: .76rem; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.modal .fiche-groupe { margin: 0; box-shadow: none; }
+.fiche-groupe .ligne { padding-inline: 14px; }
+.fiche-groupe .ligne.colonne { gap: 8px; }
+.fiche-groupe .ligne-ico svg { width: 20px; height: 20px; vertical-align: middle; }
+.fiche-groupe .ligne:not(.danger) .ligne-ico { color: var(--muted); }
+.fiche-groupe .champ-lab { margin: 0; }
+.fiche-groupe .champ-lab small { color: var(--muted); font-weight: 500; }
+.fiche-groupe .ligne.danger .ligne-txt b { color: var(--ko); }
+.fiche-pied { position: sticky; bottom: -20px; z-index: 1; display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; margin: 6px -20px -20px; padding: 12px 20px 16px; border-top: 1px solid var(--line-2); background: var(--surface); }
 @media (max-width: 599px) {
   .adm-filtres .segmente { width: 100%; }
   .adm-filtres .segmente button { min-height: 44px; }

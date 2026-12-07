@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=47">
 </head>
 <body class="app">
 
@@ -2158,6 +2158,8 @@ let cacheAdmin = null; // { t, d } : comptes et membres, relus au plus une fois 
 let triPersonnes = "recents", cherchePersonnes = "", filtrePersonnes = "tous";
 let outilDeplie = "", chercheOutils = "", filtreOutils = "";
 const ICO_EXTERNE = svg('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>');
+const ICO_OEIL = svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
+const ICO_PAUSE = svg('<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>');
 const ICO_COCHE = svg('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>');
 
 async function donneesAdmin(force) {
@@ -2399,8 +2401,8 @@ function fichePersonne(l, mode) {
       <div class="stat-tuile"><b>${C.serieJours(a)}</b><span>jours de suite</span></div>
       <div class="stat-tuile"><b>${Array.isArray(m.favoris) ? m.favoris.length : 0}</b><span>favoris</span></div>
     </div>
-    <p class="sub fiche-sous">Parties sur 14 jours</p>
-    ${barresJours(jours.map((x) => Number(a[C.jourCle(x)]) || 0), jours, "parties")}
+    ${(() => { const v = jours.map((x) => Number(a[C.jourCle(x)]) || 0), n = v.reduce((x, y) => x + y, 0);
+      return n ? `<p class="sub fiche-sous">Parties sur 14 jours · ${n}</p>${barresJours(v, jours, "parties")}` : `<p class="fiche-vide">${ICONES.graphique}Aucune partie ces 14 derniers jours</p>`; })()}
     ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
   const hist = () => historiqueMembre({ uid: l.uid, nom: l.nom });
   if (l.admin) return ouvrirModal(`${tete}${stats}<p class="sub">Compte d'administration : il entre toujours et ne peut pas être suspendu.</p>
@@ -2416,20 +2418,24 @@ function fichePersonne(l, mode) {
     };
   });
   const c = l.compte || {}, suspendu = c.statut === "suspendu", enAttente = cl === "attente";
-  ouvrirModal(`${tete}${stats}
+  const ligneF = (id, ico, titre, sous, fin = `<span class="chevron" aria-hidden="true">${CHEVRON}</span>`, cls = "") => `<button class="ligne${cls}" type="button" id="${id}"><span class="ligne-ico" aria-hidden="true">${ico}</span><span class="ligne-txt"><b>${titre}</b><small>${sous}</small></span>${fin}</button>`;
+  ouvrirModal(`${tete}
     <form id="f-acces" class="fiche-acces" novalidate>
-      <p class="sub fiche-sous">Accès</p>
-      ${champDuree(c.expire)}
-      <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Réglages par défaut : rien de masqué ni en maintenance")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
-      <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
-      <label class="champ-lab" for="cpt-note">Note (visible par l'admin seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
-      <div class="modal-btns"><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer l'accès"}</button><button class="btn" type="button" data-fermer>Fermer</button></div>
-      <div class="fiche-actions">
-        <button class="btn btn-sm" type="button" id="cpt-hist">Historique</button>
-        <button class="btn btn-sm" type="button" id="cpt-obs">Observer ce compte</button>
-        ${l.email ? `<button class="btn btn-sm" type="button" id="cpt-mdp">Réinitialiser le mot de passe</button>` : ""}
-        <button class="btn btn-sm btn-danger" type="button" id="cpt-suppr">Supprimer le compte</button>
+      <div class="fiche-rapide"><button class="btn" type="button" id="cpt-hist">${ICO_HEURE}Historique</button><button class="btn" type="button" id="cpt-obs">${ICO_OEIL}Observer</button></div>
+      ${stats}
+      <h4 class="fiche-titre">Accès</h4>
+      <div class="groupe fiche-groupe">
+        <div class="ligne colonne">${champDuree(c.expire)}</div>
+        ${ligneF("cpt-contenus", ICONE.grille, "Contenus de ce compte", esc(resumeCompte(l.compte) || "Réglages par défaut : rien de masqué ni en maintenance"))}
+        <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-ico" aria-hidden="true">${ICO_PAUSE}</span><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
+        <div class="ligne colonne"><label class="champ-lab" for="cpt-note">Note <small>(visible par l'admin seul)</small></label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…"></div>
       </div>
+      <h4 class="fiche-titre">Compte</h4>
+      <div class="groupe fiche-groupe">
+        ${l.email ? ligneF("cpt-mdp", ICONES.mail, "Réinitialiser le mot de passe", "E-mail envoyé à " + esc(l.email)) : ""}
+        ${ligneF("cpt-suppr", ICONES.poubelle, "Supprimer le compte", "Progression, favoris et profil effacés définitivement", "", " danger")}
+      </div>
+      <div class="fiche-pied"><button class="btn" type="button" data-fermer>Fermer</button><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer"}</button></div>
     </form>`, (f) => {
     const duree = brancherDuree(f), susp = $("#cpt-susp", f);
     $("#cpt-contenus", f).onclick = () => (mode === "invitation" && !l.compte ? toast("Compte en attente : valider d'abord son accès") : contenusCompte(l));
