@@ -493,7 +493,7 @@ function vueSemaineCal(evs) {
     ${journee ? `<div class="cal-g-ligne cal-g-journee"><span class="cal-g-lab">Journée</span>${jours.map((j) => `<div>${du(j).filter((e) => !e.debut).map((e) => `<button class="cal-mini${classeEv(e)}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">${typeEv(e).examen ? `<b>${typeEv(e).nom}</b> ` : ""}${esc(nomEv(e))}</button>`).join("")}</div>`).join("")}</div>` : ""}
     <div class="cal-g-ligne cal-g-corps">
       <div class="cal-g-heures" aria-hidden="true">${Array.from({ length: h1 - h0 - 1 }, (_, k) => `<span style="--k:${k + 1}">${h0 + k + 1}h</span>`).join("")}</div>
-      ${jours.map((j) => `<div class="cal-g-col${j === auj ? " auj" : ""}${j < auj ? " passe" : ""}" aria-label="${esc(dateLongue(j))}">${placerJour(du(j)).map((x) => blocEv(x, h0)).join("")}${j === auj && ligneNow ? `<i class="cal-maintenant" style="--d:${m - h0 * 60}"></i>` : ""}</div>`).join("")}
+      ${jours.map((j) => `<div role="group" class="cal-g-col${j === auj ? " auj" : ""}${j < auj ? " passe" : ""}" aria-label="${esc(dateLongue(j))}">${placerJour(du(j)).map((x) => blocEv(x, h0)).join("")}${j === auj && ligneNow ? `<i class="cal-maintenant" style="--d:${m - h0 * 60}"></i>` : ""}</div>`).join("")}
     </div></div>`;
   const choisi = du(CAL.choisi);
   const bande = `<div class="cal-bande" role="group" aria-label="Jours de la semaine">${tous.map((j, i) => {

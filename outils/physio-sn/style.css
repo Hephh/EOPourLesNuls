@@ -521,7 +521,7 @@ mark.pn{background:linear-gradient(transparent 55%,color-mix(in srgb,var(--accen
 .yt:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
 
 /* illustrations libres (Servier Medical Art) : numéros posés sur l'image, crédit sous la légende */
-.fig-cr{display:block;margin-top:4px;font-size:.78em;color:var(--texte-doux,var(--at-ink2))}
+.fig-cr{display:block;margin-top:4px;font-size:.78em;color:var(--muted)}
 .fig-cr a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .il-fl{fill:none;stroke:var(--at-ink);stroke-width:1.1}
 .il-pt{fill:var(--at-ink)}
