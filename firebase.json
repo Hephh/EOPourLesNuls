@@ -6,8 +6,7 @@
     "headers": [
       { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
       { "source": "**/*.@(html|js|css|json|webmanifest)", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
-      { "source": "/beta.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "https://eopourlesnuls.web.app" }] },
-      { "source": "**/*.mp3", "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }] }
+      { "source": "/beta.json", "headers": [{ "key": "Access-Control-Allow-Origin", "value": "https://eopourlesnuls.web.app" }] }
     ]
   },
   "firestore": {

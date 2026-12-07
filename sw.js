@@ -5,9 +5,11 @@
 const CACHE = "eopourlesnuls-v1";
 
 self.addEventListener("install", () => self.skipWaiting());
-// À l'activation : retirer du cache principal les fichiers audio et les anciennes versions déjà rangés par l'ancien service worker
+// À l'activation : effacer l'ancien cache audio (onglet Écoute retiré le 07/12/2026), et retirer du cache principal
+// les fichiers audio et les anciennes versions déjà rangés par l'ancien service worker
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
   await self.clients.claim();
+  await caches.delete("eopourlesnuls-audio");
   const c = await caches.open(CACHE), derniere = new Map();
   for (const k of await c.keys()) {
     const u = new URL(k.url);
@@ -20,18 +22,9 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   }
 })()));
 
-/* Le cache ne grossit pas sans fin : une seule copie par fichier versionné (style.css?v=N : les anciens N sont effacés),
-   et les fichiers audio de l'onglet Écoute dans un cache à part, limité aux AUDIO_MAX derniers écoutés. */
-const AUDIO = "eopourlesnuls-audio", AUDIO_MAX = 300;
+/* Le cache ne grossit pas sans fin : une seule copie par fichier versionné (style.css?v=N : les anciens N sont effacés). */
 async function ranger(req, rep) {
   const u = new URL(req.url);
-  if (u.pathname.endsWith(".mp3")) {
-    const c = await caches.open(AUDIO);
-    await c.put(req, rep);
-    const cles = await c.keys(); // dans l'ordre d'ajout
-    await Promise.all(cles.slice(0, Math.max(0, cles.length - AUDIO_MAX)).map((k) => c.delete(k)));
-    return;
-  }
   const c = await caches.open(CACHE);
   if (u.searchParams.has("v")) {
     for (const k of await c.keys()) {

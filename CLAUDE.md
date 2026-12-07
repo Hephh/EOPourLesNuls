@@ -33,8 +33,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   PNG en 256 couleurs : `icone-192.png` (aussi favicon de toutes les pages), `icone-512.png`, `icone-maskable-512.png` (logo à 80 % sur fond
   bleu nuit, pour Android), `apple-touch-icon.png` (180 px, fond bleu nuit). La marque « EO » de la barre latérale reste en texte (logo illisible à 32 px).
 - `sw.js` — service worker « réseau d'abord » (hors-ligne), requêtes en `cache: "no-cache"` (toujours revérifiées auprès du serveur).
-  Rien à modifier quand le site change. Fichiers audio (.mp3) dans un cache à part `eopourlesnuls-audio` (300 derniers gardés) ;
-  pour les autres, une seule copie par chemin (les anciens `?v=` sont effacés à l'enregistrement et à l'activation). `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
+  Rien à modifier quand le site change. Une seule copie par chemin (les anciens `?v=` sont effacés à l'enregistrement et à l'activation). `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
   Appli installée restée ouverte : compte.js (`verifierVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
   s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte), une page d'outil affiche le bandeau « Mettre à jour » (`.maj-version`).
 - `calendrier-ics.js` — `lireIcs` (lecture d'un .ics d'HyperPlanning), module importé par index.html ; testé par `tests/ics.test.mjs`
@@ -94,19 +93,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   originaux, dont 3 en étapes : plasmaphérèse, Rhésus, hémostase ; cellules en relief par les dégradés g-gr, g-gb, g-pq, g-csh, g-noy de hematologie.html ; sites de l'hématopoïèse sur silhouettes, myéline et antiplaquettaires/anticoagulants redessinés le 03/12/2026) ; petites animations (04/12/2026, « des petites animations en plus des schémas », `animerSchemas` d'app.js + fin de style.css : à l'arrivée à l'écran flèches `.fl` tracées, cellules `.s-gr/.s-pq/.s-gb/.s-ac` enveloppées dans `g.an-b` qui apparaissent puis flottent, pointillés en mouvement ; coupées si `data-anim="off"` ou mouvement réduit), `fiches.js` (blocs par chapitre, `H.chiffres`), `app.js`, `style.css`
   (en plus de `viscere/style.css`). Onglets : Programme, Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
   réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
-  chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Écoute (demandée le 03/12/2026 : « un moyen d'apprentissage différent
-  comme podcast ») : « voix du site » = fichiers MP3 générés à l'avance (04/12/2026, « la voix est horrible, trop monotone ») avec Google Cloud
-  Text-to-Speech (06/12/2026, à la place de Piper), voix `fr-FR-Chirp3-HD-Charon` choisie par le propriétaire parmi trois essais (crédit dans
-  À propos ▸ Contenus ; clé d'API dans `GOOGLE_TTS_API_KEY`, projet Google Cloud séparé, jamais dans le dépôt), un fichier par segment dans `outils/hematologie/audio/<cleAudio(texte)>.mp3`,
-  liste `audio/index.js` (`window.HEMATO_AUDIO`) ; **tout changement de texte d'une fiche, question, chiffre ou définition : relancer
-  `python3 outils/generer-audio.py --module hematologie`** (commun aux deux modules, mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
-  tableaux linéarisés, symboles et unités en toutes lettres, notes mémo/piège/à vérifier), Questions, Chiffres, Définitions : énoncé, silence de
-  3, 5 ou 8 s pour chercher, puis réponse ; par chapitre ; vitesse ×0,8 à ×1,5, voix française au choix ; précédent, répéter, suivant, liste ;
-  moteur de l'Écoute commun avec la physiologie du SN : `outils/ecoute/moteur.js` (`window.creerEcoute(o)`, chargé avant app.js ; app.js ne
-  garde que ses réglages : clé localStorage, fichiers audio, nom, 2e contenu « Questions » ou « Annales » (`mode`, `liste`), règles de lecture
-  en plus (`dire`), notes lues en plus (`notes`)) ;
-  mini-lecteur flottant sur les autres onglets du module pendant la lecture (`#ec-mini`, `majMini`, demandé le 04/12/2026 : « un joli mode pip pour avoir l'audio en faisant les questions »), fenêtre flottante hors du navigateur sur Chrome/Edge ordinateur (Document Picture-in-Picture, `ouvrirPip`) ; écran maintenu allumé pendant la lecture (Wake Lock), commandes de l'écran verrouillé (Media Session) ; réglages et position sur l'appareil,
-  localStorage `hematologie-ecoute` ; sans voix disponible : lecture à l'écran segment par segment), Lexique. « Séance du jour » : cas, QCM et définitions mélangés,
+  chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Lexique (onglet Écoute et fichiers audio retirés le 07/12/2026 à la demande du propriétaire). « Séance du jour » : cas, QCM et définitions mélangés,
   le moins su d'abord. Les mots du lexique sont soulignés une fois par bloc (`data-lex`, fonction `lier`) et ouvrent une définition
   (bulle sur ordinateur, feuille en bas sur téléphone) ; un sigle n'est reconnu qu'en majuscules. Bulle : Définition, Plus simple, Autrement, Schéma, Tout (`aides.js`, une entrée par terme,
   choix gardé dans `hematologie-aide`) ; même bulle depuis le lexique et les cartes (« Expliquer autrement »). Notes de fiche : memo, piege, verif, hors.
@@ -137,8 +124,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   stimulus et réponse (`widgetPA` : fréquence des PA selon l'intensité), course des fibres A, B, C (`widgetCond`). Contrôle des schémas :
   aucune étiquette hors du cadre ni superposée, à 360 px, à chaque étape (mesuré le 06/12/2026 ; refaire la mesure après toute retouche).
   Progression : localStorage `physio-sn` (synchronisée par `enregistrerModule`), maîtrise `maitrise:physio-sn` ; `revision.html` (`MODULES_CAS`).
-  Écoute : même moteur que l'hématologie (`ecoute/moteur.js`), localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
-  `audio/index.js` (`window.PHYSIOSN_AUDIO`), même voix Google Charon ; **tout changement de texte : relancer `python3 outils/generer-audio.py --module physio-sn`**. Écarts entre notes, corrigés et manuel :
+  Écarts entre notes, corrigés et manuel :
   « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
