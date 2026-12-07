@@ -66,7 +66,7 @@ bases: { resume: "Les deux découpages du système nerveux, ses tissus (substanc
       ["piege", "Schwann = SNP. Au QCM « cellules macrogliales du SNC », seuls les astrocytes et les oligodendrocytes (et les épendymocytes) sont justes."]] }]},
 
 /* ============================================================== embryologie */
-embryo: { resume: "Trois feuillets, la neurulation, les somites, puis les vésicules : la clé de tous les noms en -encéphale.", blocs: [
+embryo: { resume: "Trois feuillets, la neurulation, les somites, puis les vésicules : la clé de tous les noms en -⁠encéphale.", blocs: [
   { id: "emb-feuillets", t: "Trois feuillets",
     h: tab(["Feuillet", "Origine de"], [
         ["<b>Ectoderme</b>", "Peau (ectoderme de surface) et <b>système nerveux</b> (neuroectoderme)"],
@@ -270,7 +270,7 @@ diencephale: { resume: "Thalamus, hypothalamus et leurs voisins autour du V3 : r
 noyaux: { resume: "Trois types de fibres, la capsule interne en V et les ganglions de la base : la coupe horizontale du CC.", blocs: [
   { id: "nx-fibres", t: "Fibres de la substance blanche", an: ["s1q5"],
     h: tab(["Fibres", "Relient", "Exemples"], [
-        ["<b>De projection</b>", "Cortex ↔ noyaux profonds, TC, moelle", "Corona radiata, <b>capsule interne</b> ; cortico-striées, -thalamiques, -pontiques, -bulbaires, -<b>spinales</b> (cortico-fugales)"],
+        ["<b>De projection</b>", "Cortex ↔ noyaux profonds, TC, moelle", "Corona radiata, <b>capsule interne</b> ; cortico-striées, <span class='nw'>-thalamiques</span>, <span class='nw'>-pontiques</span>, <span class='nw'>-bulbaires</span>, <span class='nw'>-<b>spinales</b></span> (cortico-fugales)"],
         ["<b>D'association</b>", "Zones d'un <b>même</b> hémisphère", "Courtes (en arche sous un sillon) ; longues : faisceau unciné, faisceau arqué, cingulum"],
         ["<b>Commissurales</b>", "Les <b>deux</b> hémisphères", "<b>Corps calleux</b>, commissures blanches antérieure et postérieure"]])
       + `<p>Le corps calleux, fait de fibres myélinisées, forme le plancher de la scissure interhémisphérique et le toit du V3 (par l'intermédiaire du fornix et de la toile choroïdienne).</p>`,

@@ -82,7 +82,7 @@
 <div id="rv-page"><p class="rv-etat-page">Chargement…</p></div>
 
 <script type="module">
-import * as C from "../compte.js?v=45";
+import * as C from "../compte.js?v=46";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -102,7 +102,7 @@ function charger(src) {
 /* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
 const VISCERE = { duodenum: ["duodenum/donnees.js?v=3", "DUODENUM"], estomac: ["estomac/donnees.js?v=3", "ESTOMAC"] };
 /* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions, variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=1", "PHYSIOSN"] };
+const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=1", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=1", "anat-snc/annales.js?v=1", "ANATSNC"] };
 /* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
 async function questions(entrees) {
   const res = new Map();
@@ -137,7 +137,7 @@ async function questions(entrees) {
         const opts = q.o.map(([texte, bonne, pourquoi]) => ({ texte, bonne: !!bonne, pourquoi: pourquoi || "" }));
         for (let k = opts.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; }
         res.set(o + "|" + q.id, { q: q.q, contexte: q.cas ? q.cas.t + ". " + q.cas.sc : "", opts, ex: [q.r && "Réponse attendue : " + q.r, q.e, q.m && "Mnémo : " + q.m].filter(Boolean).join("\n"),
-          ch: q.ch, chNom: H.chapitres[q.ch] || "", source: (q.multi ? "QCM" : "Choix unique") + (q.cas ? (o === "physio-sn" ? " · annale" : " · cas clinique") : ""), outilNom: H.titre });
+          ch: q.ch, chNom: H.chapitres[q.ch] || "", source: (q.multi ? "QCM" : "Choix unique") + (q.cas ? (H.nomCas ? " · " + H.nomCas : o === "physio-sn" ? " · annale" : " · cas clinique") : ""), outilNom: H.titre });
       }
     } else if (cat.outils?.[o]?.perso) {
       const d = await C.contenu(o);

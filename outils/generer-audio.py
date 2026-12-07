@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Onglet Écoute (hématologie, physiologie du SN) : génère les fichiers MP3 de la « voix du site » avec Google Cloud Text-to-Speech,
+"""Onglet Écoute (hématologie, physiologie du SN, anatomie du SNC) : génère les fichiers MP3 de la « voix du site » avec Google Cloud Text-to-Speech,
 voix françaises Chirp 3 HD (1 million de caractères gratuits par mois ; les deux modules en font environ 175 000).
 
 Outil de développement (non publié : *.py est ignoré par firebase.json). À relancer quand une fiche, une question, un chiffre ou une
@@ -9,7 +9,7 @@ définition change : seuls les textes nouveaux sont générés, les fichiers dev
   2. Playwright (node) installé ; clé d'API Google Cloud restreinte à « Cloud Text-to-Speech API » :
      - soit enregistrée comme secret réseau de l'environnement (hôte texttospeech.googleapis.com, en-tête X-Goog-Api-Key) ;
      - soit dans la variable d'environnement GOOGLE_TTS_API_KEY (jamais dans le dépôt).
-  3. python3 outils/generer-audio.py --module physio-sn      (ou --module hematologie ; --voix pour changer de voix ;
+  3. python3 outils/generer-audio.py --module physio-sn      (ou --module hematologie, --module anat-snc ; --voix pour changer de voix ;
      --liste pour voir les voix françaises ; --essai "texte" pour écouter une voix dans essai.mp3)
 
 Les textes viennent de la page elle-même (window.<MODULE>.segmentsEcoute(), mêmes règles de lecture que l'appli) ;
@@ -19,7 +19,7 @@ import argparse, base64, json, os, ssl, subprocess, sys, tempfile, time, urllib.
 from concurrent.futures import ThreadPoolExecutor
 
 ICI = os.path.dirname(os.path.abspath(__file__))
-MODULES = {"hematologie": ("HEMATO", "HEMATO_AUDIO"), "physio-sn": ("PHYSIOSN", "PHYSIOSN_AUDIO")}
+MODULES = {"hematologie": ("HEMATO", "HEMATO_AUDIO"), "physio-sn": ("PHYSIOSN", "PHYSIOSN_AUDIO"), "anat-snc": ("ANATSNC", "ANATSNC_AUDIO")}
 VOIX = "fr-FR-Chirp3-HD-Charon"
 API = "https://texttospeech.googleapis.com/v1/"
 

@@ -6,7 +6,7 @@
    src: origine dans le cours, l: légende, w, h: cadre (viewBox), img: [fichier depuis outils/, x, y, largeur, hauteur],
    cibles: [{ n: nom, a: autres réponses acceptées, p: [x, y] point visé, c: [x, y] case }] }.
    H.svgPlanche(id, o) dessine l'image, les traits et les cases, numérotées dans l'ordre de lecture (H.ordrePlanche :
-   colonne de gauche de haut en bas, puis colonne de droite ; o.num(i) : autre texte de case, o.classe(i) : classe en plus) ;
+   colonne de gauche de haut en bas, puis colonne de droite ; o.num(i) : autre texte de case, o.classe(i) : classe en plus du trait et de la case) ;
    chaque planche est aussi un schéma de fiche (H.schemas[id]) et un jeu (jeux.js : légender, repérer). Style : section 10 de style.css. */
 (function () {
 "use strict";
@@ -26,7 +26,7 @@ H.svgPlanche = function (id, o) {
   const rang = H.ordrePlanche(id), sym = (i) => (o.num ? o.num(i) : p.sym ? p.sym[i] : String(rang.indexOf(i) + 1));
   const [f, x, y, w, h] = p.img;
   const image = `<image href="${f}" x="${x}" y="${y}" width="${w}" height="${h}" preserveAspectRatio="none"/>`;
-  const traits = p.cibles.map((c, i) => `<g class="pl-l" data-i="${i}"><path class="pl-tr" d="M${c.c[0]},${c.c[1]} L${c.p[0]},${c.p[1]}"/><circle class="pl-pt" cx="${c.p[0]}" cy="${c.p[1]}" r="2.3"/></g>`).join("");
+  const traits = p.cibles.map((c, i) => `<g class="pl-l${o.classe ? " " + o.classe(i) : ""}" data-i="${i}"><path class="pl-tr" d="M${c.c[0]},${c.c[1]} L${c.p[0]},${c.p[1]}"/><circle class="pl-pt" cx="${c.p[0]}" cy="${c.p[1]}" r="2.3"/></g>`).join("");
   const cases = p.cibles.map((c, i) => `<g class="pl-c${o.classe ? " " + o.classe(i) : ""}" data-i="${i}" transform="translate(${c.c[0]} ${c.c[1]})"><circle r="${r}"/><text y="3.9">${sym(i)}</text></g>`).join("");
   return `<svg class="pl-svg" viewBox="0 0 ${p.w} ${p.h}" role="img" aria-label="${p.t}">${image}<g class="pl-rep">${traits}${cases}</g></svg>`;
 };

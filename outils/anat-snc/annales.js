@@ -2,22 +2,27 @@
    Réponses tirées des corrigés et du cours ; écarts signalés dans e (« À vérifier », « Correction »), jamais corrigés en silence.
    H.sujets : composition des sujets (CC blanc). H.cas : { id, ch, t: titre, pts: barème, sc: consigne, pl: planche liée (schemas.js),
    qs: [{ q, d: déclencheur (recto des cartes), r: réponse attendue, k: mots-clés (variantes séparées par « | »), o: [texte, bonne,
-   pourquoi], e, m }], mq: QCM du sujet { q, o, e } (facultatif) }. Les id ne changent jamais (progression : <id>-0, <id>-1…, <id>-m). */
+   pourquoi], e, m }], mq: QCM du sujet { q, o, e } (facultatif) }. Les id ne changent jamais (progression : <id>-0, <id>-1…, <id>-m).
+   CC blanc (app.js) : un cas à planche (pl) se fait en légendant la planche (plc : indices des repères demandés, sinon tous) puis
+   les questions rédigées cc (indices dans qs) ; un cas sans planche avec cc : questions rédigées ; les autres : leur QCM (mq).
+   H.sujets[].regle : notation des QCM, « demi » (1 point si tout est juste, 0,5 avec une erreur ou un oubli) ou « tout » (tout ou rien). */
 (function () {
 "use strict";
 const H = window.ANATSNC;
 if (!H) return;
 
 H.sujets = [
-  { id: "s1", t: "Sujet 1", duree: 30, cas: ["s1q1", "s1q2", "s1q3", "s1q4", "s1q5", "s1q6", "s1q7"],
-    bareme: "Deux schémas (9 points), six QCM (6 points), deux questions courtes (5 points). QCM : 1 point si tout est juste, 0,5 point avec une erreur ou un oubli, 0 au-delà." },
-  { id: "s2", t: "Sujet 2", duree: 30, cas: ["s2q1", "s2q2", "s2q3", "s2q4", "s2q5", "s2q6", "s2q7", "s2q8"],
-    bareme: "Deux schémas (8 points), deux questions (6 points), quatre QCM (4 points, tout ou rien, sans points négatifs)." }
+  { id: "s1", t: "Sujet 1", duree: 30, regle: "demi", cas: ["s1q1", "s1q2", "s1q3", "s1q4", "s1q5", "s1q6", "s1q7"],
+    bareme: "Barème du sujet : deux schémas (9 points), six QCM (6 points), deux questions courtes (5 points) ; QCM : 1 point si tout est juste, 0,5 avec une erreur ou un oubli, 0 au-delà.",
+    manque: "Le document disponible contient les deux schémas et cinq QCM (le sixième est coupé, les questions courtes manquent) : note ramenée sur 20." },
+  { id: "s2", t: "Sujet 2", duree: 30, regle: "tout", cas: ["s2q1", "s2q2", "s2q3", "s2q4", "s2q5", "s2q6", "s2q7", "s2q8"],
+    bareme: "Barème du sujet : deux schémas (8 points), deux questions (6 points), six QCM (6 points, tout ou rien, sans points négatifs).",
+    manque: "Le document disponible contient les deux schémas, les deux questions et quatre QCM : note ramenée sur 20." }
 ];
 
 H.cas = [
 /* ---------------- Sujet 1 ---------------- */
-{ id: "s1q1", ch: "noyaux", t: "Sujet 1 · Question 1", pts: 5, pl: "coupe-h", sc: "Légender une coupe du cerveau (9 éléments) et nommer le plan de coupe.",
+{ id: "s1q1", ch: "noyaux", t: "Sujet 1 · Question 1", pts: 5, pl: "coupe-h", cc: [0], sc: "Légender une coupe du cerveau (9 éléments) et nommer le plan de coupe.",
   qs: [
   { q: "Nommer le plan de cette coupe passant par les noyaux gris centraux, face antérieure en haut.", d: "Plan de coupe du schéma du sujet 1 ?", r: "Plan horizontal (transversal, axial).", k: ["horizontal|transversal|axial"],
     o: [["Horizontal (transversal)", 1], ["Frontal (coronal)", 0, "Une coupe frontale montrerait les deux hémisphères côte à côte avec le corps calleux en haut."], ["Sagittal médian", 0, "Un seul hémisphère, face médiale."], ["Parasagittal", 0]] },
@@ -28,7 +33,7 @@ H.cas = [
     o: [["Thalamus en dedans, noyau lenticulaire en dehors", 1], ["Tête du noyau caudé en dedans, noyau lenticulaire en dehors", 0, "Bras antérieur."], ["Putamen en dedans, claustrum en dehors", 0, "Capsule externe."], ["Thalamus en dehors, V3 en dedans", 0]], m: "Bras antérieur : caudé / lenticulaire ; bras postérieur : thalamus / lenticulaire ; genou entre les deux, au niveau du foramen interventriculaire." }],
   mq: { q: "Sur cette coupe horizontale :", o: [["Le thalamus borde le V3", 1], ["Le putamen est en dehors du pallidum", 1], ["La tête du noyau caudé borde la corne frontale du ventricule latéral", 1],
     ["Le pallidum est en dehors du putamen", 0, "En dedans : le putamen est la partie externe du noyau lenticulaire."], ["La capsule interne sépare le putamen du pallidum", 0, "Elle sépare le noyau lenticulaire du noyau caudé et du thalamus."]], e: "" } },
-{ id: "s1q2", ch: "tronc", t: "Sujet 1 · Question 2", pts: 4, pl: "ventricules", sc: "Légender le schéma (7 éléments) et lui donner un titre.",
+{ id: "s1q2", ch: "tronc", t: "Sujet 1 · Question 2", pts: 4, pl: "ventricules", plc: [0, 1, 2, 3, 4, 5, 6], cc: [0], sc: "Légender le schéma (7 éléments) et lui donner un titre.",
   qs: [
   { q: "Donner un titre à ce schéma (cavités bleues dans un encéphale vu de profil).", d: "Titre du schéma 2 du sujet 1 ?", r: "Les ventricules cérébraux (système ventriculaire), vue latérale.", k: ["ventricule"],
     o: [["Les ventricules cérébraux, vue latérale", 1], ["Les sinus veineux de la dure-mère", 0], ["Les citernes sous-arachnoïdiennes", 0], ["Le système limbique", 0]] },
@@ -70,7 +75,7 @@ H.cas = [
     ["Est centré sur le V3", 0, "Il est en arrière du V4, dont il forme le toit."], ["A pour noyaux propres le noyau rouge et les noyaux amygdaliens", 0, "Noyau rouge : mésencéphale ; amygdale : télencéphale. Noyaux du cervelet : dentelé, emboliforme, globuleux, fastigial."]], e: "Réponses : a, b et c." } },
 
 /* ---------------- Sujet 2 ---------------- */
-{ id: "s2q1", ch: "cerveau", t: "Sujet 2 · Question 1", pts: 5.5, pl: "sagittal", sc: "Légender une coupe sagittale du cerveau et de la boîte crânienne (a à m).",
+{ id: "s2q1", ch: "cerveau", t: "Sujet 2 · Question 1", pts: 5.5, pl: "sagittal", cc: [], sc: "Légender une coupe sagittale du cerveau et de la boîte crânienne (a à m).",
   qs: [
   { q: "Légender les treize éléments (a à m) de la coupe sagittale.", d: "Les 13 légendes de la coupe sagittale (sujet 2) ?", r: "a hypothalamus, b chiasma optique, c hypophyse, d sinus frontal, e pédoncules cérébraux, f pont, g bulbe rachidien, h cortex cérébral, i V3, j corps calleux, k sinus sphénoïdal, l tente du cervelet, m cervelet.",
     k: ["hypothalamus", "chiasma", "hypophyse", "sinus frontal", "pédoncule", "pont|protubérance", "bulbe|moelle allongée", "cortex", "V3|troisième ventricule|3e ventricule", "corps calleux", "sphénoïdal", "tente", "cervelet"],
@@ -81,14 +86,14 @@ H.cas = [
     o: [["Selle turcique du sphénoïde, tige pituitaire", 1], ["Fosse cérébelleuse de l'occipital, pédoncule", 0], ["Lame criblée de l'ethmoïde, bulbe olfactif", 0], ["Sinus frontal, fornix", 0]] }],
   mq: { q: "Sur une coupe sagittale médiane :", o: [["Le chiasma optique est en avant de la tige pituitaire", 1], ["L'hypothalamus forme le plancher du V3", 1], ["Le sinus sphénoïdal est sous la selle turcique", 1],
     ["Le pont est en arrière du cervelet", 0, "En avant : le cervelet est en arrière du pont et du bulbe."], ["L'hypophyse est au-dessus du chiasma", 0, "En dessous et en arrière, dans la selle turcique."]], e: "" } },
-{ id: "s2q2", ch: "tronc", t: "Sujet 2 · Question 2", pts: 2.5, pl: "ventricules", sc: "Légender le système ventriculaire.",
+{ id: "s2q2", ch: "tronc", t: "Sujet 2 · Question 2", pts: 2.5, pl: "ventricules", plc: [1, 4, 5, 6, 7, 8], cc: [], sc: "Légender le système ventriculaire.",
   qs: [
   { q: "Citer dans l'ordre les cavités traversées par le LCR, des ventricules latéraux jusqu'à la moelle.", d: "Trajet du LCR dans les ventricules ?", r: "Ventricules latéraux, foramens interventriculaires (de Monro), V3, aqueduc cérébral (de Sylvius), V4, canal central de la moelle (le V4 s'ouvre aussi dans l'espace sous-arachnoïdien).",
     k: ["latéra", "monro|interventriculaire", "V3|troisième|3e", "aqueduc|sylvius", "V4|quatrième|4e", "canal central|épendyme"],
     o: [["Ventricules latéraux, foramens interventriculaires, V3, aqueduc, V4, canal central", 1], ["V3, ventricules latéraux, aqueduc, V4", 0, "Le LCR des ventricules latéraux passe d'abord dans le V3."], ["Ventricules latéraux, aqueduc, V3, V4", 0, "L'aqueduc est entre V3 et V4."], ["V4, aqueduc, V3, ventricules latéraux, canal central", 0]], m: "« Les Mots Trois Avant Quatre Cent » : Latéraux, Monro, V3, Aqueduc, V4, Canal central." }],
   mq: { q: "Le V4 :", o: [["Est situé entre le tronc cérébral en avant et le cervelet en arrière", 1], ["Communique avec le V3 par l'aqueduc cérébral", 1], ["Se prolonge vers le bas par le canal central", 1],
     ["Est situé dans le diencéphale", 0, "Rhombencéphale (pont et bulbe) ; le V3 est diencéphalique."], ["Communique directement avec les ventricules latéraux", 0, "Par l'intermédiaire du V3 et de l'aqueduc."]], e: "" } },
-{ id: "s2q3", ch: "lobes", t: "Sujet 2 · Question 3", pts: 3, sc: "Citer les éléments du système limbique.",
+{ id: "s2q3", ch: "lobes", t: "Sujet 2 · Question 3", pts: 3, cc: [0], sc: "Citer les éléments du système limbique.",
   qs: [
   { q: "Citer les éléments du système limbique.", d: "Éléments du système limbique ?", r: "Gyrus subcalleux, gyrus cingulaire (entre le sillon cingulaire et le bord dorsal du corps calleux), partie antéro-interne du gyrus parahippocampique (T5 : rhinencéphale), hippocampe, fornix.",
     k: ["subcalleux|sub-calleux|sous-calleux", "cingulaire", "parahippocamp|para-hippocamp|T5", "hippocampe", "fornix|trigone"],
@@ -98,7 +103,7 @@ H.cas = [
     o: [["Face médiale, entre sillon cingulaire et corps calleux", 1], ["Face latérale, au-dessus du sillon latéral", 0], ["Face inférieure, le long du sillon collatéral", 0, "Gyrus parahippocampique."], ["Au fond du sillon latéral", 0, "Insula."]] }],
   mq: { q: "Le système limbique :", o: [["Comprend le gyrus cingulaire", 1], ["Comprend l'hippocampe", 1], ["Comprend le fornix", 1],
     ["Comprend l'insula", 0, "Lobe insulaire, au fond du sillon latéral."], ["Comprend le noyau lenticulaire", 0, "Noyau gris central."]], e: "" } },
-{ id: "s2q4", ch: "diencephale", t: "Sujet 2 · Question 4", pts: 3, sc: "Citer d'avant en arrière les éléments du plancher du V3.",
+{ id: "s2q4", ch: "diencephale", t: "Sujet 2 · Question 4", pts: 3, cc: [0], sc: "Citer d'avant en arrière les éléments du plancher du V3.",
   qs: [
   { q: "Citer d'avant en arrière les éléments du plancher du V3.", d: "Plancher du V3, d'avant en arrière ?", r: "Chiasma optique, infundibulum (tige pituitaire), tubercules mamillaires, tegmentum du mésencéphale, abouchement de l'aqueduc cérébral (de Sylvius).",
     k: ["chiasma", "infundibulum|tige", "mamillaire", "tegmentum|calotte", "aqueduc|sylvius"],

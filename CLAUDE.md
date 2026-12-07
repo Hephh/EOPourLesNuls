@@ -10,7 +10,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie et physiologie du SN).
+  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ catégorie (`majBarreLaterale`, état gardé sur l'appareil) ;
   lien direct d'une catégorie : `lienCategorie` ou `chapitresTog` dans outils.js. Pages d'outils : `data-fil` et `data-retour` suivent la place
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
@@ -99,10 +99,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Text-to-Speech (06/12/2026, à la place de Piper), voix `fr-FR-Chirp3-HD-Charon` choisie par le propriétaire parmi trois essais (crédit dans
   À propos ▸ Contenus ; clé d'API dans `GOOGLE_TTS_API_KEY`, projet Google Cloud séparé, jamais dans le dépôt), un fichier par segment dans `outils/hematologie/audio/<cleAudio(texte)>.mp3`,
   liste `audio/index.js` (`window.HEMATO_AUDIO`) ; **tout changement de texte d'une fiche, question, chiffre ou définition : relancer
-  `python3 outils/generer-audio.py --module hematologie`** (commun aux deux modules, mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
+  `python3 outils/generer-audio.py --module hematologie`** (commun aux trois modules à Écoute, mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
   tableaux linéarisés, symboles et unités en toutes lettres, notes mémo/piège/à vérifier), Questions, Chiffres, Définitions : énoncé, silence de
   3, 5 ou 8 s pour chercher, puis réponse ; par chapitre ; vitesse ×0,8 à ×1,5, voix française au choix ; précédent, répéter, suivant, liste ;
-  moteur de l'Écoute commun avec la physiologie du SN : `outils/ecoute/moteur.js` (`window.creerEcoute(o)`, chargé avant app.js ; app.js ne
+  moteur de l'Écoute commun avec la physiologie du SN et l'anatomie du SNC : `outils/ecoute/moteur.js` (`window.creerEcoute(o)`, chargé avant app.js ; app.js ne
   garde que ses réglages : clé localStorage, fichiers audio, nom, 2e contenu « Questions » ou « Annales » (`mode`, `liste`), règles de lecture
   en plus (`dire`), notes lues en plus (`notes`)) ;
   mini-lecteur flottant sur les autres onglets du module pendant la lecture (`#ec-mini`, `majMini`, demandé le 04/12/2026 : « un joli mode pip pour avoir l'audio en faisant les questions »), fenêtre flottante hors du navigateur sur Chrome/Edge ordinateur (Document Picture-in-Picture, `ouvrirPip`) ; écran maintenu allumé pendant la lecture (Wake Lock), commandes de l'écran verrouillé (Media Session) ; réglages et position sur l'appareil,
@@ -140,6 +140,37 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Écoute : même moteur que l'hématologie (`ecoute/moteur.js`), localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
   `audio/index.js` (`window.PHYSIOSN_AUDIO`), même voix Google Charon ; **tout changement de texte : relancer `python3 outils/generer-audio.py --module physio-sn`**. Écarts entre notes, corrigés et manuel :
   « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
+- **Anatomie du SNC** (P1, matière Anatomie, M. Tibessart ; créé le 07/12/2026 à partir des cours 1 à 3, des schémas d'entraînement et de deux
+  sujets corrigés du CC ; demandes : « un beau et efficace module pour réviser et m'entraîner en CC blanc », mini-jeux sur les schémas « attention à
+  l'esthétique et les bugs [...] sur tel », « + de schémas », nerfs crâniens « + num et leurs fonctions ») : `outils/anat-snc.html` + dossier
+  `outils/anat-snc/`, même moteur que la physiologie du SN (`app.js` adapté, `window.ANATSNC`, `nomCas: "annale"`). `donnees.js` (9 chapitres : bases,
+  embryo, enveloppes, cerveau, lobes, diencephale, noyaux, tronc, nerfs ; 173 QCM de cours), `annales.js` (`H.sujets` : sujets 1 et 2, barème, notation
+  des QCM `regle` « demi » ou « tout » ; `H.cas` : 23 questions des sujets et QCM posés en cours, `pl` planche liée, `plc` et `cc` parties du CC blanc,
+  `mq` QCM du sujet ; `H.questions()` = 218 questions), `fiches.js` (49 blocs, `H.chiffres`, `H.marques` : passages tombés en annale marqués dans les
+  fiches), `lexique.js` (184 termes, `H.aides` ; pas de forme « V3 » ni « PA » : nerf mandibulaire, protubérance annulaire), `jeux.js`, `style.css`
+  (celle de la physiologie + sections 10 planches, 11 jeux, 12 CC blanc ; jetons `--pl-*`, planche sur fond clair même en thème sombre).
+  **Aucun dessin anatomique fait pour le site** (demande du 07/12/2026 : « utilise uniquement des schémas que tu trouves ou de mon cours [...] le moins
+  de dessins possibles car la précision anatomique est primordiale ») : 12 planches à légender (`schemas.js` : `H.planches`, `H.svgPlanche`,
+  `H.ordrePlanche` ; aussi schémas des fiches) sur des illustrations sous licence libre, légendes d'origine retirées, traits et numéros ajoutés (`img/`,
+  plus neurone et glie de `physio-sn/img/`) : Servier Medical Art (CC BY-SA 3.0), Patrick J. Lynch (CC BY 2.5 : base de l'encéphale, nerfs crâniens),
+  Blausen Medical (CC BY 3.0 : ventricules) ; crédit sous chaque planche et dans À propos ▸ Contenus. Les autres images des polycopiés ne sont pas
+  publiées (site public). Chaque point visé est vérifié sur l'image agrandie ; toute retouche d'une cible : refaire ce contrôle et la mesure (cases
+  dans le cadre, sans chevauchement, aucun trait sur une autre case).
+  Onglet Jeux (`jeux.js`, `window.creerJeux`) : légender une planche en trois niveaux (Facile : étiquettes à placer ; Moyen : toucher une case affiche
+  son nom, puis Su ou Pas su ; Difficile : écrire le nom, accents et petites fautes de frappe tolérés ; niveau gardé dans `anat-snc-niveau`), Repérer,
+  nerfs crâniens (numéro, nom, fonction, origine apparente, ordre de I à XII, tableau à compléter), Classer, Associer, Remettre dans l'ordre, Vrai ou
+  faux, Intrus ; données `H.jeux` reprises des fiches (toute retouche se vérifie contre les fiches) ; meilleur résultat de chaque jeu dans `S.j`. Sur
+  téléphone, la planche reste en haut de l'écran pendant la partie, la case touchée est la plus proche du doigt, rien ne dépend du survol.
+  **CC blanc** (Annales ▸ CC blanc, carte du Programme) : 30 min chronométrées, copie sur une page (planches à légender, questions rédigées, QCM),
+  correction et note sur 20 à la fin (`noteCC` : légendes reconnues par `J.correspond`, questions rédigées estimées d'après les mots-clés, « Compter
+  juste » pour corriger l'estimation) ; sujets 1 et 2, ou sujet inédit tiré au hasard (`sujetInedit` : deux planches, deux questions rédigées, six QCM,
+  barème du sujet 1) ; 20 dernières copies dans `S.cc`, note par `enregistrerScore(id, note, 20)`.
+  Écoute : `ecoute/moteur.js` avec `direTitres: true` (titres des blocs et termes du lexique lus avec les règles du module : chiffres romains des nerfs
+  crâniens, V1 à V3 du trijumeau, V3 et V4 ventricules, sigles), fichiers `anat-snc/audio/<cleAudio(texte)>.mp3` listés dans `audio/index.js`
+  (`window.ANATSNC_AUDIO`), même voix Google Charon ; **tout changement de texte : relancer `python3 outils/generer-audio.py --module anat-snc`**.
+  Progression : localStorage `anat-snc` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc`, réglages `anat-snc-ecoute` et
+  `anat-snc-aide` ; `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC` d'index.html). Écarts entre cours, notes et
+  manuels : « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,

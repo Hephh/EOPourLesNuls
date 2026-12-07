@@ -1,4 +1,4 @@
-/* Écoute : moteur commun de l'onglet « Écoute » de l'hématologie et de la physiologie du SN (fiches, questions, chiffres et
+/* Écoute : moteur commun de l'onglet « Écoute » de l'hématologie, de la physiologie du SN et de l'anatomie du SNC (fiches, questions, chiffres et
    définitions lus à voix haute), mini-lecteur flottant et fenêtre Picture-in-Picture. Script classique chargé avant app.js.
    Une liste d'éléments (bloc de fiche, question, chiffre, terme), chacun fait de segments { t: texte, p: silence après (s),
    attente: temps pour chercher, r: réponse (affichée seulement quand elle est lue) }. Questions : énoncé, silence, puis réponse.
@@ -9,7 +9,8 @@
      $, esc, pl, toast, doux, vu, chsVus, COURTS (outils de app.js), vue () (onglet affiché),
      cle (localStorage), audio (liste des fichiers ou undefined), dossier ("hematologie/audio/"), nom (« Hématologie »),
      mode ([clé, libellé] du 2e contenu, propre au module), liste (chs, pause, { dire, morceaux }) → éléments de ce contenu,
-     dire (règles de lecture en plus, avant les communes), notes (types de notes lues en plus), migrerVoix } */
+     dire (règles de lecture en plus, avant les communes), direTitres (titres des blocs et termes du lexique lus avec ces règles aussi),
+     notes (types de notes lues en plus), migrerVoix } */
 window.creerEcoute = function (o) {
 "use strict";
 const { H, $, esc, pl, toast, doux, vu, chsVus, COURTS } = o;
@@ -56,11 +57,12 @@ function morceaux(t) {
   if (cur.trim()) out.push(cur.trim());
   return out.filter(Boolean);
 }
+const titreEc = (t) => (o.direTitres ? dire(t) : t);
 const NOTE_EC = Object.assign({ memo: "Moyen mnémotechnique", piege: "Piège", verif: "Point à vérifier" }, o.notes);
 function listeEcoute() {
   const chs = ECFG.ch && vu(ECFG.ch) ? [ECFG.ch] : chsVus(), l = [], P = ECFG.pause;
   if (ECFG.mode === "fiche") for (const ch of chs) for (const b of (H.fiches[ch] || { blocs: [] }).blocs) {
-    const s = [{ t: b.t + "." , p: 0.5 }, ...morceaux(dire(b.h)).map((t) => ({ t, p: 0.25 }))];
+    const s = [{ t: titreEc(b.t) + "." , p: 0.5 }, ...morceaux(dire(b.h)).map((t) => ({ t, p: 0.25 }))];
     for (const [k, n] of b.n || []) if (NOTE_EC[k]) s.push(...morceaux(NOTE_EC[k] + " : " + dire(n)).map((t) => ({ t, p: 0.3 })));
     l.push({ titre: b.t, sous: COURTS[ch], s });
   }
@@ -68,7 +70,7 @@ function listeEcoute() {
   else if (ECFG.mode === "chif") for (const c of H.chiffres.filter((x) => chs.includes(x.ch)))
     l.push({ titre: dire(c.q), sous: COURTS[c.ch], s: [{ t: dire(c.q) + ".", p: P, attente: true }, { t: dire(c.r) + "." + (c.m ? " " + dire(c.m) : ""), p: 0.6, r: true }] });
   else for (const x of H.lexique.filter((t) => chs.includes(t.ch)))
-    l.push({ titre: x.t, sous: COURTS[x.ch], s: [{ t: x.t + ".", p: P, attente: true }, ...morceaux(dire(x.d) + (x.m ? " Moyen mnémotechnique : " + dire(x.m) : "")).map((t) => ({ t, p: 0.3, r: true }))] });
+    l.push({ titre: x.t, sous: COURTS[x.ch], s: [{ t: titreEc(x.t) + ".", p: P, attente: true }, ...morceaux(dire(x.d) + (x.m ? " Moyen mnémotechnique : " + dire(x.m) : "")).map((t) => ({ t, p: 0.3, r: true }))] });
   return l;
 }
 const dureeEc = (l) => Math.round(l.reduce((a, it) => a + it.s.reduce((b, s) => b + s.t.length / (14 * ECFG.vit) + s.p, 0), 0) / 60);

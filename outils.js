@@ -33,6 +33,18 @@ export const OUTILS = [
     lienCategorie: "#fiches/"
   },
   {
+    id: "anat-snc",
+    titre: "Anatomie du SNC",
+    annee: "P1",
+    matiere: "Anatomie",
+    type: "CC blanc, schémas, jeux, 218 questions",
+    description: "Préparation du CC : sujets corrigés et sujets inédits en 30 minutes, douze schémas à légender (trois niveaux), nerfs crâniens en jeux, fiches, QCM, cartes, écoute et lexique.",
+    fichier: "outils/anat-snc.html",
+    emoji: "🧠",
+    categories: [["bases", "Organisation du système nerveux"], ["embryo", "Embryologie du SNC"], ["enveloppes", "Crâne, méninges et moelle épinière"], ["cerveau", "Cerveau : faces et sillons"], ["lobes", "Lobes et aires corticales"], ["diencephale", "Diencéphale et troisième ventricule"], ["noyaux", "Substance blanche et noyaux gris"], ["tronc", "Tronc cérébral, cervelet et ventricules"], ["nerfs", "Nerfs crâniens"]],
+    lienCategorie: "#fiches/"
+  },
+  {
     id: "me-revision",
     titre: "Révision M.E.",
     annee: "P2",
