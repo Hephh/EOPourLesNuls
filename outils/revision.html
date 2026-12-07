@@ -82,7 +82,7 @@
 <div id="rv-page"><p class="rv-etat-page">Chargement…</p></div>
 
 <script type="module">
-import * as C from "../compte.js?v=46";
+import * as C from "../compte.js?v=47";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -102,7 +102,7 @@ function charger(src) {
 /* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
 const VISCERE = { duodenum: ["duodenum/donnees.js?v=3", "DUODENUM"], estomac: ["estomac/donnees.js?v=3", "ESTOMAC"] };
 /* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions, variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=1", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=1", "anat-snc/annales.js?v=1", "ANATSNC"] };
+const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=1", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=2", "anat-snc/annales.js?v=2", "ANATSNC"] };
 /* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
 async function questions(entrees) {
   const res = new Map();

@@ -1,6 +1,6 @@
 /* =====================================================================
    Anatomie du SNC : compléments à ../viscere/style.css (même coque, mêmes blocs de fiche). Copie du style de la physiologie
-   du SN (sections 1 à 9 : jetons, fiches, définitions, annales, séries, programme, écoute), puis propre au module :
+   du SN (sections 1 à 9 : jetons, fiches, définitions, annales, séries, lexique), puis propre au module :
    10. planches à légender (illustrations sous licence libre, traits et cases)  11. jeux  12. CC blanc
    ===================================================================== */
 
@@ -326,7 +326,7 @@ dl.cq2{display:grid;align-content:start}
 .corrige summary b{flex:none}
 .corrige.ok summary b{color:var(--ok)} .corrige.ko summary b{color:var(--ko)}
 
-/* ---------- 7. programme, lexique, chiffres ---------- */
+/* ---------- 7. listes, lexique, chiffres ---------- */
 .prog-l{list-style:none;margin:14px 0 0;padding:0;border-top:1.5px solid var(--line)}
 .prog-l a{display:grid;grid-template-columns:minmax(0,1fr) 7.5em 1.2em;gap:6px 16px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;min-height:56px}
 .prog-l a:hover b{text-decoration:underline;text-underline-offset:3px}
@@ -369,69 +369,6 @@ dl.cq2{display:grid;align-content:start}
   .stack.t2 td::before{display:none}
   .stack.t2 td:first-child{padding-bottom:0}
 }
-
-/* ---------- écoute ---------- */
-.ec-lect{margin:16px 0;padding:20px 18px 16px;border:1px solid var(--line);border-radius:20px;background:var(--bg-2)}
-.ec-sous{margin:0;color:var(--ink2);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
-.ec-titre{margin:4px 0 12px;font-size:1.15rem}
-.ec-corps{min-height:7.5em}
-.ec-t,.ec-q{margin:0;font-size:1.12rem;line-height:1.55}
-.ec-q{font-weight:600}
-.ec-r{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--ok-soft);line-height:1.5}
-.ec-r.cache{background:var(--bg);border:1px dashed var(--line);color:var(--ink2);font-size:.92rem}
-.ec-lect .meter{margin:14px 0 6px}
-.ec-cmd{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
-.ec-b{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}
-.ec-b svg{width:24px;height:24px}
-.ec-b:disabled{opacity:.35;cursor:default}
-.ec-jouer{width:68px;height:68px;background:var(--grad);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 30%,transparent)}
-.ec-jouer svg{width:30px;height:30px}
-.ec-regl{display:flex;flex-wrap:wrap;gap:12px 20px;margin:4px 0 16px}
-.ec-regl>div,.ec-voix{display:flex;flex-direction:column;gap:6px}
-.ec-lab{font-size:.8rem;font-weight:700;color:var(--ink2)}
-.ec-voix select{min-height:44px;max-width:240px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
-.ec-liste summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
-.ec-liste ol{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border-top:1px solid var(--line)}
-.ec-liste li button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.ec-liste li button small{flex:none;color:var(--ink2)}
-.ec-liste li button[aria-current]{font-weight:700;color:var(--accent-ink)}
-.juge-t .btn[aria-pressed="true"]{border-color:transparent;color:#fff}
-.juge-t .btn[data-n="2"][aria-pressed="true"]{background:var(--ok)}
-.juge-t .btn[data-n="0"][aria-pressed="true"]{background:var(--ko)}
-
-/* ---------- mini-lecteur de l'écoute (autres onglets) et fenêtre flottante ---------- */
-#ec-mini{position:fixed;z-index:40;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));animation:ecm-in .25s ease-out}
-#ec-mini[hidden]{display:none}
-@keyframes ecm-in{from{transform:translateY(16px);opacity:0}}
-html[data-anim="off"] #ec-mini{animation:none}
-body.ec-mini-on .dview{padding-bottom:96px}
-@media(min-width:1000px){#ec-mini{left:auto;right:24px;bottom:24px;width:400px}}
-.ecm{position:relative;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 14px;border:1px solid var(--line);border-radius:18px;overflow:hidden;
-  background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
-  box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
-.ecm-prog{position:absolute;left:0;top:0;height:3px;background:var(--grad);transition:width .4s}
-.ecm-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.ecm-txt small{font-size:.7rem;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ecm-txt b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ecm-txt span{font-size:.82rem;color:var(--ink2);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ecm-cmd{flex:none;display:flex;align-items:center;gap:2px}
-.ecm-b{display:grid;place-items:center;width:40px;height:44px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer}
-.ecm-b svg{width:20px;height:20px}
-.ecm-b:disabled{opacity:.3;cursor:default}
-.ecm-jouer{width:44px;height:44px;border-radius:50%;background:var(--grad);color:#fff}
-.ecm-p{width:34px;color:var(--ink2)}
-.ecm-p svg{width:18px;height:18px}
-.ecm.joue .ecm-jouer{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent);animation:ecm-pouls 2s infinite}
-@keyframes ecm-pouls{70%{box-shadow:0 0 0 10px transparent}}
-html[data-anim="off"] .ecm.joue .ecm-jouer{animation:none}
-@media(max-width:400px){.ecm [data-ecm="prec"]{display:none}}
-/* fenêtre flottante (Document Picture-in-Picture) */
-body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;background:var(--bg);color:var(--ink);font-family:inherit}
-#ec-pip{flex:1;display:flex}
-.ecm-f{flex:1;flex-direction:column;align-items:stretch;justify-content:space-between;border:0;border-radius:0;box-shadow:none;padding:16px 16px 12px;background:var(--bg)}
-.ecm-f .ecm-txt span{-webkit-line-clamp:3;font-size:.9rem}
-.ecm-f .ecm-cmd{justify-content:center;gap:16px}
-.ecm-f .ecm-jouer{width:52px;height:52px}
 
 /* ---------- animations des schémas (animerSchemas dans app.js) ---------- */
 @keyframes an-in{from{opacity:0;scale:.55}to{opacity:1;scale:1}}
@@ -736,3 +673,24 @@ li.non>.pl-li .pl-n,.cc-res li.non .pl-n{background:var(--ko);border-color:var(-
 .cc-bilan .bilan-l .lienbtn{justify-self:start;min-height:44px;padding:0;text-align:left}
 .cc-fig .pl-svg{max-height:min(56vh,620px)}
 .nw{white-space:nowrap}
+
+/* ---------- 13. résumé (vueResume) ---------- */
+.rs-intro{margin:2px 0 6px;color:var(--muted)}
+.rs-nav{padding-bottom:4px}
+.rs-ess,.rs-an{scroll-margin-top:72px}
+.rs-ch{padding:14px 0;border-bottom:1px solid var(--line-2)}
+.rs-ch h3{margin:0 0 6px;font-size:1rem}
+.rs-ch h3 a{color:var(--text);text-decoration:none;display:inline-block;padding-block:8px;margin-block:-8px}
+.rs-ch h3 a::after{content:" ›";color:var(--muted)}
+.rs-ch ul{margin:0;padding-left:1.1em;line-height:1.55}
+.rs-ch li+li{margin-top:4px}
+.rs-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:24px}
+.rs-tete .groupe-t{margin:0}
+.rs-g{margin:20px 0 2px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.rs-qa{margin:0}
+.rs-qa>div{padding:12px 0;border-bottom:1px solid var(--line-2)}
+.rs-qa dt{font-weight:650;line-height:1.45}
+.rs-qa dd{margin:4px 0 0;line-height:1.5;color:var(--text)}
+.rs-qa dd .voile{margin-top:4px}
+.rs-pied{margin:18px 0 4px}
+.rs-pied a{display:inline-block;padding-block:12px;margin-block:-12px}

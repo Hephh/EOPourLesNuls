@@ -1,5 +1,5 @@
-/* Anatomie du SNC : planches à légender. Seulement des illustrations publiées sous licence libre (aucun dessin anatomique
-   fait pour ce site, aucune image des polycopiés) : Servier Medical Art (CC BY-SA 3.0), Patrick J. Lynch (CC BY 2.5),
+/* Anatomie du SNC : planches à légender. Illustrations publiées sous licence libre et schémas du cours (accord de l'enseignant, 07/12/2026) ; aucun dessin
+   anatomique fait pour ce site : Servier Medical Art (CC BY-SA 3.0), Patrick J. Lynch (CC BY 2.5),
    Blausen Medical (CC BY 3.0), légendes d'origine retirées. Chaque point visé a été vérifié sur l'image agrandie ;
    toute retouche d'une cible : refaire ce contrôle.
    H.planches[id] = { t: titre, ch: chapitre, cr: crédit, sym: symboles des cases (sinon 1, 2, 3…), an: annales liées,
@@ -16,7 +16,9 @@ if (!H) return;
 const SERVIER = { n: "Servier Medical Art", u: "https://smart.servier.com/", l: "CC BY-SA 3.0", lu: "https://creativecommons.org/licenses/by-sa/3.0/deed.fr", m: "légendes ajoutées" };
 const LYNCH = { n: "Patrick J. Lynch (Wikimedia Commons)", u: "https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg", l: "CC BY 2.5", lu: "https://creativecommons.org/licenses/by/2.5/deed.fr", m: "légendes d'origine retirées, repères ajoutés" };
 const BLAUSEN = { n: "Blausen Medical (Wikimedia Commons)", u: "https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png", l: "CC BY 3.0", lu: "https://creativecommons.org/licenses/by/3.0/deed.fr", m: "recadrage, légendes d'origine retirées, repères ajoutés" };
-H.credits = { SERVIER, LYNCH, BLAUSEN };
+/* schémas du cours et des sujets du CC, publiés avec l'accord de l'enseignant (07/12/2026) : lettres d'origine effacées, cases ajoutées */
+const COURS = { n: "cours d'anatomie du SNC de M. Tibessart (EOP)", m: "reproduit avec l'accord de l'enseignant, lettres remplacées par des cases" };
+H.credits = { SERVIER, LYNCH, BLAUSEN, COURS };
 
 const PL = (H.planches = {});
 const planche = (id, o) => { PL[id] = Object.assign({ id }, o); };
@@ -59,7 +61,7 @@ planche("capsule", { t: "Capsule interne et noyaux gris centraux", ch: "noyaux",
     { n: "Capsule interne : genou", a: ["genou"], p: [151.7, 159.5], c: [24, 159.5] },
     { n: "Capsule interne : bras postérieur", a: ["bras postérieur"], p: [146.8, 184.8], c: [24, 234.5] }] });
 
-planche("ventricules", { t: "Ventricules cérébraux (vue latérale)", ch: "tronc", cr: BLAUSEN, an: ["s1q2", "s2q2"], src: "Sujet 1, question 2 ; sujet 2, question 2",
+planche("ventricules", { t: "Ventricules cérébraux (vue latérale)", ch: "tronc", cr: BLAUSEN, an: ["s2q2"], src: "Sujet 1, question 2 ; sujet 2, question 2",
   l: "Système ventriculaire vu de profil, face antérieure à gauche : ventricules latéraux, foramen interventriculaire, V3, aqueduc, V4, canal central.",
   w: 388, h: 319.7, img: ["anat-snc/img/ventricules.webp", 48, 8, 300, 303.7],
   cibles: [
@@ -73,7 +75,7 @@ planche("ventricules", { t: "Ventricules cérébraux (vue latérale)", ch: "tron
     { n: "Quatrième ventricule (V4)", a: ["V4", "quatrième ventricule", "4e ventricule"], p: [234.8, 222.0], c: [373.8, 201.2] },
     { n: "Canal central (de l'épendyme)", a: ["canal central", "canal de l'épendyme", "épendyme"], p: [235.3, 275.3], c: [373.8, 236.2] }] });
 
-planche("sagittal", { t: "Coupe sagittale médiane de l'encéphale", ch: "cerveau", cr: SERVIER, an: ["s2q1"], src: "Sujet 2, question 1 ; schéma d'entraînement 7",
+planche("sagittal", { t: "Coupe sagittale médiane de l'encéphale", ch: "cerveau", cr: SERVIER, src: "Schéma d'entraînement 7",
   l: "Coupe sagittale médiane, face antérieure à droite : télencéphale, diencéphale, tronc cérébral et cervelet.",
   w: 382, h: 275.0, img: ["physio-sn/img/encephale-sagittal.webp", 48, 8, 286, 259.0],
   cibles: [
@@ -195,6 +197,95 @@ planche("glie", { t: "Cellules gliales du SNC", ch: "bases", cr: SERVIER, src: "
     { n: "Oligodendrocyte", p: [265.5, 61.2], c: [362, 61.2] },
     { n: "Microglie (cellule microgliale)", a: ["microglie", "microglial"], p: [120.5, 183.6], c: [24, 183.6] },
     { n: "Épendymocyte", a: ["épendymocyte", "épendymaire"], p: [265.5, 183.6], c: [362, 183.6] }] });
+
+/* ---------- schémas du cours (accord de l'enseignant) ---------- */
+planche("cours-coupe-h", { t: "Coupe horizontale du cerveau (schéma du cours)", ch: "noyaux", cr: COURS, src: "Schémas d'entraînement du cours",
+  l: "Coupe horizontale du cerveau, face antérieure en haut : cortex, noyaux gris centraux, capsule interne et thalamus.",
+  w: 366, h: 263.8, img: ["anat-snc/img/cours-coupe-h.webp", 48, 8.0, 270, 247.8],
+  sym: ["A", "B", "C", "D", "E", "F", "G", "H"],
+  cibles: [
+    { n: "Cortex cérébral", a: ["cortex", "substance grise corticale"], p: [278.6, 20.2], c: [342, 20.2] },
+    { n: "Noyau caudé (tête)", a: ["noyau caudé", "tête du noyau caudé", "caudé"], p: [289.1, 69.7], c: [342, 69.7] },
+    { n: "Noyau lenticulaire", a: ["lenticulaire", "putamen et pallidum"], p: [271.9, 88.6], c: [342, 93.7] },
+    { n: "Claustrum (avant-mur)", a: ["claustrum", "avant-mur", "avant mur"], p: [299.7, 126.3], c: [342, 126.3] },
+    { n: "Thalamus", p: [296.3, 196.3], c: [342, 196.3] },
+    { n: "Capsule interne : bras antérieur", a: ["bras antérieur", "bras antérieur de la capsule interne"], p: [60.2, 99.1], c: [24, 99.1] },
+    { n: "Capsule interne : genou", a: ["genou", "genou de la capsule interne"], p: [60.8, 121.3], c: [24, 123.1] },
+    { n: "Capsule interne : bras postérieur", a: ["bras postérieur", "bras postérieur de la capsule interne"], p: [61.9, 148.0], c: [24, 148.0] }] });
+
+planche("cours-tc", { t: "Tronc cérébral, face antérieure (schéma du cours)", ch: "tronc", cr: COURS, src: "Schémas d'entraînement du cours",
+  l: "Tronc cérébral et diencéphale vus de face antérieure : région hypophysaire, pédoncules, bulbe.",
+  w: 358, h: 291.8, img: ["anat-snc/img/cours-tc.webp", 48, 8.0, 262, 275.8],
+  sym: ["a", "b", "c", "d", "e", "f", "g", "h", "i"],
+  cibles: [
+    { n: "Tige pituitaire (infundibulum)", a: ["tige pituitaire", "infundibulum", "tige de l'hypophyse", "tige de la glande hypophyse"], p: [149.5, 25.1], c: [24, 25.1] },
+    { n: "Chiasma optique", a: ["chiasma"], p: [74.5, 30.1], c: [24, 49.1] },
+    { n: "Bandelette optique (tractus optique)", a: ["bandelette optique", "bandelettes optiques", "tractus optique"], p: [65.1, 53.2], c: [24, 73.1] },
+    { n: "Pédoncule cérébral", a: ["pédoncules cérébraux"], p: [66.2, 65.4], c: [24, 97.1] },
+    { n: "Tubercule mamillaire", a: ["tubercules mamillaires", "corps mamillaire", "corps mamillaires", "mamillaire"], p: [223.4, 53.2], c: [334, 53.2] },
+    { n: "Pyramide bulbaire", a: ["pyramide", "pyramides", "pyramide de la moelle allongée"], p: [68.4, 154.7], c: [24, 154.7] },
+    { n: "Olive bulbaire", a: ["olive", "olives", "olive de la moelle allongée"], p: [64.0, 179.5], c: [24, 179.5] },
+    { n: "Sillon médian antérieur (fissure médiane)", a: ["sillon médian antérieur", "fissure médiane", "fissure médiane antérieure", "sillon médian"], p: [71.7, 215.4], c: [24, 215.4] },
+    { n: "Décussation pyramidale", a: ["décussation", "décussation des pyramides", "décussation motrice"], p: [72.3, 240.2], c: [24, 240.2] }] });
+
+planche("cours-sagittal", { t: "Coupe sagittale de la tête (sujet 2)", ch: "cerveau", cr: COURS, an: ["s2q1"], src: "Sujet 2, question 1",
+  l: "Coupe sagittale de la tête, face antérieure à gauche : encéphale, sinus de la face et tente du cervelet.",
+  w: 366, h: 212.4, img: ["anat-snc/img/cours-sagittal.webp", 48, 8.0, 270, 196.4],
+  sym: ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m"],
+  cibles: [
+    { n: "Hypothalamus", p: [78.4, 27.9], c: [24, 27.9] },
+    { n: "Chiasma optique", a: ["chiasma"], p: [78.4, 58.9], c: [24, 58.9] },
+    { n: "Hypophyse", a: ["glande pituitaire"], p: [78.4, 85.5], c: [24, 85.5] },
+    { n: "Sinus frontal", p: [78.4, 110.3], c: [24, 110.3] },
+    { n: "Pédoncules cérébraux (mésencéphale)", a: ["pédoncules cérébraux", "pédoncule cérébral", "mésencéphale"], p: [78.4, 157.9], c: [24, 151.9] },
+    { n: "Pont (protubérance annulaire)", a: ["pont", "protubérance", "protubérance annulaire"], p: [78.4, 181.7], c: [24, 175.9] },
+    { n: "Bulbe rachidien (moelle allongée)", a: ["bulbe", "bulbe rachidien", "moelle allongée"], p: [78.4, 202.2], c: [24, 199.9] },
+    { n: "Cortex cérébral", a: ["cortex"], p: [300.3, 20.7], c: [342, 20.7] },
+    { n: "Troisième ventricule (V3)", a: ["V3", "troisième ventricule", "3e ventricule"], p: [300.3, 59.4], c: [342, 59.4] },
+    { n: "Corps calleux", p: [300.3, 89.9], c: [342, 89.9] },
+    { n: "Sinus sphénoïdal", p: [300.3, 122.5], c: [342, 122.5] },
+    { n: "Tente du cervelet", a: ["tente"], p: [300.3, 153.0], c: [342, 153.0] },
+    { n: "Cervelet", p: [300.3, 183.9], c: [342, 183.9] }] });
+
+planche("cours-mediale", { t: "Face médiale de l'hémisphère : lobes et sillons (schéma du cours)", ch: "cerveau", cr: COURS, src: "Schémas d'entraînement du cours",
+  l: "Face médiale de l'hémisphère cérébral droit, face antérieure à droite : lobes, sillons central et calcarin, circonvolutions.",
+  w: 366, h: 199.3, img: ["anat-snc/img/cours-mediale.webp", 48, 8.0, 270, 183.3],
+  sym: ["A", "B", "SC", "C", "D", "e", "f", "g", "h"],
+  cibles: [
+    { n: "Lobe occipital", p: [72.7, 97.6], c: [24, 120.5] },
+    { n: "Lobe pariétal", p: [138.2, 23.0], c: [24, 23.0] },
+    { n: "Sillon central (de Rolando)", a: ["sillon central", "rolando", "scissure centrale", "scissure de Rolando"], p: [187.6, 23.5], c: [342, 23.5] },
+    { n: "Lobe frontal", p: [268.0, 33.3], c: [342, 47.5] },
+    { n: "Lobe temporal", p: [225.5, 181.5], c: [342, 181.5] },
+    { n: "Sillon calcarin", a: ["calcarin", "scissure calcarine", "sillon calcarine"], p: [121.2, 110.0], c: [24, 144.5] },
+    { n: "Cunéus (O6)", a: ["cunéus", "cuneus", "O6"], p: [99.7, 96.5], c: [24, 96.5] },
+    { n: "Précunéus (P1, lobule quadrilatère)", a: ["précunéus", "precuneus", "lobule quadrilatère", "P1"], p: [127.0, 56.3], c: [24, 56.3] },
+    { n: "Lobule paracentral (gyrus précentral)", a: ["lobule paracentral", "gyrus précentral", "paracentral", "aire motrice primaire"], p: [206.3, 38.5], c: [342, 71.5] }] });
+
+planche("cours-mediale-2", { t: "Face médiale de l'hémisphère : système limbique (schéma du cours)", ch: "lobes", cr: COURS, src: "Schémas d'entraînement du cours",
+  l: "Même face médiale : corps calleux, gyrus cingulaire, V3 et face inférieure du lobe temporal.",
+  w: 366, h: 199.3, img: ["anat-snc/img/cours-mediale.webp", 48, 8.0, 270, 183.3],
+  sym: ["i", "j", "k", "m", "H", "T5", "T4"],
+  cibles: [
+    { n: "Corps calleux", p: [202.2, 77.8], c: [342, 66.8] },
+    { n: "Gyrus cingulaire", a: ["cingulaire", "gyrus du cingulum"], p: [217.2, 58.0], c: [342, 42.8] },
+    { n: "Uncus", p: [243.9, 136.1], c: [342, 114.8] },
+    { n: "Troisième ventricule (V3)", a: ["V3", "troisième ventricule", "3e ventricule"], p: [195.9, 106.5], c: [342, 90.8] },
+    { n: "Hippocampe", p: [231.0, 139.9], c: [342, 138.8] },
+    { n: "Gyrus parahippocampique (T5)", a: ["parahippocampique", "T5", "5e circonvolution temporale", "cinquième circonvolution temporale"], p: [227.2, 150.8], c: [342, 162.8] },
+    { n: "Gyrus fusiforme (T4)", a: ["T4", "fusiforme", "4e circonvolution temporale", "quatrième circonvolution temporale", "occipito-temporal latéral"], p: [226.9, 160.5], c: [342, 186.8] }] });
+
+planche("cours-ventricules", { t: "Système ventriculaire (sujet 1)", ch: "tronc", cr: COURS, an: ["s1q2"], src: "Sujet 1, question 2", sym: ["1", "2", "3", "4", "5", "6", "7"], r: 17.5,
+  l: "Système ventriculaire en projection sur le cerveau, face antérieure à gauche (numéros du sujet).",
+  w: 339.4, h: 349.5, img: ["anat-snc/img/cours-ventricules.webp", 8, 8, 323.4, 333.5],
+  cibles: [
+    { n: "Foramen interventriculaire (de Monro)", a: ["foramen interventriculaire", "monro", "trou de monro"], p: [110.2, 39.2], c: [110.2, 39.2] },
+    { n: "Corps du ventricule latéral", a: ["corps", "ventricule latéral", "corps du VL"], p: [200.1, 39.2], c: [200.1, 39.2] },
+    { n: "Corne frontale du ventricule latéral", a: ["corne frontale", "corne antérieure"], p: [65.3, 307.4], c: [65.3, 307.4] },
+    { n: "Troisième ventricule (V3)", a: ["V3", "troisième ventricule", "3e ventricule"], p: [110.2, 307.4], c: [110.2, 307.4] },
+    { n: "Corne temporale du ventricule latéral", a: ["corne temporale", "corne inférieure"], p: [155.1, 307.4], c: [155.1, 307.4] },
+    { n: "Aqueduc cérébral (de Sylvius)", a: ["aqueduc", "sylvius"], p: [200.1, 307.4], c: [200.1, 307.4] },
+    { n: "Corne occipitale du ventricule latéral", a: ["corne occipitale", "corne postérieure"], p: [244.9, 307.4], c: [244.9, 307.4] }] });
 
 /* les planches servent aussi de schémas de fiche (légende en liste) */
 const S = (H.schemas = {});

@@ -244,7 +244,7 @@ function flash(i, cl) {
   const sv = svgJeu(); if (!sv) return;
   sv.querySelectorAll(`[data-i="${i}"]`).forEach((g) => { g.classList.remove(cl); g.getBoundingClientRect(); g.classList.add(cl); setTimeout(() => g.classList.remove(cl), cl === "indice" ? 2400 : 700); });
 }
-const credit = (p) => (p.cr ? `<small class="fig-cr">Illustration : <a href="${p.cr.u}" target="_blank" rel="noopener">${esc(p.cr.n)}</a>, licence <a href="${p.cr.lu}" target="_blank" rel="noopener">${esc(p.cr.l)}</a>${p.cr.m ? ", " + esc(p.cr.m) : ""}</small>` : "");
+const credit = (p) => { const cr = p.cr; return !cr ? "" : `<small class="fig-cr">${cr.u ? `Illustration : <a href="${cr.u}" target="_blank" rel="noopener">${esc(cr.n)}</a>` : "Schéma : " + esc(cr.n)}${cr.l ? `, licence <a href="${cr.lu}" target="_blank" rel="noopener">${esc(cr.l)}</a>` : ""}${cr.m ? ", " + esc(cr.m) : ""}</small>`; };
 
 /* ---------- schémas à légender ---------- */
 function legender(id, niv) {

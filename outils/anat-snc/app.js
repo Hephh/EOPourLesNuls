@@ -1,4 +1,4 @@
-/* Anatomie du SNC : moteur de la page (programme, fiches, annales et CC blanc, QCM, jeux, cartes, écoute, lexique).
+/* Anatomie du SNC : moteur de la page (résumé, fiches, annales et CC blanc, QCM, jeux, cartes, lexique).
    Copie adaptée du moteur de la physiologie du SN (outils/physio-sn/app.js) : même état, mêmes séries, même écoute.
    Données : donnees.js (QCM), annales.js (sujets, annales, H.questions), lexique.js (et H.aides), schemas.js (planches à légender),
    fiches.js ; jeux.js (window.creerJeux : onglet Jeux, comparaison tolérante des légendes écrites). Aucun dessin anatomique propre au
@@ -182,7 +182,7 @@ function choisirFacon(v) {
 /* ---------- planches (schémas des fiches) ----------
    Image sous licence libre, traits et cases numérotées (schemas.js), légende en liste dessous et crédit. Toucher une ligne de la
    légende ou une case met les deux en valeur ; « Masquer les légendes » cache les noms pour s'interroger (toucher une ligne la révèle). */
-const creditHtml = (cr) => (cr ? `<small class="fig-cr">Illustration : <a href="${cr.u}" target="_blank" rel="noopener">${esc(cr.n)}</a>, licence <a href="${cr.lu}" target="_blank" rel="noopener">${esc(cr.l)}</a>${cr.m ? ", " + esc(cr.m) : ""}</small>` : "");
+const creditHtml = (cr) => (!cr ? "" : `<small class="fig-cr">${cr.u ? `Illustration : <a href="${cr.u}" target="_blank" rel="noopener">${esc(cr.n)}</a>` : "Schéma : " + esc(cr.n)}${cr.l ? `, licence <a href="${cr.lu}" target="_blank" rel="noopener">${esc(cr.l)}</a>` : ""}${cr.m ? ", " + esc(cr.m) : ""}</small>`);
 function figure(id, o) {
   const s = H.schemas[id];
   if (!s) return "";
@@ -203,12 +203,12 @@ function surligner(fig, i) {
 const animOk = () => document.documentElement.dataset.anim !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /* ---------- navigation ---------- */
-const VUES = ["programme", "fiches", "annales", "qcm", "jeux", "cartes", "ecoute", "lexique"];
+const VUES = ["resume", "fiches", "annales", "qcm", "jeux", "cartes", "lexique"];
 let vue = "", arg = [];
-const SER = {}; // série en cours dans une vue (cas, qcm, cartes, programme)
+const SER = {}; // série en cours dans une vue (annales, qcm, cartes)
 function lireHash() {
   const [v, ...a] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
-  return [VUES.includes(v) ? v : "programme", a];
+  return [VUES.includes(v) ? v : "resume", a];
 }
 function afficher(focus) {
   const [v, a] = lireHash();
@@ -217,8 +217,8 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
-  ({ programme: vueProgramme, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, jeux: () => J.vueJeux(a), cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
-  document.title = ({ programme: "Anatomie du SNC", fiches: "Fiches", annales: "Annales et CC blanc", qcm: "QCM", jeux: "Jeux", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "programme" ? "" : " · Anatomie du SNC") + " · EOPour les nuls";
+  ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, jeux: () => J.vueJeux(a), cartes: vueCartes, lexique: vueLexique })[v]();
+  document.title = ({ resume: "Anatomie du SNC", fiches: "Fiches", annales: "Annales et CC blanc", qcm: "QCM", jeux: "Jeux", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Anatomie du SNC") + " · EOPour les nuls";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && !SER.annales && $("cas-" + a[0])) || (v === "jeux" && a[0] === "nerfs" && !J.enCours() && $("jx-nerfs"));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -227,79 +227,31 @@ function afficher(focus) {
 const rafraichir = () => { const y = scrollY; afficher(); scrollTo({ top: y }); };
 addEventListener("hashchange", () => afficher(true));
 
-/* ---------- programme ----------
-   Progression dessinée comme un axone myélinisé (même tracé que la physiologie du SN) : étapes = nœuds de Ranvier ; à l'ouverture,
-   l'influx saute de nœud en nœud jusqu'à la dernière étape atteinte. */
-const ROUTE = "M16,74 C42,100 72,98 98,74 C124,50 150,36 180,52 C208,68 224,96 254,88 C284,80 302,50 344,54";
-let routeVue = false;
-const meilleurCC = () => (S.cc.length ? S.cc.reduce((m, x) => Math.max(m, x.s / x.m), 0) : 0);
-function vueProgramme() {
-  const h = $("v-programme");
-  if (SER.programme) { rendreSerie(h); return; }
-  const r = reponses(), bl = BLOCS(), cq = CQ(), qs = QS.filter((q) => vu(q.ch));
-  const pF = bl.length ? bl.filter((b) => S.b.includes(b)).length / bl.length : 0, pC = cq.length ? cq.filter(su).length / cq.length : 0;
-  const pQ = qs.length ? qs.filter((q) => r[q.id] && r[q.id].j).length / qs.length : 0;
-  const bCC = meilleurCC(), err = qs.filter((q) => r[q.id] && !r[q.id].j).length;
-  const st = [["fiches", "Fiches", pF], ["annales/tableau", "Annales", pC], ["qcm", "QCM", pQ], ["annales/cc", "CC blanc", bCC]];
-  const tot = (pF + pC + pQ + bCC) / 4, nPl = Object.values(H.planches).filter((p) => vu(p.ch)).length;
-  const jeuxJoues = Object.values(S.j).reduce((s, e) => s + (e.n || 0), 0);
-  h.innerHTML = `<div class="pband">
-    <h2>Anatomie du système nerveux central</h2>
-    <p>Préparation du CC : ${pl(H.sujets.length, "sujet corrigé", "sujets corrigés")} et des sujets inédits en conditions réelles, ${pl(nPl, "schéma", "schémas")} à légender, fiches des ${CHS.length} chapitres, ${pl(QS.filter((q) => q.src === "cours").length, "QCM", "QCM")} de cours, jeux, cartes et écoute.</p>
-    <figure class="route rt-axone"><svg viewBox="0 0 360 142" role="group" aria-label="Progression : fiches ${Math.round(pF * 100)} %, annales ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %, CC blanc ${Math.round(bCC * 100)} %">
-      <path class="rt-o" d="${ROUTE}"/><path class="rt-i" d="${ROUTE}"/><path class="rt-myo" id="rt-myo" d="${ROUTE}"/><path class="rt-my" id="rt-my" d="${ROUTE}"/><path class="rt-inf" id="rt-inf" d="${ROUTE}"/><g id="rt-st"></g>
-      <g class="rt-pa" id="rt-pa"><circle class="a-inf-h" r="12"/><circle class="a-inf-c" r="4"/></g></svg></figure>
-    <div class="entree">
-      <a href="#annales/cc" class="fort"><b>CC blanc</b><span>30 minutes, comme au contrôle : schémas à légender, QCM et questions rédigées, note sur 20. ${S.cc.length ? "Meilleure note : " + noteSur20(bCC) + "/20." : "Sujets 1 et 2, ou sujet inédit."}</span></a>
-      <a href="#jeux"><b>Légender les schémas</b><span>${pl(nPl, "planche")} : étiquettes à placer, cases à révéler, noms à écrire.${jeuxJoues ? " " + pl(jeuxJoues, "partie jouée", "parties jouées") + "." : ""}</span></a>
-      ${vu("nerfs") ? `<a href="#jeux/nerfs"><b>Nerfs crâniens</b><span>Numéro, nom, fonction et origine apparente des douze paires, en jeux.</span></a>` : ""}
-      <button type="button" data-act="seance"><b>Séance du jour</b><span>Environ 10 minutes : annales, QCM et définitions mélangés, en commençant par ce qui n'est pas acquis.</span></button>
-      <a href="#qcm/examen"><b>Examen blanc QCM</b><span>${S.ex.length ? "Meilleur résultat : " + noteSur20(S.ex.reduce((m, e) => Math.max(m, e.s / e.n), 0)) + "/20." : "QCM de cours et d'annales, chronométrés, correction à la fin."}</span></a>
-      <button type="button" data-act="erreurs"${err ? "" : " disabled"}><b>Mes erreurs</b><span>${err ? pl(err, "question") + " à refaire." : "Aucune erreur enregistrée."}</span></button>
-    </div>
-  </div>
-  <section class="two"><div>
-    <h2>Chapitres</h2>
-    <ul class="prog-l">${chsVus().map((ch) => { const a = avancement(ch), n = H.cas.filter((c) => c.ch === ch).length; return `<li><a href="#fiches/${ch}"><span><b>${esc(NOMS[ch])}</b><small>${a.blocs}/${a.nb} blocs, ${a.ok}/${a.nq} questions réussies${n ? ", " + pl(n, "question d'annale", "questions d'annales") : ""}</small></span>${meter(a.pct)}<span class="fl-d" aria-hidden="true">›</span></a></li>`; }).join("")}</ul>
-  </div><div>
-    <h2>Pour réviser vite</h2>
-    <ul class="prog-l">
-      ${vu("nerfs") ? `<li><a href="#fiches/nerfs/nc-tableau"><span><b>Les 12 nerfs crâniens</b><small>Numéro, nom, type, fonction, origine apparente</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>` : ""}
-      ${vu("noyaux") ? `<li><a href="#fiches/noyaux/nx-ganglions"><span><b>Noyaux gris centraux</b><small>Coupe horizontale, capsule interne</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>` : ""}
-      ${vu("tronc") ? `<li><a href="#fiches/tronc/tc-ventricules"><span><b>Ventricules et LCR</b><small>Trajet du LCR, de la corne frontale au canal central</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>` : ""}
-      ${vu("lobes") ? `<li><a href="#fiches/lobes/lob-aires"><span><b>Aires primaires</b><small>M1, S1, V1, A1, O1, G1</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>` : ""}
-      <li><a href="#fiches/annales"><span><b>Tombé en annales</b><small>Les passages des fiches déjà demandés au CC</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/memos"><span><b>Moyens mnémotechniques</b><small>Tous les chapitres, sur une page</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/chiffres"><span><b>Chiffres à retenir</b><small>${H.chiffres.filter((c) => vu(c.ch)).length} valeurs</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/pieges"><span><b>Pièges</b><small>Les confusions les plus fréquentes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/verifier"><span><b>Points à vérifier</b><small>Le cours, les corrigés et les manuels divergent</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-    </ul>
-  </div></section>
+/* ---------- résumé ----------
+   L'essentiel de chaque chapitre (H.essentiel, fiches.js), puis les questions des annales avec une réponse courte (rc, sinon r)
+   et les propositions exactes des QCM ; « Masquer les réponses » pour s'interroger (toucher une réponse la révèle). */
+let rsMasque = false;
+const repCourte = (q) => q.rc || q.r;
+const exactes = (mq) => mq.o.filter((o) => o[1]).map((o) => o[0]).join(" ; ") + ".";
+function vueResume() {
+  const h = $("v-resume");
+  const ligne = (q, r, id) => `<div><dt>${esc(q)}</dt><dd>${rsMasque ? `<button class="voile" type="button" data-act="rs-voir" data-r="${esc(id)}">Voir la réponse</button>` : `<span data-lex>${esc(r)}</span>`}</dd></div>`;
+  const cas = H.cas.filter((c) => vu(c.ch));
+  const groupes = [["Sujet 1", (c) => c.id.startsWith("s1")], ["Sujet 2", (c) => c.id.startsWith("s2")], ["QCM posés en cours", (c) => !/^s[12]/.test(c.id)]];
+  h.innerHTML = `<div class="fhead"><h2>Résumé du cours</h2></div><p class="rs-intro">L'essentiel des ${pl(chsVus().length, "chapitre")}, puis les questions des annales avec leur réponse courte.</p>
+  <nav class="chips rs-nav" aria-label="Aller à"><a href="#resume" data-act="rs-aller" data-v="rs-ess">L'essentiel</a><a href="#resume" data-act="rs-aller" data-v="rs-an">Annales : questions et réponses</a></nav>
+  <section id="rs-ess" class="rs-ess"><h2 class="groupe-t">L'essentiel</h2>${chsVus().map((ch) => (H.essentiel[ch] ? `<article class="rs-ch"><h3><a href="#fiches/${ch}">${esc(NOMS[ch])}</a></h3><ul data-lex>${H.essentiel[ch].map((x) => `<li>${x}</li>`).join("")}</ul></article>` : "")).join("")}</section>
+  <section id="rs-an" class="rs-an"><div class="rs-tete"><h2 class="groupe-t">Annales : questions et réponses</h2><button class="btn btn-sm" type="button" data-act="rs-masque" aria-pressed="${rsMasque}">${rsMasque ? "Afficher les réponses" : "Masquer les réponses"}</button></div>
+  ${groupes.map(([t, f]) => { const l = cas.filter(f); return l.length ? `<h3 class="rs-g">${t}</h3><dl class="rs-qa">${l.map((c) => [
+      ...c.qs.map((q, i) => ligne(q.d, repCourte(q), c.id + "-" + i)),
+      ...(c.mq ? [ligne((c.qs.length ? "QCM : " : "") + c.mq.q.replace(/\s*:$/, "") + " : propositions exactes ?", exactes(c.mq), c.id + "-m")] : [])].join("")).join("")}</dl>` : ""; }).join("")}
+  <p class="rs-pied"><a href="#annales/tableau">Réponses détaillées, barème et schémas</a> · <a href="#annales/cc">CC blanc</a></p></section>
   <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
-  dessinerRoute(st, tot);
+  lierTout(h);
 }
-/* nœuds de Ranvier = étapes ; myéline entre les nœuds ; trait de l'influx = progression moyenne */
-function dessinerRoute(st, tot) {
-  const p = $("rt-my"); if (!p || !p.getTotalLength) return;
-  const L = p.getTotalLength(), fr = [0.1, 0.37, 0.64, 0.91], pos = fr.map((x) => x * L);
-  /* myéline en segments arrondis (épaisseur w) entre deux étapes ; nœud = intervalle de 14 px ; axone nu avant la première et après la dernière */
-  const w = 20, da = [];
-  for (let i = 1; i < pos.length; i++) da.push(Math.max(0.1, pos[i] - pos[i - 1] - 14 - w), 14 + w);
-  da[da.length - 1] = L;
-  for (const el of [p, $("rt-myo")]) { el.style.strokeDasharray = da.map((n) => n.toFixed(1)).join(" "); el.style.strokeDashoffset = (-(pos[0] + 7 + w / 2)).toFixed(1); }
-  const pts = pos.map((q) => p.getPointAtLength(q));
-  $("rt-st").innerHTML = st.map(([v, n, pc], i) => { const { x, y } = pts[i], bas = i % 2 === 0; return `<a href="#${v}" class="stn${pc >= 0.8 ? " done" : ""}"><title>${n} : ${Math.round(pc * 100)} %</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11"/><path class="ck" d="M${(x - 5).toFixed(1)},${y.toFixed(1)} l4,4 l7,-8"/><text x="${x.toFixed(1)}" y="${(bas ? y + 32 : y - 20).toFixed(1)}" text-anchor="middle" class="tb">${n}</text><text x="${x.toFixed(1)}" y="${(bas ? y + 47 : y - 35).toFixed(1)}" text-anchor="middle" class="ts tm">${Math.round(pc * 100)} %</text></a>`; }).join("");
-  const inf = $("rt-inf");
-  inf.style.strokeDasharray = (L * tot).toFixed(1) + " " + L.toFixed(1);
-  if (tot < 0.01) inf.style.opacity = 0;
-  /* l'influx saute jusqu'au dernier nœud atteint (au moins 20 %), une fois par ouverture de la page */
-  const pa = $("rt-pa"), der = st.reduce((m, s, i) => (s[2] >= 0.2 ? i : m), -1);
-  if (der < 0 || routeVue || !animOk() || !pa.animate) { if (der >= 0) pa.setAttribute("transform", `translate(${pts[der].x.toFixed(1)} ${pts[der].y.toFixed(1)})`); else pa.style.display = "none"; return; }
-  routeVue = true;
-  const k = [{ offset: 0, transform: `translate(${pts[0].x}px,${pts[0].y}px)`, opacity: 0 }, { offset: 0.08, transform: `translate(${pts[0].x}px,${pts[0].y}px)`, opacity: 1 }];
-  for (let i = 1; i <= der; i++) { const t0 = 0.08 + (0.92 * (i - 1)) / der; k.push({ offset: t0 + (0.92 / der) * 0.55, transform: `translate(${pts[i - 1].x}px,${pts[i - 1].y}px)`, opacity: 1 }, { offset: t0 + 0.92 / der, transform: `translate(${pts[i].x}px,${pts[i].y}px)`, opacity: 1 }); }
-  if (der === 0) k.push({ offset: 1, transform: `translate(${pts[0].x}px,${pts[0].y}px)`, opacity: 1 });
-  pa.animate(k, { duration: 500 + der * 420, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
+function reponseRs(id) {
+  const [cid, i] = id.split("-"), c = CAS[cid];
+  return i === "m" ? exactes(c.mq) : repCourte(c.qs[+i]);
 }
 const noteSur20 = (x) => (Math.round(x * 200) / 10).toString().replace(".", ",");
 
@@ -762,67 +714,8 @@ function bilanExam(s) {
 }
 
 
-/* ---------- écoute : moteur commun ecoute/moteur.js (fiches, annales, chiffres et définitions lus à voix haute) ---------- */
-const ROMAINS = { I: "un", II: "deux", III: "trois", IV: "quatre", V: "cinq", VI: "six", VII: "sept", VIII: "huit", IX: "neuf", X: "dix", XI: "onze", XII: "douze" };
-const { vueEcoute } = window.creerEcoute({
-  H, $, esc, pl, toast, doux, vu, chsVus, COURTS, vue: () => vue,
-  cle: "anat-snc-ecoute", audio: window.ANATSNC_AUDIO, dossier: "anat-snc/audio/", nom: "Anatomie du SNC",
-  notes: { corr: "Corrigé" }, direTitres: true,
-  /* règles de lecture (titres des blocs et termes du lexique compris) : sigle entre parenthèses après son nom en toutes lettres (non lu),
-     lettre V (forme de la capsule interne), branches du trijumeau et aire visuelle (V1, V2), ventricules (V3, V4),
-     nerfs crâniens en chiffres romains (lettres isolées seulement : « Vite » ou « VL » restent tels quels), sigles */
-  dire: [[/(central|périphérique|cérébro-spinal|cérébral|épinière|grise|blanche|supplémentaire) \((SNC|SNP|LCR|TC|ME|SG|SB|AMS)\)/g, "$1"], [/\s\/\s/g, ", "], [/(\p{Ll})\.(?=\p{Lu})/gu, "$1. "], [/ \(λ\)/g, ""],
-    [/(\d+) C, 12 T, 5 L, 5 S(, 1 Co)?/g, (m, n, co) => n + " cervicales, 12 thoraciques, 5 lombaires, 5 sacrées" + (co ? ", 1 coccygienne" : "")],
-    [/(en|un|ouverture du) V(?![\p{L}\p{N}])/gu, "$1 vé"], [/V1, V2(,| et) V3/g, "vé un, vé deux et vé trois"], [/V3(?= mandibulaire)|(?<=andibulaire \()V3/g, "vé trois"],
-    [/(?<![\p{L}\p{N}])V([12])(?![\p{L}\p{N}])/gu, (m, d) => "vé " + (d === "1" ? "un" : "deux")], [/([Vv]entricule) \(V[34]\)/g, "$1"], [/ \(VL\)/g, ""],
-    [/(?<![\p{L}\p{N}])V3(?![\p{L}\p{N}])/gu, "troisième ventricule"], [/(?<![\p{L}\p{N}])V4(?![\p{L}\p{N}])/gu, "quatrième ventricule"],
-    [/(?<![\p{L}\p{N}])(XII|XI|X|IX|VIII|VII|VI|IV|V|III|II|I)(?![\p{L}\p{N}])/gu, (m) => ROMAINS[m]],
-    [/\bDL6\b/g, "D L six"], [/\bOS4\b/g, "O S quatre"], [/N°/g, "numéro"], [/(\d)\s?°/g, "$1 degrés"], [/\s*≠\s*/g, " différent de "], [/\s*↔\s*/g, " et "],
-    [/\b1\/3\b/g, "un tiers"], [/\b2\/3\b/g, "deux tiers"], [/\bC1-C8\b/g, "C1 à C8"],
-    [/\bTC\b/g, "tronc cérébral"], [/\bME\b/g, "moelle épinière"], [/\bSG\b/g, "substance grise"], [/\bSB\b/g, "substance blanche"], [/\bVL\b/g, "ventricule latéral"],
-    [/\bPA\b/g, "potentiel d'action"], [/\bSN\b/g, "système nerveux"],
-    [/\b(SNC|SNP|SNA|LCR|QCM|DAP|AMS|GH|TSH|ACTH|FSH|LH|MSH|ADH|PRL|CC)\b/g, (m) => m.split("").join(" ")]],
-  mode: ["an", "Annales"],
-  liste: (chs, P, { dire, morceaux }) => {
-    const l = [];
-    for (const c of H.cas.filter((x) => chs.includes(x.ch))) {
-      c.qs.forEach((q, i) => {
-        const s = [];
-        if (!i) s.push({ t: dire(c.t) + (c.pts ? ", " + pts(c.pts) : "") + ". " + dire(c.sc), p: 0.4 });
-        s.push({ t: dire(q.q), p: P * 2, attente: true });
-        s.push(...morceaux("Réponse attendue : " + dire(q.r)).map((t) => ({ t, p: 0.3, r: true })));
-        if (q.m) s.push({ t: "Moyen mnémotechnique : " + dire(q.m), p: 0.4, r: true });
-        l.push({ titre: c.t + (c.qs.length > 1 ? " · " + (i + 1) : ""), sous: COURTS[c.ch], s });
-      });
-      if (!c.mq) continue;
-      /* QCM du sujet ou du cours : énoncé, propositions, silence, puis propositions exactes */
-      const s = [{ t: (c.qs.length ? "Q C M du sujet. " : dire(c.t) + ". ") + dire(c.mq.q), p: 0.4 }];
-      c.mq.o.forEach((o, k) => s.push({ t: "Proposition " + (k + 1) + " : " + dire(o[0]) + ".", p: 0.5 }));
-      Object.assign(s[s.length - 1], { p: P * 2, attente: true });
-      s.push(...morceaux("Exactes : " + c.mq.o.filter((o) => o[1]).map((o) => dire(o[0])).join(" ; ") + ".").map((t) => ({ t, p: 0.4, r: true })));
-      l.push({ titre: c.t + (c.qs.length ? " · QCM" : ""), sous: COURTS[c.ch], s });
-    }
-    return l;
-  }
-});
-
 /* jeux (jeux.js) : schémas à légender, nerfs crâniens, classer, associer, ordre, vrai ou faux, intrus */
 const J = window.creerJeux({ $, esc, pl, shuf, toast, vibrer, sansAccent, S, save, vu });
-
-/* séance du jour : cas, QCM et cartes mélangés, le moins su d'abord */
-function seance() {
-  const r = reponses(), poids = (k) => (aRevoir(k) ? 0 : !S.f[k] ? 1 : su(k) ? 3 : 2);
-  const cq = shuf(H.cas.filter((c) => vu(c.ch)).flatMap((c) => c.qs.map((_, i) => [c, i]))).sort((a, b) => poids(cleCas(...a)) - poids(cleCas(...b))).slice(0, 5);
-  const pq = (q) => (r[q.id] ? (r[q.id].j ? 3 : 0) : 1);
-  const qs = shuf(QS.filter((q) => vu(q.ch))).sort((a, b) => pq(a) - pq(b)).slice(0, 7);
-  const defs = shuf(H.lexique.filter((t) => vu(t.ch))).sort((a, b) => poids("l:" + a.id) - poids("l:" + b.id)).slice(0, 4);
-  const items = shuf([...cq.map(([c, i], n) => (n % 2 ? itemR(c, i) : carteCas(c, i))), ...qs.map(itemQ), ...defs.map(carteDef)]);
-  lancer("programme", items);
-}
-function serieErreurs() {
-  const r = reponses(), l = shuf(QS.filter((q) => vu(q.ch) && r[q.id] && !r[q.id].j)).slice(0, 30);
-  lancer("qcm", l.map(itemQ));
-}
 
 /* ---------- actions ---------- */
 document.addEventListener("click", (e) => {
@@ -852,8 +745,9 @@ document.addEventListener("click", (e) => {
     try { if (window.Compte) window.Compte.noterActivite(); } catch (x) {}
   }
   else if (act === "verif-ch") lancer("qcm", shuf(QS.filter((q) => q.ch === b.dataset.ch)).slice(0, 10).map(itemQ));
-  else if (act === "seance") seance();
-  else if (act === "erreurs") serieErreurs();
+  else if (act === "rs-masque") { rsMasque = !rsMasque; rafraichir(); }
+  else if (act === "rs-voir") { const sp = document.createElement("span"); sp.dataset.lex = ""; sp.textContent = reponseRs(b.dataset.r); b.replaceWith(sp); lierTout(sp.parentElement); }
+  else if (act === "rs-aller") { e.preventDefault(); const z = $(b.dataset.v); if (z) z.scrollIntoView({ block: "start", behavior: animOk() ? "smooth" : "auto" }); }
   else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les blocs acquis, les cartes, les copies de CC blanc, les résultats des jeux et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
   else if (act === "effacer2") { S.b = []; S.f = {}; S.qbest = S.qn = null; S.ex = []; S.cc = []; S.j = {}; save(); rafraichir(); toast("Progression effacée"); }
   else if (act === "annuler") rafraichir();

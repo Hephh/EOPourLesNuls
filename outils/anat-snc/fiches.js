@@ -139,13 +139,13 @@ cerveau: { resume: "Hiérarchie des trois cerveaux, mensurations, trois faces et
         ["<b>Néencéphale</b>", "Mammifères, surtout l'Homme", "Conscient et rationnel : cortex moteur, sensitif et associatif ; conscience, langage, pensée abstraite"]])
       + `<p>Les centres sous-corticaux dépendent du cortex mais gardent une autonomie relative pour les fonctions automatiques. Le noyau amygdalien commande l'agressivité, la protection et la défense du territoire.</p>`,
     n: [["verif", "Le cours situe « le cerveau limbique dans le diencéphale » : ses éléments (gyrus cingulaire, hippocampe…) sont surtout télencéphaliques, à la face médiale de l'hémisphère."]] },
-  { id: "cer-generalites", t: "Situation et mensurations", s: ["sagittal"], an: ["s2q1"],
+  { id: "cer-generalites", t: "Situation et mensurations", s: ["sagittal", "cours-sagittal"], an: ["s2q1"],
     h: ul(["Le cerveau repose sur les fosses cérébrales <b>antérieure et moyenne</b> et sur la <b>tente du cervelet</b>.",
       "Deux hémisphères séparés par la <b>scissure interhémisphérique</b>, unis par le <b>corps calleux</b> (substance blanche).",
       "<b>16 cm</b> de long, <b>14</b> de large, <b>12</b> de haut ; environ <b>1,5 kg</b>.",
       "Il comprend le <b>diencéphale</b> (cerveau intermédiaire : thalamus, noyaux profonds) et le <b>télencéphale</b> (hémisphères, cortex cérébral)."]),
     n: [["verif", "Le cours 2 écrit que le diencéphale « présente les noyaux gris de la base » ; le cours 3 classe les ganglions de la base parmi les noyaux sous-corticaux du <b>télencéphale</b> (thalamus excepté)."]] },
-  { id: "cer-faces", t: "Trois faces",
+  { id: "cer-faces", t: "Trois faces", s: ["cours-mediale"],
     h: tab(["Face", "Description"], [
         ["<b>Latérale</b> (externe)", "Répond à la voûte du crâne"],
         ["<b>Interne</b> (médiale)", "Séparée par le corps calleux : au-dessus, la fente interhémisphérique et la <b>faux du cerveau</b> ; en dessous, le <b>diencéphale</b>"],
@@ -207,7 +207,7 @@ lobes: { resume: "Six lobes, leurs limites, leurs gyri et leurs aires primaires 
     n: [["piege", "Ici <b>O1 = aire olfactive</b>, dans le lobe temporal : rien à voir avec un gyrus occipital."]] },
   { id: "lob-insula", t: "Lobe de l'insula",
     h: ul(["Petit lobe au fond de la scissure latérale, en triangle à base interne.", "Divisé en deux segments par le sillon central de l'insula.", "Fonction encore mal définie selon le cours."]) },
-  { id: "lob-limbique", t: "Système limbique", an: ["s2q3"],
+  { id: "lob-limbique", t: "Système limbique", s: ["cours-mediale-2"], an: ["s2q3"],
     h: `<p>Pas un lobe individualisé mais un <b>concept fonctionnel</b> reliant noyaux et aires corticales, à la face interne.</p>`
       + tab(["Partie", "Éléments"], [
         ["<b>Gyrus limbique</b> (anneau autour du corps calleux)", "Gyrus <b>subcalleux</b>, gyrus <b>cingulaire</b>, partie antéro-interne du gyrus <b>parahippocampique</b> (T5)"],
@@ -286,7 +286,7 @@ noyaux: { resume: "Trois types de fibres, la capsule interne en V et les ganglio
   { id: "nx-insula", t: "En dedans de l'insula", s: ["coupe-h"],
     h: `<p>De dehors en dedans :</p>` + flux([["Cortex de l'insula"], ["Capsule extrême"], ["Claustrum", "avant-mur"], ["Capsule externe"], ["Putamen"]]),
     n: [["memo", "L'<b>extrême</b> est au bord (contre l'insula), l'<b>externe</b> touche le noyau lenticulaire."]] },
-  { id: "nx-ganglions", t: "Ganglions de la base (noyaux gris centraux)", s: ["coupe-h"], an: ["s1q1"],
+  { id: "nx-ganglions", t: "Ganglions de la base (noyaux gris centraux)", s: ["coupe-h", "cours-coupe-h"], an: ["s1q1"],
     h: `<p>Noyaux sous-corticaux du télencéphale : <b>noyau caudé</b>, <b>putamen</b>, <b>globus pallidus</b>, <b>claustrum</b>, <b>amygdale</b>.</p>`
       + tab(["Ensemble", "Composition"], [["<b>Noyau lenticulaire</b>", "Putamen (en dehors) + pallidum (en dedans)"], ["<b>Striatum</b>", "Noyau caudé + putamen"], ["<b>Corps strié</b>", "Noyau caudé + noyau lenticulaire"]])
       + ul(["<b>Putamen</b> : partie la plus latérale et la plus grande du corps strié, entre la lame externe du pallidum et la capsule externe ; en avant, continu avec la tête du noyau caudé ; d'origine télencéphalique.",
@@ -310,7 +310,7 @@ tronc: { resume: "Trois étages, deux faces, le cervelet et les cavités : la ba
         ["<b>Pont</b> (protubérance annulaire)", "Métencéphale", "Étage moyen ; insertion des pédoncules cérébelleux moyens"],
         ["<b>Bulbe rachidien</b> (moelle allongée)", "Myélencéphale", "Se continue par la moelle épinière au foramen magnum"]]),
     n: [["piege", "De haut en bas : mésencéphale, pont, bulbe. Le pont n'est pas le mésencéphale ; le bulbe n'est pas le thalamus."]] },
-  { id: "tc-faces", t: "Faces du tronc cérébral", s: ["base", "mesencephale"], an: ["s1q4"],
+  { id: "tc-faces", t: "Faces du tronc cérébral", s: ["base", "cours-tc", "mesencephale"], an: ["s1q4"],
     h: tab(["Face", "Éléments"], [
         ["<b>Antérieure</b>", "Mésencéphale : deux <b>pédoncules cérébraux</b> délimitant la <b>fosse interpédonculaire</b> (tubercules mamillaires, émergence du III). Bulbe : <b>pyramides</b> de part et d'autre du sillon médian antérieur, <b>olives</b> en dehors, <b>décussation pyramidale</b> en bas"],
         ["<b>Postérieure</b> (cervelet enlevé)", "Plancher du <b>V4</b> (fosse rhomboïde), <b>trois paires de pédoncules cérébelleux</b>, émergence du <b>IV</b>"]]),
@@ -322,7 +322,7 @@ tronc: { resume: "Trois étages, deux faces, le cervelet et les cavités : la ba
       "Lobe flocculo-nodulaire à sa partie antéro-inférieure ; noyaux propres : dentelé, emboliforme, globuleux, fastigial."]),
     n: [["verif", "Le sujet 1 (corrigé « vrai ») parle de « noyau flocculo-nodulaire » : il s'agit du <b>lobe</b> flocculo-nodulaire."],
       ["hors", "Les quatre noyaux du cervelet ne sont pas détaillés dans le cours ; le noyau rouge (mésencéphale) et l'amygdale (télencéphale) n'en font pas partie."]] },
-  { id: "tc-ventricules", t: "Ventricules et LCR", s: ["ventricules"], an: ["s1q2", "s2q2"],
+  { id: "tc-ventricules", t: "Ventricules et LCR", s: ["ventricules", "cours-ventricules"], an: ["s1q2", "s2q2"],
     h: ul(["Deux <b>ventricules latéraux</b>, dans les hémisphères : corne frontale, corps, corne occipitale, corne temporale.",
       "<b>V3</b>, médian, dans le diencéphale. <b>V4</b>, entre le TC (en avant) et le cervelet (en arrière)."])
       + `<p><b>Trajet du LCR :</b></p>` + flux([["Ventricules latéraux"], ["Foramens interventriculaires", "de Monro"], ["V3"], ["Aqueduc cérébral", "de Sylvius"], ["V4"], ["Canal central", "moelle"]]),
@@ -362,6 +362,51 @@ nerfs: { resume: "Les douze paires : numéro, nom, fonction et origine apparente
   { id: "nc-cours", t: "Résumé du cours",
     h: ul(["1 nez, 2 vision, 3-4-6 mobilité des yeux, 5 sensibilité du visage, 7 mobilité du visage, 8 oreille (audition, équilibre).",
       "9 motricité de la gorge, 10 pneumogastrique : organes du tube digestif et viscères (le plus important, le plus long), 11 muscles du cou, 12 langue."]) }]}
+};
+
+/* résumé du cours (onglet Résumé) : l'essentiel de chaque chapitre, repris des fiches (toute retouche se vérifie contre elles) */
+H.essentiel = {
+  bases: ["<b>SNC</b> = encéphale (cerveau, tronc cérébral, cervelet) + moelle épinière ; <b>SNP</b> = nerfs crâniens et rachidiens, ganglions, plexus.",
+    "<b>12 paires crâniennes</b> (I et II naissent du cerveau, les 10 autres du tronc cérébral) ; <b>31 paires rachidiennes</b> : 8 C, 12 T, 5 L, 5 S, 1 Co.",
+    "Substance grise = corps cellulaires : <b>en surface</b> dans le cerveau (cortex), <b>au centre en H</b> dans la moelle ; substance blanche = axones.",
+    "Neurone polarisé : dendrites → corps cellulaire → axone → synapse ; myéline et nœuds de Ranvier : conduction saltatoire.",
+    "Glie du SNC : oligodendrocytes (myéline), astrocytes (barrière hémato-encéphalique), épendymocytes, microglie (phagocytose). Cellule de Schwann : SNP."],
+  embryo: ["Système nerveux issu de l'<b>ectoderme</b> (neuroectoderme), comme la peau.",
+    "Plaque neurale (16e jour) → gouttière → <b>tube neural</b> (fin de la 3e semaine) ; neuropores fermés aux 24e et 27e jours.",
+    "3 vésicules (prosencéphale, mésencéphale, rhombencéphale) puis 5 : <b>télencéphale, diencéphale, mésencéphale, métencéphale</b> (pont, cervelet), <b>myélencéphale</b> (bulbe).",
+    "Croissance différentielle : cône terminal en regard du <b>disque L1-L2</b> chez l'adulte, queue de cheval en dessous."],
+  enveloppes: ["Voûte : frontal, pariétaux, grandes ailes du sphénoïde, écaille du temporal, occipital ; sutures coronale, sagittale, lambdoïde.",
+    "Base en trois étages : antérieur (frontal, ethmoïde), moyen (sphénoïde), postérieur (occipital, <b>foramen magnum</b>).",
+    "Méninges de dehors en dedans : <b>dure-mère, arachnoïde, pie-mère</b> ; LCR dans l'<b>espace sous-arachnoïdien</b>.",
+    "Replis de la dure-mère : faux du cerveau, <b>tente du cervelet</b>, faux du cervelet.",
+    "Moelle du foramen magnum au cône terminal (L1-L2) ; filum terminale et sac dural jusqu'en <b>S2</b>."],
+  cerveau: ["Deux hémisphères séparés par la scissure interhémisphérique, unis par le <b>corps calleux</b> ; 16 × 14 × 12 cm, environ 1,5 kg.",
+    "Trois faces : latérale, médiale (interne), basale (inférieure).",
+    "<b>Sillon central</b> (Rolando) entre frontal et pariétal ; <b>sillon latéral</b> (Sylvius) au-dessus du temporal ; sillon pariéto-occipital.",
+    "Face médiale : sillon cingulaire (autour du corps calleux), sillon calcarin (lobe occipital).",
+    "Cortex : substance grise en surface, plissée en gyri, organisée en colonnes verticales."],
+  lobes: ["Six lobes : frontal, pariétal, temporal, occipital, <b>insulaire</b> (au fond du sillon latéral), <b>limbique</b> (face médiale).",
+    "Aires primaires : <b>M1</b> gyrus précentral (frontal), <b>S1</b> gyrus postcentral (pariétal), <b>V1</b> berges de la calcarine (occipital), <b>A1</b> T1 (temporal), <b>O1</b> gyrus parahippocampique (temporal), <b>G1</b> pariétal selon le cours.",
+    "Langage : aire de <b>Broca</b> (F3, articulation, hémisphère dominant), aire de <b>Wernicke</b> (temporal, compréhension).",
+    "Système limbique : gyrus subcalleux, cingulaire, parahippocampique ; hippocampe et fornix."],
+  diencephale: ["Entre tronc cérébral et télencéphale, de part et d'autre du <b>V3</b> : thalamus, épithalamus, hypothalamus, subthalamus, métathalamus.",
+    "<b>Thalamus</b> : paroi latérale du V3, en dedans du bras postérieur de la capsule interne ; relais sensitivo-sensoriel.",
+    "<b>Hypothalamus</b> : SNA et homéostasie ; relié à l'hypophyse (selle turcique) par la tige pituitaire.",
+    "Épiphyse : mélatonine. Corps géniculé latéral : vision ; médial : audition.",
+    "Plancher du V3, d'avant en arrière : chiasma, tige pituitaire, tubercules mamillaires, tegmentum, aqueduc."],
+  noyaux: ["Fibres : <b>association</b> (même hémisphère), <b>commissurales</b> (corps calleux), <b>projection</b> (capsule interne).",
+    "Capsule interne en <b>V ouvert en dehors</b> : bras antérieur (caudé / lenticulaire), genou, bras postérieur (thalamus / lenticulaire).",
+    "Noyau lenticulaire = putamen (dehors) + pallidum (dedans) ; striatum = caudé + putamen ; corps strié = caudé + lenticulaire.",
+    "De l'insula vers le dedans : capsule extrême, claustrum, capsule externe, putamen."],
+  tronc: ["Trois étages : <b>mésencéphale, pont, bulbe</b> ; le bulbe se continue par la moelle au foramen magnum.",
+    "Face antérieure : pédoncules cérébraux et fosse interpédonculaire ; pyramides, olives, décussation pyramidale.",
+    "Face postérieure : plancher du V4, trois paires de pédoncules cérébelleux, émergence du IV.",
+    "Cervelet : sous la tente, en arrière du V4 ; équilibre et coordination.",
+    "LCR : ventricules latéraux → foramens interventriculaires (Monro) → V3 → aqueduc (Sylvius) → V4 → canal central."],
+  nerfs: ["I olfactif, II optique, III oculomoteur, IV trochléaire, V trijumeau, VI abducens, VII facial, VIII vestibulo-cochléaire, IX glosso-pharyngien, X vague, XI accessoire, XII hypoglosse.",
+    "Sensoriels : I, II, VIII ; moteurs : III, IV, VI, XI, XII ; mixtes : V, VII, IX, X.",
+    "Muscles de l'œil : VI droit latéral, IV oblique supérieur, III tous les autres.",
+    "Origines apparentes : III et IV mésencéphale, V pont, VI-VII-VIII sillon bulbo-pontique, IX-X-XI sillon rétro-olivaire, XII sillon pré-olivaire."]
 };
 
 /* chiffres à connaître */
