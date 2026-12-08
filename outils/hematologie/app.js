@@ -342,7 +342,13 @@ function vueCas() {
 const point = (k) => `<span class="etat-p${su(k) ? " su" : S.f[k] ? " rev" : ""}" title="${su(k) ? "su" : S.f[k] ? "à revoir" : "pas encore vu"}"></span>`;
 const ligneCas = (c) => `<article class="casl" id="cas-${c.id}"><div><h3>${esc(c.t)} <small>${esc(NOMS[c.ch])}</small></h3><p class="sc" data-lex>${esc(c.sc)}</p></div><dl class="cq2" style="padding:0">${c.qs.map((q, i) => blocRep(c, q, i, !CFG.masque)).join("")}</dl></article>`;
 const blocRep = (c, q, i, ouvert) => `<div class="cq2" data-cas="${c.id}" data-i="${i}"><dt>${point(cleCas(c, i))} ${esc(q.q)}</dt><dd>${ouvert ? contenuRep(c, q, i) : `<button class="voile" type="button" data-act="voir-rep">Voir la réponse attendue</button>`}</dd></div>`;
-const contenuRep = (c, q, i) => `<span class="rep" data-lex><b>${esc(q.r)}</b></span><ul class="cles">${q.k.map((k) => `<li>${esc(k.split("|")[0])}</li>`).join("")}</ul>${q.m ? `<span class="mn">${esc(q.m)}</span>` : ""}<span class="btns juge-t" style="margin-top:8px">${boutonsJuge(cleCas(c, i))}</span>`;
+/* réponse attendue en lignes courtes : une phrase par ligne, terme avant « : » en gras (lecture rapide sur téléphone) */
+const repHtml = (r) => {
+  const ph = String(r).split(/(?<=[.;])\s+(?=[A-ZÉÈÀÂÎ0-9])/).filter(Boolean);
+  const ligne = (t) => { const m = t.match(/^([^:]{2,48}?) : ([\s\S]+)$/); return m ? `<b>${esc(m[1])}</b> : ${esc(m[2])}` : esc(t); };
+  return ph.length > 1 ? `<ul class="rep-l">${ph.map((t) => `<li>${ligne(t)}</li>`).join("")}</ul>` : `<span>${ligne(ph[0] || "")}</span>`;
+};
+const contenuRep = (c, q, i) => `<div class="rep" data-lex>${repHtml(q.r)}</div>${q.m ? `<span class="mn">${esc(q.m)}</span>` : ""}<span class="btns juge-t" style="margin-top:8px">${boutonsJuge(cleCas(c, i))}</span>`;
 const boutonsJuge = (k) => `<button class="btn btn-sm" type="button" data-act="juge-tab" data-n="0" aria-pressed="${!!S.f[k] && !su(k)}">À revoir</button><button class="btn btn-sm" type="button" data-act="juge-tab" data-n="2" aria-pressed="${su(k)}">Su</button>`;
 
 /* ---------- QCM ---------- */

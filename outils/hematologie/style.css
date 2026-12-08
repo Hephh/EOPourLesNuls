@@ -377,3 +377,12 @@ body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;backgr
 .rs-qa dd .voile{margin-top:4px}
 .rs-pied{margin:18px 0 4px}
 .rs-pied a{display:inline-block;padding-block:12px;margin-block:-12px}
+
+/* réponse attendue du tableau : lignes courtes, texte courant (pas tout en gras) */
+.cq2 .rep{font-size:.97rem;line-height:1.5;color:var(--text);padding:10px 12px;border-radius:10px;background:var(--bg-2)}
+.cq2 .rep b{color:var(--text);font-weight:700}
+.rep-l{margin:0;padding:0;list-style:none}
+.rep-l li{padding-left:14px;position:relative}
+.rep-l li+li{margin-top:5px}
+.rep-l li::before{content:"";position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--accent)}
+.cq2 .mn{margin-top:8px}
