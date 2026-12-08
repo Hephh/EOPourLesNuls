@@ -739,22 +739,39 @@ function messageNotif(e) {
 /** Active la notification sur cet appareil. permission : résultat de Notification.requestPermission() demandé au clic ;
     etape(texte) : avancement affiché sous l'interrupteur. Erreur : message en français prêt à afficher. */
 export async function activerNotifFin(permission, etape = () => {}) {
+  const MAIN = "Paramètres du téléphone ▸ Applications ▸ EOPour les nuls (ou Chrome) ▸ Notifications ▸ Autoriser ; dans Chrome : ⋮ ▸ Paramètres ▸ Paramètres des sites ▸ Notifications ▸ eopourlesnuls.web.app ▸ Autoriser. Puis réessayer.";
   try {
     exigerComptes();
     if (!courant) throw Object.assign(new Error("Connexion nécessaire."), { code: "notif/connexion" });
     if (OBS) throw Object.assign(new Error("Indisponible en observation."), { code: "notif/observation" });
     etape("Autorisation du navigateur…");
-    const p = await avecDelai(Promise.resolve(permission || Notification.requestPermission()), 15000, "Aucune réponse à la demande d'autorisation : le navigateur la bloque sans l'afficher. Autoriser à la main : Paramètres du téléphone ▸ Applications ▸ EOPour les nuls (ou Chrome) ▸ Notifications ▸ Autoriser ; dans Chrome, cadenas ▸ Autorisations ▸ Notifications. Puis réessayer.", "notif/autorisation");
-    if (p !== "granted") throw Object.assign(new Error(p === "denied"
-      ? "Notifications refusées pour ce site : les autoriser dans les réglages du navigateur (Paramètres du site ▸ Notifications), puis réessayer."
-      : "Autorisation non accordée. Sans fenêtre « Autoriser » à l'écran, le navigateur a bloqué la demande : Paramètres du téléphone ▸ Applications ▸ EOPour les nuls (ou Chrome) ▸ Notifications ▸ Autoriser ; dans Chrome, cadenas ▸ Autorisations ▸ Notifications. Puis réessayer."), { code: "notif/refus" });
+    // déjà autorisé : pas de demande. Sinon la demande peut rester sans réponse (Chrome la cache dans une appli installée) :
+    // après 8 s on tente quand même l'inscription, qui réussit si l'autorisation a été donnée dans les réglages.
+    let p = Notification.permission;
+    if (p !== "granted") {
+      try { p = await avecDelai(Promise.resolve(permission || Notification.requestPermission()), 8000, "", "notif/autorisation"); }
+      catch { p = "sans réponse"; }
+    }
+    if (p === "denied") throw Object.assign(new Error("Notifications refusées pour ce site. Autoriser à la main : " + MAIN), { code: "notif/refus" });
     etape("Inscription de l'appareil…");
-    const abo = await avecDelai(abonnement(true), 25000, "Le téléphone n'a pas pu s'inscrire aux notifications (délai dépassé).", "notif/inscription");
+    let abo;
+    try { abo = await avecDelai(abonnement(true), 25000, "Le téléphone n'a pas pu s'inscrire aux notifications (délai dépassé).", "notif/inscription"); }
+    catch (e) {
+      if (p !== "granted" && !(e && e.code === "notif/indisponible")) throw Object.assign(new Error("Le navigateur n'a pas donné l'autorisation. Autoriser à la main : " + MAIN), { code: "notif/refus" });
+      throw e;
+    }
     etape("Enregistrement…");
     await avecDelai(enregistrerAbonnement(abo), 15000, "Enregistrement impossible (connexion internet ?).", "notif/enregistrement");
   } catch (e) {
     console.warn("Notification de fin de cours :", e);
-    throw Object.assign(new Error(messageNotif(e)), { code: (e && e.code) || "notif/erreur" });
+    let diag = "";
+    try {
+      const reg = await avecDelai(navigator.serviceWorker.getRegistration(), 3000, "", "x");
+      const etat = reg && reg.pushManager.permissionState ? await avecDelai(reg.pushManager.permissionState({ userVisibleOnly: true }), 3000, "", "x") : "?";
+      const appli = matchMedia("(display-mode: standalone)").matches ? "appli" : "navigateur";
+      diag = ` (détail : ${Notification.permission} · ${etat} · ${appli} · ${reg ? "sw" : "sans sw"})`;
+    } catch {}
+    throw Object.assign(new Error(messageNotif(e) + diag), { code: (e && e.code) || "notif/erreur" });
   }
 }
 /** Désactive la notification sur cet appareil (abonnement du navigateur et document retirés). */
