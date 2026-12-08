@@ -1921,19 +1921,22 @@ function proposerMiseAJour() {
   b.querySelector("button").onclick = () => location.reload();
   document.body.append(b);
 }
-async function verifierVersion() {
-  if (Date.now() - verifVersion < 30000) return;
+/* nouvelle version du site : l'accueil se recharge seul ; une page d'outil aussi au retour dans l'appli (demande du 08/12/2026 :
+   « force la maj sur les autres comptes »), sauf saisie en cours ou fenêtre ouverte : le bandeau « Mettre à jour » s'affiche alors */
+const saisieEnCours = () => !!document.querySelector("dialog[open]") || [...document.querySelectorAll("textarea, input[type=text], input:not([type])")].some((x) => x.value.trim());
+async function verifierVersion(retour) {
+  if (!retour && Date.now() - verifVersion < 30000) return;
   verifVersion = Date.now();
   const e = await empreintePage();
   if (!e) return;
   if (empreinteSite === null) { empreinteSite = e; return; }
   if (e === empreinteSite) return;
-  if (document.documentElement.hasAttribute("data-porte") && !document.querySelector("dialog[open]")) location.reload();
+  if ((document.documentElement.hasAttribute("data-porte") || retour) && !saisieEnCours()) location.reload();
   else proposerMiseAJour();
 }
 if (typeof document !== "undefined" && location.protocol !== "file:") {
   verifierVersion();
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierVersion(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierVersion(true); });
   addEventListener("pageshow", (e) => { if (e.persisted) verifierVersion(); });
   setInterval(() => { if (document.visibilityState === "visible") verifierVersion(); }, 10 * 60000);
 }

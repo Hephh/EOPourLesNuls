@@ -36,7 +36,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Rien à modifier quand le site change. Fichiers audio (.mp3) dans un cache à part `eopourlesnuls-audio` (300 derniers gardés) ;
   pour les autres, une seule copie par chemin (les anciens `?v=` sont effacés à l'enregistrement et à l'activation). `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
   Appli installée restée ouverte : compte.js (`verifierVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
-  s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte), une page d'outil affiche le bandeau « Mettre à jour » (`.maj-version`).
+  s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte) ; une page d'outil se recharge seule au retour dans l'appli (08/12/2026, `verifierVersion(true)`), sauf saisie en cours ou fenêtre ouverte (`saisieEnCours`), sinon bandeau « Mettre à jour » (`.maj-version`).
 - `calendrier-ics.js` — `lireIcs` (lecture d'un .ics d'HyperPlanning), module importé par index.html ; testé par `tests/ics.test.mjs`
   (`node --test tests/*.test.mjs` ; `tests/` n'est pas publié). Toute retouche de `lireIcs` : relancer les tests.
 - `404.html` — page d'erreur ; seule exception à la règle des chemins relatifs (chemins absolus depuis la racine `/…`).
