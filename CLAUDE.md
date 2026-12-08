@@ -309,14 +309,15 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 
 ## Comptes (Firebase, plan gratuit Spark)
 - **Notification de fin de cours** (demande du 08/12/2026 : « une option [...] dans les réglages [...] recevoir une notif 10 mins avant la fin du cours
-  [...] sur pc portable iphone android », texte « Il reste 10 min ») : Réglages ▸ Notifications ▸ « Fin de cours » (réglage de l'appareil `notifFin`,
+  [...] sur pc portable iphone android », texte « Il reste 10 min » ; puis « toutes les 10 mins 30 mins avant » : 30, 20 et 10 min avant la fin,
+  `RAPPELS` de notifications.js, même `tag` par cours donc chaque notification remplace la précédente) : Réglages ▸ Notifications ▸ « Fin de cours » (réglage de l'appareil `notifFin`,
   interrupteur `#notif-fin`, « Voir un aperçu » = `essaiNotif`). Web Push : compte.js `notifFinPossible` (ok, ios = à installer d'abord sur
   l'écran d'accueil, iOS 16.4+, refuse, non), `activerNotifFin(permission demandée au clic)`, `desactiverNotifFin`, `majNotifFin` (une fois par
   onglet et après un changement de calendrier) ; `notifs/{empreinte de l'adresse}` = `{ uid, cal, abo: { endpoint, p256dh, auth }, le }`, effacé à
   la déconnexion et avec le compte ; clé publique `site/vapid`. sw.js : `push` (notification, icône `icones/icone-192.png`, badge Android
   `icones/badge-96.png`) et `notificationclick`. Envoi : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 30 min de 5 h à 21 h,
   lundi au samedi, **seulement depuis main**) lance `.github/notifications.js` avec le secret `FIREBASE_SERVICE_ACCOUNT` (rôle Firestore
-  nécessaire : « Utilisateur Cloud Datastore ») : chaque passage attend l'heure exacte (fin − 10 min) des cours, TD et « autre » non annulés des
+  nécessaire : « Utilisateur Cloud Datastore ») : chaque passage attend l'heure exacte (fin − 30, 20, 10 min) des cours, TD et « autre » non annulés des
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
   `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
   identifiant de compte. Mention dans À propos ▸ Données. Sur ordinateur, le navigateur doit être ouvert (même sans onglet du site).
@@ -470,6 +471,12 @@ Suivi des modifications (demande du 06/12/2026 : « affiche les modifications en
 écrit dans `beta.json` aussi `changements` (commits `origin/main..HEAD`, sans les lignes Co-Authored-By et Claude-Session) et `regles` (texte de
 firestore.rules). reglages.js : le bandeau bêta affiche la dernière modification ; un appui ouvre le panneau `.beta-panneau` (historique, détails
 dépliables) ; `beta.json` relu toutes les 30 s tant que la page est visible, bouton « Actualiser » quand un nouveau commit est publié.
+**Journal des modifications** (demande du 08/12/2026 : « des logs avec les nouveautés ajoutées ou corrigées dans l'admin ») : Admin ▸ Site ▸
+« Journal des modifications » (`journalModifs` d'index.html) : `journal.json` = `{ le, entrees: [{ commit, titre, le, details, type }] }`, écrit à chaque
+mise en ligne (main et bêta) par `.github/journal.js` à partir des 300 derniers commits (sans les fusions), jamais dans le dépôt ; groupé par jour,
+filtres Tout, Nouveautés, Corrections ; sur la bêta, en tête, ce qui n'est pas encore publié (`beta.json`). Type « correction » si le titre contient
+correction, corrigé, bug, ne… plus (`TYPE_CORRECTION` / `CORRECTION`) : **titre de commit = phrase claire pour le propriétaire** (« Matière : ce qui
+change »), et le mot « correction » dans le titre de tout commit qui répare un défaut.
 **Publier sur le site** (demande du 06/12/2026 : « le bouton publier directement sur la page admin pour pousser de la beta vers le main ») :
 bouton de la fenêtre Version bêta → `publierBeta(b)` de compte.js : publie d'abord les règles de la bêta si elles diffèrent (API Firebase Rules :
 nouveau ruleset puis `releases/cloud.firestore`), puis met la version de la bêta en ligne (`restaurerVersion`). **Cela ne fusionne pas la branche

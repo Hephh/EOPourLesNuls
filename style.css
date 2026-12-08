@@ -1961,3 +1961,28 @@ html:not([data-anim="off"]) .en-ligne i { animation: pouls-en-ligne 2.4s ease-in
 .ligne[aria-disabled="true"] .interrupteur { opacity: .4; }
 .ligne[aria-busy="true"] .interrupteur { opacity: .6; }
 
+/* Admin ▸ Site ▸ Journal des modifications */
+dialog.modal.modal-journal { width: min(640px, calc(100vw - 32px)); }
+.jr-filtres { margin: 8px 0 4px; }
+.jr-filtres small { opacity: .7; font-variant-numeric: tabular-nums; }
+.jr-jour { margin: 18px 0 6px; color: var(--muted); font-size: 13px; font-weight: 700; }
+.jr-jour::first-letter { text-transform: uppercase; }
+.jr-attente { color: var(--accent-ink); }
+.jr-liste { margin: 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.jr-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-top: 1px solid var(--line); }
+.jr-item:first-child { border-top: 0; }
+.jr-type { flex: none; margin-top: 1px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.jr-nouv { background: var(--accent-soft); color: var(--accent-ink); }
+.jr-corr { background: var(--ok-soft); color: var(--ok); }
+.jr-txt { min-width: 0; display: grid; gap: 2px; }
+.jr-txt b { font-weight: 600; font-size: .94rem; line-height: 1.35; overflow-wrap: anywhere; }
+.jr-txt small { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.jr-txt details summary { min-height: 32px; display: flex; align-items: center; color: var(--accent-ink); font-size: 13px; cursor: pointer; }
+.modal .jr-txt details p { margin: 0 0 4px; color: var(--text); font-size: .88rem; }
+
+.jr-filtres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.jr-filtres button { padding-inline: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .jr-item { flex-direction: column; gap: 4px; }
+  .jr-filtres small { display: block; }
+}

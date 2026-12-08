@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=48">
+<link rel="stylesheet" href="style.css?v=49">
 </head>
 <body class="app">
 
@@ -2026,7 +2026,7 @@ function vueReglages() {
     const detail = possible === "ios" ? (estInstallee() ? "Nécessite iOS 16.4 ou plus récent." : "Sur iPhone : ajouter d'abord le site à l'écran d'accueil (Partager ▸ Sur l'écran d'accueil), puis activer l'option depuis l'icône.")
       : possible === "refuse" ? "Notifications bloquées pour ce site dans les réglages du navigateur."
       : possible === "non" ? "Ce navigateur ne permet pas les notifications."
-      : "« Il reste 10 min » avant la fin de chaque cours de votre calendrier, sur cet appareil.";
+      : "« Il reste 30 min », puis 20 et 10 min avant la fin de chaque cours de votre calendrier, sur cet appareil.";
     notifs = `<h2>Notifications</h2>
     <div class="groupe">
       <button class="ligne" type="button" role="switch" id="notif-fin" aria-checked="${actif}"${possible === "ok" ? "" : ' aria-disabled="true"'}>
@@ -2392,6 +2392,49 @@ function sectionPersonnes(z, d, lignes) {
 }
 
 /* ---------- Admin ▸ Site : accès au site, maintenance, alerte, mises en ligne, sauvegarde, mon compte ---------- */
+/* Journal des modifications (demande du 08/12/2026 : « des logs avec les nouveautés ajoutées ou corrigées dans l'admin ») :
+   journal.json, écrit à chaque mise en ligne par .github/journal.js (titres des commits) ; sur la bêta, en plus, ce qui n'est pas encore publié (beta.json). */
+const TYPE_CORRECTION = /(?<!annales )corrig|correction|\bbug|répar|plantage|ne \S+ plus|n'\S+ plus|jambages|dépass/i;
+async function journalModifs() {
+  ouvrirModal(`<h3>Journal des modifications</h3><p>Chargement…</p>`, (m) => m.classList.add("modal-journal"));
+  const lire = async (f) => { try { const r = await fetch(f, { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; } };
+  const [j, b] = await Promise.all([lire("journal.json"), C.BETA ? lire("beta.json") : null]);
+  const publiees = (j && Array.isArray(j.entrees) ? j.entrees : []);
+  const vus = new Set(publiees.map((e) => e.commit));
+  const attente = (b && Array.isArray(b.changements) ? b.changements : []).filter((e) => !vus.has(e.commit))
+    .map((e) => ({ ...e, type: TYPE_CORRECTION.test(e.titre || "") ? "correction" : "nouveaute" }));
+  let filtre = "tout", nb = 40;
+  const jour = (iso) => new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+  const item = (e) => `<li class="jr-item">
+      <span class="jr-type jr-${e.type === "correction" ? "corr" : "nouv"}">${e.type === "correction" ? "Correction" : "Nouveauté"}</span>
+      <div class="jr-txt"><b>${esc(e.titre)}</b>${e.details ? `<details><summary>Détails</summary><p>${esc(e.details)}</p></details>` : ""}
+        <small>${esc(new Date(e.le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }))} · ${esc(e.commit)}</small></div></li>`;
+  const parJour = (liste) => {
+    let html = "", dernier = "";
+    for (const e of liste) {
+      const d = jour(e.le);
+      if (d !== dernier) { html += `${dernier ? "</ul>" : ""}<h4 class="jr-jour">${esc(d)}</h4><ul class="jr-liste">`; dernier = d; }
+      html += item(e);
+    }
+    return html + (dernier ? "</ul>" : "");
+  };
+  const dessiner = () => {
+    const garde = (e) => filtre === "tout" || e.type === filtre;
+    const compte = (t) => publiees.filter((e) => t === "tout" || e.type === t).length + attente.filter((e) => t === "tout" || e.type === t).length;
+    const liste = publiees.filter(garde), att = attente.filter(garde);
+    ouvrirModal(`<h3>Journal des modifications</h3>
+      <div class="segmente jr-filtres" role="group" aria-label="Type">${[["tout", "Tout"], ["nouveaute", "Nouveautés"], ["correction", "Corrections"]].map(([v, l]) =>
+        `<button type="button" data-f="${v}" aria-pressed="${filtre === v}">${l} <small>${compte(v)}</small></button>`).join("")}</div>
+      ${att.length ? `<h4 class="jr-jour jr-attente">Sur la bêta, pas encore publié</h4><ul class="jr-liste">${att.map(item).join("")}</ul>` : ""}
+      ${liste.length ? parJour(liste.slice(0, nb)) : `<p>${j ? "Aucune entrée." : "Journal disponible après la prochaine mise en ligne du site."}</p>`}
+      <div class="modal-btns">${liste.length > nb ? `<button class="btn" type="button" data-plus>Afficher plus</button>` : ""}<button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+      m.classList.add("modal-journal");
+      m.querySelectorAll("[data-f]").forEach((x) => (x.onclick = () => { filtre = x.dataset.f; nb = 40; dessiner(); }));
+      const p = m.querySelector("[data-plus]"); if (p) p.onclick = () => { nb += 40; dessiner(); };
+    });
+  };
+  dessiner();
+}
 function sectionSite(z, d) {
   const lignes = d ? personnesDe(d) : [], mode = d ? d.mode : "";
   const sansAcces = lignes.filter((l) => !l.compte && !l.admin);
@@ -2411,6 +2454,7 @@ function sectionSite(z, d) {
     </div>
     <h2>Mises en ligne</h2>
     <div class="groupe">
+      ${ligneLien('data-acte="journal"', ICONES.liste, "Journal des modifications", "Nouveautés et corrections publiées, jour par jour")}
       ${C.BETA ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Version en développement, dans un nouvel onglet ; connexion gardée d'une visite à l'autre</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
       ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Détail du dernier envoi et mise en ligne sur le site (compte Google du projet demandé)")}
       ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des mises en ligne", "Revenir à une version précédente du site (compte Google du projet demandé)")}
@@ -2438,6 +2482,7 @@ function sectionSite(z, d) {
   $('[data-acte="mon-mdp"]', z)?.addEventListener("click", changerMonMotDePasse);
   $('[data-acte="maintenance"]', z).onclick = formMaintenance;
   $('[data-acte="alerte"]', z).onclick = () => formAlerte(mode);
+  $('[data-acte="journal"]', z).onclick = journalModifs;
 }
 /** Fiche d'une personne : statistiques (scores, parties sur 14 jours) puis accès (durée, contenus, suspension, note) et actions. */
 function fichePersonne(l, mode) {

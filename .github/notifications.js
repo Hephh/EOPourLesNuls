@@ -1,7 +1,8 @@
-// Notifications de fin de cours (demande du 08/12/2026 : « recevoir une notification 10 min avant la fin du cours [...] Il reste 10 min »).
+// Notifications de fin de cours (demande du 08/12/2026 : « recevoir une notification 10 min avant la fin du cours [...] Il reste 10 min » ;
+// puis « toutes les 10 mins 30 mins avant [...] 12H00 12H10 12H20 » pour un cours qui finit à 12 h 30 : « Il reste 30 min », 20, 10).
 // Lancé par .github/workflows/notifications.yml (toutes les 30 min en journée, du lundi au samedi) avec le secret FIREBASE_SERVICE_ACCOUNT.
 // Lit les abonnements notifs/{id} = { uid, cal, abo: { endpoint, p256dh, auth }, le } écrits par compte.js (Réglages ▸ Fin de cours),
-// le calendrier suivi (site/calendrier ou calendriers/{id}) et envoie « Il reste 10 min » par Web Push (VAPID) à fin du cours − 10 min.
+// le calendrier suivi (site/calendrier ou calendriers/{id}) et envoie « Il reste N min » par Web Push (VAPID) à fin du cours − 30, 20 et 10 min.
 // Chaque passage couvre les 40 minutes qui suivent son départ ; prive/envois.dernier évite les doublons entre deux passages.
 // Clés VAPID : prive/vapid (privée, jamais lisible par le site) et site/vapid (publique), créées au premier lancement (--cles).
 //   node .github/notifications.js --cles     crée les clés si besoin (aussi lancé à chaque mise en ligne)
@@ -11,7 +12,7 @@
 const crypto = require("crypto");
 
 const PROJET = "eopourlesnuls";
-const AVANT_MS = 10 * 60000; // 10 min avant la fin
+const RAPPELS = [30, 20, 10]; // minutes avant la fin (une notification chacune, la suivante remplace la précédente)
 const FENETRE_MS = 40 * 60000; // durée couverte par un passage (cron toutes les 30 min)
 const RETARD_MAX_MS = 5 * 60000; // une notification en retard de plus de 5 min n'est plus envoyée
 const TYPES = new Set(["cours", "td", "autre"]);
@@ -117,7 +118,7 @@ function preparerEnvoi(p) {
 const heure = (fin) => fin.replace(":", " h ");
 const abonnementsValides = (liste) => liste.filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth);
 
-// fins de cours de chaque calendrier suivi : [{ cal, t (envoi, ms), ev }]
+// rappels de chaque calendrier suivi : [{ cal, t (envoi, ms), reste (min), id, ev }], le plus proche de la fin d'abord à heure égale
 async function finsDeCours(cals) {
   const res = [];
   for (const cal of cals) {
@@ -126,11 +127,10 @@ async function finsDeCours(cals) {
       if (!ev || !TYPES.has(ev.type || "cours") || ev.etat === "annule") continue;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "") || !/^\d{2}:\d{2}$/.test(ev.fin || "") || !/^\d{2}:\d{2}$/.test(ev.debut || "")) continue;
       const debut = new Date(`${ev.date}T${ev.debut}:00`).getTime(), fin = new Date(`${ev.date}T${ev.fin}:00`).getTime();
-      if (!(fin - debut > AVANT_MS)) continue;
-      res.push({ cal, t: fin - AVANT_MS, id, ev });
+      for (const reste of RAPPELS) if (fin - debut > reste * 60000) res.push({ cal, t: fin - reste * 60000, reste, id, ev });
     }
   }
-  return res.sort((a, b) => a.t - b.t);
+  return res.sort((a, b) => a.t - b.t || a.reste - b.reste);
 }
 
 async function envoyer() {
@@ -152,7 +152,7 @@ async function envoyer() {
     const fins = (await finsDeCours([...new Set(abos.map((n) => n.cal || ""))])).filter((f) => f.t === t);
     let n = 0;
     for (const f of fins) {
-      const msg = { titre: "Il reste 10 min", corps: `${f.ev.matiere || f.ev.titre || "Cours"} · fin à ${heure(f.ev.fin)}`, tag: "fin-" + f.id, url: "./#accueil" };
+      const msg = { titre: `Il reste ${f.reste} min`, corps: `${f.ev.matiere || f.ev.titre || "Cours"} · fin à ${heure(f.ev.fin)}`, tag: "fin-" + f.id, url: "./#accueil" };
       for (const a of abos.filter((x) => (x.cal || "") === f.cal)) if (await envoi(a, msg)) n++;
       abos = abos.filter((x) => (x.cal || "") !== f.cal); // un seul message par appareil si deux cours finissent à la même heure
     }
