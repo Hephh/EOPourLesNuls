@@ -174,6 +174,7 @@
     melangerChoix: true,
     vibrations: true,
     objectif: 3,              // QCM terminés par jour
+    notifFin: false,          // notification « Il reste 10 min » avant la fin des cours (cet appareil)
     fun: null                 // mode fun (série, objectif…) : null = pas encore demandé, true, false
   };
   var sombreSysteme = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;

@@ -1,0 +1,55 @@
+# Notifications « Il reste 10 min » avant la fin des cours (Réglages ▸ Fin de cours). Voir .github/notifications.js.
+# Toutes les 30 min de 5 h à 21 h (heure de Paris, en hiver) du lundi au samedi ; chaque passage attend l'heure exacte de chaque envoi
+# des 40 minutes qui suivent. Les tâches planifiées de GitHub ne tournent que sur la branche main.
+# « Run workflow » (onglet Actions) avec un identifiant de compte : notification d'essai immédiate sur ses appareils.
+name: Notifications de fin de cours
+
+on:
+  schedule:
+    - cron: '7,37 4-19 * * 1-6'
+  workflow_dispatch:
+    inputs:
+      essai:
+        description: "Identifiant du compte pour une notification d'essai (vide = envoi normal)"
+        required: false
+        default: ''
+
+concurrency:
+  group: notifications
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - name: Vérifier la clé
+        id: cle
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLE" ]; then echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT absent."; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.cle.outputs.ok == '1'
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/setup-node@v4
+        if: steps.cle.outputs.ok == '1'
+        with:
+          node-version: 20
+
+      - name: Envoyer
+        if: steps.cle.outputs.ok == '1'
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          ESSAI: ${{ github.event.inputs.essai }}
+          TZ: Europe/Paris
+        run: |
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/np" web-push@3.6.7
+          export NODE_PATH="$RUNNER_TEMP/np/node_modules"
+          if [ -n "$ESSAI" ]; then node .github/notifications.js --essai "$ESSAI"; else node .github/notifications.js; fi

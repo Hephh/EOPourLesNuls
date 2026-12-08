@@ -536,6 +536,7 @@ async function demarrer() {
         try { await synchroniser(); }
         catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
       }
+      if (u && !OBS) majNotifFin();
       finPret();
       notifier();
     });
@@ -688,6 +689,74 @@ async function journaliser(type, quoi, detail) {
     });
   } catch (e) { /* journal facultatif : jamais bloquant */ }
 }
+/* Notification « Il reste 10 min » avant la fin des cours (demande du 08/12/2026), réglage notifFin de l'appareil (Réglages ▸ Fin de cours).
+   Abonnement Web Push du navigateur (clé publique site/vapid) gardé dans notifs/{empreinte de l'adresse} = { uid, cal, abo, le } ;
+   envoyé par .github/notifications.js (GitHub Actions, toutes les 30 min). iPhone : seulement depuis l'appli installée (iOS 16.4+). */
+const CLE_NOTIF = "notif-fin-id";
+/** "ok", "ios" (à installer d'abord sur l'écran d'accueil), "refuse" (bloquées dans le navigateur) ou "non" (navigateur sans notifications). */
+export function notifFinPossible() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
+    return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : "non";
+  return Notification.permission === "denied" ? "refuse" : "ok";
+}
+const octets = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+async function empreinte(t) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t));
+  return [...new Uint8Array(h)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const calendrierSuivi = () => (droitsActuels().admin ? calendrierAdmin() || "" : monCalendrier());
+async function abonnement(creer) {
+  const { F, db } = fb;
+  const d = await F.getDoc(F.doc(db, "site", "vapid"));
+  const cle = d.exists() && d.data().publique;
+  if (!cle) throw Object.assign(new Error("Notifications pas encore disponibles sur le site."), { code: "notif/indisponible" });
+  const reg = await navigator.serviceWorker.ready;
+  let abo = await reg.pushManager.getSubscription();
+  const k = abo && abo.options && abo.options.applicationServerKey;
+  if (abo && k && octets(cle).join() !== new Uint8Array(k).join()) { await abo.unsubscribe().catch(() => {}); abo = null; } // clé changée
+  if (!abo && creer) abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(cle) });
+  return abo;
+}
+async function enregistrerAbonnement(abo) {
+  const j = abo.toJSON(), id = await empreinte(j.endpoint);
+  const { F, db } = fb;
+  await F.setDoc(F.doc(db, "notifs", id), {
+    uid: courant.uid, cal: calendrierSuivi(), abo: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, le: F.serverTimestamp(),
+  });
+  try { localStorage.setItem(CLE_NOTIF, id); } catch {}
+}
+/** Active la notification sur cet appareil. permission : résultat de Notification.requestPermission() demandé au clic. */
+export async function activerNotifFin(permission) {
+  exigerComptes();
+  if (!courant) throw Object.assign(new Error("Connexion nécessaire."), { code: "notif/connexion" });
+  if (OBS) throw Object.assign(new Error("Indisponible en observation."), { code: "notif/observation" });
+  const p = await (permission || Notification.requestPermission());
+  if (p !== "granted") throw Object.assign(new Error("Notifications refusées par le navigateur."), { code: "notif/refus" });
+  await enregistrerAbonnement(await abonnement(true));
+}
+/** Désactive la notification sur cet appareil (abonnement du navigateur et document retirés). */
+export async function desactiverNotifFin() {
+  if (!fb) return;
+  let id = null;
+  try { id = localStorage.getItem(CLE_NOTIF); localStorage.removeItem(CLE_NOTIF); } catch {}
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const abo = reg && (await reg.pushManager.getSubscription());
+    if (abo) { id = id || (await empreinte(abo.endpoint)); await abo.unsubscribe(); }
+  } catch {}
+  if (id && courant && !OBS) await fb.F.deleteDoc(fb.F.doc(fb.db, "notifs", id)).catch(() => {});
+}
+/** À chaque ouverture (une fois par onglet) et après un changement de calendrier : abonnement et calendrier suivi tenus à jour. */
+export async function majNotifFin(forcer) {
+  if (OBS || !fb || !courant || refus || !window.Reglages || !window.Reglages.lire().notifFin) return;
+  if (notifFinPossible() !== "ok" || Notification.permission !== "granted") return;
+  try {
+    if (!forcer && sessionStorage.getItem("notif-fin-maj") === courant.uid) return;
+    sessionStorage.setItem("notif-fin-maj", courant.uid);
+  } catch {}
+  try { await enregistrerAbonnement(await abonnement(true)); } catch (e) { console.warn("Notification de fin de cours :", e.message); }
+}
+
 /* Personnes connectées (demande du 08/12/2026 : « afficher en permanence le nombre d'utilisateurs connectés ») :
    presence/{uid} = { le } réécrit toutes les 2 min tant que la page est visible ; « en ligne » = signe de vie depuis moins de 5 min.
    Compté par getCountFromServer (1 lecture par tranche de 1 000 documents), au plus une fois par minute. */
@@ -985,6 +1054,10 @@ export async function deconnexion() {
   if (!fb) return;
   // journal : 1,5 s au plus (hors ligne, addDoc n'aboutit qu'au retour du réseau ; la déconnexion ne doit jamais attendre)
   await Promise.race([journaliser("deconnexion", "Déconnexion", ""), new Promise((r) => setTimeout(r, 1500))]);
+  if (!OBS && courant) {
+    let id = null; try { id = localStorage.getItem(CLE_NOTIF); } catch {}
+    if (id) await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "notifs", id)).catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
+  }
   if (!OBS && courant) { try { await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "presence", courant.uid)), new Promise((r) => setTimeout(r, 1000))]); } catch {} }
   viderAppareil(); // la progression est dans le compte : on évite de la mélanger avec un autre compte
   await fb.A.signOut(fb.auth);
@@ -1204,6 +1277,7 @@ export async function supprimerDonneesMembre(uid, info) {
   await F.deleteDoc(F.doc(db, "users", uid)).catch(() => {});
   await F.deleteDoc(F.doc(db, "profils", uid)).catch(() => {});
   await F.deleteDoc(F.doc(db, "presence", uid)).catch(() => {});
+  try { for (const d of (await F.getDocs(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).docs) await F.deleteDoc(d.ref); } catch {}
 }
 /** Le membre connecté (compte e-mail) change son mot de passe ; Firebase exige le mot de passe actuel. */
 export async function changerMotDePasse(ancien, nouveau) {
@@ -1426,6 +1500,7 @@ export async function choisirMonCalendrier(cal) {
   ecrire(CLE_CHOIX_CAL, { uid: courant.uid, ...choix });
   const { F, db } = fb;
   await F.setDoc(F.doc(db, "users", courant.uid), { cal: choix, vuLe: F.serverTimestamp() }, { merge: true });
+  majNotifFin(true); // notification de fin de cours : le nouveau calendrier
 }
 /** Membre sans calendrier choisi ni attribué : calendriers proposés [{ id, nom }] (null s'il n'y a rien à choisir). */
 export async function calendrierAChoisir() {

@@ -221,6 +221,24 @@ service cloud.firestore {
       allow delete: if request.auth != null && (request.auth.uid == uid || estAdmin());
     }
 
+    // Notification « Il reste 10 min » (Réglages ▸ Fin de cours) : un document par appareil abonné (id = empreinte de l'adresse d'envoi),
+    // écrit par le membre, lu par lui et l'admin ; envoyé par .github/notifications.js (compte de service). site/vapid = clé publique d'envoi.
+    match /notifs/{id} {
+      allow read, delete: if request.auth != null && (resource.data.uid == request.auth.uid || estAdmin());
+      allow create, update: if membre() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'cal', 'abo', 'le'])
+        && request.resource.data.cal is string && request.resource.data.cal.size() <= 24
+        && request.resource.data.abo is map && request.resource.data.abo.keys().hasOnly(['endpoint', 'p256dh', 'auth'])
+        && request.resource.data.abo.endpoint is string && request.resource.data.abo.endpoint.size() <= 800
+        && request.resource.data.abo.endpoint.matches('https://.*')
+        && request.resource.data.abo.p256dh is string && request.resource.data.abo.p256dh.size() <= 200
+        && request.resource.data.abo.auth is string && request.resource.data.abo.auth.size() <= 60
+        && request.resource.data.le == request.time;
+    }
+    match /site/vapid {
+      allow read: if request.auth != null;
+    }
+
     // Personnes connectées (compteur de l'accueil) : chacun écrit son signe de vie, les membres comptent.
     match /presence/{uid} {
       allow read: if membre();

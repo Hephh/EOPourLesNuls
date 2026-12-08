@@ -6,12 +6,12 @@
 <title>Hématologie · EOPour les nuls</title>
 <meta name="description" content="Révision d'hématologie : fiches illustrées, cas cliniques, QCM et choix unique, cartes et lexique.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=37"></script>
+<script src="../reglages.js?v=38"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=47">
+<link rel="stylesheet" href="../style.css?v=48">
 <link rel="stylesheet" href="viscere/style.css?v=11">
 <link rel="stylesheet" href="hematologie/style.css?v=17">
 </head>
@@ -73,7 +73,7 @@
 <script src="hematologie/app.js?v=12"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=49";
+import * as Compte from "../compte.js?v=50";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

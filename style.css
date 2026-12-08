@@ -1957,3 +1957,7 @@ html:not([data-anim="off"]) .en-ligne i { animation: pouls-en-ligne 2.4s ease-in
   .tabbar .en-ligne-side:not([hidden]) { display: inline-flex; align-self: flex-start; margin: -8px 0 12px 8px; }
 }
 
+/* Interrupteur indisponible (ex. notifications sur iPhone hors appli installée) */
+.ligne[aria-disabled="true"] .interrupteur { opacity: .4; }
+.ligne[aria-busy="true"] .interrupteur { opacity: .6; }
+

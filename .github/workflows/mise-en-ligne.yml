@@ -43,6 +43,13 @@ jobs:
         with:
           node-version: 20
 
+      - name: Préparer les notifications de fin de cours
+        if: steps.cle.outputs.ok == '1'
+        continue-on-error: true # le compte de service doit pouvoir lire et écrire Firestore (rôle « Utilisateur Cloud Datastore »)
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: node .github/notifications.js --cles
+
       - name: Publier sur Firebase
         if: steps.cle.outputs.ok == '1' && github.ref == 'refs/heads/main'
         env:

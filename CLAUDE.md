@@ -33,7 +33,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   PNG en 256 couleurs : `icone-192.png` (aussi favicon de toutes les pages), `icone-512.png`, `icone-maskable-512.png` (logo à 80 % sur fond
   bleu nuit, pour Android), `apple-touch-icon.png` (180 px, fond bleu nuit). La marque « EO » de la barre latérale reste en texte (logo illisible à 32 px).
 - `sw.js` — service worker « réseau d'abord » (hors-ligne), requêtes en `cache: "no-cache"` (toujours revérifiées auprès du serveur).
-  Rien à modifier quand le site change. Fichiers audio (.mp3) dans un cache à part `eopourlesnuls-audio` (300 derniers gardés) ;
+  Rien à modifier quand le site change (sauf notifications : `push`, `notificationclick`). Fichiers audio (.mp3) dans un cache à part `eopourlesnuls-audio` (300 derniers gardés) ;
   pour les autres, une seule copie par chemin (les anciens `?v=` sont effacés à l'enregistrement et à l'activation). `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
   Appli installée restée ouverte : compte.js (`verifierVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
   s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte) ; une page d'outil se recharge seule au retour dans l'appli (08/12/2026, `verifierVersion(true)`), sauf saisie en cours ou fenêtre ouverte (`saisieEnCours`), sinon bandeau « Mettre à jour » (`.maj-version`).
@@ -308,6 +308,18 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   réservés à des comptes (sans mot de passe) sont aussi bloqués par firestore.rules (`contenuOuvert`). Ancien `annees[].mdp` encore lu.
 
 ## Comptes (Firebase, plan gratuit Spark)
+- **Notification de fin de cours** (demande du 08/12/2026 : « une option [...] dans les réglages [...] recevoir une notif 10 mins avant la fin du cours
+  [...] sur pc portable iphone android », texte « Il reste 10 min ») : Réglages ▸ Notifications ▸ « Fin de cours » (réglage de l'appareil `notifFin`,
+  interrupteur `#notif-fin`, « Voir un aperçu » = `essaiNotif`). Web Push : compte.js `notifFinPossible` (ok, ios = à installer d'abord sur
+  l'écran d'accueil, iOS 16.4+, refuse, non), `activerNotifFin(permission demandée au clic)`, `desactiverNotifFin`, `majNotifFin` (une fois par
+  onglet et après un changement de calendrier) ; `notifs/{empreinte de l'adresse}` = `{ uid, cal, abo: { endpoint, p256dh, auth }, le }`, effacé à
+  la déconnexion et avec le compte ; clé publique `site/vapid`. sw.js : `push` (notification, icône `icones/icone-192.png`, badge Android
+  `icones/badge-96.png`) et `notificationclick`. Envoi : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 30 min de 5 h à 21 h,
+  lundi au samedi, **seulement depuis main**) lance `.github/notifications.js` avec le secret `FIREBASE_SERVICE_ACCOUNT` (rôle Firestore
+  nécessaire : « Utilisateur Cloud Datastore ») : chaque passage attend l'heure exacte (fin − 10 min) des cours, TD et « autre » non annulés des
+  40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
+  `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
+  identifiant de compte. Mention dans À propos ▸ Données. Sur ordinateur, le navigateur doit être ouvert (même sans onglet du site).
 - **Personnes connectées** (demande du 08/12/2026 : « afficher en permanence le nombre d'utilisateurs connectés ») : pastille « N en ligne »
   (`.en-ligne`) dans la barre du haut sur téléphone et sous la marque de la barre latérale sur ordinateur (accueil). `presence/{uid}` = `{ le }`
   réécrit toutes les 2 min par chaque page tant qu'elle est visible (`signalerPresence` de compte.js, rien en observation), effacé à la

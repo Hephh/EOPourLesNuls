@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=37"></script>
+<script src="reglages.js?v=38"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=47">
+<link rel="stylesheet" href="style.css?v=48">
 </head>
 <body class="app">
 
@@ -50,7 +50,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=39";
-import * as C from "./compte.js?v=49";
+import * as C from "./compte.js?v=50";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -79,6 +79,7 @@ const ICONE = {
 };
 /* Icônes de l'interface (même trait que la navigation) : pas d'emoji dans les menus, les réglages ni les messages. */
 const ICONES = {
+  cloche: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
   livre: svg('<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/>'),
   qcm: svg('<rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/>'),
   megaphone: svg('<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>'),
@@ -1984,6 +1985,12 @@ const ACTIONS = {
     }),
   supprimer: modalSuppression,
   installer,
+  essaiNotif: async () => {
+    try {
+      const reg = await navigator.serviceWorker.ready;
+      await reg.showNotification("Il reste 10 min", { body: "Exemple · fin à 12 h 30", tag: "essai", icon: "icones/icone-192.png", badge: "icones/badge-96.png", vibrate: [120, 80, 120] });
+    } catch { toast("Aperçu impossible sur cet appareil"); }
+  },
   partager: () => partager("EOPour les nuls", lienSite()),
   defauts: () => { R.reinitialiser(); toast("Réglages par défaut rétablis"); route(); },
 };
@@ -2012,12 +2019,30 @@ function vueReglages() {
     compte = `<div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE.user}</span>${texte("Comptes bientôt disponibles")}</div>`;
   }
 
+  // notification « Il reste 10 min » avant la fin des cours (demande du 08/12/2026), propre à l'appareil
+  let notifs = "";
+  if (u && !C.observation()) {
+    const possible = C.notifFinPossible(), actif = !!r.notifFin && possible === "ok" && Notification.permission === "granted";
+    const detail = possible === "ios" ? (estInstallee() ? "Nécessite iOS 16.4 ou plus récent." : "Sur iPhone : ajouter d'abord le site à l'écran d'accueil (Partager ▸ Sur l'écran d'accueil), puis activer l'option depuis l'icône.")
+      : possible === "refuse" ? "Notifications bloquées pour ce site dans les réglages du navigateur."
+      : possible === "non" ? "Ce navigateur ne permet pas les notifications."
+      : "« Il reste 10 min » avant la fin de chaque cours de votre calendrier, sur cet appareil.";
+    notifs = `<h2>Notifications</h2>
+    <div class="groupe">
+      <button class="ligne" type="button" role="switch" id="notif-fin" aria-checked="${actif}"${possible === "ok" ? "" : ' aria-disabled="true"'}>
+        <span class="ligne-ico" aria-hidden="true">${ICONES.cloche}</span>${texte("Fin de cours", detail)}<span class="interrupteur"></span></button>
+      ${actif ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
+    </div>`;
+  }
+
   vue.innerHTML = `<div class="page"><div class="page-corps">
   <nav class="ariane" aria-label="Fil d'Ariane"><a href="#profil">Profil</a><span aria-hidden="true">›</span><span>Réglages</span></nav>
   <header class="page-tete"><h1>Réglages</h1><p class="sub">Apparence, options des QCM, compte et données.</p></header>
   <div class="reglages">
     <h2>Compte</h2>
     <div class="groupe">${compte}</div>
+
+    ${notifs}
 
     <h2>Apparence</h2>
     <div class="groupe">
@@ -2081,6 +2106,23 @@ function vueReglages() {
     b.setAttribute("aria-checked", String(actif));
     if (b.dataset.inter === "fun") vueReglages();
   }));
+  const nf = $("#notif-fin");
+  if (nf) nf.onclick = async () => {
+    if (nf.getAttribute("aria-disabled") === "true") return toast(nf.querySelector("small").textContent);
+    if (nf.getAttribute("aria-busy") === "true") return;
+    const activer = nf.getAttribute("aria-checked") !== "true";
+    nf.setAttribute("aria-busy", "true");
+    if (activer) {
+      const permission = Notification.requestPermission(); // demandée au clic (obligatoire sur iPhone)
+      try { await C.activerNotifFin(permission); R.ecrire("notifFin", true); toast("Notification de fin de cours activée"); }
+      catch (e) { R.ecrire("notifFin", false); toast(e.message || "Activation impossible"); }
+    } else {
+      await C.desactiverNotifFin();
+      R.ecrire("notifFin", false);
+      toast("Notification de fin de cours désactivée");
+    }
+    vueReglages();
+  };
   vue.querySelectorAll("[data-action]").forEach((b) => (b.onclick = () => ACTIONS[b.dataset.action]?.()));
 }
 
@@ -2113,6 +2155,7 @@ function vueAPropos() {
       <div class="carte ap-texte">
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
         <p>Pour la sécurité du site, chaque connexion et chaque activité (date et heure, pages consultées, scores, appareil, navigateur, adresse IP et ville approximative) sont enregistrées dans l'historique du compte, visible par l'administrateur seul et effacé après 90 jours. L'adresse IP et la ville sont obtenues auprès du service ipapi.co (ou ipwho.is).</p>
+        <p>Notification de fin de cours (option des Réglages) : l'adresse d'envoi fournie par le navigateur (Google, Apple ou Mozilla) et le calendrier suivi sont enregistrés pour chaque appareil abonné, puis effacés quand l'option est désactivée, à la déconnexion ou à la suppression du compte. Les notifications partent du service GitHub Actions.</p>
         <p>Le nombre de personnes connectées affiché en haut de l'accueil repose sur l'heure de dernière activité de chaque compte (aucun nom n'est montré), effacée à la déconnexion.</p>
         <p>Lorsque l'inscription est soumise à validation, le nom et l'adresse e-mail d'une nouvelle inscription sont transmis à l'administrateur par e-mail, via le service Web3Forms, afin qu'il valide l'accès.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
