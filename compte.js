@@ -710,7 +710,7 @@ async function abonnement(creer) {
   const d = await F.getDoc(F.doc(db, "site", "vapid"));
   const cle = d.exists() && d.data().publique;
   if (!cle) throw Object.assign(new Error("Notifications pas encore disponibles sur le site."), { code: "notif/indisponible" });
-  const reg = await navigator.serviceWorker.ready;
+  const reg = await avecDelai(navigator.serviceWorker.ready, 10000, "Service de l'appli pas encore prêt : recharger la page puis réessayer.", "notif/sw");
   let abo = await reg.pushManager.getSubscription();
   const k = abo && abo.options && abo.options.applicationServerKey;
   if (abo && k && octets(cle).join() !== new Uint8Array(k).join()) { await abo.unsubscribe().catch(() => {}); abo = null; } // clé changée
@@ -725,14 +725,37 @@ async function enregistrerAbonnement(abo) {
   });
   try { localStorage.setItem(CLE_NOTIF, id); } catch {}
 }
-/** Active la notification sur cet appareil. permission : résultat de Notification.requestPermission() demandé au clic. */
-export async function activerNotifFin(permission) {
-  exigerComptes();
-  if (!courant) throw Object.assign(new Error("Connexion nécessaire."), { code: "notif/connexion" });
-  if (OBS) throw Object.assign(new Error("Indisponible en observation."), { code: "notif/observation" });
-  const p = await (permission || Notification.requestPermission());
-  if (p !== "granted") throw Object.assign(new Error("Notifications refusées par le navigateur."), { code: "notif/refus" });
-  await enregistrerAbonnement(await abonnement(true));
+// chaque étape a une limite de temps : l'interrupteur ne reste jamais bloqué sans explication
+const avecDelai = (p, ms, message, code) => Promise.race([p, new Promise((_, non) => setTimeout(() => non(Object.assign(new Error(message), { code })), ms))]);
+function messageNotif(e) {
+  const n = (e && (e.name || "")) + " " + (e && (e.message || ""));
+  if (e && e.code && String(e.code).startsWith("notif/")) return e.message;
+  if (e && e.code === "permission-denied") return "Enregistrement refusé par la base de données (règles). Code : permission-denied.";
+  if (/NotAllowed/i.test(n)) return "Notifications refusées pour ce site : les autoriser dans les réglages du navigateur (cadenas ou Paramètres du site ▸ Notifications).";
+  if (/AbortError|push service/i.test(n)) return "Le service de notifications du téléphone ne répond pas (Google Play ou navigateur). Code : " + (e.name || "AbortError") + ".";
+  if (/InvalidState|InvalidAccess/i.test(n)) return "Inscription impossible sur ce navigateur. Code : " + e.name + ".";
+  return "Activation impossible : " + (e && (e.code || e.name || "erreur")) + (e && e.message ? " · " + String(e.message).slice(0, 120) : "");
+}
+/** Active la notification sur cet appareil. permission : résultat de Notification.requestPermission() demandé au clic ;
+    etape(texte) : avancement affiché sous l'interrupteur. Erreur : message en français prêt à afficher. */
+export async function activerNotifFin(permission, etape = () => {}) {
+  try {
+    exigerComptes();
+    if (!courant) throw Object.assign(new Error("Connexion nécessaire."), { code: "notif/connexion" });
+    if (OBS) throw Object.assign(new Error("Indisponible en observation."), { code: "notif/observation" });
+    etape("Autorisation du navigateur…");
+    const p = await avecDelai(Promise.resolve(permission || Notification.requestPermission()), 60000, "Pas de réponse à la demande d'autorisation.", "notif/autorisation");
+    if (p !== "granted") throw Object.assign(new Error(p === "denied"
+      ? "Notifications refusées pour ce site : les autoriser dans les réglages du navigateur (Paramètres du site ▸ Notifications), puis réessayer."
+      : "Autorisation non accordée : appuyer sur « Autoriser » dans la fenêtre du navigateur."), { code: "notif/refus" });
+    etape("Inscription de l'appareil…");
+    const abo = await avecDelai(abonnement(true), 25000, "Le téléphone n'a pas pu s'inscrire aux notifications (délai dépassé).", "notif/inscription");
+    etape("Enregistrement…");
+    await avecDelai(enregistrerAbonnement(abo), 15000, "Enregistrement impossible (connexion internet ?).", "notif/enregistrement");
+  } catch (e) {
+    console.warn("Notification de fin de cours :", e);
+    throw Object.assign(new Error(messageNotif(e)), { code: (e && e.code) || "notif/erreur" });
+  }
 }
 /** Désactive la notification sur cet appareil (abonnement du navigateur et document retirés). */
 export async function desactiverNotifFin() {

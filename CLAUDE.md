@@ -311,7 +311,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - **Notification de fin de cours** (demande du 08/12/2026 : « une option [...] dans les réglages [...] recevoir une notif 10 mins avant la fin du cours
   [...] sur pc portable iphone android », texte « Il reste 10 min » ; puis « toutes les 10 mins 30 mins avant » : 30, 20 et 10 min avant la fin,
   `RAPPELS` de notifications.js, même `tag` par cours donc chaque notification remplace la précédente) : Réglages ▸ Notifications ▸ « Fin de cours » (réglage de l'appareil `notifFin`,
-  interrupteur `#notif-fin`, « Voir un aperçu » = `essaiNotif`). Web Push : compte.js `notifFinPossible` (ok, ios = à installer d'abord sur
+  interrupteur `#notif-fin`, « Voir un aperçu » = `essaiNotif` ; avancement et message d'échec en français gardés sous l'interrupteur, `#notif-etat`,
+  chaque étape limitée dans le temps par `avecDelai`, messages de `messageNotif`). Web Push : compte.js `notifFinPossible` (ok, ios = à installer d'abord sur
   l'écran d'accueil, iOS 16.4+, refuse, non), `activerNotifFin(permission demandée au clic)`, `desactiverNotifFin`, `majNotifFin` (une fois par
   onglet et après un changement de calendrier) ; `notifs/{empreinte de l'adresse}` = `{ uid, cal, abo: { endpoint, p256dh, auth }, le }`, effacé à
   la déconnexion et avec le compte ; clé publique `site/vapid`. sw.js : `push` (notification, icône `icones/icone-192.png`, badge Android

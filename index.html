@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=49">
+<link rel="stylesheet" href="style.css?v=50">
 </head>
 <body class="app">
 
@@ -50,7 +50,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=39";
-import * as C from "./compte.js?v=50";
+import * as C from "./compte.js?v=51";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -1995,6 +1995,7 @@ const ACTIONS = {
   defauts: () => { R.reinitialiser(); toast("Réglages par défaut rétablis"); route(); },
 };
 
+let notifEtat = ""; // dernier échec d'activation de la notification de fin de cours, gardé à l'écran
 function vueReglages() {
   const r = R.lire();
   const u = C.utilisateur();
@@ -2031,6 +2032,7 @@ function vueReglages() {
     <div class="groupe">
       <button class="ligne" type="button" role="switch" id="notif-fin" aria-checked="${actif}"${possible === "ok" ? "" : ' aria-disabled="true"'}>
         <span class="ligne-ico" aria-hidden="true">${ICONES.cloche}</span>${texte("Fin de cours", detail)}<span class="interrupteur"></span></button>
+      <p class="notif-etat" id="notif-etat" role="status" aria-live="polite"${notifEtat ? "" : " hidden"}>${esc(notifEtat)}</p>
       ${actif ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
     </div>`;
   }
@@ -2112,10 +2114,12 @@ function vueReglages() {
     if (nf.getAttribute("aria-busy") === "true") return;
     const activer = nf.getAttribute("aria-checked") !== "true";
     nf.setAttribute("aria-busy", "true");
+    const etat = $("#notif-etat");
+    const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
     if (activer) {
       const permission = Notification.requestPermission(); // demandée au clic (obligatoire sur iPhone)
-      try { await C.activerNotifFin(permission); R.ecrire("notifFin", true); toast("Notification de fin de cours activée"); }
-      catch (e) { R.ecrire("notifFin", false); toast(e.message || "Activation impossible"); }
+      try { await C.activerNotifFin(permission, dire); R.ecrire("notifFin", true); notifEtat = ""; toast("Notification de fin de cours activée"); }
+      catch (e) { R.ecrire("notifFin", false); notifEtat = e.message || "Activation impossible"; nf.removeAttribute("aria-busy"); dire(notifEtat, true); return; }
     } else {
       await C.desactiverNotifFin();
       R.ecrire("notifFin", false);

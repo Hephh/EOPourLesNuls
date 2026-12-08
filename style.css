@@ -1986,3 +1986,6 @@ dialog.modal.modal-journal { width: min(640px, calc(100vw - 32px)); }
   .jr-item { flex-direction: column; gap: 4px; }
   .jr-filtres small { display: block; }
 }
+.notif-etat { margin: 0; padding: 0 16px 14px 56px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
+.notif-etat.erreur { color: var(--ko); }
+

@@ -11,7 +11,7 @@
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=49">
+<link rel="stylesheet" href="../style.css?v=50">
 <link rel="stylesheet" href="viscere/style.css?v=11">
 </head>
 <body>
@@ -772,7 +772,7 @@
 <script src="viscere/moteur.js?v=7"></script>
 <script type="module">
 // Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
-import * as Compte from "../compte.js?v=50";
+import * as Compte from "../compte.js?v=51";
 window.Compte = Compte;
 // Catégories masquées par l'admin (Admin ▸ Organisation)
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
