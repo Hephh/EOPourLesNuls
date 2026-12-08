@@ -110,7 +110,7 @@
 .fluxh li span{font-size:.875rem;color:var(--muted)}
 
 /* ---------- 3. définitions ---------- */
-.defx{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;cursor:help}
+.defx{color:inherit;text-decoration:underline dotted;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:.32em;text-decoration-skip-ink:auto;cursor:help}
 .defx:hover{background:var(--accent-soft)}
 #defpop{position:fixed;z-index:70;width:min(380px,calc(100vw - 24px));max-height:min(70vh,460px);overflow:auto;padding:16px 18px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 16px 48px rgba(0,0,0,.28)}
 #defpop h3{font-size:1.12rem;padding-right:36px}
