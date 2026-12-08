@@ -245,6 +245,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 
 ## Règles
 - Chemins **relatifs** uniquement (le site reste ainsi déplaçable), sauf `404.html`.
+- Rangées de puces (chapitres, filtres) : retour à la ligne, jamais de défilement horizontal qui sort de l'écran (demande du 08/12/2026).
 - Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone
   agrandie par `padding-block` + `margin-block` négatif (même place à l'écran) ; seuls les liens dans le texte font exception.
 - Couleurs : variables de `style.css` uniquement (contraste AA vérifié avec axe : `--accent` sombre `#585ced` ; fond rouge avec texte blanc :
@@ -307,6 +308,11 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   réservés à des comptes (sans mot de passe) sont aussi bloqués par firestore.rules (`contenuOuvert`). Ancien `annees[].mdp` encore lu.
 
 ## Comptes (Firebase, plan gratuit Spark)
+- **Personnes connectées** (demande du 08/12/2026 : « afficher en permanence le nombre d'utilisateurs connectés ») : pastille « N en ligne »
+  (`.en-ligne`) dans la barre du haut sur téléphone et sous la marque de la barre latérale sur ordinateur (accueil). `presence/{uid}` = `{ le }`
+  réécrit toutes les 2 min par chaque page tant qu'elle est visible (`signalerPresence` de compte.js, rien en observation), effacé à la
+  déconnexion ; en ligne = moins de 5 min ; compté par `getCountFromServer` au plus une fois par minute (`enLigne`, `suivreEnLigne`). Règle
+  `match /presence/{uid}`, mention dans À propos ▸ Données.
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
 - Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
   activite{ "AAAA-MM-JJ": n }, creeLe, vuLe, remise? }`. Favoris : la liste du compte fait foi (un favori retiré ne revient plus

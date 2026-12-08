@@ -266,9 +266,6 @@
 .chev-s{fill:var(--sang)} .chev-p{fill:var(--pl-o)} .chev-u{fill:var(--eau-o)} .chev-c{fill:var(--gr)}
 /* téléphone : filtres sur une ligne, tableaux empilés */
 @container duo (max-width:599px){
-  .lchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
-  .lchips::-webkit-scrollbar{display:none}
-  .lchips button{flex:none}
   .modes .seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;width:100%}
   .modes .seg button{padding:8px 4px;font-size:.92rem}
 }

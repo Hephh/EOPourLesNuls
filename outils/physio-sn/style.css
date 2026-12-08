@@ -355,9 +355,6 @@ dl.cq2{display:grid;align-content:start}
 @media(max-width:400px){.mtabs a{font-size:.62rem}}
 /* téléphone : filtres sur une ligne, tableaux empilés */
 @container duo (max-width:599px){
-  .lchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
-  .lchips::-webkit-scrollbar{display:none}
-  .lchips button{flex:none}
   .modes .seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;width:100%}
   .modes .seg button{padding:8px 4px;font-size:.92rem}
 }

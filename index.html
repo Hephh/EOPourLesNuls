@@ -13,17 +13,19 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=46">
+<link rel="stylesheet" href="style.css?v=47">
 </head>
 <body class="app">
 
 <header class="topbar">
   <a class="marque" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></a>
+  <span class="en-ligne" role="status" hidden><i aria-hidden="true"></i><b>0</b><span> en ligne</span></span>
   <button class="icon-btn" id="ouvrir-recherche" type="button" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </header>
 
 <nav class="tabbar" aria-label="Navigation principale">
   <a class="marque marque-side" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></a>
+  <span class="en-ligne en-ligne-side" role="status" hidden><i aria-hidden="true"></i><b>0</b><span> en ligne</span></span>
   <button class="recherche-k" id="recherche-k" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Rechercher…</span><kbd>Ctrl K</kbd></button>
   <a class="tab" href="#accueil" data-vue="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tab-label">Aujourd'hui</span></a>
   <a class="tab tab-ordi" href="#revoir" data-vue="revoir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="tab-label">À revoir</span><span class="tab-compte" id="compte-revoir" hidden></span></a>
@@ -48,7 +50,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=39";
-import * as C from "./compte.js?v=48";
+import * as C from "./compte.js?v=49";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -2111,6 +2113,7 @@ function vueAPropos() {
       <div class="carte ap-texte">
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
         <p>Pour la sécurité du site, chaque connexion et chaque activité (date et heure, pages consultées, scores, appareil, navigateur, adresse IP et ville approximative) sont enregistrées dans l'historique du compte, visible par l'administrateur seul et effacé après 90 jours. L'adresse IP et la ville sont obtenues auprès du service ipapi.co (ou ipwho.is).</p>
+        <p>Le nombre de personnes connectées affiché en haut de l'accueil repose sur l'heure de dernière activité de chaque compte (aucun nom n'est montré), effacée à la déconnexion.</p>
         <p>Lorsque l'inscription est soumise à validation, le nom et l'adresse e-mail d'une nouvelle inscription sont transmis à l'administrateur par e-mail, via le service Web3Forms, afin qu'il valide l'accès.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
@@ -3660,6 +3663,16 @@ window.addEventListener("acces", (e) => {
 window.addEventListener("pageshow", (e) => { if (e.persisted) route(); }); // retour d'un QCM : scores à jour
 $("#ouvrir-recherche").onclick = ouvrirPaletteAvecLexique;
 $("#recherche-k").onclick = ouvrirPaletteAvecLexique;
+// personnes connectées : pastille permanente (barre du haut sur téléphone, barre latérale sur ordinateur)
+C.suivreEnLigne((n) => {
+  for (const p of document.querySelectorAll(".en-ligne")) {
+    p.hidden = n == null || !C.utilisateur();
+    if (p.hidden) continue;
+    p.querySelector("b").textContent = n;
+    p.setAttribute("aria-label", n > 1 ? n + " personnes connectées" : "1 personne connectée");
+    p.title = p.getAttribute("aria-label");
+  }
+});
 let jeSuisAdmin = false;
 C.surChangement(async (u) => {
   majOngletProfil(u);

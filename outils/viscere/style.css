@@ -121,9 +121,7 @@ main{container:duo/inline-size}
 /* ---------- fiche ---------- */
 .fhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-top:6px}
 .fhead p{margin:0;font-weight:700}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 14px;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-@container duo (min-width:600px){.chips{flex-wrap:wrap;overflow:visible}}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 14px}
 .chips a{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);text-decoration:none;color:var(--text);font-size:.875rem;font-weight:650}
 .chips a.fait{border-color:var(--ok);color:var(--ok)}
 .dbloc{padding:26px 0;border-top:1.5px solid var(--line)}
