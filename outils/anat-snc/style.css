@@ -694,3 +694,5 @@ li.non>.pl-li .pl-n,.cc-res li.non .pl-n{background:var(--ko);border-color:var(-
 .rs-qa dd .voile{margin-top:4px}
 .rs-pied{margin:18px 0 4px}
 .rs-pied a{display:inline-block;padding-block:12px;margin-block:-12px}
+/* tableaux empilés marqués « Annale » : marge après le trait */
+@media(max-width:600px){table.an-m :is(td,th){padding-left:12px}}

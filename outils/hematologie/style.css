@@ -287,6 +287,8 @@
 .ec-q{font-weight:600}
 .ec-r{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--ok-soft);line-height:1.5}
 .ec-r.cache{background:var(--bg);border:1px dashed var(--line);color:var(--ink2);font-size:.92rem}
+.ec-voir{display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;gap:12px;text-align:left;font:inherit;cursor:pointer}
+.ec-voir b{flex:none;color:var(--accent-ink,var(--accent));font-size:.92rem}
 .ec-lect .meter{margin:14px 0 6px}
 .ec-cmd{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
 .ec-b{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}
@@ -354,3 +356,24 @@ body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;backgr
   html:not([data-anim="off"]) .fig .s-saut,html:not([data-anim="off"]) .fig .s-lent,html:not([data-anim="off"]) .fig .s-lien,html:not([data-anim="off"]) .fig .s-fib-x{animation:an-tir 1.4s linear infinite}
 }
 @keyframes an-tir{to{stroke-dashoffset:-14}}
+
+/* ---------- 13. résumé (vueResume) ---------- */
+.rs-intro{margin:2px 0 6px;color:var(--muted)}
+.rs-nav{padding-bottom:4px}
+.rs-ess,.rs-an{scroll-margin-top:72px}
+.rs-ch{padding:14px 0;border-bottom:1px solid var(--line-2)}
+.rs-ch h3{margin:0 0 6px;font-size:1rem}
+.rs-ch h3 a{color:var(--text);text-decoration:none;display:inline-block;padding-block:8px;margin-block:-8px}
+.rs-ch h3 a::after{content:" ›";color:var(--muted)}
+.rs-ch ul{margin:0;padding-left:1.1em;line-height:1.55}
+.rs-ch li+li{margin-top:4px}
+.rs-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:24px}
+.rs-tete .groupe-t{margin:0}
+.rs-g{margin:20px 0 2px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.rs-qa{margin:0}
+.rs-qa>div{padding:12px 0;border-bottom:1px solid var(--line-2)}
+.rs-qa dt{font-weight:650;line-height:1.45}
+.rs-qa dd{margin:4px 0 0;line-height:1.5;color:var(--text)}
+.rs-qa dd .voile{margin-top:4px}
+.rs-pied{margin:18px 0 4px}
+.rs-pied a{display:inline-block;padding-block:12px;margin-block:-12px}

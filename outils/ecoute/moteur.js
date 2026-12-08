@@ -10,7 +10,7 @@
      cle (localStorage), audio (liste des fichiers ou undefined), dossier ("hematologie/audio/"), nom (« Hématologie »),
      mode ([clé, libellé] du 2e contenu, propre au module), liste (chs, pause, { dire, morceaux }) → éléments de ce contenu,
      dire (règles de lecture en plus, avant les communes), direTitres (titres des blocs et termes du lexique lus avec ces règles aussi),
-     notes (types de notes lues en plus), migrerVoix } */
+     migrerVoix } ; notes lues avec les fiches : mnémos et pièges seulement */
 window.creerEcoute = function (o) {
 "use strict";
 const { H, $, esc, pl, toast, doux, vu, chsVus, COURTS } = o;
@@ -58,7 +58,8 @@ function morceaux(t) {
   return out.filter(Boolean);
 }
 const titreEc = (t) => (o.direTitres ? dire(t) : t);
-const NOTE_EC = Object.assign({ memo: "Moyen mnémotechnique", piege: "Piège", verif: "Point à vérifier" }, o.notes);
+/* notes lues avec les fiches : mnémos et pièges seulement (« À vérifier » et « Corrigé » parlent des sources, pas du cours) */
+const NOTE_EC = { memo: "Moyen mnémotechnique", piege: "Piège" };
 function listeEcoute() {
   const chs = ECFG.ch && vu(ECFG.ch) ? [ECFG.ch] : chsVus(), l = [], P = ECFG.pause;
   if (ECFG.mode === "fiche") for (const ch of chs) for (const b of (H.fiches[ch] || { blocs: [] }).blocs) {
@@ -131,7 +132,7 @@ function lecteurEc() {
   const qi = it.s.findIndex((s) => s.attente), q = it.s[qi];
   const attente = EC.fin > Date.now() && EC.j === qi;
   const rep = it.s.filter((s, k) => k > qi && k <= EC.j).map((s) => s.t).join(" ");
-  const corps = q ? `<p class="ec-q">${esc(q.t)}</p>${EC.j > qi ? `<p class="ec-r">${esc(rep)}</p>` : `<p class="ec-r cache">${attente ? "Réponse dans " + Math.ceil((EC.fin - Date.now()) / 1000) + " s" : "Réponse après le temps de recherche"}</p>`}`
+  const corps = q ? `<p class="ec-q">${esc(q.t)}</p>${EC.j > qi ? `<p class="ec-r">${esc(rep)}</p>` : `<button type="button" class="ec-r cache ec-voir" data-ec="voir">${attente ? "Réponse dans " + Math.ceil((EC.fin - Date.now()) / 1000) + " s" : "Réponse après le temps de recherche"}<b>Voir la réponse</b></button>`}`
     : `<p class="ec-t">${esc(seg.t)}</p>`;
   z.innerHTML = `<p class="ec-sous">${esc(it.sous)} · ${EC.i + 1}/${n}</p><h3 class="ec-titre">${esc(it.titre)}</h3>
     <div class="ec-corps" aria-live="polite">${corps}</div>
@@ -284,6 +285,12 @@ document.addEventListener("click", (e) => {
   else if (a === "rep") allerEc(EC.i);
   else if (a === "aller") { allerEc(+v); $("ec-lect").scrollIntoView({ block: "nearest", behavior: doux() }); }
   else if (a === "pas") avancerEc();
+  else if (a === "voir") {
+    /* réponse tout de suite : le temps de recherche est sauté ; à l'arrêt, toute la réponse s'affiche sans être lue */
+    const it = EC.l[EC.i], qi = it ? it.s.findIndex((x) => x.attente) : -1;
+    if (qi < 0) return;
+    if (EC.joue) { EC.j = qi; arreterEc(true); avancerEc(); } else { EC.j = it.s.length - 1; lecteurEc(); }
+  }
 });
 document.addEventListener("change", (e) => { if (e.target.dataset && e.target.dataset.ec === "voix") { ECFG.voix = e.target.value; ecSave(); if (EC.joue) dire1(); } });
 return { vueEcoute };

@@ -1,4 +1,4 @@
-/* Physiologie du SN : moteur de la page (programme, fiches, annales, QCM, cartes, écoute, lexique).
+/* Physiologie du SN : moteur de la page (résumé, fiches, annales, QCM, cartes, écoute, lexique).
    Copie adaptée du moteur de l'hématologie (outils/hematologie/app.js) : même état, mêmes séries, même écoute.
    Données : donnees.js (QCM), annales.js (annales, H.questions), lexique.js (et H.aides), schemas.js, fiches.js.
    État sur l'appareil (localStorage « physio-sn », champ t), synchronisé avec le compte par Compte.enregistrerModule.
@@ -251,12 +251,12 @@ function allerPas(et, n) {
 }
 
 /* ---------- navigation ---------- */
-const VUES = ["programme", "fiches", "annales", "qcm", "cartes", "ecoute", "lexique"];
+const VUES = ["resume", "fiches", "annales", "qcm", "cartes", "ecoute", "lexique"];
 let vue = "", arg = [];
-const SER = {}; // série en cours dans une vue (cas, qcm, cartes, programme)
+const SER = {}; // série en cours dans une vue (cas, qcm, cartes)
 function lireHash() {
   const [v, ...a] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
-  return [VUES.includes(v) ? v : "programme", a];
+  return [VUES.includes(v) ? v : "resume", a];
 }
 function afficher(focus) {
   const [v, a] = lireHash();
@@ -265,8 +265,8 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
-  ({ programme: vueProgramme, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
-  document.title = ({ programme: "Physiologie du SN", fiches: "Fiches", annales: "Annales", qcm: "QCM", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "programme" ? "" : " · Physiologie du SN") + " · EOPour les nuls";
+  ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
+  document.title = ({ resume: "Physiologie du SN", fiches: "Fiches", annales: "Annales", qcm: "QCM", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Physiologie du SN") + " · EOPour les nuls";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && $("cas-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -275,81 +275,33 @@ function afficher(focus) {
 const rafraichir = () => { const y = scrollY; afficher(); scrollTo({ top: y }); };
 addEventListener("hashchange", () => afficher(true));
 
-/* ---------- programme ----------
-   Moment fort de la page : la progression dessinée comme un axone myélinisé ; les étapes sont les nœuds de Ranvier, et à
-   l'ouverture l'influx saute de nœud en nœud jusqu'à la dernière étape atteinte (conduction saltatoire). */
-const ROUTE = "M16,74 C42,100 72,98 98,74 C124,50 150,36 180,52 C208,68 224,96 254,88 C284,80 302,50 344,54";
-let routeVue = false;
-/* vidéo du sommaire (demande du 06/12/2026 : « j'aime bien cette vidéo, inclus-la dans le sommaire ») : lecteur YouTube sans cookies, chargé au clic */
 const VIDEO_YT = "oK3esXMQxaI";
-function vueProgramme() {
-  const h = $("v-programme");
-  if (SER.programme) { rendreSerie(h); return; }
-  const r = reponses(), bl = BLOCS(), cq = CQ(), qs = QS.filter((q) => vu(q.ch));
-  const pF = bl.length ? bl.filter((b) => S.b.includes(b)).length / bl.length : 0, pC = cq.length ? cq.filter(su).length / cq.length : 0;
-  const pQ = qs.length ? qs.filter((q) => r[q.id] && r[q.id].j).length / qs.length : 0;
-  const best = S.ex.length ? S.ex.reduce((m, e) => Math.max(m, e.s / e.n), 0) : 0;
-  const err = qs.filter((q) => r[q.id] && !r[q.id].j).length;
-  const st = [["fiches", "Fiches", pF], ["annales", "Annales", pC], ["qcm", "QCM", pQ], ["qcm/examen", "Examen", best]];
-  const tot = (pF + pC + pQ + best) / 4, nAn = H.cas.filter((c) => vu(c.ch)).length;
-  const nP = chsVus().reduce((s, ch) => s + H.fiches[ch].blocs.filter((b) => b.p).length, 0);
-  h.innerHTML = `<div class="pband">
-    <h2>Physiologie du système nerveux</h2>
-    <p>Préparation du partiel : ${pl(nAn, "question d'annale", "questions d'annales")} avec réponses modèles corrigées, fiches illustrées, ${pl(QS.filter((q) => q.src === "cours").length, "QCM", "QCM")} de cours, cartes et écoute.</p>
-    <figure class="route rt-axone"><svg viewBox="0 0 360 142" role="group" aria-label="Progression : fiches ${Math.round(pF * 100)} %, annales ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %, examen blanc ${Math.round(best * 100)} %">
-      <path class="rt-o" d="${ROUTE}"/><path class="rt-i" d="${ROUTE}"/><path class="rt-myo" id="rt-myo" d="${ROUTE}"/><path class="rt-my" id="rt-my" d="${ROUTE}"/><path class="rt-inf" id="rt-inf" d="${ROUTE}"/><g id="rt-st"></g>
-      <g class="rt-pa" id="rt-pa"><circle class="a-inf-h" r="12"/><circle class="a-inf-c" r="4"/></g></svg></figure>
-    <div class="entree">
-      <a href="#annales" class="fort"><b>Annales</b><span>${pl(nAn, "question", "questions")} des partiels précédents, réponses modèles et mots-clés. ${pl(cq.filter(su).length, "réponse sue", "réponses sues")} sur ${cq.length}.</span></a>
-      <button type="button" data-act="seance"><b>Séance du jour</b><span>Environ 10 minutes : annales, QCM et définitions mélangés, en commençant par ce qui n'est pas acquis.</span></button>
-      <button type="button" data-act="sujet"><b>Sujet complet</b><span>Les ${pl(nAn, "question")} d'annales à la suite, rédigées puis comparées aux réponses modèles, avec une note estimée.</span></button>
-      <a href="#qcm/examen"><b>Examen blanc</b><span>${S.ex.length ? "Meilleur résultat : " + noteSur20(best) + "/20." : "QCM de cours et d'annales, chronométrés, correction à la fin."}</span></a>
-      <button type="button" data-act="erreurs"${err ? "" : " disabled"}><b>Mes erreurs</b><span>${err ? pl(err, "question") + " à refaire." : "Aucune erreur enregistrée."}</span></button>
-      <a href="#fiches/partiel"><b>Annoncé au partiel</b><span>${pl(nP, "point signalé", "points signalés")} par l'enseignant, sur une page.</span></a>
-    </div>
-  </div>
-  <section class="prog-video"><h2>En vidéo</h2>${VIDEO_YT ? `<div class="yt-cadre"><button class="yt" type="button" data-act="video" aria-label="Lire la vidéo (YouTube)"><img src="https://i.ytimg.com/vi/${VIDEO_YT}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></button></div><p class="sub">Vidéo YouTube, chargée seulement au clic.</p>` : ""}</section>
-  <section class="two"><div>
-    <h2>Chapitres</h2>
-    <ul class="prog-l">${chsVus().map((ch) => { const a = avancement(ch), n = H.cas.filter((c) => c.ch === ch).length; return `<li><a href="#fiches/${ch}"><span><b>${esc(NOMS[ch])}</b><small>${a.blocs}/${a.nb} blocs, ${a.ok}/${a.nq} questions réussies${n ? ", " + pl(n, "annale") : ""}</small></span>${meter(a.pct)}<span class="fl-d" aria-hidden="true">›</span></a></li>`; }).join("")}</ul>
-  </div><div>
-    <h2>Pour réviser vite</h2>
-    <ul class="prog-l">
-      <li><a href="#fiches/signaux/sig-pa"><span><b>Le potentiel d'action</b><small>Courbe et canaux, en cinq étapes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/synapse/syn-chim"><span><b>La synapse chimique</b><small>Du PA au neurotransmetteur, en cinq étapes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/reflexes/rf-myotatique"><span><b>Le réflexe myotatique</b><small>Du marteau à la contraction, en six étapes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/memos"><span><b>Moyens mnémotechniques</b><small>Tous les chapitres, sur une page</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/chiffres"><span><b>Chiffres à retenir</b><small>${H.chiffres.filter((c) => vu(c.ch)).length} valeurs</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/corrections"><span><b>Erreurs corrigées</b><small>Notes, fiches d'élèves et corrigés qui circulent</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/pieges"><span><b>Pièges</b><small>Les confusions les plus fréquentes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/verifier"><span><b>Points à vérifier</b><small>Le cours et le livre divergent</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-    </ul>
-  </div></section>
+/* ---------- résumé ----------
+   L'essentiel de chaque chapitre (H.essentiel, fiches.js), puis les questions avec une réponse courte (rc, sinon r) et les
+   propositions exactes des QCM ; « Masquer les réponses » pour s'interroger (toucher une réponse la révèle). */
+let rsMasque = false;
+const repCourte = (q) => q.rc || q.r;
+const exactes = (mq) => mq.o.filter((o) => o[1]).map((o) => o[0]).join(" ; ") + ".";
+function vueResume() {
+  const h = $("v-resume");
+  const ligne = (q, r, id) => `<div><dt>${esc(q)}</dt><dd>${rsMasque ? `<button class="voile" type="button" data-act="rs-voir" data-r="${esc(id)}">Voir la réponse</button>` : `<span data-lex>${esc(r)}</span>`}</dd></div>`;
+  const cas = H.cas.filter((c) => vu(c.ch));
+  const groupes = [["Annales du contrôle continu", () => true]];
+  h.innerHTML = `<div class="fhead"><h2>Résumé du cours</h2></div><p class="rs-intro">L'essentiel des ${pl(chsVus().length, "chapitre")}, puis les questions des annales avec leur réponse courte.</p>
+  <nav class="chips rs-nav" aria-label="Aller à"><a href="#resume" data-act="rs-aller" data-v="rs-ess">L'essentiel</a><a href="#resume" data-act="rs-aller" data-v="rs-an">Annales : questions et réponses</a></nav>
+  <section id="rs-ess" class="rs-ess"><h2 class="groupe-t">L'essentiel</h2>${chsVus().map((ch) => (H.essentiel[ch] ? `<article class="rs-ch"><h3><a href="#fiches/${ch}">${esc(NOMS[ch])}</a></h3><ul data-lex>${H.essentiel[ch].map((x) => `<li>${x}</li>`).join("")}</ul></article>` : "")).join("")}</section>
+  <section id="rs-an" class="rs-an"><div class="rs-tete"><h2 class="groupe-t">Annales : questions et réponses</h2><button class="btn btn-sm" type="button" data-act="rs-masque" aria-pressed="${rsMasque}">${rsMasque ? "Afficher les réponses" : "Masquer les réponses"}</button></div>
+  ${groupes.map(([t, f]) => { const l = cas.filter(f); return l.length ? `<h3 class="rs-g">${esc(t)}</h3><dl class="rs-qa">${l.map((c) => [
+      ...c.qs.map((q, i) => ligne(q.d, repCourte(q), c.id + "-" + i)),
+      ...(c.mq ? [ligne((c.qs.length ? "QCM : " : "") + c.mq.q.replace(/\s*:$/, "") + " : propositions exactes ?", exactes(c.mq), c.id + "-m")] : [])].join("")).join("")}</dl>` : ""; }).join("")}
+  <p class="rs-pied"><a href="#annales">Réponses détaillées et barème</a></p></section>
+  ${VIDEO_YT ? `<section class="prog-video"><h2 class="groupe-t">En vidéo</h2><div class="yt-cadre"><button class="yt" type="button" data-act="video" aria-label="Lire la vidéo (YouTube)"><img src="https://i.ytimg.com/vi/${VIDEO_YT}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></button></div><p class="sub">Vidéo YouTube, chargée seulement au clic.</p></section>` : ""}
   <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
-  dessinerRoute(st, tot);
+  lierTout(h);
 }
-/* nœuds de Ranvier = étapes ; myéline entre les nœuds ; trait de l'influx = progression moyenne */
-function dessinerRoute(st, tot) {
-  const p = $("rt-my"); if (!p || !p.getTotalLength) return;
-  const L = p.getTotalLength(), fr = [0.1, 0.37, 0.64, 0.91], pos = fr.map((x) => x * L);
-  /* myéline en segments arrondis (épaisseur w) entre deux étapes ; nœud = intervalle de 14 px ; axone nu avant la première et après la dernière */
-  const w = 20, da = [];
-  for (let i = 1; i < pos.length; i++) da.push(Math.max(0.1, pos[i] - pos[i - 1] - 14 - w), 14 + w);
-  da[da.length - 1] = L;
-  for (const el of [p, $("rt-myo")]) { el.style.strokeDasharray = da.map((n) => n.toFixed(1)).join(" "); el.style.strokeDashoffset = (-(pos[0] + 7 + w / 2)).toFixed(1); }
-  const pts = pos.map((q) => p.getPointAtLength(q));
-  $("rt-st").innerHTML = st.map(([v, n, pc], i) => { const { x, y } = pts[i], bas = i % 2 === 0; return `<a href="#${v}" class="stn${pc >= 0.8 ? " done" : ""}"><title>${n} : ${Math.round(pc * 100)} %</title><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11"/><path class="ck" d="M${(x - 5).toFixed(1)},${y.toFixed(1)} l4,4 l7,-8"/><text x="${x.toFixed(1)}" y="${(bas ? y + 32 : y - 20).toFixed(1)}" text-anchor="middle" class="tb">${n}</text><text x="${x.toFixed(1)}" y="${(bas ? y + 47 : y - 35).toFixed(1)}" text-anchor="middle" class="ts tm">${Math.round(pc * 100)} %</text></a>`; }).join("");
-  const inf = $("rt-inf");
-  inf.style.strokeDasharray = (L * tot).toFixed(1) + " " + L.toFixed(1);
-  if (tot < 0.01) inf.style.opacity = 0;
-  /* l'influx saute jusqu'au dernier nœud atteint (au moins 20 %), une fois par ouverture de la page */
-  const pa = $("rt-pa"), der = st.reduce((m, s, i) => (s[2] >= 0.2 ? i : m), -1);
-  if (der < 0 || routeVue || !animOk() || !pa.animate) { if (der >= 0) pa.setAttribute("transform", `translate(${pts[der].x.toFixed(1)} ${pts[der].y.toFixed(1)})`); else pa.style.display = "none"; return; }
-  routeVue = true;
-  const k = [{ offset: 0, transform: `translate(${pts[0].x}px,${pts[0].y}px)`, opacity: 0 }, { offset: 0.08, transform: `translate(${pts[0].x}px,${pts[0].y}px)`, opacity: 1 }];
-  for (let i = 1; i <= der; i++) { const t0 = 0.08 + (0.92 * (i - 1)) / der; k.push({ offset: t0 + (0.92 / der) * 0.55, transform: `translate(${pts[i - 1].x}px,${pts[i - 1].y}px)`, opacity: 1 }, { offset: t0 + 0.92 / der, transform: `translate(${pts[i].x}px,${pts[i].y}px)`, opacity: 1 }); }
-  if (der === 0) k.push({ offset: 1, transform: `translate(${pts[0].x}px,${pts[0].y}px)`, opacity: 1 });
-  pa.animate(k, { duration: 500 + der * 420, easing: "cubic-bezier(.16,1,.3,1)", fill: "forwards" });
+function reponseRs(id) {
+  const k = id.lastIndexOf("-"), c = CAS[id.slice(0, k)], i = id.slice(k + 1);
+  return i === "m" ? exactes(c.mq) : repCourte(c.qs[+i]);
 }
 const noteSur20 = (x) => (Math.round(x * 200) / 10).toString().replace(".", ",");
 
@@ -728,7 +680,6 @@ function bilanExam(s) {
 const { vueEcoute } = window.creerEcoute({
   H, $, esc, pl, toast, doux, vu, chsVus, COURTS, vue: () => vue,
   cle: "physio-sn-ecoute", audio: window.PHYSIOSN_AUDIO, dossier: "physio-sn/audio/", nom: "Physiologie du SN",
-  notes: { corr: "Corrigé" },
   dire: [[/\bNa⁺\/K⁺/g, "sodium-potassium"], [/Na⁺/g, "sodium"], [/K⁺/g, "potassium"], [/Ca²⁺/g, "calcium"], [/Cl⁻/g, "chlorure"], [/\bA⁻/g, "anions"],
     [/−(?=\s?\d)/g, "moins "], [/\+(?=\d)/g, "plus "], [/\bmV\b/g, " millivolts"], [/\bms\b/g, " millisecondes"], [/\bm\/s\b/g, " mètres par seconde"], [/µm\b/g, " micromètres"], [/\bnm\b/g, " nanomètres"],
     [/\bSG\b/g, "substance grise"], [/\bSB\b/g, "substance blanche"], [/\bME\b/g, "moelle épinière"], [/\bACh\b/g, "acétylcholine"], [/\bNO\b/g, "monoxyde d'azote"],
@@ -747,21 +698,6 @@ const { vueEcoute } = window.creerEcoute({
     return l;
   }
 });
-
-/* séance du jour : cas, QCM et cartes mélangés, le moins su d'abord */
-function seance() {
-  const r = reponses(), poids = (k) => (aRevoir(k) ? 0 : !S.f[k] ? 1 : su(k) ? 3 : 2);
-  const cq = shuf(H.cas.filter((c) => vu(c.ch)).flatMap((c) => c.qs.map((_, i) => [c, i]))).sort((a, b) => poids(cleCas(...a)) - poids(cleCas(...b))).slice(0, 5);
-  const pq = (q) => (r[q.id] ? (r[q.id].j ? 3 : 0) : 1);
-  const qs = shuf(QS.filter((q) => vu(q.ch))).sort((a, b) => pq(a) - pq(b)).slice(0, 7);
-  const defs = shuf(H.lexique.filter((t) => vu(t.ch))).sort((a, b) => poids("l:" + a.id) - poids("l:" + b.id)).slice(0, 4);
-  const items = shuf([...cq.map(([c, i], n) => (n % 2 ? itemR(c, i) : carteCas(c, i))), ...qs.map(itemQ), ...defs.map(carteDef)]);
-  lancer("programme", items);
-}
-function serieErreurs() {
-  const r = reponses(), l = shuf(QS.filter((q) => vu(q.ch) && r[q.id] && !r[q.id].j)).slice(0, 30);
-  lancer("qcm", l.map(itemQ));
-}
 
 /* ---------- actions ---------- */
 document.addEventListener("click", (e) => {
@@ -791,8 +727,9 @@ document.addEventListener("click", (e) => {
   else if (act === "cond-go") courseFibres(b.closest(".wcond"));
   else if (act === "sujet") { CFG.mode = "sujet"; CFG.ch = ""; CFG.rev = false; lancer("annales", H.cas.filter((c) => vu(c.ch)).flatMap((c) => c.qs.map((_, i) => itemR(c, i))), { sujet: true }); }
   else if (act === "video") { const c = b.closest(".yt-cadre"); c.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${VIDEO_YT}?rel=0&playsinline=1&autoplay=1" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; }
-  else if (act === "seance") seance();
-  else if (act === "erreurs") serieErreurs();
+  else if (act === "rs-masque") { rsMasque = !rsMasque; rafraichir(); }
+  else if (act === "rs-voir") { const sp = document.createElement("span"); sp.dataset.lex = ""; sp.textContent = reponseRs(b.dataset.r); b.replaceWith(sp); lierTout(sp.parentElement); }
+  else if (act === "rs-aller") { e.preventDefault(); const z = $(b.dataset.v); if (z) z.scrollIntoView({ block: "start", behavior: animOk() ? "smooth" : "auto" }); }
   else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les blocs acquis, les cartes et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
   else if (act === "effacer2") { S.b = []; S.f = {}; S.qbest = S.qn = null; S.ex = []; save(); rafraichir(); toast("Progression effacée"); }
   else if (act === "annuler") rafraichir();

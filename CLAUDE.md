@@ -92,14 +92,14 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   réponse attendue `r`, mots-clés `k` (variantes séparées par « | »), propositions `o`, mnémo `m` ; `mq` = question à plusieurs
   réponses ; `H.questions()` donne les 203 questions sous une même forme), `lexique.js` (217 termes), `schemas.js` (38 schémas SVG
   originaux, dont 3 en étapes : plasmaphérèse, Rhésus, hémostase ; cellules en relief par les dégradés g-gr, g-gb, g-pq, g-csh, g-noy de hematologie.html ; sites de l'hématopoïèse sur silhouettes, myéline et antiplaquettaires/anticoagulants redessinés le 03/12/2026) ; petites animations (04/12/2026, « des petites animations en plus des schémas », `animerSchemas` d'app.js + fin de style.css : à l'arrivée à l'écran flèches `.fl` tracées, cellules `.s-gr/.s-pq/.s-gb/.s-ac` enveloppées dans `g.an-b` qui apparaissent puis flottent, pointillés en mouvement ; coupées si `data-anim="off"` ou mouvement réduit), `fiches.js` (blocs par chapitre, `H.chiffres`), `app.js`, `style.css`
-  (en plus de `viscere/style.css`). Onglets : Programme, Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
+  (en plus de `viscere/style.css`). Onglets : Résumé (08/12/2026, comme l'anatomie du SNC : `H.essentiel` de fiches.js, puis questions des cas avec réponse courte), Fiches (chapitres + Mnémos, Pièges, À vérifier, Chiffres), Cas (tableau à
   réponses masquées, réflexes, rappel actif par écrit avec mots-clés repérés, QCM), QCM (entraînement filtrable, examen blanc
   chronométré corrigé à la fin), Cartes (définitions, chiffres, cas), Écoute (demandée le 03/12/2026 : « un moyen d'apprentissage différent
   comme podcast ») : « voix du site » = fichiers MP3 générés à l'avance (04/12/2026, « la voix est horrible, trop monotone ») avec Google Cloud
   Text-to-Speech (06/12/2026, à la place de Piper), voix `fr-FR-Chirp3-HD-Charon` choisie par le propriétaire parmi trois essais (crédit dans
   À propos ▸ Contenus ; clé d'API dans `GOOGLE_TTS_API_KEY`, projet Google Cloud séparé, jamais dans le dépôt), un fichier par segment dans `outils/hematologie/audio/<cleAudio(texte)>.mp3`,
   liste `audio/index.js` (`window.HEMATO_AUDIO`) ; **tout changement de texte d'une fiche, question, chiffre ou définition : relancer
-  `python3 outils/generer-audio.py --module hematologie`** (commun aux deux modules à Écoute, mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; contenus Fiches (blocs mis en phrases par `dire()` :
+  `python3 outils/generer-audio.py --module hematologie`** (commun aux deux modules à Écoute, mode d'emploi en tête du script, non publié) ; segment sans fichier : voix de l'appareil (`speechSynthesis`) ; notes lues : mnémos et pièges seulement (pas « À vérifier » ni « Corrigé », demande du 08/12/2026 : « ne pas lire des trucs qui servent à rien ») ; bouton « Voir la réponse » pendant le temps de recherche (`data-ec="voir"`) ; contenus Fiches (blocs mis en phrases par `dire()` :
   tableaux linéarisés, symboles et unités en toutes lettres, notes mémo/piège/à vérifier), Questions, Chiffres, Définitions : énoncé, silence de
   3, 5 ou 8 s pour chercher, puis réponse ; par chapitre ; vitesse ×0,8 à ×1,5, voix française au choix ; précédent, répéter, suivant, liste ;
   moteur de l'Écoute commun avec la physiologie du SN et l'anatomie du SNC : `outils/ecoute/moteur.js` (`window.creerEcoute(o)`, chargé avant app.js ; app.js ne
@@ -137,7 +137,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   stimulus et réponse (`widgetPA` : fréquence des PA selon l'intensité), course des fibres A, B, C (`widgetCond`). Contrôle des schémas :
   aucune étiquette hors du cadre ni superposée, à 360 px, à chaque étape (mesuré le 06/12/2026 ; refaire la mesure après toute retouche).
   Progression : localStorage `physio-sn` (synchronisée par `enregistrerModule`), maîtrise `maitrise:physio-sn` ; `revision.html` (`MODULES_CAS`).
-  Écoute : même moteur que l'hématologie (`ecoute/moteur.js`), localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
+  Onglet Résumé à la place du Programme (08/12/2026 : `H.essentiel`, annales avec `rc` réponse courte, vidéo YouTube en bas). Écoute : même moteur que l'hématologie (`ecoute/moteur.js`), localStorage `physio-sn-ecoute`, fichiers `physio-sn/audio/<cleAudio(texte)>.mp3` listés dans
   `audio/index.js` (`window.PHYSIOSN_AUDIO`), même voix Google Charon ; **tout changement de texte : relancer `python3 outils/generer-audio.py --module physio-sn`**. Écarts entre notes, corrigés et manuel :
   « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
 - **Anatomie du SNC** (P1, matière Anatomie, M. Tibessart ; créé le 07/12/2026 à partir des cours 1 à 3, des schémas d'entraînement et de deux

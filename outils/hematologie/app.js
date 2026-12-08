@@ -1,4 +1,4 @@
-/* Hématologie : moteur de la page (programme, fiches, cas cliniques, QCM, cartes, lexique).
+/* Hématologie : moteur de la page (résumé, fiches, cas cliniques, QCM, cartes, lexique).
    Données : donnees.js (QCM), cas.js (cas, H.questions), lexique.js, schemas.js, fiches.js.
    État sur l'appareil (localStorage « hematologie », champ t), synchronisé avec le compte par Compte.enregistrerModule.
    Chaque question corrigée passe par Compte.noterReponse : « À revoir », « Mes erreurs », maîtrise par chapitre. */
@@ -210,12 +210,12 @@ function allerPas(et, n) {
 }
 
 /* ---------- navigation ---------- */
-const VUES = ["programme", "fiches", "cas", "qcm", "cartes", "ecoute", "lexique"];
+const VUES = ["resume", "fiches", "cas", "qcm", "cartes", "ecoute", "lexique"];
 let vue = "", arg = [];
-const SER = {}; // série en cours dans une vue (cas, qcm, cartes, programme)
+const SER = {}; // série en cours dans une vue (cas, qcm, cartes)
 function lireHash() {
   const [v, ...a] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/");
-  return [VUES.includes(v) ? v : "programme", a];
+  return [VUES.includes(v) ? v : "resume", a];
 }
 function afficher(focus) {
   const [v, a] = lireHash();
@@ -224,8 +224,8 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
-  ({ programme: vueProgramme, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
-  document.title = ({ programme: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "programme" ? "" : " · Hématologie") + " · EOPour les nuls";
+  ({ resume: vueResume, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
+  document.title = ({ resume: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Hématologie") + " · EOPour les nuls";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -234,48 +234,31 @@ function afficher(focus) {
 const rafraichir = () => { const y = scrollY; afficher(); scrollTo({ top: y }); };
 addEventListener("hashchange", () => afficher(true));
 
-/* ---------- programme ---------- */
-function vueProgramme() {
-  const h = $("v-programme");
-  if (SER.programme) { rendreSerie(h); return; }
-  const r = reponses(), bl = BLOCS(), cq = CQ(), qs = QS.filter((q) => vu(q.ch));
-  const pF = bl.length ? bl.filter((b) => S.b.includes(b)).length / bl.length : 0, pC = cq.length ? cq.filter(su).length / cq.length : 0;
-  const pQ = qs.length ? qs.filter((q) => r[q.id] && r[q.id].j).length / qs.length : 0;
-  const best = S.ex.length ? S.ex.reduce((m, e) => Math.max(m, e.s / e.n), 0) : 0;
-  const err = qs.filter((q) => r[q.id] && !r[q.id].j).length;
-  const st = [["fiches", "Fiches", pF, 52, 78], ["cas", "Cas", pC, 138, 46], ["qcm", "QCM", pQ, 224, 80], ["qcm/examen", "Examen", best, 310, 46]];
-  const tot = (pF + pC + pQ + best) / 4;
-  const d = "M14,62 C34,92 60,92 80,70 C100,46 124,30 150,44 C178,60 192,92 222,84 C250,76 268,36 310,44 C326,48 334,54 342,62";
-  h.innerHTML = `<div class="pband">
-    <p class="sur">Contrôle continu</p>
-    <h2>Hématologie</h2>
-    <p>QCM et choix unique, sur l'ensemble des synthèses. Cas cliniques : de la plasmaphérèse (incluse) à la fin du TD.</p>
-    <figure class="route"><svg viewBox="0 0 360 124" role="group" aria-label="Progression : fiches ${Math.round(pF * 100)} %, cas ${Math.round(pC * 100)} %, QCM ${Math.round(pQ * 100)} %"><path class="s-rt" d="${d}"/><path class="s-rt2" id="rt2" d="${d}"/>${st.map(([v, n, p, x, y]) => `<a href="#${v}" class="stn${p >= .8 ? " done" : ""}"><circle cx="${x}" cy="${y}" r="11"/><path class="ck" d="M${x - 5},${y} l4,4 l7,-8"/><text x="${x}" y="${y > 60 ? y + 32 : y - 20}" text-anchor="middle" class="tb">${n}</text></a>`).join("")}</svg></figure>
-    <div class="entree">
-      <button type="button" class="fort" data-act="seance"><b>Séance du jour</b><span>Environ 10 minutes : cas, QCM et définitions mélangés, en commençant par ce qui n'est pas acquis.</span></button>
-      <a href="#cas"><b>Cas cliniques</b><span>${H.cas.filter((c) => vu(c.ch)).length} cas, ${cq.filter(su).length} réponses sues sur ${cq.length}.</span></a>
-      <a href="#qcm/examen"><b>Examen blanc</b><span>${S.ex.length ? "Meilleur résultat : " + noteSur20(best) + "/20." : "Questions de cours et de cas, chronométrées, correction à la fin."}</span></a>
-      <button type="button" data-act="erreurs"${err ? "" : " disabled"}><b>Mes erreurs</b><span>${err ? pl(err, "question") + " à refaire." : "Aucune erreur enregistrée."}</span></button>
-    </div>
-  </div>
-  <section class="two"><div>
-    <h2>Chapitres</h2>
-    <ul class="prog-l">${chsVus().map((ch) => { const a = avancement(ch); return `<li><a href="#fiches/${ch}"><span><b>${esc(NOMS[ch])}</b><small>${a.blocs}/${a.nb} blocs, ${a.ok}/${a.nq} questions réussies${H.ccCas.includes(ch) ? "" : ", cas hors contrôle"}</small></span>${meter(a.pct)}<span class="fl-d" aria-hidden="true">›</span></a></li>`; }).join("")}</ul>
-  </div><div>
-    <h2>Pour réviser vite</h2>
-    <ul class="prog-l">
-      <li><a href="#fiches/memos"><span><b>Moyens mnémotechniques</b><small>Tous les chapitres, sur une page</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/chiffres"><span><b>Chiffres à retenir</b><small>${H.chiffres.filter((c) => vu(c.ch)).length} valeurs</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/pieges"><span><b>Pièges des QCM</b><small>Les confusions les plus fréquentes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/verifier"><span><b>Points à vérifier</b><small>Le cours et les ouvrages de référence divergent</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/plasmapherese/ph-circuit"><span><b>Le circuit de la plasmaphérèse</b><small>Schéma en six étapes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-      <li><a href="#fiches/hemostase/hm-etapes"><span><b>Les étapes de l'hémostase</b><small>Schéma en sept étapes</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>
-    </ul>
-  </div></section>
+/* ---------- résumé ----------
+   L'essentiel de chaque chapitre (H.essentiel, fiches.js), puis les questions avec une réponse courte (rc, sinon r) et les
+   propositions exactes des QCM ; « Masquer les réponses » pour s'interroger (toucher une réponse la révèle). */
+let rsMasque = false;
+const repCourte = (q) => q.rc || q.r;
+const exactes = (mq) => mq.o.filter((o) => o[1]).map((o) => o[0]).join(" ; ") + ".";
+function vueResume() {
+  const h = $("v-resume");
+  const ligne = (q, r, id) => `<div><dt>${esc(q)}</dt><dd>${rsMasque ? `<button class="voile" type="button" data-act="rs-voir" data-r="${esc(id)}">Voir la réponse</button>` : `<span data-lex>${esc(r)}</span>`}</dd></div>`;
+  const cas = H.cas.filter((c) => vu(c.ch));
+  const groupes = chsVus().map((ch) => [NOMS[ch], (c) => c.ch === ch]);
+  h.innerHTML = `<div class="fhead"><h2>Résumé du cours</h2></div><p class="rs-intro">L'essentiel des ${pl(chsVus().length, "chapitre")}, puis les questions des cas cliniques avec leur réponse courte.</p>
+  <nav class="chips rs-nav" aria-label="Aller à"><a href="#resume" data-act="rs-aller" data-v="rs-ess">L'essentiel</a><a href="#resume" data-act="rs-aller" data-v="rs-an">Cas cliniques : questions et réponses</a></nav>
+  <section id="rs-ess" class="rs-ess"><h2 class="groupe-t">L'essentiel</h2>${chsVus().map((ch) => (H.essentiel[ch] ? `<article class="rs-ch"><h3><a href="#fiches/${ch}">${esc(NOMS[ch])}</a></h3><ul data-lex>${H.essentiel[ch].map((x) => `<li>${x}</li>`).join("")}</ul></article>` : "")).join("")}</section>
+  <section id="rs-an" class="rs-an"><div class="rs-tete"><h2 class="groupe-t">Cas cliniques : questions et réponses</h2><button class="btn btn-sm" type="button" data-act="rs-masque" aria-pressed="${rsMasque}">${rsMasque ? "Afficher les réponses" : "Masquer les réponses"}</button></div>
+  ${groupes.map(([t, f]) => { const l = cas.filter(f); return l.length ? `<h3 class="rs-g">${esc(t)}</h3><dl class="rs-qa">${l.map((c) => [
+      ...c.qs.map((q, i) => ligne(q.d, repCourte(q), c.id + "-" + i)),
+      ...(c.mq ? [ligne((c.qs.length ? "QCM : " : "") + c.mq.q.replace(/\s*:$/, "") + " : propositions exactes ?", exactes(c.mq), c.id + "-m")] : [])].join("")).join("")}</dl>` : ""; }).join("")}
+  <p class="rs-pied"><a href="#cas">Cas complets, réflexes et QCM</a></p></section>
   <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
-  const p = $("rt2"), L = p.getTotalLength();
-  p.style.strokeDasharray = (L * tot).toFixed(1) + " " + L.toFixed(1);
-  if (tot < .01) p.style.opacity = 0;
+  lierTout(h);
+}
+function reponseRs(id) {
+  const k = id.lastIndexOf("-"), c = CAS[id.slice(0, k)], i = id.slice(k + 1);
+  return i === "m" ? exactes(c.mq) : repCourte(c.qs[+i]);
 }
 const noteSur20 = (x) => (Math.round(x * 200) / 10).toString().replace(".", ",");
 
@@ -576,21 +559,6 @@ const { vueEcoute } = window.creerEcoute({
   }
 });
 
-/* séance du jour : cas, QCM et cartes mélangés, le moins su d'abord */
-function seance() {
-  const r = reponses(), poids = (k) => (aRevoir(k) ? 0 : !S.f[k] ? 1 : su(k) ? 3 : 2);
-  const cq = shuf(H.cas.filter((c) => vu(c.ch)).flatMap((c) => c.qs.map((_, i) => [c, i]))).sort((a, b) => poids(cleCas(...a)) - poids(cleCas(...b))).slice(0, 5);
-  const pq = (q) => (r[q.id] ? (r[q.id].j ? 3 : 0) : 1);
-  const qs = shuf(QS.filter((q) => vu(q.ch))).sort((a, b) => pq(a) - pq(b)).slice(0, 7);
-  const defs = shuf(H.lexique.filter((t) => vu(t.ch))).sort((a, b) => poids("l:" + a.id) - poids("l:" + b.id)).slice(0, 4);
-  const items = shuf([...cq.map(([c, i], n) => (n % 2 ? itemR(c, i) : carteCas(c, i))), ...qs.map(itemQ), ...defs.map(carteDef)]);
-  lancer("programme", items);
-}
-function serieErreurs() {
-  const r = reponses(), l = shuf(QS.filter((q) => vu(q.ch) && r[q.id] && !r[q.id].j)).slice(0, 30);
-  lancer("qcm", l.map(itemQ));
-}
-
 /* ---------- actions ---------- */
 document.addEventListener("click", (e) => {
   const d = e.target.closest("[data-def]");
@@ -616,8 +584,9 @@ document.addEventListener("click", (e) => {
   }
   else if (act === "verif-ch") lancer("qcm", shuf(QS.filter((q) => q.ch === b.dataset.ch)).slice(0, 10).map(itemQ));
   else if (act === "compat") { COMPAT[b.dataset.c] = b.dataset.v; majCompat(); }
-  else if (act === "seance") seance();
-  else if (act === "erreurs") serieErreurs();
+  else if (act === "rs-masque") { rsMasque = !rsMasque; rafraichir(); }
+  else if (act === "rs-voir") { const sp = document.createElement("span"); sp.dataset.lex = ""; sp.textContent = reponseRs(b.dataset.r); b.replaceWith(sp); lierTout(sp.parentElement); }
+  else if (act === "rs-aller") { e.preventDefault(); const z = $(b.dataset.v); if (z) z.scrollIntoView({ block: "start", behavior: animOk() ? "smooth" : "auto" }); }
   else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les blocs acquis, les cartes et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
   else if (act === "effacer2") { S.b = []; S.f = {}; S.qbest = S.qn = null; S.ex = []; save(); rafraichir(); toast("Progression effacée"); }
   else if (act === "annuler") rafraichir();

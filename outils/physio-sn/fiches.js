@@ -430,4 +430,41 @@ H.chiffres = [
   { ch: "moelle", q: "Axones cortico-spinaux qui croisent dans le bulbe", r: "Environ 90 %" },
   { ch: "encephale", q: "Masse de l'encéphale", r: "Environ 1,3 kg" }
 ];
+/* résumé du cours (onglet Résumé) : l'essentiel de chaque chapitre, repris des fiches (toute retouche se vérifie contre elles) */
+H.essentiel = {
+  organisation: ["Mission : percevoir, intégrer, commander le mouvement et le comportement, mémoriser ; maintenir l'homéostasie avec le système endocrinien.",
+    "Trois fonctions : <b>sensitive</b> (afférente, vers le SNC), <b>intégrative</b>, <b>motrice</b> (efférente, vers les effecteurs).",
+    "<b>SNC</b> = encéphale + moelle épinière ; <b>SNP</b> = 12 paires de nerfs crâniens, 31 paires de nerfs spinaux, ganglions, récepteurs.",
+    "SNP : <b>somatique</b> (muscles squelettiques, volontaire), <b>autonome</b> (muscles lisses, cœur, glandes, involontaire), <b>entérique</b> (tube digestif)."],
+  cellules: ["Neurone : corps cellulaire, <b>dendrites</b> (réception), <b>axone</b> unique (émission).",
+    "Types structuraux : multipolaires (motoneurones), bipolaires (rétine, oreille interne, olfaction), unipolaires (ganglions spinaux).",
+    "Gliocytes du SNC : astrocytes (BHE), oligodendrocytes (myéline de plusieurs axones), microglie (phagocytose), épendymocytes (LCR) ; du SNP : cellules de Schwann (myéline d'un segment), cellules satellites.",
+    "Substance blanche = axones myélinisés ; substance grise = corps cellulaires, dendrites, axones amyélinisés. Moelle : SG au centre ; cerveau : cortex gris en surface.",
+    "Neurones détruits : presque jamais remplacés ; réparation possible dans le SNP, quasi nulle dans le SNC."],
+  signaux: ["Deux signaux : <b>potentiel gradué</b> (court trajet, amplitude variable) et <b>potentiel d'action</b> (longue distance, tout ou rien).",
+    "Canaux : de fuite, voltage-dépendants (PA), ligand-dépendants et mécanosensibles (potentiels gradués).",
+    "Potentiel de repos ≈ <b>−70 mV</b> : séparation de charges au contact de la membrane ; Na⁺ dehors, K⁺ dedans.",
+    "PA : seuil ≈ −55 mV, dépolarisation par entrée de Na⁺, repolarisation par sortie de K⁺, période réfractaire.",
+    "Conduction saltatoire (fibres myélinisées, de nœud en nœud) plus rapide que continue ; vitesse croissante avec le diamètre : fibres A > B > C. Intensité codée par la fréquence des PA."],
+  synapse: ["Synapse électrique (jonctions communicantes, rapide) ou chimique (neurotransmetteur, sens unique).",
+    "Synapse chimique : PA → entrée de Ca²⁺ → exocytose → fixation sur les récepteurs postsynaptiques → <b>PPSE</b> ou <b>PPSI</b>.",
+    "Élimination du neurotransmetteur : diffusion, dégradation enzymatique, recapture.",
+    "Sommation <b>spatiale</b> (plusieurs synapses) et <b>temporelle</b> (stimulations rapprochées).",
+    "Neurotransmetteurs : acétylcholine, acides aminés (glutamate, GABA, glycine), catécholamines (adrénaline, noradrénaline, dopamine), sérotonine ; neuropeptides (substance P, enképhalines)."],
+  moelle: ["Deux rôles : conduction (faisceaux sensitifs et moteurs) et centre d'intégration des réflexes.",
+    "Protections : vertèbres, méninges (dure-mère, arachnoïde, pie-mère), LCR dans l'espace sous-arachnoïdien.",
+    "LCR : protection mécanique, protection chimique, circulation des nutriments et déchets.",
+    "31 paires de nerfs spinaux (8 C, 12 T, 5 L, 5 S, 1 Co) ; fin de la moelle en L1-L2. Racine dorsale sensitive (ganglion spinal), ventrale motrice.",
+    "Voies motrices directes (volontaires) et indirectes (automatiques)."],
+  reflexes: ["Réflexe : réponse <b>rapide, automatique, involontaire</b> à un stimulus.",
+    "Arc réflexe : <b>récepteur, neurone sensitif, centre d'intégration, neurone moteur, effecteur</b>.",
+    "Myotatique (étirement) : fuseaux neuromusculaires, arc <b>monosynaptique</b>, contraction du muscle étiré, même côté.",
+    "Tendineux (myotatique inverse) : organes tendineux de Golgi, relâchement du muscle trop tendu.",
+    "Retrait (flexion, polysynaptique) et extension croisée (côté opposé)."],
+  encephale: ["Barrière hémato-encéphalique (astrocytes, capillaires étanches) : laisse passer les liposolubles, le glucose par transporteur.",
+    "Tronc cérébral (bulbe, pont, mésencéphale) : centres vitaux, passage des voies.",
+    "Cervelet : coordination du mouvement, équilibre, posture.",
+    "Thalamus (relais sensitif), hypothalamus (homéostasie, SNA, hypophyse), système limbique (émotions, mémoire).",
+    "Aires : motrice primaire (gyrus précentral), somesthésique (postcentral), <b>Broca</b> (expression), <b>Wernicke</b> (compréhension)."]
+};
 })();
