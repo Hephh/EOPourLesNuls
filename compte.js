@@ -531,7 +531,7 @@ async function demarrer() {
       if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} drapeauVerrous(catalogueBrut()); }
       await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
-      if (u && !OBS) { journalOuverture(); signalerPresence(); }
+      if (u && !OBS) journalOuverture();
       if (u) {
         try { await synchroniser(); }
         catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
@@ -780,43 +780,6 @@ export async function majNotifFin(forcer) {
   try { await enregistrerAbonnement(await abonnement(true)); } catch (e) { console.warn("Notification de fin de cours :", e.message); }
 }
 
-/* Personnes connectées (demande du 08/12/2026 : « afficher en permanence le nombre d'utilisateurs connectés ») :
-   presence/{uid} = { le } réécrit toutes les 2 min tant que la page est visible ; « en ligne » = signe de vie depuis moins de 5 min.
-   Compté par getCountFromServer (1 lecture par tranche de 1 000 documents), au plus une fois par minute. */
-const PRESENCE_MS = 2 * 60000, EN_LIGNE_MS = 5 * 60000;
-let presenceT = 0;
-async function signalerPresence(forcer) {
-  if (OBS || !fb || !courant || refus || document.visibilityState !== "visible") return;
-  if (!forcer && Date.now() - presenceT < PRESENCE_MS - 5000) return;
-  presenceT = Date.now();
-  try { await fb.F.setDoc(fb.F.doc(fb.db, "presence", courant.uid), { le: fb.F.serverTimestamp() }); } catch {}
-  if (!signalerPresence.ecoute) {
-    signalerPresence.ecoute = true;
-    setInterval(() => signalerPresence(), PRESENCE_MS);
-    document.addEventListener("visibilitychange", () => signalerPresence());
-  }
-}
-let enLigneCache = null;
-/** Nombre de personnes connectées (elle-même comprise), null si inconnu. */
-export async function enLigne() {
-  if (enLigneCache && Date.now() - enLigneCache.t < 60000) return enLigneCache.n;
-  if (!fb || !courant || refus) return null;
-  try {
-    const { F, db } = fb;
-    const q = F.query(F.collection(db, "presence"), F.where("le", ">", F.Timestamp.fromMillis(Date.now() - EN_LIGNE_MS)));
-    const n = (await F.getCountFromServer(q)).data().count;
-    enLigneCache = { n: Math.max(n, OBS ? 0 : 1), t: Date.now() };
-    return enLigneCache.n;
-  } catch { return enLigneCache ? enLigneCache.n : null; }
-}
-/** Appelle cb(n) tout de suite puis chaque minute tant que la page est visible. */
-export function suivreEnLigne(cb) {
-  const maj = async () => { if (document.visibilityState === "visible") cb(await enLigne()); };
-  pret.then(maj);
-  surChangement(maj);
-  setInterval(maj, 60000);
-  document.addEventListener("visibilitychange", maj);
-}
 const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*EOPour les nuls.*$/i, ""), 80) || "Page";
 let dernierePage = "";
 function journalOuverture() {
@@ -1081,7 +1044,6 @@ export async function deconnexion() {
     let id = null; try { id = localStorage.getItem(CLE_NOTIF); } catch {}
     if (id) await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "notifs", id)).catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
   }
-  if (!OBS && courant) { try { await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "presence", courant.uid)), new Promise((r) => setTimeout(r, 1000))]); } catch {} }
   viderAppareil(); // la progression est dans le compte : on évite de la mélanger avec un autre compte
   await fb.A.signOut(fb.auth);
 }
@@ -1299,7 +1261,6 @@ export async function supprimerDonneesMembre(uid, info) {
   await F.updateDoc(F.doc(db, "comptes", uid), "supprimeLe", F.serverTimestamp()); // Admin ▸ Comptes ▸ Corbeille
   await F.deleteDoc(F.doc(db, "users", uid)).catch(() => {});
   await F.deleteDoc(F.doc(db, "profils", uid)).catch(() => {});
-  await F.deleteDoc(F.doc(db, "presence", uid)).catch(() => {});
   try { for (const d of (await F.getDocs(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).docs) await F.deleteDoc(d.ref); } catch {}
 }
 /** Le membre connecté (compte e-mail) change son mot de passe ; Firebase exige le mot de passe actuel. */

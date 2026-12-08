@@ -11,7 +11,7 @@
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=50">
+<link rel="stylesheet" href="../style.css?v=51">
 <link rel="stylesheet" href="viscere/style.css?v=11">
 <link rel="stylesheet" href="anat-snc/style.css?v=6">
 </head>
@@ -51,7 +51,7 @@
 <script src="anat-snc/app.js?v=3"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=52";
+import * as Compte from "../compte.js?v=53";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

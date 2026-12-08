@@ -322,11 +322,6 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
   `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
   identifiant de compte. Mention dans À propos ▸ Données. Sur ordinateur, le navigateur doit être ouvert (même sans onglet du site).
-- **Personnes connectées** (demande du 08/12/2026 : « afficher en permanence le nombre d'utilisateurs connectés ») : pastille « N en ligne »
-  (`.en-ligne`) dans la barre du haut sur téléphone et sous la marque de la barre latérale sur ordinateur (accueil). `presence/{uid}` = `{ le }`
-  réécrit toutes les 2 min par chaque page tant qu'elle est visible (`signalerPresence` de compte.js, rien en observation), effacé à la
-  déconnexion ; en ligne = moins de 5 min ; compté par `getCountFromServer` au plus une fois par minute (`enLigne`, `suivreEnLigne`). Règle
-  `match /presence/{uid}`, mention dans À propos ▸ Données.
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
 - Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
   activite{ "AAAA-MM-JJ": n }, creeLe, vuLe, remise? }`. Favoris : la liste du compte fait foi (un favori retiré ne revient plus
