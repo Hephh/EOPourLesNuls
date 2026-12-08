@@ -747,7 +747,7 @@ export async function activerNotifFin(permission, etape = () => {}) {
     const p = await avecDelai(Promise.resolve(permission || Notification.requestPermission()), 60000, "Pas de réponse à la demande d'autorisation.", "notif/autorisation");
     if (p !== "granted") throw Object.assign(new Error(p === "denied"
       ? "Notifications refusées pour ce site : les autoriser dans les réglages du navigateur (Paramètres du site ▸ Notifications), puis réessayer."
-      : "Autorisation non accordée : appuyer sur « Autoriser » dans la fenêtre du navigateur."), { code: "notif/refus" });
+      : "Autorisation non accordée. Sans fenêtre « Autoriser » à l'écran, le navigateur a bloqué la demande : Paramètres du téléphone ▸ Applications ▸ EOPour les nuls (ou Chrome) ▸ Notifications ▸ Autoriser ; dans Chrome, cadenas ▸ Autorisations ▸ Notifications. Puis réessayer."), { code: "notif/refus" });
     etape("Inscription de l'appareil…");
     const abo = await avecDelai(abonnement(true), 25000, "Le téléphone n'a pas pu s'inscrire aux notifications (délai dépassé).", "notif/inscription");
     etape("Enregistrement…");
