@@ -60,6 +60,17 @@ service cloud.firestore {
       allow delete: if request.auth != null && (request.auth.uid == uid || estAdmin());
     }
 
+    // Entrées par mot de passe (Admin ▸ Accès d'un contenu) : écrit par le membre pour lui-même, lu et effacé par l'admin seul.
+    match /acces-mdp/{uid} {
+      allow read: if estAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['nom', 'email', 'cibles'])
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 40
+        && (request.resource.data.email == null || (request.resource.data.email is string && request.resource.data.email.size() <= 120))
+        && request.resource.data.cibles is map && request.resource.data.cibles.size() <= 300;
+      allow delete: if estAdmin() || (request.auth != null && request.auth.uid == uid);
+    }
+
     // Accès de chaque compte : lu par le membre concerné et l'admin, écrit par l'admin seul.
     match /comptes/{uid} {
       allow read: if request.auth != null && (request.auth.uid == uid || estAdmin());

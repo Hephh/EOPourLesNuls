@@ -308,6 +308,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   maint, cache), écran : `ecranCible`, écriture : `definirEtats`. Pris en compte au chargement suivant d'une page. Entrent : l'admin, les comptes choisis (`comptes/{uid}.contenus` contient la cible) et les
   appareils où le mot de passe a été saisi (`mdp-ok:<cible>`). Les verrous du chemin s'additionnent ; `cache` = masqué aux autres.
   compte.js : `verrouDe`, `cibleOuverte`, `deverrouiller`, `verrousFermes(c, outil)`, `hacherMdp`,
+  **Entrés avec le mot de passe** (demande du 09/12/2026 : « supprimer les gens qui ont accédé [à l'année pmv] suite au mdp ») : à chaque mot de passe bon (`deverrouiller`), `acces-mdp/{uid}` = `{ nom, email, cibles: { <cible>: date } }`
+  (écrit par le membre, lu et effacé par l'admin : règle `match /acces-mdp/{uid}`, **à republier**) ; Admin ▸ Accès d'une cible ▸ « Entrés avec le mot de passe » (`entreesMdp`) : « Retirer l'accès » = état personnel « Masqué »
+  (`definirEtats`, prioritaire sur le mot de passe), « Rétablir » le lève. Seules les entrées faites après cette version sont notées ; les autres se règlent dans « Pour certaines personnes ». Changer le mot de passe referme pour tous.
   `empreinteMdp`. Les pages d'outils affichent « Accès restreint » (`verifierContenu`, `html[data-verrou]`), une catégorie verrouillée
   est ajoutée aux catégories masquées (`avecVerrous`), `revision.html` écarte ces questions, T.O.G. retire les années fermées.
   Année « verrouillée » (bientôt) : ses outils ne s'ouvrent plus non plus par leur adresse. Les contenus écrits dans l'admin

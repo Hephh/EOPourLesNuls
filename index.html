@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=66";
+import * as C from "./compte.js?v=67";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -1806,6 +1806,7 @@ function champPersonnes(cible, options) {
       charger().then(() => { dessiner(); surChange(); }).catch((e) => { $("[data-pers-l]", racine).innerHTML = `<p class="erreur">${esc(C.messageErreur(e) || "Comptes illisibles")}</p>`; });
     },
     charger,
+    redessiner: () => { if (lignes && racine) dessiner(); },
     lignes: () => lignes || [],
     lire: valeur,
     nb: (v) => (lignes || []).filter((l) => valeur(l) === v).length,
@@ -3347,6 +3348,7 @@ async function formVerrou(cible) {
         <input class="champ" id="vr-mdp-txt" type="text" maxlength="64" autocomplete="off" aria-label="Mot de passe" placeholder="${v.mdp ? "Laisser vide pour garder l'actuel" : "4 caractères au minimum"}"${v.mdp ? "" : " hidden"}>
         <label><input type="checkbox" id="vr-cache"${v.mdp && v.cache ? " checked" : ""}><span>Masquer aux personnes sans accès</span></label>
       </div>
+      <div class="verrou-opts" id="vr-entrees" hidden><span class="champ-lab">Entrés avec le mot de passe</span><div class="pers-liste" id="vr-entrees-l"><p class="sub">Chargement…</p></div></div>
       ${pers.html}
       <div class="verrou-opts" id="vr-maint" hidden>
         <label class="champ-lab" for="vr-msg">Message de maintenance</label>
@@ -3363,8 +3365,28 @@ async function formVerrou(cible) {
       m.querySelectorAll("[data-mode-acc]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modeAcc === mode)));
       $("#vr-aide", m).textContent = MODES.find(([k]) => k === mode)[2];
       $("#vr-opts", m).hidden = mode !== "restreint";
+      $("#vr-entrees", m).hidden = mode !== "restreint" || !v.mdp;
       $("#vr-maint", m).hidden = mode !== "maint" && !pers.nb("maint");
     };
+    // Personnes entrées avec le mot de passe : « Retirer l'accès » = Masqué pour cette personne (prioritaire sur le mot de passe)
+    const entrees = async () => {
+      const zone = $("#vr-entrees-l", m), conn = (await pers.charger().then(() => pers.lignes()).catch(() => []));
+      let liste = [];
+      try { liste = await C.entreesMdp(cible); } catch (e) { zone.innerHTML = `<p class="erreur">${esc(C.messageErreur(e) || "Liste illisible")}</p>`; return; }
+      if (!liste.length) { zone.innerHTML = `<p class="sub">Personne n'est encore entré avec le mot de passe (seules les entrées à partir de cette version sont notées).</p>`; return; }
+      zone.innerHTML = liste.map((x) => {
+        const l = conn.find((c) => c.uid === x.uid), retire = l && C.etatCompte(l.compte, cible) === "cache";
+        return `<div class="pers-ligne"><span>${esc(x.nom)}<small>${esc(x.email || "e-mail inconnu")} · le ${new Date(x.le).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })}</small></span>
+          ${l ? `<button class="btn btn-sm${retire ? "" : " btn-danger"}" type="button" data-entree="${esc(x.uid)}" data-retire="${retire ? 1 : 0}">${retire ? "Rétablir" : "Retirer l'accès"}</button>` : `<small>Compte introuvable</small>`}</div>`;
+      }).join("");
+      zone.querySelectorAll("[data-entree]").forEach((b) => (b.onclick = async () => {
+        const l = conn.find((c) => c.uid === b.dataset.entree);
+        b.disabled = true;
+        try { await C.definirEtats(l, { [cible]: b.dataset.retire === "1" ? "" : "cache" }); toast(b.dataset.retire === "1" ? "Accès rétabli" : "Accès retiré"); pers.redessiner(); entrees(); }
+        catch (x) { b.disabled = false; toast(C.messageErreur(x) || "Action impossible"); }
+      }));
+    };
+    entrees();
     m.querySelectorAll("[data-mode-acc]").forEach((b) => (b.onclick = () => { mode = b.dataset.modeAcc; dessiner(); }));
     $("#vr-mdp", m).onchange = (e) => { $("#vr-mdp-txt", m).hidden = !e.target.checked; if (e.target.checked) $("#vr-mdp-txt", m).focus(); };
     img.brancher(m);

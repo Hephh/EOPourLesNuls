@@ -310,7 +310,25 @@ export async function deverrouiller(c, cible, mdp) {
   if (!v || !v.mdp) return false;
   if ((await hacherMdp(String(mdp || "").trim(), v.mdp.sel)) !== v.mdp.hash) return false;
   try { localStorage.setItem(cleMdpOk(cible), v.mdp.hash); } catch {}
+  noterEntreeMdp(cible);
   return true;
+}
+/* Qui est entré avec le mot de passe : acces-mdp/{uid} = { nom, email, cibles: { <cible>: date } }, écrit par le membre, lu et effacé par l'admin
+   (Admin ▸ Accès d'un contenu ▸ « Entrés avec le mot de passe » : Retirer l'accès = état « Masqué » de cette personne pour la cible). */
+async function noterEntreeMdp(cible) {
+  try {
+    if (!fb || !courant || OBS || !CIBLE.test(cible)) return;
+    const { F, db } = fb;
+    await F.setDoc(F.doc(db, "acces-mdp", courant.uid), { nom: String(courant.nom || "").slice(0, 40), email: courant.email ? String(courant.email).slice(0, 120) : null, cibles: { [cible]: F.serverTimestamp() } }, { merge: true });
+  } catch (e) { console.warn("Entrée par mot de passe non notée :", e.code || e.message); }
+}
+/** Admin : personnes entrées avec le mot de passe d'une cible : [{ uid, nom, email, le }], les plus récentes d'abord. */
+export async function entreesMdp(cible) {
+  exigerComptes();
+  const { F, db } = fb;
+  const r = await F.getDocs(F.collection(db, "acces-mdp"));
+  return r.docs.map((d) => { const x = d.data(), t = objet(x.cibles)[cible]; return t ? { uid: d.id, nom: String(x.nom || "Sans nom"), email: x.email || "", le: t.toMillis ? t.toMillis() : 0 } : null; })
+    .filter(Boolean).sort((a, b) => b.le - a.le);
 }
 /** Catégories d'outil fermées : ajoutées aux catégories masquées (les modules les masquent sans rien changer). */
 function avecVerrous(c) {
