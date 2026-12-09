@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=41";
-import * as C from "./compte.js?v=62";
+import * as C from "./compte.js?v=63";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -2331,6 +2331,7 @@ function sectionApercu(z, d, lignes) {
   const actifs7 = liste.filter((m) => sept.some((j) => activiteDe(m)[j])).length;
   const nouveaux = liste.filter((m) => enMs(m.creeLe) && Date.now() - enMs(m.creeLe) < 7 * 864e5).length;
   const vus24 = liste.filter((m) => Date.now() - enMs(m.vuLe) < 864e5).length;
+  const enLigne = liste.filter((m) => Date.now() - enMs(m.vuLe) < 5 * 60000).length;
   const parJour = cles.map((j) => liste.reduce((s, m) => s + (Number(activiteDe(m)[j]) || 0), 0));
   const actifsParJour = cles.map((j) => liste.filter((m) => activiteDe(m)[j]).length);
   const parties7 = parJour.slice(-7).reduce((a, b) => a + b, 0);
@@ -2370,8 +2371,10 @@ function sectionApercu(z, d, lignes) {
     </div>
     <h2>Activité</h2>
     <div class="groupe adm-chiffres">
+      ${chiffre(enLigne, "en ligne maintenant", "vus il y a moins de 5 min")}
+      ${chiffre(vus24, "vus en 24 h", liste.length ? `${Math.round((vus24 / liste.length) * 100)} % des membres` : "")}
       ${chiffre(liste.length, "membres", nouveaux ? `+${nouveaux} cette semaine` : "aucun nouveau cette semaine")}
-      ${chiffre(actifsAuj, "actifs aujourd'hui", `${vus24} sur le site en 24 h`)}
+      ${chiffre(actifsAuj, "actifs aujourd'hui", "au moins une partie")}
       ${chiffre(actifs7, "actifs sur 7 jours", liste.length ? `${Math.round((actifs7 / liste.length) * 100)} % des membres` : "")}
       ${chiffre(parties7, "parties sur 7 jours", t ? `réussite moyenne ${Math.round((b / t) * 100)} %` : "")}
     </div>

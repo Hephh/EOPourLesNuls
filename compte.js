@@ -2189,7 +2189,17 @@ async function verifierVersion(retour) {
   if ((document.documentElement.hasAttribute("data-porte") || retour) && !saisieEnCours()) location.reload();
   else proposerMiseAJour();
 }
+/* Présence : « vuLe » rafraîchi toutes les 3 min tant que la page est visible (Admin ▸ Aperçu : membres en ligne = vus il y a moins de 5 min). */
+let dernierSignal = 0;
+async function signalPresence() {
+  if (!fb || !courant || OBS || document.visibilityState !== "visible" || Date.now() - dernierSignal < 150000) return;
+  dernierSignal = Date.now();
+  try { await fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { vuLe: fb.F.serverTimestamp() }, { merge: true }); } catch {}
+}
 if (typeof document !== "undefined" && location.protocol !== "file:") {
+  setInterval(signalPresence, 180000);
+  document.addEventListener("visibilitychange", signalPresence);
+  setTimeout(signalPresence, 20000);
   verifierVersion();
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") verifierVersion(true); });
   addEventListener("pageshow", (e) => { if (e.persisted) verifierVersion(); });
