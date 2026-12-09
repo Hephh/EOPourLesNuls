@@ -568,10 +568,17 @@ async function synchroniser() {
   const remise = Number(distant.remise) > 0 ? Math.floor(Number(distant.remise)) : 0;
   if (remise > (Number(lire("remise", 0)) || 0)) { effacerProgressionLocale(); ecrire("remise", remise); }
 
+  // Remises à zéro par outil : union de l'appareil et du compte, appliquée une fois par appareil
+  const dz = distant.modules && distant.modules.reinit && distant.modules.reinit.o && typeof distant.modules.reinit.o === "object" ? distant.modules.reinit.o : {};
+  const rz = { ...dz };
+  for (const [id, m] of Object.entries(reinitLocal())) rz[id] = Math.max(Number(rz[id]) || 0, Number(m) || 0);
+  const raz = new Set(appliquerReinit(rz));
+  const avantRz = (o, t) => { const m = Number(rz[o]) || 0; return m > 0 && (Number(t) || 0) < m; };
+
   // Scores : on garde le meilleur de l'appareil et du compte
   const scores = {};
   for (const [id, s] of Object.entries(distant.scores || {})) {
-    if (scoreValide(s)) scores[id] = { best: s.best, total: s.total };
+    if (scoreValide(s) && !raz.has(id)) scores[id] = { best: s.best, total: s.total };
   }
   for (const [id, s] of Object.entries(scoresLocaux())) {
     const d = scores[id];
@@ -596,7 +603,7 @@ async function synchroniser() {
   const revisions = {};
   for (const [k, e] of Object.entries(revs).sort((a, b) => (Number(b[1]?.t) || 0) - (Number(a[1]?.t) || 0)).slice(0, MAX_REVISIONS)) {
     const s = revisionSure(e);
-    if (s) revisions[k] = s;
+    if (s && !avantRz(s.o, s.t)) revisions[k] = s;
   }
   ecrire("revisions", revisions);
 
@@ -605,9 +612,11 @@ async function synchroniser() {
   const dm = distant.modules && typeof distant.modules === "object" ? distant.modules : {};
   for (const id of new Set([...Object.keys(dm), ...listeModules()])) {
     if (!idModuleValide(id)) continue;
+    if (id === "reinit") { const t = Math.max(Number(etatModule(id)?.t) || 0, Number(dm[id]?.t) || 0); modules[id] = { t, o: rz }; ecrire(id, modules[id]); continue; }
     const l = etatModule(id), d = dm[id] && typeof dm[id] === "object" ? dm[id] : null;
     const e = !d ? l : !l ? d : ((Number(l.t) || 0) >= (Number(d.t) || 0) ? l : d);
-    if (e) { modules[id] = e; ecrire(id, e); }
+    const mz = Object.entries(rz).filter(([o]) => cleModuleDe(o) === id).reduce((x, [, m]) => Math.max(x, Number(m) || 0), 0);
+    if (e && !(mz && (Number(e.t) || 0) < mz)) { modules[id] = e; ecrire(id, e); }
   }
   ecrire("modules", Object.keys(modules));
 
@@ -1023,6 +1032,52 @@ function effacerProgressionLocale() {
     localStorage.removeItem("modules");
   } catch {}
 }
+/* ---------- Valider ou réinitialiser un module (Profil ▸ Mes QCM, page d'une matière) ----------
+   « valides » = { t, l: [id d'outil] } : un outil validé n'alimente plus « À revoir » ni « Mes erreurs » (sa progression est gardée).
+   « reinit » = { t, o: { <id d'outil>: date en ms } } : progression de cet outil remise à zéro ; chaque appareil l'applique une fois
+   (localStorage « reinit-vu:<id> »), et les révisions et états de module plus anciens que la date sont écartés à la synchronisation.
+   Les deux sont des « modules » (users/{uid}.modules.valides / .reinit), donc synchronisés sans règle de plus. */
+const cleModuleDe = (id) => (/^tog/.test(id) ? "tog" : id);
+const reinitLocal = () => { const e = etatModule("reinit"); return e && e.o && typeof e.o === "object" ? e.o : {}; };
+export const valides = () => { const e = etatModule("valides"); return new Set(e && Array.isArray(e.l) ? e.l.filter((x) => typeof x === "string") : []); };
+export const estValide = (id) => valides().has(id);
+export function definirValides(ids, valide) {
+  const l = valides();
+  for (const id of ids) (valide ? l.add(id) : l.delete(id));
+  const etat = { t: Date.now(), l: [...l].slice(0, 200) };
+  ecrire("valides", etat);
+  enregistrerModule("valides", etat);
+}
+/** Efface sur cet appareil la progression des outils dont la remise à zéro est plus récente que celle déjà appliquée ; renvoie leurs identifiants. */
+function appliquerReinit(o) {
+  const faits = [];
+  for (const [id, m] of Object.entries(o)) {
+    if (!(Number(m) > (Number(lire("reinit-vu:" + id, 0)) || 0))) continue;
+    try {
+      localStorage.removeItem(cleScore(id)); localStorage.removeItem("maitrise:" + id); localStorage.removeItem(cleModuleDe(id));
+      const r = revisionsLocales();
+      for (const k of Object.keys(r)) if (r[k] && r[k].o === id) delete r[k];
+      ecrire("revisions", r);
+    } catch {}
+    ecrire("reinit-vu:" + id, Number(m));
+    faits.push(id);
+  }
+  return faits;
+}
+/** Remet à zéro la progression d'outils (scores, révisions, état du module), sur cet appareil et sur le compte. */
+export async function reinitialiserOutils(ids) {
+  const t = Date.now(), o = { ...reinitLocal() };
+  for (const id of ids) o[id] = t;
+  const etat = { t, o };
+  ecrire("reinit", etat);
+  enregistrerModule("reinit", etat);
+  await pret;
+  if (fb && courant && !OBS) {
+    try { await synchroniser(); return true; } catch (e) { console.warn("Remise à zéro non synchronisée :", e.code || e.message); }
+  }
+  appliquerReinit(o);
+  return false;
+}
 /* Remise à zéro : sa date (users/{uid}.remise, ms) est gardée dans le compte ; un autre appareil qui ne l'a pas encore vue
    efface sa copie locale avant de fusionner (sinon il remettrait les anciens scores). Dernière date vue : localStorage « remise ». */
 export async function reinitialiserProgression() {
@@ -1131,12 +1186,14 @@ export function planifierRevision(outil, question, choix) {
 /** Questions à revoir aujourd'hui (les plus en retard d'abord), 20 au plus. */
 export function aRevoir(limite = MAX_A_REVOIR) {
   const auj = jourCle();
-  return Object.values(revisionsLocales()).map(revisionSure).filter((e) => e && e.d <= auj)
+  const v = valides();
+  return Object.values(revisionsLocales()).map(revisionSure).filter((e) => e && e.d <= auj && !v.has(e.o))
     .sort((a, b) => a.d.localeCompare(b.d) || a.b - b.b).slice(0, limite);
 }
 /** Questions dont la dernière réponse était fausse, les plus récentes d'abord. */
 export function erreurs() {
-  return Object.values(revisionsLocales()).map(revisionSure).filter((e) => e && !e.j).sort((a, b) => b.t - a.t);
+  const v = valides();
+  return Object.values(revisionsLocales()).map(revisionSure).filter((e) => e && !e.j && !v.has(e.o)).sort((a, b) => b.t - a.t);
 }
 export const NIVEAUX_MAITRISE = ["À découvrir", "Vu", "En progrès", "Familier", "Maîtrisé"];
 /** Maîtrise d'un outil par catégorie : { <catégorie>: { vues, justes, niveau 0 à 4 } }. */

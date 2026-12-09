@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=58">
+<link rel="stylesheet" href="style.css?v=59">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=64";
+import * as C from "./compte.js?v=65";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -149,6 +149,26 @@ function confirmer(titre, texte, libelle, action) {
       <button class="btn" type="button" data-fermer>Annuler</button>
     </div>`, (m) => {
     $("[data-ok]", m).onclick = async () => { fermerModal(); await action(); };
+  });
+}
+
+/** Valider ou réinitialiser la progression d'un ou plusieurs outils (un module, ou toute une matière). */
+function gererProgression(ids, titre, apres) {
+  const tous = ids.length > 0 && ids.every((id) => C.estValide(id));
+  const multi = ids.length > 1;
+  ouvrirModal(`<h3>${esc(titre)}</h3>
+    <p>Valider : ${multi ? "ces modules n'alimentent" : "ce module n'alimente"} plus « À revoir » ni « Mes erreurs » ; la progression est conservée.<br>Réinitialiser : scores, révisions et progression ${multi ? "de ces modules sont effacés" : "du module sont effacés"}${C.utilisateur() ? ", sur cet appareil et sur le compte" : ""}.</p>
+    <div class="modal-btns">
+      <button class="btn" type="button" data-g="valider">${tous ? "Retirer la validation" : "Marquer comme validé"}</button>
+      <button class="btn btn-danger" type="button" data-g="raz">Réinitialiser la progression</button>
+      <button class="btn" type="button" data-fermer>Annuler</button>
+    </div>`, (m) => {
+    $("[data-g=valider]", m).onclick = () => { C.definirValides(ids, !tous); fermerModal(); toast(tous ? "Validation retirée" : multi ? "Modules validés" : "Module validé"); apres(); };
+    $("[data-g=raz]", m).onclick = () => confirmer("Réinitialiser la progression ?", `${titre} : les scores, les révisions et la progression seront effacés${C.utilisateur() ? ", sur cet appareil et sur le compte" : ""}. Cette action est définitive.`, "Réinitialiser", async () => {
+      const ok = await C.reinitialiserOutils(ids);
+      toast(ok ? "Progression réinitialisée" : "Progression effacée sur cet appareil (compte injoignable)");
+      apres();
+    });
   });
 }
 
@@ -1193,9 +1213,11 @@ function vueMatiere(id, m) {
     <header class="page-tete matiere-page"><span class="matiere-visuel">${visuel(m, "📚")}</span><div><h1>${esc(titre)}${m === AUTRES ? "" : badgeAcces("m:" + m.id)}</h1><p class="sub">${[m.complet && m !== AUTRES ? m.nom : "", m.prof, a.nom, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div></header>
     ${!ouverteM ? carteVerrou("m:" + m.id, titre) : !liste.length ? `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`
       : liste.map((o) => `<section class="bloc matiere-outil" aria-label="${esc(o.titre)}"><div class="lignes">${ligneOutil(o, true)}</div></section>`).join("")}
+    ${ouverteM && liste.length ? `<div class="matiere-gerer"><button class="btn" type="button" data-gerer-m>${ICONES.reglages}<span>Valider ou réinitialiser la matière</span></button></div>` : ""}
     ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
   </div></div>`;
   brancherMatieres(id);
+  $("[data-gerer-m]")?.addEventListener("click", () => gererProgression(liste.filter((o) => !verrouOutil(o)).map((o) => o.id), titre, route));
   brancherDernierOutil();
 }
 
@@ -1406,7 +1428,7 @@ function majBarreLaterale(actif, matiere) {
 /* Un outil = une ligne : emoji, titre, type, meilleur score, favori. */
 /** Maîtrise d'un module de révision (calculée et gardée par le module lui-même), ou null. */
 function maitriseModule(id) { try { const m = localStorage.getItem("maitrise:" + id); return m == null ? null : Math.max(0, Math.min(100, Number(m) || 0)); } catch { return null; } }
-function ligneOutil(o, cats = false) {
+function ligneOutil(o, cats = false, gerer = false) {
   const ferme = verrouOutil(o);
   if (ferme) {
     const e = C.ecranCible(CAT, ferme, o.titre);
@@ -1422,11 +1444,12 @@ function ligneOutil(o, cats = false) {
   return `<div class="ligne-outil" data-id="${esc(o.id)}">
     <a class="lo-lien" href="${esc(o.fichier)}">
       <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${o.beta ? ` <span class="badge-nouveau">Bêta</span>` : ""}${badgeAcces("o:" + o.id)}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
+      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${o.beta ? ` <span class="badge-nouveau">Bêta</span>` : ""}${badgeAcces("o:" + o.id)}${C.estValide(o.id) ? ` <span class="badge-valide">Validé</span>` : ""}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
         <span class="lo-desc">${esc(o.description)}</span>
         ${mm != null ? `<span class="jauge"><i style="width:${mm}%"></i></span>` : s ? `<span class="jauge"><i style="width:${Math.round((s.best / s.total) * 100)}%"></i></span>` : ""}</span>
     </a>
     <span class="lo-actions">
+      ${gerer ? `<button class="action gerer" type="button" data-gerer="${esc(o.id)}" aria-label="Valider ou réinitialiser ${esc(o.titre)}">${ICONES.reglages}</button>` : ""}
       <button class="action com" type="button" data-com="${esc(o.id)}" aria-label="Commentaires sur ${esc(o.titre)}">${ICONE_BULLE}<span class="com-n"></span></button>
       <button class="action like${fav ? " on" : ""}" type="button" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${ICONE.coeur}</button>
     </span>
@@ -1437,6 +1460,7 @@ function ligneOutil(o, cats = false) {
 
 function brancherLignes() {
   vue.querySelectorAll("[data-deverrouiller]").forEach((b) => (b.onclick = () => modalVerrou(b.dataset.deverrouiller, b.dataset.nom)));
+  vue.querySelectorAll("[data-gerer]").forEach((b) => (b.onclick = () => { const o = OUTILS.find((x) => x.id === b.dataset.gerer); if (o) gererProgression([o.id], o.titre, route); }));
   vue.querySelectorAll("[data-chapitres]").forEach((b) => (b.onclick = () => modalChapitres(OUTILS.find((o) => o.id === b.dataset.chapitres))));
   vue.querySelectorAll(".ligne-outil:not(.ferme)").forEach((el) => {
     const id = el.dataset.id;
@@ -1588,14 +1612,14 @@ function blocActivite() {
 function vueProfil() {
   const u = C.utilisateur();
   const st = statsLocales();
-  const joues = outilsVisibles().filter((o) => C.scoreLocal(o.id));
+  const joues = outilsVisibles().filter((o) => C.scoreLocal(o.id) || maitriseModule(o.id) != null || C.estValide(o.id));
   const stats = `<div class="stat-cartes">
       <div class="carte stat-carte"><b>${st.faits}</b><span>QCM terminé${st.faits > 1 ? "s" : ""}</span></div>
       <div class="carte stat-carte"><b>${st.reussite == null ? "–" : st.reussite + " %"}</b><span>de réussite</span></div>
       <div class="carte stat-carte"><b>${st.favoris}</b><span>favori${st.favoris > 1 ? "s" : ""}</span></div>
     </div>`;
   const mesQcm = `<section class="bloc" aria-labelledby="t-mes-qcm"><div class="bloc-tete"><h2 id="t-mes-qcm">${u ? "Mes QCM" : "Sur cet appareil"}</h2></div>
-      ${joues.length ? `<div class="lignes">${joues.map(ligneOutil).join("")}</div>` : `<p class="sub">Les QCM terminés apparaîtront ici, avec le meilleur score de chacun.</p>`}</section>`;
+      ${joues.length ? `<div class="lignes">${joues.map((o) => ligneOutil(o, false, true)).join("")}</div>` : `<p class="sub">Les QCM terminés apparaîtront ici, avec le meilleur score de chacun.</p>`}</section>`;
   const tete = `<header class="page-tete page-tete-ligne"><div><h1>Profil</h1>${u ? `<p class="sub">Compte, progression et activité.</p>` : ""}</div>
       <a class="btn" href="#reglages">${ICONES.reglages}Réglages</a></header>`;
   const page = (html) => { vue.innerHTML = `<div class="page"><div class="page-corps">${tete}${html}</div></div>`; };

@@ -461,6 +461,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Répétition espacée (`compte.js`) : `noterReponse(outil, question, juste, { ch })` à chaque question corrigée (M.E. via
   `record()` de `app.js`, `contenu.html`, `revision.html`), `planifierRevision(…, "bientot"|"jours"|"sue")`, `aRevoir()` (20/jour max),
   `erreurs()`, `maitrise(outil)`. Données : localStorage `revisions` + `users/{uid}.revisions` (fusion dans `synchroniser()`).
+- **Valider ou réinitialiser un module** (demande du 09/12/2026 : « pouvoir clear ou valider certains modules ou matières ») : Profil ▸ Mes QCM (bouton engrenage de chaque ligne, `gererProgression`) et page d'une matière (« Valider ou réinitialiser la matière »).
+  Valider = `definirValides(ids, bool)` : état de module `valides` = `{ t, l: [id d'outil] }`, l'outil n'alimente plus `aRevoir()` ni `erreurs()` (progression gardée), badge « Validé ».
+  Réinitialiser = `reinitialiserOutils(ids)` : état de module `reinit` = `{ t, o: { <id>: ms } }` ; `synchroniser()` l'applique une fois par appareil (`appliquerReinit`, localStorage `reinit-vu:<id>`),
+  écarte les scores du compte, les révisions et états de module plus anciens que la date. T.O.G. P1 et P2 partagent l'état `tog` (remis à zéro ensemble). Pas de règle Firestore à republier (champ `modules`).
 - Taille du texte : réglage `texte` (85 à 140 %) → variable CSS `--texte` posée par `reglages.js` sur `<html>`.
 
 ## Mise en ligne
