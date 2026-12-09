@@ -1194,8 +1194,21 @@ a.annee-carte:hover, .annee-carte:has(.annee-carte-lien):hover { border-color: v
 .rail-outil .lo-emoji { width: 40px; height: 40px; }
 
 /* Page d'une année */
-.matiere-bloc { display: flex; flex-direction: column; gap: 14px; }
+/* Matières : une colonne sur téléphone (séparées par un trait), puis en grille de cartes dès que la place le permet (tablette : 2, grand écran : 3) */
+.matieres { display: grid; gap: 22px; align-items: start; }
+.matiere-bloc { min-width: 0; display: flex; flex-direction: column; gap: 12px; }
 .matiere-bloc + .matiere-bloc { padding-top: 22px; border-top: 1px solid var(--line-2); }
+.page .matiere-bloc .lignes { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 600px) {
+  .matieres { grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+  .matiere-bloc, .matiere-bloc + .matiere-bloc { height: 100%; padding: 14px; border: 1px solid var(--line-2); border-radius: 20px; background: var(--bg-2); }
+  .matiere-bloc .admin-raccourcis { margin-top: auto; }
+}
+@media (max-width: 599px) {
+  .matieres .lo-emoji { width: 48px; height: 48px; font-size: 1.5rem; border-radius: 12px; }
+  .matieres .matiere-visuel { width: 44px; height: 44px; font-size: 1.35rem; border-radius: 12px; }
+  .matieres .matiere-tete h2 { font-size: 1.12rem; }
+}
 /* Astuce clavier (Ctrl K) : inutile sur un écran tactile */
 @media (hover: none) { .astuce-clavier { display: none; } }
 .page .matiere-tete { padding: 0; border-radius: 14px; color: var(--text); text-decoration: none; }

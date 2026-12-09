@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=54">
+<link rel="stylesheet" href="style.css?v=55">
 </head>
 <body class="app">
 
@@ -1152,7 +1152,7 @@ function vueAnnee(id) {
       + (jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin</span><a class="btn" href="#admin">Ajouter une matière dans Admin ▸ Organisation</a></div>` : ""));
     return;
   }
-  vue.innerHTML = page(matieres.map((m) => {
+  vue.innerHTML = page(`<div class="matieres">${matieres.map((m) => {
     const liste = outilsMatiere(a, m);
     return `<section class="matiere-bloc" aria-label="${esc(m.complet || m.nom)}">
       <a class="matiere-tete" href="#${esc(a.id)}/${esc(m.id)}">
@@ -1163,7 +1163,7 @@ function vueAnnee(id) {
       ${!matiereOuverte(m === AUTRES ? null : m) ? carteVerrou("m:" + m.id, m.complet || m.nom) : liste.length ? `<div class="lignes">${liste.map((o) => ligneOutil(o, true)).join("")}</div>` : `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`}
       ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
     </section>`;
-  }).join(""));
+  }).join("")}</div>`);
   brancherMatieres(id);
 }
 function brancherMatieres(id) {
