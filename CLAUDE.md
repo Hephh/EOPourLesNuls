@@ -253,6 +253,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
    tous deux de `../compte.js` (déjà fait dans le modèle).
 
 ## Règles
+- **Toujours beau, ergonomique et optimisé** (demande du 09/12/2026 : « faire un truc beau et ergonomique optimisé à chaque fois ») : toute
+  nouveauté ou retouche doit être soignée d'emblée, sans attendre qu'on le demande : composants et variables de `style.css`, hiérarchie claire
+  (pastille ou icône, sur-titre, titre, texte), espacements réguliers, états vides et messages d'erreur prévus, animations discrètes (coupées si
+  mouvement réduit), lisible et utilisable au doigt à 360 px comme sur ordinateur, rien d'inutile à charger ni à lire dans Firestore.
 - Chemins **relatifs** uniquement (le site reste ainsi déplaçable), sauf `404.html`.
 - Rangées de puces (chapitres, filtres) : retour à la ligne, jamais de défilement horizontal qui sort de l'écran (demande du 08/12/2026).
 - Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone
