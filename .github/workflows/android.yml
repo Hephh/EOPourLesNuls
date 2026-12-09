@@ -48,6 +48,7 @@ jobs:
           export PASS=$(printf '%s' "${CLE:-sans-secret}" | sha256sum | cut -d' ' -f1)
           if [ -s android-app/signing.enc ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in android-app/signing.enc -out ~/.android/debug.keystore 2>/dev/null; then
             echo "Clé de signature relue depuis android-app/signing.enc"
+            keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android 2>&1 | grep -E "SHA1:|Keystore type|error|Exception" || true
           else
             echo "::notice::Nouvelle clé de signature créée : déclarer sa nouvelle empreinte SHA-1 dans Firebase."
             rm -f ~/.android/debug.keystore
