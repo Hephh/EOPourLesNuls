@@ -1,5 +1,5 @@
-/* Physiologie du SN : moteur de la page (résumé, fiches, annales, QCM, cartes, écoute, lexique).
-   Copie adaptée du moteur de l'hématologie (outils/hematologie/app.js) : même état, mêmes séries, même écoute.
+/* Physiologie du SN : moteur de la page (résumé, fiches, annales, QCM, cartes, lexique).
+   Copie adaptée du moteur de l'hématologie (outils/hematologie/app.js) : même état, mêmes séries.
    Données : donnees.js (QCM), annales.js (annales, H.questions), lexique.js (et H.aides), schemas.js, fiches.js.
    État sur l'appareil (localStorage « physio-sn », champ t), synchronisé avec le compte par Compte.enregistrerModule.
    Chaque question corrigée passe par Compte.noterReponse : « À revoir », « Mes erreurs », maîtrise par chapitre. */
@@ -251,7 +251,7 @@ function allerPas(et, n) {
 }
 
 /* ---------- navigation ---------- */
-const VUES = ["resume", "fiches", "annales", "qcm", "cartes", "ecoute", "lexique"];
+const VUES = ["resume", "fiches", "annales", "qcm", "cartes", "lexique"];
 let vue = "", arg = [];
 const SER = {}; // série en cours dans une vue (cas, qcm, cartes)
 function lireHash() {
@@ -265,8 +265,8 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
-  ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
-  document.title = ({ resume: "Physiologie du SN", fiches: "Fiches", annales: "Annales", qcm: "QCM", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Physiologie du SN") + " · EOPour les nuls";
+  ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
+  document.title = ({ resume: "Physiologie du SN", fiches: "Fiches", annales: "Annales", qcm: "QCM", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Physiologie du SN") + " · EOPour les nuls";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && $("cas-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -681,29 +681,6 @@ function bilanExam(s) {
     <h3 class="groupe-t">Correction</h3>${s.items.map((it, i) => corrige(it, s.res[i])).join("")}</div>`;
 }
 
-
-/* ---------- écoute : moteur commun ecoute/moteur.js (fiches, annales, chiffres et définitions lus à voix haute) ---------- */
-const { vueEcoute } = window.creerEcoute({
-  H, $, esc, pl, toast, doux, vu, chsVus, COURTS, vue: () => vue,
-  cle: "physio-sn-ecoute", audio: window.PHYSIOSN_AUDIO, dossier: "physio-sn/audio/", nom: "Physiologie du SN",
-  dire: [[/\bNa⁺\/K⁺/g, "sodium-potassium"], [/Na⁺/g, "sodium"], [/K⁺/g, "potassium"], [/Ca²⁺/g, "calcium"], [/Cl⁻/g, "chlorure"], [/\bA⁻/g, "anions"],
-    [/−(?=\s?\d)/g, "moins "], [/\+(?=\d)/g, "plus "], [/\bmV\b/g, " millivolts"], [/\bms\b/g, " millisecondes"], [/\bm\/s\b/g, " mètres par seconde"], [/µm\b/g, " micromètres"], [/\bnm\b/g, " nanomètres"],
-    [/\bSG\b/g, "substance grise"], [/\bSB\b/g, "substance blanche"], [/\bME\b/g, "moelle épinière"], [/\bACh\b/g, "acétylcholine"], [/\bNO\b/g, "monoxyde d'azote"],
-    [/\b(SNC|SNP|SNA|SNE|PA|PG|PPSE|PPSI|LCR|BHE|ATP|CC)\b/g, (m) => m.split("").join(" ")], [/\bGABA\b/g, "Gaba"]],
-  mode: ["an", "Annales"],
-  liste: (chs, P, { dire, morceaux }) => {
-    const l = [];
-    for (const c of H.cas.filter((x) => chs.includes(x.ch))) c.qs.forEach((q, i) => {
-      const s = [];
-      if (!i) s.push({ t: c.t + (c.pts ? ", " + pts(c.pts) : "") + ". " + dire(c.sc), p: 0.4 });
-      s.push({ t: dire(q.q), p: P * 2, attente: true });
-      s.push(...morceaux("Réponse modèle : " + dire(q.r)).map((t) => ({ t, p: 0.3, r: true })));
-      if (q.m) s.push({ t: "Moyen mnémotechnique : " + dire(q.m), p: 0.4, r: true });
-      l.push({ titre: c.t + (c.qs.length > 1 ? " · " + (i + 1) : ""), sous: COURTS[c.ch], s });
-    });
-    return l;
-  }
-});
 
 /* ---------- actions ---------- */
 document.addEventListener("click", (e) => {

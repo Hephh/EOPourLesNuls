@@ -275,70 +275,8 @@
   .stack td:empty,.stack td:has(>span:empty){display:none}
 }
 
-/* ---------- écoute ---------- */
-.ec-lect{margin:16px 0;padding:20px 18px 16px;border:1px solid var(--line);border-radius:20px;background:var(--bg-2)}
-.ec-sous{margin:0;color:var(--ink2);font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
-.ec-titre{margin:4px 0 12px;font-size:1.15rem}
-.ec-corps{min-height:7.5em}
-.ec-t,.ec-q{margin:0;font-size:1.12rem;line-height:1.55}
-.ec-q{font-weight:600}
-.ec-r{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:var(--ok-soft);line-height:1.5}
-.ec-r.cache{background:var(--bg);border:1px dashed var(--line);color:var(--ink2);font-size:.92rem}
-.ec-voir{display:flex;width:100%;min-height:48px;align-items:center;justify-content:space-between;gap:12px;text-align:left;font:inherit;cursor:pointer}
-.ec-voir b{flex:none;color:var(--accent-ink,var(--accent));font-size:.92rem}
-.ec-lect .meter{margin:14px 0 6px}
-.ec-cmd{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:8px}
-.ec-b{display:grid;place-items:center;width:48px;height:48px;border:0;border-radius:50%;background:transparent;color:var(--ink);cursor:pointer}
-.ec-b svg{width:24px;height:24px}
-.ec-b:disabled{opacity:.35;cursor:default}
-.ec-jouer{width:68px;height:68px;background:var(--grad);color:#fff;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 30%,transparent)}
-.ec-jouer svg{width:30px;height:30px}
-.ec-regl{display:flex;flex-wrap:wrap;gap:12px 20px;margin:4px 0 16px}
-.ec-regl>div,.ec-voix{display:flex;flex-direction:column;gap:6px}
-.ec-lab{font-size:.8rem;font-weight:700;color:var(--ink2)}
-.ec-voix select{min-height:44px;max-width:240px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
-.ec-liste summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
-.ec-liste ol{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;border-top:1px solid var(--line)}
-.ec-liste li button{display:flex;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:8px 6px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
-.ec-liste li button small{flex:none;color:var(--ink2)}
-.ec-liste li button[aria-current]{font-weight:700;color:var(--accent-ink)}
-.juge-t .btn[aria-pressed="true"]{border-color:transparent;color:#fff}
-.juge-t .btn[data-n="2"][aria-pressed="true"]{background:var(--ok)}
-.juge-t .btn[data-n="0"][aria-pressed="true"]{background:var(--ko)}
-
-/* ---------- mini-lecteur de l'écoute (autres onglets) et fenêtre flottante ---------- */
-#ec-mini{position:fixed;z-index:40;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom));animation:ecm-in .25s ease-out}
-#ec-mini[hidden]{display:none}
-@keyframes ecm-in{from{transform:translateY(16px);opacity:0}}
-html[data-anim="off"] #ec-mini{animation:none}
-body.ec-mini-on .dview{padding-bottom:96px}
-@media(min-width:1000px){#ec-mini{left:auto;right:24px;bottom:24px;width:400px}}
-.ecm{position:relative;display:flex;align-items:center;gap:8px;padding:10px 8px 10px 14px;border:1px solid var(--line);border-radius:18px;overflow:hidden;
   background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
   box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
-.ecm-prog{position:absolute;left:0;top:0;height:3px;background:var(--grad);transition:width .4s}
-.ecm-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
-.ecm-txt small{font-size:.7rem;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ecm-txt b{font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ecm-txt span{font-size:.82rem;color:var(--ink2);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.ecm-cmd{flex:none;display:flex;align-items:center;gap:2px}
-.ecm-b{display:grid;place-items:center;width:40px;height:44px;border:0;border-radius:12px;background:none;color:var(--ink);cursor:pointer}
-.ecm-b svg{width:20px;height:20px}
-.ecm-b:disabled{opacity:.3;cursor:default}
-.ecm-jouer{width:44px;height:44px;border-radius:50%;background:var(--grad);color:#fff}
-.ecm-p{width:34px;color:var(--ink2)}
-.ecm-p svg{width:18px;height:18px}
-.ecm.joue .ecm-jouer{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent);animation:ecm-pouls 2s infinite}
-@keyframes ecm-pouls{70%{box-shadow:0 0 0 10px transparent}}
-html[data-anim="off"] .ecm.joue .ecm-jouer{animation:none}
-@media(max-width:400px){.ecm [data-ecm="prec"]{display:none}}
-/* fenêtre flottante (Document Picture-in-Picture) */
-body.ecm-corps{margin:0;min-height:100vh;display:flex;align-items:stretch;background:var(--bg);color:var(--ink);font-family:inherit}
-#ec-pip{flex:1;display:flex}
-.ecm-f{flex:1;flex-direction:column;align-items:stretch;justify-content:space-between;border:0;border-radius:0;box-shadow:none;padding:16px 16px 12px;background:var(--bg)}
-.ecm-f .ecm-txt span{-webkit-line-clamp:3;font-size:.9rem}
-.ecm-f .ecm-cmd{justify-content:center;gap:16px}
-.ecm-f .ecm-jouer{width:52px;height:52px}
 
 /* ---------- petites animations des schémas (animerSchemas dans app.js) ---------- */
 .fig svg[data-an] .an-b{transform-box:fill-box;transform-origin:center;opacity:0}

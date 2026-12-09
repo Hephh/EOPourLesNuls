@@ -210,7 +210,7 @@ function allerPas(et, n) {
 }
 
 /* ---------- navigation ---------- */
-const VUES = ["resume", "fiches", "cas", "qcm", "cartes", "ecoute", "lexique"];
+const VUES = ["resume", "fiches", "cas", "qcm", "cartes", "lexique"];
 let vue = "", arg = [];
 const SER = {}; // série en cours dans une vue (cas, qcm, cartes)
 function lireHash() {
@@ -224,8 +224,8 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
-  ({ resume: vueResume, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, ecoute: vueEcoute, lexique: vueLexique })[v]();
-  document.title = ({ resume: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", ecoute: "Écoute", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Hématologie") + " · EOPour les nuls";
+  ({ resume: vueResume, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
+  document.title = ({ resume: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Hématologie") + " · EOPour les nuls";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -543,27 +543,6 @@ function bilanExam(s) {
     <h3 class="groupe-t">Correction</h3>${s.items.map((it, i) => corrige(it, s.res[i])).join("")}</div>`;
 }
 
-
-/* ---------- écoute : moteur commun ecoute/moteur.js (fiches, questions, chiffres et définitions lus à voix haute) ---------- */
-const { vueEcoute } = window.creerEcoute({
-  H, $, esc, pl, toast, doux, vu, chsVus, COURTS, vue: () => vue,
-  cle: "hematologie-ecoute", audio: window.HEMATO_AUDIO, dossier: "hematologie/audio/", nom: "Hématologie", migrerVoix: true,
-  mode: ["qr", "Questions"],
-  liste: (chs, P, { dire, morceaux }) => {
-    const l = []; let cas = null;
-    for (const q of QS.filter((x) => chs.includes(x.ch))) {
-      const s = [];
-      if (q.cas && q.cas !== cas) s.push(...morceaux("Cas : " + q.cas.t + ". " + dire(q.cas.sc)).map((t) => ({ t, p: 0.4 })));
-      cas = q.cas || null;
-      s.push({ t: dire(q.q), p: P, attente: true });
-      const rep = q.r ? dire(q.r) : q.o.filter((o) => o[1]).map((o) => dire(o[0])).join(" ; ");
-      s.push(...morceaux("Réponse : " + rep + ".").map((t) => ({ t, p: 0.3, r: true })));
-      if (q.e) s.push(...morceaux(dire(q.e)).slice(0, 2).map((t) => ({ t, p: 0.3, r: true })));
-      l.push({ titre: q.cas ? q.cas.t : "Question", sous: COURTS[q.ch], s });
-    }
-    return l;
-  }
-});
 
 /* ---------- actions ---------- */
 document.addEventListener("click", (e) => {

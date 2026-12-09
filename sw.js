@@ -8,6 +8,7 @@ self.addEventListener("install", () => self.skipWaiting());
 // À l'activation : retirer du cache principal les fichiers audio et les anciennes versions déjà rangés par l'ancien service worker
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
   await self.clients.claim();
+  caches.delete("eopourlesnuls-audio"); // anciens fichiers audio de l'Écoute (retirée le 09/12/2026)
   const c = await caches.open(CACHE), derniere = new Map();
   for (const k of await c.keys()) {
     const u = new URL(k.url);

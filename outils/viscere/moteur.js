@@ -314,7 +314,7 @@ if ($('zones') && D.pathologies) {
    - « Veille d'examen » (45 min) : diagnostic express (une question par bloc, sans relire), puis seulement les blocs
      manqués, puis un mini examen blanc au format du CC ; conseil de dormir (le sommeil consolide) ;
    - « Le matin même » (15 min) : aucune nouveauté, échauffement par rappel actif sur les points faibles de la veille,
-     puis l'antisèche (lecture ou écoute) ;
+     puis l'antisèche (lecture) ;
    - « Examen blanc » : questions à plusieurs réponses justes, comme au CC, corrigées à la fin ;
    - « Points faibles » : les catégories les plus manquées (répétition espacée du site), travaillées en priorité ;
    - remise à niveau après 3 jours d'absence ; durée en rythme pomodoro (pause à la fin de l'étape en cours).
@@ -374,7 +374,6 @@ function pointsFaibles() {
 const mmss = (s) => { s = Math.max(0, Math.ceil(s)); return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
 const ICO_CHRONO = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>';
 const ICO_AGENDA = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>';
-const ICO_AUDIO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 function marquerAppris(b) {
   if (!appris(b)) S.ap.appris.push(b);
   if (!S.b.includes(b)) S.b.push(b);
@@ -525,24 +524,14 @@ function rappelAgenda(seance) {
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
   toast('Rappel téléchargé (fichier d\'agenda)');
 }
-/* antisèche : l'essentiel du parcours et les moyens mnémotechniques des cartes, à lire ou à écouter */
+/* antisèche : l'essentiel du parcours et les moyens mnémotechniques des cartes, à lire */
 function antisecheHtml() {
   const ess = [...document.querySelectorAll('#v-plan .ess li')].filter((li) => !li.hidden).map((li) => '<li>' + li.innerHTML + '</li>').join('');
   const mn = cartes().filter((c) => c.t).map((c) => '<li><span class="sub">' + esc(c.q) + '</span><br>' + esc(c.t) + '</li>').join('');
   const fb = S.ap.faibles.filter((b) => blocs().includes(b)).map((b) => '<li>' + esc(titreBloc(b)) + '</li>').join('');
-  return '<div class="anti">' + (fb ? '<h4>Points faibles</h4><ul>' + fb + '</ul>' : '') + '<h4>L\'essentiel</h4><ul>' + ess + '</ul>' + (mn ? '<h4>Moyens mnémotechniques</h4><ul class="anti-mn">' + mn + '</ul>' : '') + '</div>'
-    + ('speechSynthesis' in window ? '<button class="btn" type="button" data-ap="ecouter">' + ICO_AUDIO + '<span>Écouter l\'antisèche</span></button>' : '');
+  return '<div class="anti">' + (fb ? '<h4>Points faibles</h4><ul>' + fb + '</ul>' : '') + '<h4>L\'essentiel</h4><ul>' + ess + '</ul>' + (mn ? '<h4>Moyens mnémotechniques</h4><ul class="anti-mn">' + mn + '</ul>' : '') + '</div>';
 }
 function arreterAudio() { try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {} }
-function ecouter(btn) {
-  if (speechSynthesis.speaking) { arreterAudio(); btn.lastChild.textContent = 'Écouter l\'antisèche'; return; }
-  const zone = btn.parentNode.querySelector('.anti'); if (!zone) return;
-  const texte = zone.innerText.replace(/→/g, ', donne ').replace(/≥|>/g, ' plus de ').replace(/\s+/g, ' ');
-  const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; u.rate = 0.98;
-  const voix = speechSynthesis.getVoices().find((v) => /^fr/i.test(v.lang)); if (voix) u.voice = voix;
-  u.onend = () => { if (btn.isConnected) btn.lastChild.textContent = 'Écouter l\'antisèche'; };
-  speechSynthesis.speak(u); btn.lastChild.textContent = 'Arrêter la lecture';
-}
 const CONF = [['sur', 'Sûr'], ['hesite', 'Hésitant'], ['hasard', 'Au hasard']];
 function optionsHtml(q, rep) {
   const o = SE.ordre || (SE.ordre = shuf(q.o.map((t, i) => ({ t, ok: i === 0 }))));
@@ -569,7 +558,7 @@ function apAccueil() {
     + '<div class="lchips ap-cats">' + puces.map(([v, l]) => '<button type="button" data-ap="cat" data-v="' + esc(v) + '" aria-pressed="' + (apCat === v) + '">' + esc(l) + '</button>').join('') + '</div>'
     + '<button class="btn btn-primary btn-plein ap-go" type="button" data-ap="go">' + ICO_CHRONO + 'Commencer : ' + F.nom + '</button>'
     + '<p class="sub petit">Arrêt possible à tout moment : la progression est enregistrée' + (window.Compte && window.Compte.utilisateur && window.Compte.utilisateur() ? ' et synchronisée avec le compte' : '') + '.</p></div>'
-    + '<details class="ap-pourquoi ap-anti-d"><summary>Antisèche du module : lire ou écouter</summary>' + antisecheHtml() + '</details>'
+    + '<details class="ap-pourquoi ap-anti-d"><summary>Antisèche du module</summary>' + antisecheHtml() + '</details>'
     + '<details class="ap-pourquoi"><summary>Méthode</summary><ul>'
     + '<li><b>La veille</b> : autoévaluation, travail des seuls blocs manqués, sommeil préservé.</li>'
     + '<li><b>Le matin</b> : réactivation par questions, sans nouvelle notion.</li>'
@@ -738,7 +727,6 @@ if (AP) {
     if (a === 'seance') { lancer(btn.dataset.v); return; }
     if (a === 'stop') { SE = null; clearInterval(TIC); arreterAudio(); apAccueil(); dessinerFiche(); window.scrollTo(0, 0); return; }
     if (a === 'ics') { rappelAgenda(btn.dataset.v); return; }
-    if (a === 'ecouter') { ecouter(btn); return; }
     if (a === 'reprendre') { SE.enPause = false; SE.ph++; SE.finPh = Date.now() + SE.F.travail[SE.ph] * 1000; apEtape(); window.scrollTo(0, 0); return; }
     const e = SE && SE.etapes[SE.i]; if (!e) return;
     if (a === 'conf') { SE.conf = btn.dataset.v; apEtape(); return; }

@@ -28,7 +28,7 @@ export const OUTILS = [
     type: "Fiches, cas cliniques, 203 questions",
     description: "Programme du contrôle continu : dix fiches illustrées, cas cliniques (tableau, cartes réflexes, rappel actif), QCM et choix unique, examen blanc, cartes et lexique.",
     fichier: "outils/hematologie.html",
-    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["cas", "Cas"], ["qcm", "QCM"], ["cartes", "Cartes"], ["ecoute", "Écoute"], ["lexique", "Lexique"]],
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["cas", "Cas"], ["qcm", "QCM"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "🩸",
     categories: [["plasma", "Plasma"], ["proprietes", "Propriétés et usages"], ["plasmapherese", "Plasmaphérèse"], ["hematopoiese", "Hématopoïèse"], ["globule-rouge", "Globule rouge"], ["anemies", "Anémies et transfusion"], ["dons", "Produits sanguins et don"], ["leucocytes", "Leucocytes"], ["hemostase", "Hémostase"], ["organes", "Organes et clinique"]],
     lienCategorie: "#fiches/"
@@ -65,9 +65,9 @@ export const OUTILS = [
     annee: "P2",
     matiere: "Physiologie",
     type: "Annales, fiches, 164 questions",
-    description: "Préparation du partiel : 15 questions d'annales avec réponses modèles et sujet complet noté, fiches illustrées (potentiel d'action, synapse, moelle, réflexes), QCM, cartes, écoute et lexique.",
+    description: "Préparation du partiel : 15 questions d'annales avec réponses modèles et sujet complet noté, fiches illustrées (potentiel d'action, synapse, moelle, réflexes), QCM, cartes et lexique.",
     fichier: "outils/physio-sn.html",
-    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["cartes", "Cartes"], ["ecoute", "Écoute"], ["lexique", "Lexique"]],
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "🧠",
     categories: [["organisation", "Organisation du système nerveux"], ["cellules", "Neurones et gliocytes"], ["signaux", "Signaux électriques du neurone"], ["synapse", "Synapses et neurotransmetteurs"], ["moelle", "Moelle épinière et nerfs spinaux"], ["reflexes", "Réflexes et arcs réflexes"], ["encephale", "Encéphale"]],
     lienCategorie: "#fiches/"
