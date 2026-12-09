@@ -2164,6 +2164,13 @@ export async function ajouterCommentaire(outil, texte) {
   });
   oublierNbCom(outil);
 }
+/** Aime (ou n'aime plus) un commentaire : commentaires/{outil}/liste/{id}.aimes = { <uid>: true }. */
+export async function aimerCommentaire(outil, id, aime) {
+  exigerComptes();
+  if (!courant) throw Object.assign(new Error("Connexion requise"), { code: "app/connexion-requise" });
+  const { F, db } = fb;
+  await F.updateDoc(F.doc(db, "commentaires", outil, "liste", id), new F.FieldPath("aimes", courant.uid), aime ? true : F.deleteField());
+}
 /** L'auteur ou l'admin. */
 export async function supprimerCommentaire(outil, id) {
   exigerComptes();

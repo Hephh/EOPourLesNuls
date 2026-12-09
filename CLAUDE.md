@@ -442,6 +442,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   - Commentaires d'un outil : `commentaires/{outil}/liste/{id}` = `{ de, nom, photo, avatar, texte (≤ 500), le }` ;
     bouton bulle sur chaque ligne d'outil ; l'auteur ou l'admin supprime. Nombre de commentaires gardé 10 min par onglet
     (`nbCommentaires`, sessionStorage `nb-com`, `oublierNbCom` après un ajout ou une suppression) : quota de lectures du plan gratuit.
+  - J'aime sur un commentaire (demande du 09/12/2026) : champ `aimes` = `{ <uid>: true }` du commentaire (`aimerCommentaire`, règle `update` limitée à son propre uid, **à republier**), cœur et compteur sous la fiche ;
+    photo importée (champ `image`) et pseudo toujours lus dans le profil public (`C.profils`, mis en cache), le commentaire ne garde que nom, photo Google et avatar du moment.
   - Pas de messagerie privée (retirée à la demande du propriétaire).
 - Admin (refonte du 06/12/2026 : « réorganise le panel admin entièrement pour optimiser à fond fonctionnellement et esthétiquement ») :
   barre de quatre sections `.adm-nav` (`SECTIONS_ADMIN`, section gardée dans localStorage `admin-onglet`, pastille rouge = inscriptions en attente) :

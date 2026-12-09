@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=59">
+<link rel="stylesheet" href="style.css?v=60">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=67";
+import * as C from "./compte.js?v=68";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -1506,11 +1506,26 @@ function ouvrirCommentaires(o) {
     const liste = $("#com-liste", m), champ = $("#com-texte", m);
     const dessiner = (coms) => {
       if (!coms.length) { liste.innerHTML = `<div class="com-vide">${ICONE_BULLE}<b>Pas encore de commentaire</b><p>Question, précision ou erreur à signaler.</p></div>`; return; }
-      liste.innerHTML = coms.map((c) => `<div class="com" data-id="${esc(c.id)}">
+      liste.innerHTML = coms.map((c) => {
+        const aimes = Object.keys(c.aimes && typeof c.aimes === "object" ? c.aimes : {}), moi = aimes.includes(u.uid);
+        return `<div class="com" data-id="${esc(c.id)}" data-de="${esc(c.de)}">
         ${petitAvatar({ nom: c.nom, photo: c.photo, avatar: c.avatar })}
         <div class="com-corps"><p><b>${esc(c.nom)}</b> ${esc(c.texte)}</p>
           <small>${quand(c.le)} · <button class="lien com-rep" type="button" data-nom="${esc(c.nom)}">Répondre</button>${c.de === u.uid || admin ? ` · <button class="lien com-suppr" type="button">Supprimer</button>` : ""}</small></div>
-      </div>`).join("");
+        <button class="com-like${moi ? " on" : ""}" type="button" aria-pressed="${moi}" aria-label="${moi ? "Retirer le j'aime" : "J'aime"}${aimes.length ? ", " + pluriel(aimes.length, "j'aime") : ""}">${ICONE.coeur}<span>${aimes.length || ""}</span></button>
+      </div>`; }).join("");
+      // profil public actuel de chaque auteur : photo importée et pseudo à jour (le commentaire ne garde que le nom, la photo Google et l'avatar du moment)
+      C.profils([...new Set(coms.map((c) => c.de))]).then((p) => liste.querySelectorAll(".com[data-de]").forEach((el) => {
+        const x = p[el.dataset.de]; if (!x) return;
+        el.querySelector(".av-s")?.replaceWith(Object.assign(document.createElement("span"), { className: "av-s", innerHTML: avatar(x) }));
+        const nom = el.querySelector(".com-corps b"); if (nom && x.nom && x.nom !== "Membre") nom.textContent = x.nom;
+      })).catch(() => {});
+      liste.querySelectorAll(".com-like").forEach((b) => (b.onclick = async () => {
+        const id = b.closest(".com").dataset.id, aime = b.getAttribute("aria-pressed") !== "true";
+        b.disabled = true;
+        try { await C.aimerCommentaire(o.id, id, aime); } catch (e) { toast(C.messageErreur(e) || "Action impossible"); }
+        b.disabled = false;
+      }));
       liste.scrollTop = liste.scrollHeight;
       liste.querySelectorAll(".com-rep").forEach((b) => (b.onclick = () => { champ.value = `@${b.dataset.nom} `; champ.focus(); }));
       liste.querySelectorAll(".com-suppr").forEach((b) => (b.onclick = async () => {
