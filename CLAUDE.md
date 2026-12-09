@@ -176,8 +176,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `p1-1`…`p1-38` (document P1 d'avril, réponses surlignées) ; propositions avec « * » devant = exacte ; note `{ v: à vérifier, c: corrigé }` ;
   `H.redigees` questions à rédiger, `H.tableaux` tableaux à connaître, `H.essentiel`, `H.questions()` pour revision.html (`MODULES_CAS`)), `app.js`
   (moteur réduit, mise en page de la physiologie du SN : CSS `viscere/style.css` + `physio-sn/style.css` + `biophysique/style.css`), onglets Résumé,
-  Annales (09/12/2026, « les questions corrigées comme les annales de SN » : Questions à rédiger avec réponse attendue et mots-clés `H.cles`, QCM corrigés
-  (propositions exactes, explication, notes), Rappel par écrit avec mots-clés repérés, Sujet noté sur 20 d'après les mots-clés ; Su / À revoir partagés avec les cartes),
+  Annales (09/12/2026 : « uniquement la réponse de l'annale sans rajouter de mot [...] mais corrige si c'est faux ») : `H.annales` = les 12 questions à rédiger
+  qui ont une réponse dans les documents, réponse du document mot pour mot (tableau `tab` possible), corrigée seulement si fausse avec la note « Corrigé » (`c`) ;
+  modes Questions à rédiger, QCM (réponses exactes seules, plus « Corrigé »), Rappel, Sujet (note sur 20 d'après Su / Difficile / À revoir) ; aucun mot-clé ni explication ajoutés),
   QCM (entraînement, Mes erreurs, examen blanc), Cartes (questions à rédiger, lignes des tableaux). Puces de chapitre avec le nombre de questions (`puces`). Choix « P1 et P2 », « P2 » ou « P1 » commun aux
   onglets (localStorage `biophysique-annee`). Progression : localStorage `biophysique` (synchronisée par `enregistrerModule`), maîtrise
   `maitrise:biophysique`. Écarts : « À vérifier » ou « Corrigé » (Gödel, nombres décimaux, mole, poids de la tête, Q68, Q116), jamais en silence.

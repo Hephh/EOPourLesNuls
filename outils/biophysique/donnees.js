@@ -168,11 +168,11 @@ const Q = [
 ["p1-13", "histoire", "Aujourd'hui, le déterminisme :", ["Est dépassé : le temps est au chaos et à l'indéterminisme", "*N'est pas la réalité en soi, mais, dans de nombreux domaines d'application, des outils déterministes sont toujours fondamentaux et très utiles"]],
 ["p1-14", "histoire", "Le progrès scientifique, c'est :", ["*La croissance des connaissances fondamentales pour comprendre concrètement la vie et le monde", "L'ensemble des connaissances qui visent à répondre à la question fondamentale : « qu'est-ce qu'une vie bonne pour un mortel ? »", "L'application des connaissances scientifiques pour créer des outils, des objets et des solutions à des problèmes concrets"], "La vie bonne : philosophie (éthique) ; l'application : progrès technique."],
 ["p1-15", "histoire", "Popper propose au XXe siècle un critère pour définir ce qu'est une théorie dite scientifique. Ce critère s'appelle :", ["*Le critère de falsifiabilité", "Le critère scientifique", "Le critère de la rigueur", "Le critère de la vérité absolue"]],
-["p1-16", "histoire", "Le théorème d'incomplétude de Gödel implique :", ["Il existe des propositions vraies mais indémontrables dans certains systèmes formels", "Tout système formel cohérent est incomplet", "Certains systèmes formels ne peuvent être à la fois complets et cohérents", "*L'ensemble des points précédents"], "Réponse surlignée dans le document. Nuance notée dans le même document : « tout système formel cohérent est incomplet » n'est vrai qu'avec des hypothèses (système assez riche pour contenir l'arithmétique).", { v: "Le document marque aussi la 2e proposition comme fausse sans hypothèses : réponse attendue à confirmer avec le cours." }],
+["p1-16", "histoire", "Le théorème d'incomplétude de Gödel implique :", ["*Il existe des propositions vraies mais indémontrables dans certains systèmes formels", "Tout système formel cohérent est incomplet", "*Certains systèmes formels ne peuvent être à la fois complets et cohérents", "L'ensemble des points précédents"], "« Tout système formel cohérent est incomplet » n'est vrai qu'avec des hypothèses (système assez riche pour contenir l'arithmétique) : la logique propositionnelle, par exemple, est cohérente et complète.", { c: "Le document surligne « L'ensemble des points précédents », mais marque lui-même la 2e proposition comme fausse sans hypothèses : seules la 1re et la 3e sont exactes." }],
 
 /* ================= P1 · Kit de survie en calcul ================= */
 ["p1-17", "calcul", "⅓ = 1,3333… est :", ["Un entier naturel", "Un entier relatif", "*Un nombre rationnel", "Un réel irrationnel"], "Quotient de deux entiers, donc rationnel (ℚ). Remarque : ⅓ vaut 0,333…, et non 1,333…", { c: "Le sujet écrit « un entier rationnel » et « ⅓ = 1,3333… » : ⅓ n'est pas un entier et vaut 0,333…" }],
-["p1-18", "calcul", "Un nombre décimal appartient à quel(s) ensemble(s) ?", ["ℕ", "ℤ", "*ℚ", "*ℝ", "ℂ"], "Un décimal (2,5 par exemple) n'est pas forcément entier : pas toujours dans ℕ ni ℤ. Il est toujours dans ℚ et ℝ.", { v: "Au sens strict, ℝ est inclus dans ℂ : un décimal est aussi dans ℂ. Réponse surlignée dans le document : ℚ et ℝ." }],
+["p1-18", "calcul", "Un nombre décimal appartient à quel(s) ensemble(s) ?", ["ℕ", "ℤ", "*ℚ", "*ℝ", "*ℂ"], "Un décimal (2,5 par exemple) n'est pas forcément entier : pas toujours dans ℕ ni ℤ. Il est toujours dans ℚ, donc dans ℝ et dans ℂ (ℚ ⊂ ℝ ⊂ ℂ).", { c: "Le document ne coche que ℚ et ℝ ; ℝ est inclus dans ℂ, un décimal appartient donc aussi à ℂ." }],
 ["p1-19", "calcul", "Un vecteur peut être une variable dans un calcul :", ["*Oui", "Non"]],
 ["p1-20", "calcul", "« Une fonction ne peut pas être une variable dans un calcul » :", ["Oui, c'est exact", "*Non, c'est faux : une fonction peut être une variable"]],
 ["p1-21", "calcul", "Le résultat du produit scalaire de deux vecteurs A et B est :", ["*Un scalaire", "Un vecteur"], "A · B = ‖A‖ × ‖B‖ × cos θ, un nombre."],
@@ -228,36 +228,6 @@ H.redigees = [
 ["r1-17", "grandeurs", "Grandeur physique et unité sont-elles synonymes ? Expliquer et donner un exemple.", "Non. Grandeur physique : propriété mesurable d'un phénomène, d'un objet ou d'un corps, universelle (dimension physique). Unité : référence utilisée pour exprimer cette grandeur de façon quantitative ; elle dépend des cultures et des circonstances. La grandeur, c'est ce qu'on mesure ; l'unité, comment on l'exprime. Exemple : la longueur (grandeur) se mesure en mètres, en pieds ou en miles (unités)."],
 ["r1-18", "grandeurs", "Combien y a-t-il de grandeurs physiques fondamentales ? Les citer.", "Sept, à partir desquelles les autres se construisent : longueur (L), masse (M), temps (t), intensité du courant électrique (I), température absolue (T), quantité de matière (n), intensité lumineuse (Iv)."],
 ];
-
-/* Mots-clés attendus des questions rédigées (rappel actif et sujet) : variantes séparées par « | », comparées sans accents ni majuscules. */
-H.cles = {
-  "r2-1": ["cinétique|cinetique", "potentielle", "chimique", "thermique|chaleur", "électrique|electrique|influx"],
-  "r2-2": ["énergie|energie|travail", "temps|par seconde|/ t|/t", "watt|j/s|en w"],
-  "r2-3": ["utile", "20|25", "chaleur"],
-  "r2-4": ["perturbation|déformation|deformation", "milieu", "énergie|energie", "sans transport de matière|pas de transport de matière|sans matière|sans matiere"],
-  "r2-5": ["fréquence propre|frequence propre|f0|f₀", "proche|égale|egale|voisine", "amplitude"],
-  "r2-6": ["deux ondes|2 ondes", "voisines|proches", "amplitude", "f1 - f2|f1-f2|différence|difference|f₁ − f₂"],
-  "r2-7": ["énergie|energie", "joule", "état|etat", "kelvin|°c|degré|degre", "extensive", "intensive"],
-  "r2-8": ["rayonnement|radiation", "évaporation|evaporation|sudation|transpiration", "convection", "conduction", "60"],
-  "r1-1": ["popper", "1934|xxe|20e|vingtième|vingtieme", "réfutable|refutable|réfuter|refuter|contredite|falsifiable", "expérience|experience|épreuve|epreuve"],
-  "r1-2": ["(a + b) + c|(a+b)+c|regroupement", "a + b = b + a|a+b=b+a|ordre"],
-  "r1-3": ["(a × b) × c|(a x b) x c|(axb)xc|(ab)c|regroupement", "a × b = b × a|a x b = b x a|axb=bxa|ab=ba|ordre"],
-  "r1-4": ["a × (b + c)|a x (b + c)|a(b+c)|ax(b+c)", "a × b + a × c|a x b + a x c|ab+ac|axb+axc|chacun"],
-  "r1-5": ["cos", "angle", "scalaire|nombre", "perpendiculaire|orthogona|nul"],
-  "r1-6": ["projection|projeter", "force", "axe"],
-  "r1-7": ["perpendiculaire|orthogona", "sin", "main droite|trièdre|triedre|sens", "vecteur"],
-  "r1-8": ["levier", "moment|couple", "rotation", "articulation"],
-  "r1-9": ["origine", "axes", "coordonnées|coordonnees", "vecteurs unitaires|unitaire|base"],
-  "r1-10": ["référence|reference", "repère|repere", "temps|horloge", "mouvement"],
-  "r1-11": ["masse", "barycentre|concentrée|concentree", "poids|gravité|gravite", "s2"],
-  "r1-12": ["surface", "appui", "projection", "centre de masse|centre de gravité|centre de gravite"],
-  "r1-13": ["inertie", "galiléen|galileen", "compensent|somme des forces nulle|σf = 0|aucune force", "rectiligne uniforme|immobile|repos"],
-  "r1-14": ["principe fondamental|pfd", "galiléen|galileen", "somme des forces|σf", "m · a|m.a|m×a|m x a|masse|accélération|acceleration"],
-  "r1-15": ["actions réciproques|actions reciproques|action-réaction|action-reaction|action réaction|action reaction", "même norme|meme norme|même intensité|meme intensite|égale|egale", "sens opposé|sens oppose|opposée|opposee"],
-  "r1-16": ["inertie", "principe fondamental|pfd", "actions réciproques|actions reciproques|action-réaction|action-reaction|action réaction|action reaction"],
-  "r1-17": ["non", "mesurable|propriété|propriete", "référence|reference|exprimer", "mètre|metre", "longueur"],
-  "r1-18": ["sept|7", "longueur", "masse", "temps", "courant", "température|temperature", "quantité de matière|quantite de matiere|mole", "intensité lumineuse|intensite lumineuse|candela"],
-};
 
 /* Tableaux à connaître : [id, chapitre, titre, intitulés des colonnes, lignes] ; le 1er élément d'une ligne = recto de la carte. */
 H.tableaux = [
@@ -332,6 +302,32 @@ H.tableaux = [
   ["Tête (adulte)", "≈ 13 % du poids"], ["Membre supérieur", "≈ 5 % du poids par membre"], ["Membre inférieur", "≈ 16 % du poids par membre"],
   ["Tronc (thorax et abdomen)", "≈ 43 % du poids"], ["Masse musculaire totale", "≈ 40 % de la masse corporelle (homme)"], ["Masse osseuse totale", "≈ 15 % de la masse corporelle"]],
   "À vérifier : valeurs du document ; les tables anthropométriques usuelles donnent plutôt ≈ 7 – 8 % pour la tête et le cou. Apprendre la valeur du cours pour l'examen."],
+];
+
+/* Annales : questions à rédiger des deux documents avec leur réponse telle qu'écrite dans le document (seule la typographie est harmonisée).
+   Seules les questions qui ont une réponse dans le document. Réponse fausse : corrigée dans r, avec la version du document en note c (« Corrigé »).
+   { id, ch, q, r: texte ou tab: [intitulés, lignes], c?: correction } ; les id ne changent jamais (progression). */
+H.annales = [
+{ id: "a2-1", ch: "energie", q: "Citer trois formes d'énergie avec un exemple corporel pour chacune.", r: "Cinétique (membre en mouvement, course) ; potentielle de position (lever un bras, se pencher) ; chimique (liaisons des glucides et lipides) ; thermique (chaleur du métabolisme) ; électrique (influx nerveux)." },
+{ id: "a2-2", ch: "energie", q: "Définir la puissance et donner son unité.", r: "La puissance est un débit d'énergie : P = W / t (énergie ou travail fourni par unité de temps). Son unité est le watt (1 W = 1 J/s)." },
+{ id: "a2-3", ch: "ondes", q: "Définir une onde mécanique.", r: "Propagation d'une perturbation (déformation, pression, déplacement) dans un milieu matériel, avec transport d'énergie mais sans transport de matière." },
+{ id: "a2-4", ch: "ondes", q: "Définir la résonance.", r: "Tout système possède une fréquence propre f₀ (fixée par sa masse et sa raideur). Si on l'excite à une fréquence proche de f₀, l'amplitude de sa réponse augmente fortement : c'est la résonance." },
+{ id: "a1-1", ch: "histoire", q: "Expliquer le principe de falsifiabilité (« réfutabilité ») de la méthode scientifique. À quelle époque et qui l'a théorisé sous sa forme la plus claire et la plus moderne ?", r: "Début du XXe siècle (1934), Karl Popper : « une théorie qui n'est réfutable par aucun événement qui se puisse concevoir est dépourvue de caractère scientifique »." },
+{ id: "a1-2", ch: "calcul", q: "Une application concrète pour laquelle l'outil du produit scalaire est utile aux ostéopathes ?", r: "La projection d'une force sur un axe par exemple. « Quelle quantité de ce vecteur de force que j'applique ou que je ressens a un impact sur tel ou tel axe ? »" },
+{ id: "a1-3", ch: "calcul", q: "Une application concrète pour laquelle l'outil du produit vectoriel est utile aux ostéopathes ?", r: "Les bras de levier (= moment d'une force) et les couples : « À distance d'une articulation, quelle quantité du vecteur force que j'applique ou que je ressens participe au mouvement de rotation de cette articulation ? »" },
+{ id: "a1-4", ch: "grandeurs", q: "Grandeur physique et unité de mesure sont-elles synonymes ? Expliquer et donner un exemple.", r: "Non, grandeur physique et unité de mesure ne sont pas des synonymes. Une grandeur physique est une propriété mesurable d'un phénomène, d'un objet ou d'un corps. Une unité de mesure est la référence utilisée pour exprimer cette grandeur de façon quantitative. Donc une grandeur, c'est ce que l'on mesure, et une unité, comment on l'exprime." },
+{ id: "a1-5", ch: "grandeurs", q: "Combien y a-t-il de grandeurs physiques fondamentales ?", r: "Sept grandeurs physiques fondamentales à partir desquelles les autres se construisent. Il s'agit de : la longueur (L), la masse (M), le temps (t), l'intensité du courant électrique (I), la température absolue (T), la quantité de matière (n), l'intensité lumineuse (Iv)." },
+{ id: "a1-6", ch: "grandeurs", q: "Donner les dimensions physiques fondamentales et leurs unités de mesure associées.", tab: [["Dimension physique", "Unité du Système international"], [
+  ["Longueur (L)", "mètre (m)"], ["Masse (M)", "kilogramme (kg)"], ["Temps (t)", "seconde (s)"], ["Intensité du courant électrique (I)", "ampère (A)"],
+  ["Température absolue (T)", "kelvin (K)"], ["Quantité de matière (n)", "mole (mol)"], ["Intensité lumineuse (Iv)", "candela (cd)"]]],
+  c: "le document écrit « moles (m) » ; le symbole de la mole est mol (m désigne le mètre)." },
+{ id: "a1-7", ch: "grandeurs", q: "Donner deux grandeurs physiques couramment utilisées, non fondamentales, leur unité courante et leur unité dans le Système international (SI).", tab: [["Grandeur physique", "Unité usuelle", "Unité SI"], [
+  ["Le poids", "newton (N)", "kg·m·s⁻²"], ["Une force", "newton (N)", "kg·m·s⁻²"], ["Une vitesse", "km/h", "m/s"], ["Une accélération", "en g (multiple de la constante de gravité g)", "m·s⁻² (idem que m/s²)"],
+  ["Une pression", "pascal, mmHg, bar, atm", "kg·m⁻¹·s⁻² (une force / une surface)"], ["Un moment, un couple de force", "N·m", "kg·m²·s⁻²"]]] },
+{ id: "a1-8", ch: "grandeurs", q: "Donner la proportion usuelle des structures suivantes (en % du poids du corps).", tab: [["Structure ou segment", "Proportion typique"], [
+  ["Tête (adulte)", "≈ 7 % du poids (≈ 8 % avec le cou)"], ["Membre supérieur", "≈ 5 % du poids par membre supérieur"], ["Membre inférieur", "≈ 16 % du poids par membre inférieur"],
+  ["Tronc (thorax + abdomen)", "≈ 43 % du poids"], ["Masse musculaire totale", "≈ 40 % de la masse corporelle (homme)"], ["Masse osseuse totale", "≈ 15 % de la masse corporelle"]]],
+  c: "le document donne ≈ 13 % pour la tête ; les tables anthropométriques (Dempster, Winter) donnent ≈ 7 % pour la tête, ≈ 8 % avec le cou. Si l'enseignant attend 13 %, répondre avec la valeur du cours." },
 ];
 
 /* L'essentiel : formules et chiffres clés de chaque chapitre */

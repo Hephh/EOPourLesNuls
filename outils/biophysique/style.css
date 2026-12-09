@@ -25,11 +25,11 @@
 .bp-anl .cq2 .cles{margin-top:8px}
 .bp-anl .juge-t{margin-top:10px}
 .bp-corr{display:grid;gap:4px;margin:0;padding:0;list-style:none}
-.bp-corr li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:start;padding:6px 10px;border-radius:10px;color:var(--muted)}
-.bp-corr li i{width:8px;height:8px;margin:.5em 0 0 6px;border-radius:50%;background:var(--line)}
-.bp-corr li svg{width:18px;height:18px;margin-top:2px;color:var(--ok)}
-.bp-corr li.ok{background:var(--ok-soft);color:var(--text);font-weight:650}
+.bp-corr li{padding:8px 12px;border-radius:10px;background:var(--ok-soft);font-weight:650}
+.bp-rep{margin:0}
+.bp-antab{margin:0;font-variant-numeric:tabular-nums}
+.bp-antab td:first-child{font-weight:650}
+.fb .bp-rep,.fb .bp-antab{margin-top:6px}
 .bp-e{margin:8px 0 0;font-size:.92rem}
 .bp-site{margin:6px 0 0;color:var(--muted);font-size:.84rem;font-style:italic}
 .bilan-l>div>span{font-size:.92rem;line-height:1.35}
-.bp-corr .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
