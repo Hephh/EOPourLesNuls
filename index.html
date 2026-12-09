@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=69";
+import * as C from "./compte.js?v=70";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -2709,7 +2709,7 @@ async function remplirEnLigne(z, lignes, mode) {
   if (!bloc.isConnected) return;
   const vues = liste.map((p) => ({ p, l: lignes.find((x) => x.uid === p.uid) })).filter((x) => x.l);
   bloc.innerHTML = vues.length ? vues.map(({ p, l }) => `<button class="ligne" type="button" data-enligne="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
-      <span class="ligne-txt"><b>${esc(l.nom)}${l.admin ? " (vous)" : ""}</b><small>${Date.now() - p.le < 150000 ? "Actif en ce moment" : "Actif " + depuis(p.le)}</small></span><span class="point-enligne" aria-hidden="true"></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
+      <span class="ligne-txt"><b>${esc(l.nom)}${l.admin ? " (vous)" : ""}</b><small>${p.ou ? esc(p.ou) + " · " : ""}${Date.now() - p.le < 150000 ? "actif en ce moment" : "actif " + depuis(p.le)}</small></span><span class="point-enligne" aria-hidden="true"></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
     : `<div class="ligne"><span class="ligne-txt"><small>Personne d'autre en ligne pour l'instant.</small></span></div>`;
   bloc.querySelectorAll("[data-enligne]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.enligne), mode)));
   clearTimeout(remplirEnLigne.t);

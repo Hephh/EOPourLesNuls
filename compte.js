@@ -970,7 +970,7 @@ export async function personnesEnLigne() {
   exigerComptes();
   const { F, db } = fb;
   const q = F.query(F.collection(db, "users"), F.where("vuLe", ">", F.Timestamp.fromMillis(Date.now() - 5 * 60000)));
-  return (await F.getDocs(q)).docs.map((d) => ({ uid: d.id, le: d.data().vuLe && d.data().vuLe.toMillis ? d.data().vuLe.toMillis() : Date.now() })).sort((a, b) => b.le - a.le);
+  return (await F.getDocs(q)).docs.map((d) => ({ uid: d.id, le: d.data().vuLe && d.data().vuLe.toMillis ? d.data().vuLe.toMillis() : Date.now(), ou: String(d.data().ou || "").slice(0, 80) })).sort((a, b) => b.le - a.le);
 }
 /* Notification envoyée par l'admin à une personne (demande du 09/12/2026) : envois/{id} = { uid, titre, corps, fait, le },
    remis par la fonction Firebase finDeCours (moins d'une minute) à tous les appareils abonnés de la personne, puis complété par
@@ -2306,14 +2306,20 @@ async function verifierVersion(retour) {
   else proposerMiseAJour();
 }
 /* Présence : « vuLe » rafraîchi toutes les 3 min tant que la page est visible (Admin ▸ Aperçu : membres en ligne = vus il y a moins de 5 min). */
-let dernierSignal = 0;
+/* « ou » = page ou outil en cours (titre de la page sans le nom du site, 80 caractères), lu par l'admin dans la liste « En ligne maintenant » ;
+   renvoyé aussitôt (20 s au plus tôt) quand la personne change de page. */
+let dernierSignal = 0, dernierOu = "";
+const ouEnCours = () => String(document.title || "").replace(/\s*·\s*EOPour les nuls\s*$/i, "").replace(/^EOPour les nuls$/i, "Accueil").trim().slice(0, 80);
 async function signalPresence() {
-  if (!fb || !courant || OBS || document.visibilityState !== "visible" || Date.now() - dernierSignal < 150000) return;
-  dernierSignal = Date.now();
-  try { await fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { vuLe: fb.F.serverTimestamp() }, { merge: true }); } catch {}
+  if (!fb || !courant || OBS || document.visibilityState !== "visible") return;
+  const ou = ouEnCours(), depuis = Date.now() - dernierSignal;
+  if (depuis < (ou !== dernierOu ? 20000 : 150000)) return;
+  dernierSignal = Date.now(); dernierOu = ou;
+  try { await fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { vuLe: fb.F.serverTimestamp(), ou }, { merge: true }); } catch {}
 }
 if (typeof document !== "undefined" && location.protocol !== "file:") {
   setInterval(signalPresence, 180000);
+  addEventListener("hashchange", () => setTimeout(signalPresence, 800));
   document.addEventListener("visibilitychange", signalPresence);
   setTimeout(signalPresence, 20000);
   verifierVersion();

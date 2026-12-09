@@ -18,7 +18,8 @@ service cloud.firestore {
     }
 
     function profilValide(d) {
-      return d.keys().hasOnly(['nom', 'email', 'photo', 'avatar', 'image', 'favoris', 'scores', 'activite', 'revisions', 'modules', 'cal', 'remise', 'creeLe', 'vuLe'])
+      return d.keys().hasOnly(['nom', 'email', 'photo', 'avatar', 'image', 'favoris', 'scores', 'activite', 'revisions', 'modules', 'cal', 'remise', 'creeLe', 'vuLe', 'ou'])
+        && (!('ou' in d) || (d.ou is string && d.ou.size() <= 80))
         && (!('remise' in d) || d.remise is number)
         && (!('cal' in d) || (d.cal is map && d.cal.keys().hasOnly(['id', 't']) && d.cal.id is string && d.cal.id.size() <= 24 && d.cal.t is number))
         && (!('email' in d) || d.email == null || (d.email is string && d.email.size() <= 120))
