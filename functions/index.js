@@ -104,7 +104,7 @@ async function fileAdmin() {
     const erreurs = [];
     for (const a of abos) {
       envoyer.erreur = "";
-      if (await envoyer(a, { titre: e.titre || "EOPour les nuls", corps: e.corps || "", tag: "admin-" + d.id, url: "./#accueil" })) n++;
+      if (await envoyer(a, { titre: e.titre || "EOPour les nuls", corps: e.corps || "", tag: "admin-" + d.id, url: "./#accueil" }, { TTL: 2419200, urgency: "high" })) n++; // gardée 4 semaines par le service de notifications : reçue même après plusieurs jours hors ligne ou un redémarrage
       else if (envoyer.erreur) erreurs.push(envoyer.erreur.trim());
     }
     await d.ref.update({ fait: true, envoyes: n, appareils: abos.length, erreurs: erreurs.slice(0, 5), envoyeLe: new Date() });
@@ -122,7 +122,7 @@ async function annonces() {
     await cles();
     const abos = (await charger(true)).abos.filter((n) => n.ann !== false);
     let nb = 0;
-    for (const n of abos) if (await envoyer(n, { titre: a.titre || "EOPour les nuls", corps: a.texte, tag: "annonce-" + id, url: "./#accueil" }, { TTL: 86400, urgency: "normal", topic: "annonce" })) nb++;
+    for (const n of abos) if (await envoyer(n, { titre: a.titre || "EOPour les nuls", corps: a.texte, tag: "annonce-" + id, url: "./#accueil" }, { TTL: 604800, urgency: "normal", topic: "annonce" })) nb++;
     await ref.update({ ["liste." + id + ".envoi"]: { le: Date.now(), nb } });
     console.log("Annonce", id, ":", nb, "sur", abos.length, "appareil(s)");
   }

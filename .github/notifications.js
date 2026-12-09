@@ -136,7 +136,7 @@ async function envoyerAnnonces(envoi) {
     const abos = abonnementsValides(await lireCollection("notifs")).filter((n) => n.ann !== false);
     const msg = { titre: a.titre || "EOPour les nuls", corps: a.texte, tag: "annonce-" + id, url: "./#accueil" };
     let nb = 0;
-    for (const n of abos) if (await envoi(n, msg, { TTL: 86400, urgency: "normal", topic: "annonce" })) nb++;
+    for (const n of abos) if (await envoi(n, msg, { TTL: 604800, urgency: "normal", topic: "annonce" })) nb++;
     await appel(`site/annonces?updateMask.fieldPaths=${encodeURIComponent("liste." + id + ".envoi")}`, { method: "PATCH", body: JSON.stringify({ fields: { liste: valeur({ [id]: { envoi: { le: Date.now(), nb } } }) } }) });
     console.log("Annonce", id, ":", nb, "sur", abos.length, "appareil(s)");
     total += nb;
