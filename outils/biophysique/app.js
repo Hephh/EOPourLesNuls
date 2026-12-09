@@ -232,9 +232,9 @@ const repAn = (a) => (a.tab ? `<table class="stack bp-antab"><thead><tr>${a.tab[
 const point = (k) => `<span class="etat-p${su(k) ? " su" : S.f[k] ? " rev" : ""}" title="${su(k) ? "Su" : S.f[k] ? "À revoir" : "Pas encore vu"}"></span>`;
 const boutonsJuge = (k) => `<button class="btn btn-sm" type="button" data-act="juge-tab" data-n="0" aria-pressed="${!!S.f[k] && !su(k)}">À revoir</button><button class="btn btn-sm" type="button" data-act="juge-tab" data-n="2" aria-pressed="${su(k)}">Su</button>`;
 const contenuRep = (a) => `${repAn(a)}<span class="btns juge-t">${boutonsJuge(a.id)}</span>`;
-const blocAn = (a) => `<div class="cq2" data-an="${a.id}"><dt>${point(a.id)} ${esc(a.q)}</dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-rep">Voir la réponse</button>` : contenuRep(a)}</dd></div>`;
+const blocAn = (a) => `<div class="cq2" data-an="${a.id}"><dt>${point(a.id)} <span data-lex>${esc(a.q)}</span></dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-rep">Voir la réponse</button>` : contenuRep(a)}</dd></div>`;
 const contenuCorr = (q) => `<ul class="bp-corr" data-lex>${q.o.filter((o) => o[1]).map((o) => `<li>${esc(o[0])}</li>`).join("")}</ul>${q.n && q.n.c ? corr(q.n.c) : ""}`;
-const blocQcm = (q, rp) => `<div class="cq2" data-q="${q.id}"><dt><span class="etat-p${rp[q.id] ? (rp[q.id].j ? " su" : " rev") : ""}"></span> ${esc(q.q)}</dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-corr">Voir la réponse</button>` : contenuCorr(q)}</dd></div>`;
+const blocQcm = (q, rp) => `<div class="cq2" data-q="${q.id}"><dt><span class="etat-p${rp[q.id] ? (rp[q.id].j ? " su" : " rev") : ""}"></span> <span data-lex>${esc(q.q)}</span></dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-corr">Voir la réponse</button>` : contenuCorr(q)}</dd></div>`;
 function vueAnnales() {
   const h = $("v-annales");
   if (SER.annales) { rendreSerie(h); return; }
@@ -261,7 +261,7 @@ function vueAnnales() {
 }
 const itemR = (a) => ({ k: "r", a, key: a.id, ch: a.ch, txt: "", ouvert: false });
 function corpsR(it) {
-  return `<p class="etiq"><b>${SER[vue] && SER[vue].sujet ? "Sujet complet" : "Rappel actif"}</b><span>${esc(nomAn(it.ch))}</span></p><h3 class="qtxt">${esc(it.a.q)}</h3>
+  return `<p class="etiq"><b>${SER[vue] && SER[vue].sujet ? "Sujet complet" : "Rappel actif"}</b><span>${esc(nomAn(it.ch))}</span></p><p class="qtxt bp-qtxt" data-lex>${esc(it.a.q)}</p>
     <label class="consigne" for="rap">Réponse (facultative par écrit)</label><textarea class="rappel" id="rap"${it.ouvert ? " readonly" : ""} placeholder="Quelques mots suffisent">${esc(it.txt)}</textarea>
     ${it.ouvert ? `<div class="fb bien"><b>Réponse</b>${repAn(it.a)}</div><div class="pied-s"><div class="juge3"><button class="btn j0" type="button" data-act="juge" data-n="0">À revoir</button><button class="btn" type="button" data-act="juge" data-n="1">Difficile</button><button class="btn j2" type="button" data-act="juge" data-n="2">Su</button></div></div>` : `<div class="pied-s"><button class="btn btn-primary" type="button" data-act="comparer">Voir la réponse</button></div>`}`;
 }
