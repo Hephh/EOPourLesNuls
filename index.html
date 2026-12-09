@@ -2010,10 +2010,15 @@ const ACTIONS = {
   supprimer: modalSuppression,
   installer,
   essaiNotif: async () => {
+    if (!("Notification" in window) || !navigator.serviceWorker) return toast("Notifications non prises en charge par ce navigateur");
     try {
-      const reg = await navigator.serviceWorker.ready;
-      await reg.showNotification("Il reste 10 min", { body: "Exemple · fin à 12 h 30", tag: "essai", icon: "icones/icone-192.png", badge: "icones/badge-96.png", vibrate: [120, 80, 120] });
-    } catch { toast("Aperçu impossible sur cet appareil"); }
+      let p = Notification.permission;
+      if (p === "default") p = await Notification.requestPermission();
+      if (p !== "granted") return toast("Notifications bloquées : les autoriser dans les réglages du navigateur (Paramètres du site ▸ Notifications)");
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, non) => setTimeout(() => non(new Error("sw")), 8000))]);
+      await reg.showNotification("Il reste 10 min", { body: "Exemple · fin à 12 h 30", tag: "essai", renotify: true, icon: "icones/icone-192.png", badge: "icones/badge-96.png", vibrate: [120, 80, 120] });
+      toast("Aperçu envoyé : si rien n'apparaît, vérifier les notifications de l'appli dans les paramètres Android (catégories et mode Ne pas déranger)");
+    } catch (e) { toast("Aperçu impossible : " + (e && e.name === "Error" && e.message === "sw" ? "service de l'appli pas prêt, recharger la page" : (e && e.message) || "erreur")); }
   },
   partager: () => partager("EOPour les nuls", lienSite()),
   defauts: () => { R.reinitialiser(); toast("Réglages par défaut rétablis"); route(); },
