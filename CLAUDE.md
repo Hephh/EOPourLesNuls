@@ -331,6 +331,16 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
   `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
   identifiant de compte. Mention dans À propos ▸ Données. Sur ordinateur, le navigateur doit être ouvert (même sans onglet du site).
+- **Annonces** (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») : Admin ▸ Site ▸ Annonces (`formAnnonce`) : titre
+  (≤ 60), message (≤ 300), « Envoyer une notification », liste des annonces publiées (état de l'envoi, Retirer). `site/annonces` = `{ liste: { <id>:
+  { titre, texte, le (ms), notif, envoi?: { le, nb } } }, majLe }` (20 dernières ; lu par les membres, écrit par l'admin ; `envoi` écrit par le compte
+  de service). Accueil : la plus récente des 30 derniers jours en bandeau au-dessus du calendrier (`bandeauAnnonce`), fermée = localStorage
+  `annonces-vues`. compte.js : `annoncesLocales`, `chargerAnnonces`, `publierAnnonce`, `retirerAnnonce`, `jetonGithub`, `definirJetonGithub`,
+  `envoyerAnnoncesMaintenant` (API GitHub `workflow_dispatch` de `.github/workflows/annonces.yml` sur main, jeton GitHub à grain fin « Actions :
+  lecture et écriture » gardé sur l'appareil de l'admin, localStorage `jeton-github`, jamais dans Firestore). Sans jeton : envoi au début de chaque
+  passage du workflow des notifications et chaque minute pendant ses attentes (`envoyerAnnonces` de `.github/notifications.js`, `--annonces`).
+  Réglages ▸ Notifications ▸ « Annonces » (réglage `notifAnn`, null = comme la fin de cours) ; `notifs/{id}` porte `fin` et `ann` (absents = les deux) ;
+  `desactiverNotif({ fin|ann: false })` garde l'abonnement si l'autre option reste active.
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
 - Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
   activite{ "AAAA-MM-JJ": n }, creeLe, vuLe, remise? }`. Favoris : la liste du compte fait foi (un favori retiré ne revient plus

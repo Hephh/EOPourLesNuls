@@ -8,6 +8,9 @@
 //   node .github/notifications.js --cles     crée les clés si besoin (aussi lancé à chaque mise en ligne)
 //   node .github/notifications.js            envoi normal
 //   node .github/notifications.js --essai UID  notification d'essai immédiate à tous les appareils d'un compte
+//   node .github/notifications.js --annonces   envoie les annonces en attente (site/annonces, champ notif sans envoi), puis s'arrête
+// Annonces (Admin ▸ Site ▸ Annonces, demande du 09/12/2026) : aussi vérifiées chaque minute pendant les passages normaux ;
+// appareils avec ann !== false (fin !== false pour la fin de cours ; documents anciens sans ces champs : les deux).
 // Heure de Paris : lancer avec TZ=Europe/Paris.
 const crypto = require("crypto");
 
@@ -103,10 +106,10 @@ async function cles() {
 function preparerEnvoi(p) {
   const webpush = require("web-push");
   webpush.setVapidDetails("https://eopourlesnuls.web.app", p.publique, p.privee);
-  return async (n, message) => {
+  return async (n, message, options = { TTL: 600, urgency: "high", topic: "fincours" }) => {
     try {
       await webpush.sendNotification({ endpoint: n.abo.endpoint, keys: { p256dh: n.abo.p256dh, auth: n.abo.auth } },
-        JSON.stringify(message), { TTL: 600, urgency: "high", topic: "fincours" });
+        JSON.stringify(message), options);
       return true;
     } catch (e) {
       if (e.statusCode === 404 || e.statusCode === 410) { await effacerDoc("notifs/" + n.id).catch(() => {}); console.log("Abonnement expiré retiré."); }
@@ -117,6 +120,27 @@ function preparerEnvoi(p) {
 }
 const heure = (fin) => fin.replace(":", " h ");
 const abonnementsValides = (liste) => liste.filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth);
+const pourFin = (liste) => abonnementsValides(liste).filter((n) => n.fin !== false);
+
+/* ---------- Annonces : site/annonces.liste.<id> = { titre, texte, le, notif, envoi? } ; envoi = { le, nb } écrit ici ---------- */
+async function envoyerAnnonces(envoi) {
+  const d = await lireDoc("site/annonces");
+  const attente = Object.entries((d && d.liste) || {}).filter(([, a]) => a && a.notif && !a.envoi && Date.now() - (Number(a.le) || 0) < 2 * 864e5);
+  if (!attente.length) return 0;
+  let total = 0;
+  for (const [id, a] of attente) {
+    // marquée avant l'envoi : deux passages simultanés n'envoient pas deux fois
+    await appel(`site/annonces?updateMask.fieldPaths=${encodeURIComponent("liste." + id + ".envoi")}`, { method: "PATCH", body: JSON.stringify({ fields: { liste: valeur({ [id]: { envoi: { le: Date.now(), nb: 0 } } }) } }) });
+    const abos = abonnementsValides(await lireCollection("notifs")).filter((n) => n.ann !== false);
+    const msg = { titre: a.titre || "EOPour les nuls", corps: a.texte, tag: "annonce-" + id, url: "./#accueil" };
+    let nb = 0;
+    for (const n of abos) if (await envoi(n, msg, { TTL: 86400, urgency: "normal", topic: "annonce" })) nb++;
+    await appel(`site/annonces?updateMask.fieldPaths=${encodeURIComponent("liste." + id + ".envoi")}`, { method: "PATCH", body: JSON.stringify({ fields: { liste: valeur({ [id]: { envoi: { le: Date.now(), nb } } }) } }) });
+    console.log("Annonce", id, ":", nb, "sur", abos.length, "appareil(s)");
+    total += nb;
+  }
+  return total;
+}
 
 // rappels de chaque calendrier suivi : [{ cal, t (envoi, ms), reste (min), id, ev }], le plus proche de la fin d'abord à heure égale
 async function finsDeCours(cals) {
@@ -138,17 +162,22 @@ async function envoyer() {
   const p = await cles(), envoi = preparerEnvoi(p);
   const etat = (await lireDoc("prive/envois")) || {};
   let dernier = Math.max(Number(etat.dernier) || 0, debut - RETARD_MAX_MS);
+  await envoyerAnnonces(envoi).catch((e) => console.log("Annonces :", e.message));
   for (;;) {
-    let abos = abonnementsValides(await lireCollection("notifs"));
+    let abos = pourFin(await lireCollection("notifs"));
     if (!abos.length) { console.log("Aucun appareil abonné."); return; }
     const cals = [...new Set(abos.map((n) => n.cal || ""))];
     const prochaine = (await finsDeCours(cals)).find((f) => f.t > dernier && f.t <= limite);
     if (!prochaine) { console.log("Plus de fin de cours d'ici", new Date(limite).toLocaleTimeString("fr-FR")); return; }
     const t = prochaine.t;
     console.log("Prochain envoi à", new Date(t).toLocaleTimeString("fr-FR"));
-    await attendre(t - Date.now());
+    // en attendant : annonces publiées entre-temps, vérifiées chaque minute
+    while (t - Date.now() > 0) {
+      await attendre(Math.min(60000, t - Date.now()));
+      if (t - Date.now() > 5000) await envoyerAnnonces(envoi).catch((e) => console.log("Annonces :", e.message));
+    }
     // relu juste avant l'envoi : cours annulé ou déplacé, appareil désabonné entre-temps
-    abos = abonnementsValides(await lireCollection("notifs"));
+    abos = pourFin(await lireCollection("notifs"));
     const fins = (await finsDeCours([...new Set(abos.map((n) => n.cal || ""))])).filter((f) => f.t === t);
     let n = 0;
     for (const f of fins) {
@@ -174,5 +203,6 @@ async function essai(uid) {
   const a = process.argv.slice(2);
   if (a[0] === "--cles") { await cles(); console.log("Clés VAPID prêtes."); }
   else if (a[0] === "--essai" && a[1]) await essai(a[1]);
+  else if (a[0] === "--annonces") { const n = await envoyerAnnonces(preparerEnvoi(await cles())); console.log(n, "notification(s) d'annonce envoyée(s)"); }
   else await envoyer();
 })().catch((e) => { console.error(e.message || e); process.exit(1); });

@@ -6,14 +6,14 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=38"></script>
+<script src="reglages.js?v=39"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=51">
+<link rel="stylesheet" href="style.css?v=52">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=40";
-import * as C from "./compte.js?v=56";
+import * as C from "./compte.js?v=57";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -563,6 +563,21 @@ function vueAccueil() {
   const r = rendu, avant = JSON.stringify(C.calendrierLocal(calId()));
   dessinerCalendrier();
   C.chargerCalendrier(calId()).then(() => { if (r === rendu && JSON.stringify(C.calendrierLocal(calId())) !== avant) dessinerCalendrier(); });
+  const avantA = JSON.stringify(C.annoncesLocales());
+  C.chargerAnnonces().then((l) => { if (r === rendu && JSON.stringify(l) !== avantA && vue.querySelector(".cal-page")) dessinerCalendrier(); });
+}
+/* Annonce de l'admin (Admin ▸ Site ▸ Annonces) : la plus récente des 30 derniers jours, en bandeau au-dessus du calendrier, jusqu'à « Fermer ».
+   Annonces fermées gardées sur l'appareil (annonces-vues). */
+const ANNONCE_JOURS = 30;
+function annonceAffichee() {
+  let vues = [];
+  try { vues = JSON.parse(localStorage.getItem("annonces-vues") || "[]"); } catch {}
+  return C.annoncesLocales().find((a) => a.le > Date.now() - ANNONCE_JOURS * 864e5 && !vues.includes(a.id)) || null;
+}
+function bandeauAnnonce() {
+  const a = annonceAffichee();
+  if (!a) return "";
+  return `<div class="annonce" role="note" id="annonce-site" data-id="${esc(a.id)}"><span class="annonce-ico" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-txt">${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p><small class="sub">${esc(new Date(a.le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}</small></div><button class="icon-btn" type="button" id="annonce-fermer" aria-label="Fermer l'annonce">${ICONE.fermer}</button></div>`;
 }
 /* ---------- recherche, filtres et vue Liste (le meilleur de Pronote, d'HyperPlanning et des agendas de téléphone) ----------
    Recherche instantanée dans tout le calendrier (matière, intitulé, enseignant, salle, note, type, jour, mois), sans accents ni
@@ -683,6 +698,7 @@ function dessinerCalendrier() {
   const legende = Object.entries(TYPES_EV).filter(([k]) => k !== "autre").map(([k, t]) => `<span class="cal-leg ${t.examen ? "examen" : k}">${t.examen ? `<span class="cal-badge">${t.nom}</span>${t.long !== t.nom ? t.long : ""}` : t.court ? `<span class="cal-badge doux">${t.court}</span>Travaux dirigés, pratique` : "<i></i>Cours"}</span>`).join("");
   vue.innerHTML = `<div class="cal-page">
     ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
+    ${bandeauAnnonce()}
     ${heroCalendrier(evs, mois)}
     <section class="carte cal" aria-label="Calendrier">
       <div class="cal-barre" id="cal-barre"></div>
@@ -697,6 +713,14 @@ function dessinerCalendrier() {
     <div class="cal-legende" aria-label="Légende">${legende}</div>
   </div>`;
   $("#accueil-maint")?.addEventListener("click", formMaintenance);
+  $("#annonce-fermer")?.addEventListener("click", () => {
+    const b = $("#annonce-site"); if (!b) return;
+    let vues = [];
+    try { vues = JSON.parse(localStorage.getItem("annonces-vues") || "[]"); } catch {}
+    vues = [b.dataset.id, ...vues.filter((x) => x !== b.dataset.id)].slice(0, 40);
+    try { localStorage.setItem("annonces-vues", JSON.stringify(vues)); } catch {}
+    b.remove();
+  });
   const page = $(".cal-page"), champ = $("#cal-q"), corps = $("#cal-corps");
   page.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
@@ -2021,7 +2045,8 @@ function vueReglages() {
   // notification « Il reste 10 min » avant la fin des cours (demande du 08/12/2026), propre à l'appareil
   let notifs = "";
   if (u && !C.observation()) {
-    const possible = C.notifFinPossible(), actif = !!r.notifFin && possible === "ok" && Notification.permission === "granted";
+    const possible = C.notifFinPossible(), permis = possible === "ok" && Notification.permission === "granted";
+    const actif = !!r.notifFin && permis, annOn = (r.notifAnn == null ? !!r.notifFin : !!r.notifAnn) && permis;
     const detail = possible === "ios" ? (estInstallee() ? "Nécessite iOS 16.4 ou plus récent." : "Sur iPhone : ajouter d'abord le site à l'écran d'accueil (Partager ▸ Sur l'écran d'accueil), puis activer l'option depuis l'icône.")
       : possible === "refuse" ? "Notifications bloquées pour ce site dans les réglages du navigateur."
       : possible === "non" ? "Ce navigateur ne permet pas les notifications."
@@ -2031,7 +2056,9 @@ function vueReglages() {
       <button class="ligne" type="button" role="switch" id="notif-fin" aria-checked="${actif}"${possible === "ok" ? "" : ' aria-disabled="true"'}>
         <span class="ligne-ico" aria-hidden="true">${ICONES.cloche}</span>${texte("Fin de cours", detail)}<span class="interrupteur"></span></button>
       <p class="notif-etat" id="notif-etat" role="status" aria-live="polite"${notifEtat ? "" : " hidden"}>${esc(notifEtat)}</p>
-      ${actif ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
+      <button class="ligne" type="button" role="switch" id="notif-ann" aria-checked="${annOn}"${possible === "ok" ? "" : ' aria-disabled="true"'}>
+        <span class="ligne-ico" aria-hidden="true">${ICONES.megaphone}</span>${texte("Annonces", possible === "ok" ? "Messages de l'administration (changement de salle, cours annulé, nouveauté du site), sur cet appareil." : detail)}<span class="interrupteur"></span></button>
+      ${actif || annOn ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
     </div>`;
   }
 
@@ -2106,6 +2133,25 @@ function vueReglages() {
     b.setAttribute("aria-checked", String(actif));
     if (b.dataset.inter === "fun") vueReglages();
   }));
+  const na = $("#notif-ann");
+  if (na) na.onclick = async () => {
+    if (na.getAttribute("aria-disabled") === "true") return toast(na.querySelector("small").textContent);
+    if (na.getAttribute("aria-busy") === "true") return;
+    const activer = na.getAttribute("aria-checked") !== "true";
+    na.setAttribute("aria-busy", "true");
+    const etat = $("#notif-etat");
+    const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
+    if (activer) {
+      const permission = Notification.requestPermission();
+      try { await C.activerNotifFin(permission, dire, { ann: true }); R.ecrire("notifAnn", true); notifEtat = ""; toast("Annonces activées"); }
+      catch (e) { notifEtat = e.message || "Activation impossible"; na.removeAttribute("aria-busy"); dire(notifEtat, true); return; }
+    } else {
+      R.ecrire("notifAnn", false);
+      await C.desactiverNotif({ ann: false });
+      toast("Annonces désactivées");
+    }
+    vueReglages();
+  };
   const nf = $("#notif-fin");
   if (nf) nf.onclick = async () => {
     if (nf.getAttribute("aria-disabled") === "true") return toast(nf.querySelector("small").textContent);
@@ -2116,11 +2162,11 @@ function vueReglages() {
     const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
     if (activer) {
       const permission = Notification.requestPermission(); // demandée au clic (obligatoire sur iPhone)
-      try { await C.activerNotifFin(permission, dire); R.ecrire("notifFin", true); notifEtat = ""; toast("Notification de fin de cours activée"); }
+      try { await C.activerNotifFin(permission, dire, { fin: true }); R.ecrire("notifFin", true); notifEtat = ""; toast("Notification de fin de cours activée"); }
       catch (e) { R.ecrire("notifFin", false); notifEtat = e.message || "Activation impossible"; nf.removeAttribute("aria-busy"); dire(notifEtat, true); return; }
     } else {
-      await C.desactiverNotifFin();
       R.ecrire("notifFin", false);
+      await C.desactiverNotif({ fin: false });
       toast("Notification de fin de cours désactivée");
     }
     vueReglages();
@@ -2157,7 +2203,7 @@ function vueAPropos() {
       <div class="carte ap-texte">
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
         <p>Pour la sécurité du site, chaque connexion et chaque activité (date et heure, pages consultées, scores, appareil, navigateur, adresse IP et ville approximative) sont enregistrées dans l'historique du compte, visible par l'administrateur seul et effacé après 90 jours. L'adresse IP et la ville sont obtenues auprès du service ipapi.co (ou ipwho.is).</p>
-        <p>Notification de fin de cours (option des Réglages) : l'adresse d'envoi fournie par le navigateur (Google, Apple ou Mozilla) et le calendrier suivi sont enregistrés pour chaque appareil abonné, puis effacés quand l'option est désactivée, à la déconnexion ou à la suppression du compte. Les notifications partent du service GitHub Actions.</p>
+        <p>Notifications de fin de cours et annonces (options des Réglages) : l'adresse d'envoi fournie par le navigateur (Google, Apple ou Mozilla) et le calendrier suivi sont enregistrés pour chaque appareil abonné, puis effacés quand les deux options sont désactivées, à la déconnexion ou à la suppression du compte. Les notifications partent du service GitHub Actions.</p>
         <p>Lorsque l'inscription est soumise à validation, le nom et l'adresse e-mail d'une nouvelle inscription sont transmis à l'administrateur par e-mail, via le service Web3Forms, afin qu'il valide l'accès.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
@@ -2443,6 +2489,10 @@ function sectionSite(z, d) {
   const maint = C.etatMaintenance();
   const ligneLien = (attr, ico, titre, sous, fin = "") => `<button class="ligne" type="button" ${attr}><span class="ligne-ico" aria-hidden="true">${ico}</span><span class="ligne-txt"><b>${titre}</b><small>${sous}</small></span>${fin}<span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`;
   z.innerHTML = `
+    <h2>Annonces</h2>
+    <div class="groupe">
+      ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Publier une annonce", "Bandeau sur l'accueil de tout le monde et notification sur les appareils abonnés")}
+    </div>
     <h2>Accès au site</h2>
     <div class="groupe">
       ${mode ? `<div class="ligne colonne adm-acces">
@@ -2484,6 +2534,61 @@ function sectionSite(z, d) {
   $('[data-acte="maintenance"]', z).onclick = formMaintenance;
   $('[data-acte="alerte"]', z).onclick = () => formAlerte(mode);
   $('[data-acte="journal"]', z).onclick = journalModifs;
+  $('[data-acte="annonces"]', z).onclick = formAnnonce;
+}
+/** Admin ▸ Site ▸ Annonces : publier un message (bandeau de l'accueil + notification), voir l'envoi, retirer.
+    Notification : envoyée par GitHub Actions ; tout de suite avec un jeton GitHub enregistré sur cet appareil, sinon au prochain passage
+    du service de notifications (toutes les 30 min, de 5 h à 21 h, du lundi au samedi). */
+async function formAnnonce() {
+  ouvrirModal(`<h3>Annonces</h3><p class="sub">Chargement…</p>`);
+  const liste = await C.chargerAnnonces();
+  const jeton = C.jetonGithub();
+  const etatEnvoi = (a) => !a.notif ? "Sans notification" : a.envoi ? `Notification envoyée à ${pluriel(a.envoi.nb, "appareil")}, ${depuis(a.envoi.le)}` : "Notification en attente d'envoi";
+  ouvrirModal(`<h3>Annonces</h3>
+    <form id="f-annonce" class="adm-form" novalidate>
+      <p class="sub">Publiée en bandeau sur l'accueil de tous les membres (${ANNONCE_JOURS} jours, jusqu'à ce que chacun la ferme), et en notification sur les appareils où « Annonces » est activé (Réglages ▸ Notifications).</p>
+      <label class="champ-lab" for="fn-titre">Titre (facultatif)</label>
+      <input class="champ" id="fn-titre" type="text" maxlength="60" autocomplete="off" placeholder="Changement de salle">
+      <label class="champ-lab" for="fn-texte">Message</label>
+      <textarea class="champ" id="fn-texte" maxlength="300" rows="3" placeholder="Le TD de biophysique de jeudi a lieu en salle 12."></textarea>
+      <small class="sub" id="fn-compte">0 / 300</small>
+      <button class="ligne" type="button" role="switch" id="fn-notif" aria-checked="true"><span class="ligne-txt"><b>Envoyer une notification</b><small>${jeton ? "Envoi immédiat (jeton GitHub enregistré sur cet appareil)" : "Au prochain passage du service : 30 min au plus, de 5 h à 21 h, du lundi au samedi"}</small></span><span class="interrupteur"></span></button>
+      <p class="erreur" id="fn-err" role="alert" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Publier</button><button class="btn" type="button" data-fermer>Fermer</button></div>
+    </form>
+    ${liste.length ? `<h4>Publiées</h4><ul class="annonces-adm">${liste.map((a) => `<li><div><b>${esc(a.titre || a.texte.slice(0, 50))}</b>${a.titre ? `<span>${esc(a.texte)}</span>` : a.texte.length > 50 ? `<span>${esc(a.texte)}</span>` : ""}<small>${esc(new Date(a.le).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${esc(etatEnvoi(a))}</small></div><button class="btn btn-sm" type="button" data-retirer="${esc(a.id)}">Retirer</button></li>`).join("")}</ul>` : ""}
+    <details class="fiche-plus"><summary>${CHEVRON}Envoi immédiat des notifications</summary>
+      <ol class="sub alerte-etapes"><li>Sur GitHub : photo de profil ▸ Settings ▸ Developer settings ▸ Personal access tokens ▸ Fine-grained tokens ▸ Generate new token.</li><li>Repository access : seulement EOPourLesNuls ; Permissions ▸ Actions : Read and write ; durée au choix.</li><li>Coller le jeton ci-dessous (gardé seulement sur cet appareil).</li></ol>
+      <label class="champ-lab" for="fn-jeton">Jeton GitHub</label>
+      <input class="champ" id="fn-jeton" type="password" autocomplete="off" spellcheck="false" placeholder="${jeton ? "Jeton enregistré sur cet appareil" : "github_pat_…"}">
+      <div class="modal-btns"><button class="btn" type="button" data-jeton>Enregistrer le jeton</button>${jeton ? `<button class="btn" type="button" data-oublier>Oublier le jeton</button>` : ""}</div>
+    </details>`, (m) => {
+    const titre = $("#fn-titre", m), texteA = $("#fn-texte", m), notif = $("#fn-notif", m);
+    const err = (t) => { const p = $("#fn-err", m); p.textContent = t || ""; p.hidden = !t; };
+    texteA.oninput = () => { $("#fn-compte", m).textContent = texteA.value.length + " / 300"; };
+    notif.onclick = () => notif.setAttribute("aria-checked", String(notif.getAttribute("aria-checked") !== "true"));
+    $("#f-annonce", m).onsubmit = async (e) => {
+      e.preventDefault(); err("");
+      if (!texteA.value.trim()) return err("Écrire le message de l'annonce.");
+      const avecNotif = notif.getAttribute("aria-checked") === "true", bouton = e.submitter || $("[type=submit]", m);
+      bouton.disabled = true;
+      try { await C.publierAnnonce({ titre: titre.value, texte: texteA.value, notif: avecNotif }); }
+      catch (x) { bouton.disabled = false; return err(C.messageErreur(x) || "Publication impossible"); }
+      let msg = "Annonce publiée";
+      if (avecNotif && C.jetonGithub()) {
+        try { await C.envoyerAnnoncesMaintenant(); msg = "Annonce publiée, notification en cours d'envoi"; }
+        catch (x) { msg = "Annonce publiée ; envoi immédiat impossible (" + x.message + ") : notification au prochain passage"; }
+      } else if (avecNotif) msg = "Annonce publiée ; notification au prochain passage du service";
+      fermerModal(); toast(msg);
+      if (vue.querySelector(".cal-page")) dessinerCalendrier();
+    };
+    m.querySelectorAll("[data-retirer]").forEach((b) => (b.onclick = () => confirmer("Retirer l'annonce ?", "Elle disparaît de l'accueil. Une notification déjà reçue reste sur les appareils.", "Retirer", async () => {
+      try { await C.retirerAnnonce(b.dataset.retirer); toast("Annonce retirée"); } catch (x) { toast(C.messageErreur(x) || "Suppression impossible"); }
+      if (vue.querySelector(".cal-page")) dessinerCalendrier();
+    })));
+    $("[data-jeton]", m).onclick = () => { const v = $("#fn-jeton", m).value.trim(); if (!v) return toast("Coller d'abord le jeton"); C.definirJetonGithub(v); toast("Jeton enregistré sur cet appareil"); formAnnonce(); };
+    $("[data-oublier]", m)?.addEventListener("click", () => { C.definirJetonGithub(""); toast("Jeton oublié"); formAnnonce(); });
+  });
 }
 /** Fiche d'une personne : statistiques (scores, parties sur 14 jours) puis accès (durée, contenus, suspension, note) et actions. */
 function fichePersonne(l, mode) {

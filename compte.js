@@ -717,11 +717,18 @@ async function abonnement(creer) {
   if (!abo && creer) abo = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: octets(cle) });
   return abo;
 }
-async function enregistrerAbonnement(abo) {
-  const j = abo.toJSON(), id = await empreinte(j.endpoint);
+/* Ce que l'appareil reçoit : fin = « Il reste N min », ann = annonces de l'admin. Réglage notifAnn absent (null) : suit la fin de cours. */
+function quoiNotif(force = {}) {
+  const r = (window.Reglages && window.Reglages.lire()) || {};
+  const fin = "fin" in force ? !!force.fin : !!r.notifFin;
+  const ann = "ann" in force ? !!force.ann : r.notifAnn == null ? fin : !!r.notifAnn;
+  return { fin, ann };
+}
+async function enregistrerAbonnement(abo, force) {
+  const j = abo.toJSON(), id = await empreinte(j.endpoint), q = quoiNotif(force);
   const { F, db } = fb;
   await F.setDoc(F.doc(db, "notifs", id), {
-    uid: courant.uid, cal: calendrierSuivi(), abo: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, le: F.serverTimestamp(),
+    uid: courant.uid, cal: calendrierSuivi(), abo: { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }, fin: q.fin, ann: q.ann, le: F.serverTimestamp(),
   });
   try { localStorage.setItem(CLE_NOTIF, id); } catch {}
 }
@@ -738,7 +745,7 @@ function messageNotif(e) {
 }
 /** Active la notification sur cet appareil. permission : résultat de Notification.requestPermission() demandé au clic ;
     etape(texte) : avancement affiché sous l'interrupteur. Erreur : message en français prêt à afficher. */
-export async function activerNotifFin(permission, etape = () => {}) {
+export async function activerNotifFin(permission, etape = () => {}, force = { fin: true }) {
   const MAIN = "Paramètres du téléphone ▸ Applications ▸ EOPour les nuls (ou Chrome) ▸ Notifications ▸ Autoriser ; dans Chrome : ⋮ ▸ Paramètres ▸ Paramètres des sites ▸ Notifications ▸ eopourlesnuls.web.app ▸ Autoriser. Puis réessayer.";
   try {
     exigerComptes();
@@ -761,7 +768,7 @@ export async function activerNotifFin(permission, etape = () => {}) {
       throw e;
     }
     etape("Enregistrement…");
-    await avecDelai(enregistrerAbonnement(abo), 15000, "Enregistrement impossible (connexion internet ?).", "notif/enregistrement");
+    await avecDelai(enregistrerAbonnement(abo, force), 15000, "Enregistrement impossible (connexion internet ?).", "notif/enregistrement");
   } catch (e) {
     console.warn("Notification de fin de cours :", e);
     let diag = "";
@@ -774,7 +781,15 @@ export async function activerNotifFin(permission, etape = () => {}) {
     throw Object.assign(new Error(messageNotif(e) + diag), { code: (e && e.code) || "notif/erreur" });
   }
 }
-/** Désactive la notification sur cet appareil (abonnement du navigateur et document retirés). */
+/** Coupe une sorte de notification (force = { fin: false } ou { ann: false }) ; l'appareil reste abonné si l'autre reste active. */
+export async function desactiverNotif(force) {
+  const q = quoiNotif(force);
+  if ((q.fin || q.ann) && fb && courant && !OBS) {
+    try { const abo = await abonnement(false); if (abo) { await enregistrerAbonnement(abo, force); return; } } catch {}
+  }
+  await desactiverNotifFin();
+}
+/** Désactive toute notification sur cet appareil (abonnement du navigateur et document retirés). */
 export async function desactiverNotifFin() {
   if (!fb) return;
   let id = null;
@@ -788,13 +803,74 @@ export async function desactiverNotifFin() {
 }
 /** À chaque ouverture (une fois par onglet) et après un changement de calendrier : abonnement et calendrier suivi tenus à jour. */
 export async function majNotifFin(forcer) {
-  if (OBS || !fb || !courant || refus || !window.Reglages || !window.Reglages.lire().notifFin) return;
+  if (OBS || !fb || !courant || refus || !window.Reglages) return;
+  const q = quoiNotif();
+  if (!q.fin && !q.ann) return;
   if (notifFinPossible() !== "ok" || Notification.permission !== "granted") return;
   try {
     if (!forcer && sessionStorage.getItem("notif-fin-maj") === courant.uid) return;
     sessionStorage.setItem("notif-fin-maj", courant.uid);
   } catch {}
   try { await enregistrerAbonnement(await abonnement(true)); } catch (e) { console.warn("Notification de fin de cours :", e.message); }
+}
+
+/* ---------- Annonces de l'admin (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») ----------
+   site/annonces = { liste: { <id>: { titre, texte, le (ms), notif, envoi?: { le, nb } } }, majLe } : lu par les membres, écrit par l'admin ;
+   affichées en bandeau sur l'accueil ; notification envoyée par .github/notifications.js (champ envoi écrit par le compte de service).
+   Envoi immédiat : l'admin déclenche le workflow « annonces » par l'API GitHub avec un jeton gardé sur son appareil (localStorage). */
+const annoncesSures = (l) => Object.entries(l && typeof l === "object" ? l : {})
+  .filter(([, a]) => a && typeof a.texte === "string" && Number.isFinite(a.le))
+  .map(([id, a]) => ({ id, titre: String(a.titre || "").slice(0, 80), texte: a.texte.slice(0, 400), le: a.le, notif: !!a.notif, envoi: a.envoi && typeof a.envoi === "object" ? { le: Number(a.envoi.le) || 0, nb: Number(a.envoi.nb) || 0 } : null }))
+  .sort((a, b) => b.le - a.le);
+/** Annonces gardées sur l'appareil (les plus récentes d'abord). */
+export function annoncesLocales() { return annoncesSures(lire("annonces", {})); }
+/** Annonces publiées (relues sur le serveur, gardées sur l'appareil). */
+export async function chargerAnnonces() {
+  await pret;
+  if (!fb || !courant || refus) return annoncesLocales();
+  try {
+    const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "annonces"));
+    const liste = (snap.exists() && snap.data().liste) || {};
+    if (!OBS) ecrire("annonces", JSON.parse(JSON.stringify(liste, (k, v) => (v && typeof v.toMillis === "function" ? v.toMillis() : v))));
+    return annoncesSures(liste);
+  } catch { return annoncesLocales(); }
+}
+/** Admin : publie une annonce (notif = notification sur les appareils abonnés). Renvoie son id. */
+export async function publierAnnonce({ titre, texte, notif }) {
+  exigerComptes();
+  titre = String(titre || "").trim().slice(0, 60); texte = String(texte || "").trim().slice(0, 300);
+  if (!texte) throw Object.assign(new Error("Message vide."), { code: "annonce/vide" });
+  const { F, db } = fb, ref = F.doc(db, "site", "annonces");
+  const snap = await F.getDoc(ref), liste = (snap.exists() && snap.data().liste) || {};
+  const id = "a" + Date.now().toString(36);
+  liste[id] = { titre, texte, le: Date.now(), notif: !!notif };
+  const garder = Object.entries(liste).sort((a, b) => (b[1].le || 0) - (a[1].le || 0)).slice(0, 20); // 20 dernières
+  await F.setDoc(ref, { liste: Object.fromEntries(garder), majLe: F.serverTimestamp() });
+  ecrire("annonces", Object.fromEntries(garder));
+  return id;
+}
+/** Admin : retire une annonce (elle disparaît de l'accueil ; une notification déjà partie reste sur les appareils). */
+export async function retirerAnnonce(id) {
+  exigerComptes();
+  const { F, db } = fb, ref = F.doc(db, "site", "annonces");
+  const snap = await F.getDoc(ref), liste = (snap.exists() && snap.data().liste) || {};
+  delete liste[id];
+  await F.setDoc(ref, { liste, majLe: F.serverTimestamp() });
+  ecrire("annonces", liste);
+}
+const CLE_JETON_GH = "jeton-github";
+export const jetonGithub = () => { try { return localStorage.getItem(CLE_JETON_GH) || ""; } catch { return ""; } };
+export function definirJetonGithub(j) { try { if (j) localStorage.setItem(CLE_JETON_GH, String(j).trim()); else localStorage.removeItem(CLE_JETON_GH); } catch {} }
+/** Admin : lance tout de suite l'envoi des notifications d'annonces (workflow annonces.yml sur main). */
+export async function envoyerAnnoncesMaintenant(jeton = jetonGithub()) {
+  if (!jeton) throw Object.assign(new Error("Aucun jeton GitHub sur cet appareil."), { code: "annonce/jeton" });
+  const rep = await fetch("https://api.github.com/repos/Hephh/EOPourLesNuls/actions/workflows/annonces.yml/dispatches", {
+    method: "POST", headers: { authorization: "Bearer " + jeton, accept: "application/vnd.github+json", "content-type": "application/json" },
+    body: JSON.stringify({ ref: "main" }),
+  });
+  if (rep.status === 204) return true;
+  const t = rep.status === 401 ? "Jeton GitHub refusé (expiré ou mal copié)." : rep.status === 403 || rep.status === 404 ? "Jeton GitHub sans le droit « Actions : lecture et écriture » sur le dépôt, ou workflow pas encore sur main." : "GitHub a répondu " + rep.status + ".";
+  throw Object.assign(new Error(t), { code: "annonce/github" });
 }
 
 const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*EOPour les nuls.*$/i, ""), 80) || "Page";

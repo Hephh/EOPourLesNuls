@@ -69,7 +69,7 @@ self.addEventListener("fetch", (e) => {
   })());
 });
 
-/* Notification « Il reste 10 min » avant la fin d'un cours (Réglages ▸ Fin de cours), envoyée par .github/notifications.js. */
+/* Notifications « Il reste 10 min » (Réglages ▸ Fin de cours) et annonces de l'admin (Réglages ▸ Annonces), envoyées par .github/notifications.js. */
 self.addEventListener("push", (e) => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch { d = { corps: e.data ? e.data.text() : "" }; }

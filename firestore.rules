@@ -226,7 +226,9 @@ service cloud.firestore {
     match /notifs/{id} {
       allow read, delete: if request.auth != null && (resource.data.uid == request.auth.uid || estAdmin());
       allow create, update: if membre() && request.resource.data.uid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['uid', 'cal', 'abo', 'le'])
+        && request.resource.data.keys().hasOnly(['uid', 'cal', 'abo', 'fin', 'ann', 'le'])
+        && (!('fin' in request.resource.data) || request.resource.data.fin is bool)
+        && (!('ann' in request.resource.data) || request.resource.data.ann is bool)
         && request.resource.data.cal is string && request.resource.data.cal.size() <= 24
         && request.resource.data.abo is map && request.resource.data.abo.keys().hasOnly(['endpoint', 'p256dh', 'auth'])
         && request.resource.data.abo.endpoint is string && request.resource.data.abo.endpoint.size() <= 800
@@ -234,6 +236,14 @@ service cloud.firestore {
         && request.resource.data.abo.p256dh is string && request.resource.data.abo.p256dh.size() <= 200
         && request.resource.data.abo.auth is string && request.resource.data.abo.auth.size() <= 60
         && request.resource.data.le == request.time;
+    }
+    // Annonces de l'admin (bandeau de l'accueil et notification) : lues par les membres, écrites par l'admin ;
+    // le champ envoi de chaque annonce est écrit par .github/notifications.js (compte de service, hors règles).
+    match /site/annonces {
+      allow read: if membre();
+      allow create, update: if estAdmin()
+        && request.resource.data.keys().hasOnly(['liste', 'majLe'])
+        && request.resource.data.liste is map && request.resource.data.liste.size() <= 20;
     }
     match /site/vapid {
       allow read: if request.auth != null;

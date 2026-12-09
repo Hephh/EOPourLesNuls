@@ -1,0 +1,45 @@
+# Annonces de l'admin (Admin ▸ Site ▸ Annonces) : envoi immédiat des notifications en attente, lancé par le site
+# (bouton Publier, avec un jeton GitHub enregistré sur l'appareil de l'admin) ou à la main (onglet Actions ▸ Run workflow).
+# Sans jeton, les annonces partent au passage suivant du workflow « Notifications de fin de cours ». Voir .github/notifications.js.
+name: Annonces
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: annonces
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  envoyer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Vérifier la clé
+        id: cle
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLE" ]; then echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT absent."; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.cle.outputs.ok == '1'
+        with:
+          sparse-checkout: .github
+
+      - uses: actions/setup-node@v4
+        if: steps.cle.outputs.ok == '1'
+        with:
+          node-version: 20
+
+      - name: Envoyer
+        if: steps.cle.outputs.ok == '1'
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          npm install --silent --no-audit --no-fund --prefix "$RUNNER_TEMP/np" web-push@3.6.7
+          export NODE_PATH="$RUNNER_TEMP/np/node_modules"
+          node .github/notifications.js --annonces

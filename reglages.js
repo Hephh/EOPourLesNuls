@@ -175,6 +175,7 @@
     vibrations: true,
     objectif: 3,              // QCM terminés par jour
     notifFin: false,          // notification « Il reste 10 min » avant la fin des cours (cet appareil)
+    notifAnn: null,           // annonces de l'admin en notification (null = comme la fin de cours)
     fun: null                 // mode fun (série, objectif…) : null = pas encore demandé, true, false
   };
   var sombreSysteme = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;

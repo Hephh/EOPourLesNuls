@@ -1975,3 +1975,11 @@ dialog.modal.modal-journal { width: min(640px, calc(100vw - 32px)); }
 .notif-etat { margin: 0; padding: 0 16px 14px 56px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
 .notif-etat.erreur { color: var(--ko); }
 
+
+/* Annonces de l'admin (Admin ▸ Site ▸ Annonces) : bandeau de l'accueil et liste de l'admin */
+.annonce-txt small.sub { font-size: .8rem; }
+.annonces-adm { display: grid; gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; }
+.annonces-adm li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+.annonces-adm li > div { display: grid; gap: 2px; min-width: 0; }
+.annonces-adm span { white-space: pre-line; overflow-wrap: anywhere; }
+.annonces-adm small { color: var(--muted); }
