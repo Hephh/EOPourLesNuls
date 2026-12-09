@@ -325,7 +325,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   l'écran d'accueil, iOS 16.4+, refuse, non), `activerNotifFin(permission demandée au clic)`, `desactiverNotifFin`, `majNotifFin` (une fois par
   onglet et après un changement de calendrier) ; `notifs/{empreinte de l'adresse}` = `{ uid, cal, abo: { endpoint, p256dh, auth }, le }`, effacé à
   la déconnexion et avec le compte ; clé publique `site/vapid`. sw.js : `push` (notification, icône `icones/icone-192.png`, badge Android
-  `icones/badge-96.png`) et `notificationclick`. Envoi : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 30 min de 5 h à 21 h,
+  `icones/badge-96.png`) et `notificationclick`. Envoi : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 10 min de 5 h à 21 h (GitHub saute souvent des passages ; un seul passage avait tourné le 09/12/2026),
   lundi au samedi, **seulement depuis main**) lance `.github/notifications.js` avec le secret `FIREBASE_SERVICE_ACCOUNT` (rôle Firestore
   nécessaire : « Utilisateur Cloud Datastore ») : chaque passage attend l'heure exacte (fin − 30, 20, 10 min) des cours, TD et « autre » non annulés des
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans

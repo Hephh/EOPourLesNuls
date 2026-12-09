@@ -1,12 +1,12 @@
 # Notifications « Il reste 10 min » avant la fin des cours (Réglages ▸ Fin de cours). Voir .github/notifications.js.
-# Toutes les 30 min de 5 h à 21 h (heure de Paris, en hiver) du lundi au samedi ; chaque passage attend l'heure exacte de chaque envoi
+# Toutes les 10 min de 5 h à 21 h (heure de Paris, en hiver) du lundi au samedi ; chaque passage attend l'heure exacte de chaque envoi
 # des 40 minutes qui suivent. Les tâches planifiées de GitHub ne tournent que sur la branche main.
 # « Run workflow » (onglet Actions) avec un identifiant de compte : notification d'essai immédiate sur ses appareils.
 name: Notifications de fin de cours
 
 on:
   schedule:
-    - cron: '7,37 4-19 * * 1-6'
+    - cron: '*/10 4-19 * * 1-6'
   workflow_dispatch:
     inputs:
       essai:
