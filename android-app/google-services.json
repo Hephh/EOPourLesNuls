@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "32324854292-0ahic527kh960hsh68dc75o4fopel0ik.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.eopourlesnuls",
+            "certificate_hash": "e89facc3a5a3438ff86da2359a46af1379f0a22d"
+          }
+        },
+        {
           "client_id": "32324854292-t0kes6fpoq8qi9k6up3378pb5t67mj0r.apps.googleusercontent.com",
           "client_type": 3
         }
