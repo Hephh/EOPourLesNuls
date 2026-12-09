@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=57">
+<link rel="stylesheet" href="style.css?v=58">
 </head>
 <body class="app">
 
@@ -1303,6 +1303,32 @@ function ouvrirPalette() {
 }
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirPaletteAvecLexique(); }
+});
+/* Navigation au clavier : « g » puis une lettre ouvre une page, « ? » liste les raccourcis. Inactif dans un champ, une fenêtre ouverte ou avec Ctrl, Cmd, Alt. */
+const RACCOURCIS_PAGES = [["a", "accueil", "Aujourd'hui (calendrier)"], ["c", "cours", "Mes cours"], ["r", "revoir", "À revoir"], ["e", "erreurs", "Mes erreurs"], ["f", "favoris", "Favoris"], ["p", "profil", "Profil"], ["s", "reglages", "Réglages"]];
+let attenteG = 0;
+function aideClavier() {
+  const l = (t, d) => `<li><span class="ligne-txt">${d}</span><span>${t}</span></li>`;
+  ouvrirModal(`<h3>Raccourcis clavier</h3>
+    <ul class="aide-clavier">
+      ${l("<kbd>Ctrl</kbd> <kbd>K</kbd>", "Recherche rapide")}
+      ${RACCOURCIS_PAGES.map(([k, , nom]) => l(`<kbd>G</kbd> puis <kbd>${k.toUpperCase()}</kbd>`, nom)).join("")}
+      ${l("<kbd>/</kbd>", "Chercher dans le calendrier")}
+      ${l("<kbd>←</kbd> <kbd>→</kbd>", "Période précédente ou suivante")}
+      ${l("<kbd>T</kbd>", "Revenir à aujourd'hui")}
+      ${l("<kbd>?</kbd>", "Afficher cette aide")}
+      ${l("<kbd>Échap</kbd>", "Fermer une fenêtre")}
+    </ul>
+    <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`);
+}
+document.addEventListener("keydown", (ev) => {
+  if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+  if (ev.key === "?") { ev.preventDefault(); aideClavier(); return; }
+  if (Date.now() < attenteG) {
+    attenteG = 0;
+    const p = RACCOURCIS_PAGES.find(([k]) => k === ev.key.toLowerCase());
+    if (p) { ev.preventDefault(); location.hash = "#" + p[1]; }
+  } else if (ev.key.toLowerCase() === "g") attenteG = Date.now() + 1500;
 });
 /** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC) sont chargés à la première ouverture, puis la recherche s'ouvre. */
 function ouvrirPaletteAvecLexique() {
