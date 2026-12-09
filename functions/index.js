@@ -6,6 +6,7 @@
 // prive/envois = { dernier (ms), vu (ms) } : dernier rappel envoyé (pas de doublon) et signe de vie (GitHub Actions ne double plus l'envoi).
 // Lectures limitées pour le quota gratuit : abonnements et calendriers gardés 5 min en mémoire, relus juste avant un envoi.
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { onCall } = require("firebase-functions/v2/https");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
@@ -110,8 +111,20 @@ async function envoyer(n, message, options = { TTL: 600, urgency: "high", topic:
 // notifications de l'admin à une personne (envois/{id}, écrits depuis Admin ▸ Personnes ▸ fiche)
 async function fileAdmin() {
   const file = await db.collection("envois").where("fait", "==", false).limit(20).get();
-  for (const d of file.docs) {
-    const e = d.data();
+  for (const d of file.docs) await traiterEnvoi(d.ref);
+}
+
+// un envoi : réservé par transaction (fait: "encours") pour qu'un seul des deux chemins (bouton de l'admin, minuterie) l'envoie
+async function traiterEnvoi(ref) {
+  const pris = await db.runTransaction(async (t) => {
+    const d = await t.get(ref);
+    if (!d.exists || d.data().fait !== false) return null;
+    t.update(ref, { fait: "encours" });
+    return d.data();
+  });
+  if (!pris) return false;
+  const e = pris;
+  {
     await cles();
     const abos = [
       ...(await db.collection("notifs").where("uid", "==", e.uid).get()).docs.map((x) => ({ id: x.id, col: "notifs", ...x.data() })).filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth),
@@ -121,11 +134,12 @@ async function fileAdmin() {
     const erreurs = [];
     for (const a of abos) {
       envoyer.erreur = "";
-      if (await envoyer(a, { titre: e.titre || "EOPour les nuls", corps: e.corps || "", tag: "admin-" + d.id, url: "./#accueil" }, { TTL: 2419200, urgency: "high" })) n++; // gardée 4 semaines par le service de notifications : reçue même après plusieurs jours hors ligne ou un redémarrage
+      if (await envoyer(a, { titre: e.titre || "EOPour les nuls", corps: e.corps || "", tag: "admin-" + ref.id, url: "./#accueil" }, { TTL: 2419200, urgency: "high" })) n++; // gardée 4 semaines par le service de notifications : reçue même après plusieurs jours hors ligne ou un redémarrage
       else if (envoyer.erreur) erreurs.push(envoyer.erreur.trim());
     }
-    await d.ref.update({ fait: true, envoyes: n, appareils: abos.length, erreurs: erreurs.slice(0, 5), envoyeLe: new Date() });
+    await ref.update({ fait: true, envoyes: n, appareils: abos.length, erreurs: erreurs.slice(0, 5), envoyeLe: new Date() });
   }
+  return true;
 }
 
 // annonces de l'admin à notifier (site/annonces.liste.<id> : notif sans envoi, moins de 2 jours) : appareils avec ann !== false ;
@@ -172,4 +186,12 @@ exports.finDeCours = onSchedule({ schedule: "* * * * *", timeZone: "Europe/Paris
   dernier = Math.max(...dus.map((f) => f.t));
   await db.doc("prive/envois").set({ dernier, vu: Date.now() }, { merge: true });
   console.log(n, "notification(s) envoyée(s)");
+});
+
+// envoi immédiat depuis le bouton de l'admin : l'envoi (envois/{id}) est d'abord écrit par l'admin (règles Firestore : lui seul peut le créer),
+// cette fonction ne fait que le remettre tout de suite au lieu d'attendre la minuterie ; sans effet sur un envoi déjà traité
+exports.envoyerNotif = onCall({ region: "europe-west1", memory: "256MiB", maxInstances: 5 }, async (req) => {
+  const id = req.data && req.data.id;
+  if (!req.auth || typeof id !== "string" || !/^[A-Za-z0-9]{10,40}$/.test(id)) return { ok: false };
+  return { ok: await traiterEnvoi(db.collection("envois").doc(id)) };
 });

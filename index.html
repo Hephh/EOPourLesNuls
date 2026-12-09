@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=73";
+import * as C from "./compte.js?v=74";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -2737,11 +2737,11 @@ function formNotif(l) {
       const corps = $("#nf-corps", f).value.trim();
       if (!corps) return dire("Message à écrire.", true);
       ok.disabled = true;
-      dire("En file d'attente : envoi en moins d'une minute…");
+      dire("Envoi en cours…");
       try {
         const id = await C.envoyerNotifMembre(l.uid, $("#nf-titre", f).value, corps);
         arret = C.suivreEnvoi(id, (r) => {
-          if (!r.fait) return;
+          if (r.fait !== true) return;
           arret(); clearTimeout(delai); ok.disabled = false;
           if (r.envoyes) dire(`Envoyée sur ${r.envoyes} appareil${r.envoyes > 1 ? "s" : ""}.`);
           else dire(r.appareils ? "Envoi refusé par les appareils" + (r.erreurs && r.erreurs.length ? " (" + r.erreurs.join(" ; ") + ")" : "") + ". Abonnement expiré : réactiver la notification dans Réglages de l'appareil." : "Aucun appareil abonné : rien n'a été envoyé.", true);

@@ -1040,7 +1040,7 @@ export async function personnesEnLigne() {
   return (await F.getDocs(q)).docs.map((d) => ({ uid: d.id, le: d.data().vuLe && d.data().vuLe.toMillis ? d.data().vuLe.toMillis() : Date.now(), ou: String(d.data().ou || "").slice(0, 80) })).sort((a, b) => b.le - a.le);
 }
 /* Notification envoyée par l'admin à une personne (demande du 09/12/2026) : envois/{id} = { uid, titre, corps, fait, le },
-   remis par la fonction Firebase finDeCours (moins d'une minute) à tous les appareils abonnés de la personne, puis complété par
+   remis tout de suite par la fonction envoyerNotif (appelée par le bouton), sinon par finDeCours (moins d'une minute) à tous les appareils abonnés de la personne, puis complété par
    { fait: true, envoyes, appareils, envoyeLe }. */
 /** Admin : nombre d'appareils abonnés aux notifications d'un compte. */
 export async function appareilsNotif(uid) {
@@ -1055,6 +1055,8 @@ export async function envoyerNotifMembre(uid, titre, corps) {
   const ref = await F.addDoc(F.collection(db, "envois"), {
     uid, titre: String(titre || "").trim().slice(0, 60) || "EOPour les nuls", corps: String(corps || "").trim().slice(0, 180), fait: false, le: F.serverTimestamp(),
   });
+  // remise immédiate par la fonction envoyerNotif ; en cas d'échec, la minuterie (chaque minute) prend le relais
+  import(CDN + "firebase-functions.js").then((Fn) => Fn.httpsCallable(Fn.getFunctions(fb.App.getApp(), "europe-west1"), "envoyerNotif")({ id: ref.id })).catch(() => {});
   return ref.id;
 }
 /** Suit un envoi : cb({ fait, envoyes, appareils }) à chaque changement ; renvoie la fonction d'arrêt. */
