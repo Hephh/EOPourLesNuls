@@ -69,6 +69,18 @@ export const OUTILS = [
     lienCategorie: "#fiches/"
   },
   {
+    id: "biophysique",
+    titre: "Biophysique",
+    annee: "P2",
+    matiere: "Biophysique",
+    type: "P1 et P2, 163 QCM, examen blanc",
+    description: "Questions du partiel : P2 (énergie, travail et puissance ; ondes ; chaleur) et sujet de P1, révisables ensemble ou séparément. QCM corrigés, examen blanc, tableaux à connaître, questions à rédiger et cartes.",
+    fichier: "outils/biophysique.html",
+    emoji: "⚛️",
+    categories: [["energie", "Énergie, travail et puissance (P2)"], ["ondes", "Ondes (P2)"], ["chaleur", "Chaleur (P2)"], ["histoire", "Histoire des sciences (P1)"], ["calcul", "Kit de survie en calcul (P1)"], ["mouvement", "Mouvements, forces et couples (P1)"], ["grandeurs", "Grandeurs fondamentales (P1)"]],
+    lienCategorie: "#resume/"
+  },
+  {
     id: "duodenum",
     titre: "Duodénum",
     annee: "P2",

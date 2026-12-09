@@ -170,6 +170,15 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   barème du sujet 1) ; 20 dernières copies dans `S.cc`, note par `enregistrerScore(id, note, 20)`.
   Progression : localStorage `anat-snc` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc`, réglage `anat-snc-aide` ; `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC` d'index.html). Écarts entre cours, notes et
   manuels : « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
+- **Biophysique** (P2, matière Biophysique ; créé le 09/12/2026 : « les questions qui vont tomber au partiel de 2e année mais le sujet de P1 tombe aussi,
+  réviser les 2 d'un coup ») : `outils/biophysique.html` + dossier `outils/biophysique/` : `donnees.js` (`window.BIOPHY` : 7 chapitres, `H.annee` P1 ou P2 par
+  chapitre ; 163 QCM `p2-1`…`p2-125` (document P2 de novembre, cours 5 à 7, sans corrigé : réponses établies d'après ses tableaux et le calcul) et
+  `p1-1`…`p1-38` (document P1 d'avril, réponses surlignées) ; propositions avec « * » devant = exacte ; note `{ v: à vérifier, c: corrigé }` ;
+  `H.redigees` questions à rédiger, `H.tableaux` tableaux à connaître, `H.essentiel`, `H.questions()` pour revision.html (`MODULES_CAS`)), `app.js`
+  (moteur réduit, mise en page de la physiologie du SN : CSS `viscere/style.css` + `physio-sn/style.css` + `biophysique/style.css`), onglets Résumé,
+  QCM (entraînement, Mes erreurs, examen blanc), Cartes (questions à rédiger, lignes des tableaux). Choix « P1 et P2 », « P2 » ou « P1 » commun aux
+  onglets (localStorage `biophysique-annee`). Progression : localStorage `biophysique` (synchronisée par `enregistrerModule`), maîtrise
+  `maitrise:biophysique`. Écarts : « À vérifier » ou « Corrigé » (Gödel, nombres décimaux, mole, poids de la tête, Q68, Q116), jamais en silence.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,

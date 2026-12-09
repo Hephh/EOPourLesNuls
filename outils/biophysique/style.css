@@ -1,0 +1,16 @@
+/* Biophysique : compléments à viscere/style.css et physio-sn/style.css (même mise en page que la physiologie du SN) */
+.bp-annee{margin:4px 0 10px}
+.bp-ch{scroll-margin-top:72px}
+.bp-an{margin:0;color:var(--accent-ink);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.bp-ch>h3{margin:2px 0 8px;font-size:1.08rem}
+.bp-tab{margin-top:16px}
+.bp-tab h4{margin:0 0 4px;font-size:.95rem}
+.bp-tab td:first-child{font-weight:650}
+.bp-tab table{font-variant-numeric:tabular-nums}
+.bp-note{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--ko);border-radius:0 8px 8px 0;background:var(--bg-2);font-size:.9rem}
+.bp-note b{margin-right:6px;color:var(--ko)}
+.bp-note.corr{border-left-color:var(--accent)}
+.bp-note.corr b{color:var(--accent-ink)}
+.bp-ch .btns{margin-top:12px}
+.bp-kv{display:block;margin-top:6px}
+.bp-kv small{display:block;color:var(--muted);font-size:.8rem}

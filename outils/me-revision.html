@@ -37,7 +37,7 @@
 <script src="me-revision/app.js?v=9"></script>
 <script type="module">
 // Comptes du site : score des séries et activité du jour (objectif, série 🔥).
-import * as Compte from "../compte.js?v=55";
+import * as Compte from "../compte.js?v=56";
 window.Compte = Compte;
 // Catégories masquées et images choisies par l'admin (Admin ▸ Organisation)
 new MutationObserver(() => Compte.hydraterMedias(document.body)).observe(document.body, { childList: true, subtree: true });
