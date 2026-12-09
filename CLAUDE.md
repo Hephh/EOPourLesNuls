@@ -339,6 +339,17 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
   `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
   identifiant de compte. Mention dans À propos ▸ Données. Sur ordinateur, le navigateur doit être ouvert (même sans onglet du site).
+- **Appli Android** (demande du 09/12/2026 : « je veux bien apk », car les notifications du navigateur expirent) : dossier `android-app/` (exception à « pas de npm » comme `functions/`,
+  ignoré par firebase.json) = coque **Capacitor 6** qui affiche le site en ligne (`server.url` = `https://eopourlesnuls.web.app`, le site se met à jour sans republier l'APK) ;
+  `.github/workflows/android.yml` (« Appli Android » : Run workflow, ou push sur main touchant `android-app/`) génère le projet (`cap add android`), y copie `android-app/google-services.json`
+  (**à fournir une fois** : Firebase ▸ Paramètres du projet ▸ Android, package `app.eopourlesnuls`), icônes tirées de `icones/`, signe en debug (clé gardée en cache) et publie
+  `https://github.com/Hephh/EOPourLesNuls/releases/download/apk/EOPourLesNuls.apk` (installation hors Play Store). Notifications par **FCM** (`@capacitor/push-notifications`) :
+  compte.js `appliAndroid()`, `jetonNatif`, `enregistrerNatif` → `appareils/{id}` = `{ uid, cal, token, fin, ann, le }` (id aléatoire `appareil-id`, règle `match /appareils/{id}`, **à republier**) ;
+  `notifFinPossible`, `activerNotifFin`, `desactiverNotif(Fin)`, `majNotifFin` ont une branche native (jeton relu à chaque ouverture) ; `permissionNotif` / `demanderNotif` remplacent
+  `Notification.*` dans index.html (l'API n'existe pas dans la WebView) ; pas de « Voir un aperçu » dans l'appli. functions/index.js : `envoyer` envoie un message FCM
+  (priorité haute, TTL = durée de garde, canal « rappels », icône `ic_stat`) quand le document porte un `token`, sinon Web Push ; jeton refusé = document effacé.
+  **Limite : Google refuse la connexion par fenêtre dans une WebView** : dans l'appli, connexion par e-mail et mot de passe seulement (message sous le bouton Google).
+  Navigateur et appli peuvent coexister : un appareil peut avoir les deux abonnements.
 - **Annonces** (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») : Admin ▸ Site ▸ Annonces (`formAnnonce`) : titre
   (≤ 60), message (≤ 300), « Envoyer une notification ». Admin ▸ Site ▸ Historique des annonces (`historiqueAnnonces`, demande du 09/12/2026 : « voir
   l'historique et supprimer les notif ») : date, « Sur l'accueil », état de l'envoi, Supprimer, Tout supprimer (`retirerAnnonce(id | null)`) ; une

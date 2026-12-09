@@ -8,6 +8,7 @@
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore } = require("firebase-admin/firestore");
+const { getMessaging } = require("firebase-admin/messaging");
 const crypto = require("crypto");
 const webpush = require("web-push");
 
@@ -52,8 +53,11 @@ async function cles() {
 
 async function charger(forcer) {
   if (!forcer && Date.now() - memo.t < CACHE_MS) return memo;
-  const abos = (await db.collection("notifs").get()).docs.map((d) => ({ id: d.id, ...d.data() }))
-    .filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth);
+  // navigateurs (notifs : Web Push) et appli Android (appareils : jeton FCM)
+  const abos = [
+    ...(await db.collection("notifs").get()).docs.map((d) => ({ id: d.id, col: "notifs", ...d.data() })).filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth),
+    ...(await db.collection("appareils").get()).docs.map((d) => ({ id: d.id, col: "appareils", ...d.data() })).filter((n) => typeof n.token === "string" && n.token),
+  ];
   const cals = {};
   for (const cal of new Set(abos.map((n) => n.cal || ""))) {
     const d = await db.doc(cal ? "calendriers/" + cal : "site/calendrier").get();
@@ -81,13 +85,24 @@ function rappels(cals, depuis, jusque) {
 
 async function envoyer(n, message, options = { TTL: 600, urgency: "high", topic: "fincours" }) {
   try {
+    if (n.token) {
+      // appli Android : Firebase Cloud Messaging, priorité haute (réveille un téléphone en veille), gardé TTL secondes
+      await getMessaging().send({
+        token: n.token,
+        notification: { title: message.titre, body: message.corps },
+        data: { url: message.url || "", tag: message.tag || "" },
+        android: { priority: "high", ttl: (options.TTL || 600) * 1000, notification: { channelId: "rappels", tag: message.tag || "eo", icon: "ic_stat", color: "#585ced" } },
+      });
+      return true;
+    }
     await webpush.sendNotification({ endpoint: n.abo.endpoint, keys: { p256dh: n.abo.p256dh, auth: n.abo.auth } },
       JSON.stringify(message), options);
     return true;
   } catch (e) {
-    envoyer.erreur = (e.statusCode || "") + " " + String(e.body || e.message).slice(0, 100); // lu par fileAdmin (affiché dans l'admin)
-    if (e.statusCode === 404 || e.statusCode === 410) await db.doc("notifs/" + n.id).delete().catch(() => {});
-    else console.warn("Envoi refusé", e.statusCode || "", String(e.body || e.message).slice(0, 160));
+    const code = e.statusCode || e.code || "";
+    envoyer.erreur = code + " " + String(e.body || e.message).slice(0, 100); // lu par fileAdmin (affiché dans l'admin)
+    if (code === 404 || code === 410 || code === "messaging/registration-token-not-registered" || code === "messaging/invalid-registration-token") await db.doc((n.col || "notifs") + "/" + n.id).delete().catch(() => {});
+    else console.warn("Envoi refusé", code, String(e.body || e.message).slice(0, 160));
     return false;
   }
 }
@@ -98,8 +113,10 @@ async function fileAdmin() {
   for (const d of file.docs) {
     const e = d.data();
     await cles();
-    const abos = (await db.collection("notifs").where("uid", "==", e.uid).get()).docs.map((x) => ({ id: x.id, ...x.data() }))
-      .filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth);
+    const abos = [
+      ...(await db.collection("notifs").where("uid", "==", e.uid).get()).docs.map((x) => ({ id: x.id, col: "notifs", ...x.data() })).filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth),
+      ...(await db.collection("appareils").where("uid", "==", e.uid).get()).docs.map((x) => ({ id: x.id, col: "appareils", ...x.data() })).filter((n) => typeof n.token === "string" && n.token),
+    ];
     let n = 0;
     const erreurs = [];
     for (const a of abos) {

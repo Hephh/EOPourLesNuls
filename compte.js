@@ -725,8 +725,48 @@ async function journaliser(type, quoi, detail) {
    Abonnement Web Push du navigateur (clé publique site/vapid) gardé dans notifs/{empreinte de l'adresse} = { uid, cal, abo, le } ;
    envoyé par .github/notifications.js (GitHub Actions, toutes les 30 min). iPhone : seulement depuis l'appli installée (iOS 16.4+). */
 const CLE_NOTIF = "notif-fin-id";
+/* Appli Android (dossier android-app/, coque Capacitor qui affiche le site) : notifications par Firebase Cloud Messaging, bien plus fiables que le
+   navigateur (jeton géré par Google Play services, message gardé jusqu'à 4 semaines, reçu après un redémarrage sans ouvrir l'appli).
+   `appareils/{id}` = { uid, cal, token, fin, ann, le } ; id aléatoire propre à l'installation (localStorage appareil-id). */
+export const appliAndroid = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const pushNatif = () => window.Capacitor.Plugins.PushNotifications;
+/** Autorisation des notifications : « granted » dans l'appli une fois activées, sinon celle du navigateur. */
+export const permissionNotif = () => (appliAndroid() ? (localStorage.getItem("notif-natif") === "1" ? "granted" : "default") : Notification.permission);
+export const demanderNotif = () => (appliAndroid() ? Promise.resolve("default") : Notification.requestPermission());
+let natifEcoute = false;
+async function jetonNatif(demander) {
+  const P = pushNatif();
+  const droit = await (demander ? P.requestPermissions() : P.checkPermissions());
+  if (droit.receive !== "granted") {
+    try { localStorage.removeItem("notif-natif"); } catch {}
+    if (demander) throw Object.assign(new Error("Notifications refusées : les autoriser dans Paramètres du téléphone ▸ Applications ▸ EOPour les nuls ▸ Notifications."), { code: "notif/refus" });
+    return null;
+  }
+  if (!natifEcoute) {
+    natifEcoute = true;
+    // appli ouverte : Android n'affiche rien tout seul, la fenêtre d'annonce du site prend le relais
+    P.addListener("pushNotificationReceived", (n) => { try { fenetreAnnonce({ titre: n.title || "", texte: n.body || "", le: Date.now() }); } catch {} });
+    P.addListener("pushNotificationActionPerformed", (a) => { const u = a && a.notification && a.notification.data && a.notification.data.url; if (u && /^\.\/#/.test(u)) location.hash = u.slice(2); });
+  }
+  try { await P.createChannel({ id: "rappels", name: "Rappels et annonces", description: "Fin de cours, annonces et messages", importance: 5, visibility: 1, vibration: true }); } catch {}
+  return new Promise((ok, non) => {
+    const fin = setTimeout(() => non(Object.assign(new Error("Google Play services ne répond pas : vérifier la connexion internet et que Google Play services est à jour."), { code: "notif/inscription" })), 25000);
+    Promise.all([
+      P.addListener("registration", (j) => { clearTimeout(fin); ok(j.value); }),
+      P.addListener("registrationError", (e) => { clearTimeout(fin); non(Object.assign(new Error("Inscription refusée : " + ((e && e.error) || "erreur")), { code: "notif/inscription" })); }),
+    ]).then((ls) => { const t = setTimeout(() => ls.forEach((l) => l.remove()), 26000); void t; P.register(); });
+  });
+}
+async function enregistrerNatif(jeton, force) {
+  const q = quoiNotif(force), { F, db } = fb;
+  let id = localStorage.getItem("appareil-id");
+  if (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("appareil-id", id); }
+  await F.setDoc(F.doc(db, "appareils", id), { uid: courant.uid, cal: calendrierSuivi(), token: jeton, fin: q.fin, ann: q.ann, le: F.serverTimestamp() });
+  try { localStorage.setItem("notif-natif", "1"); localStorage.setItem("natif-jeton", jeton); } catch {}
+}
 /** "ok", "ios" (à installer d'abord sur l'écran d'accueil), "refuse" (bloquées dans le navigateur) ou "non" (navigateur sans notifications). */
 export function notifFinPossible() {
+  if (appliAndroid()) return "ok";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
     return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : "non";
   return Notification.permission === "denied" ? "refuse" : "ok";
@@ -783,6 +823,13 @@ export async function activerNotifFin(permission, etape = () => {}, force = { fi
     exigerComptes();
     if (!courant) throw Object.assign(new Error("Connexion nécessaire."), { code: "notif/connexion" });
     if (OBS) throw Object.assign(new Error("Indisponible en observation."), { code: "notif/observation" });
+    if (appliAndroid()) {
+      etape("Autorisation d'Android…");
+      const jeton = await jetonNatif(true);
+      etape("Enregistrement…");
+      await avecDelai(enregistrerNatif(jeton, force), 15000, "Enregistrement impossible (connexion internet ?).", "notif/enregistrement");
+      return;
+    }
     etape("Autorisation du navigateur…");
     // déjà autorisé : pas de demande. Sinon la demande peut rester sans réponse (Chrome la cache dans une appli installée) :
     // après 8 s on tente quand même l'inscription, qui réussit si l'autorisation a été donnée dans les réglages.
@@ -807,7 +854,7 @@ export async function activerNotifFin(permission, etape = () => {}, force = { fi
   } catch (e) {
     console.warn("Notification de fin de cours :", e);
     let diag = "";
-    try {
+    if (!appliAndroid()) try {
       const reg = await avecDelai(navigator.serviceWorker.getRegistration(), 3000, "", "x");
       const etat = reg && reg.pushManager.permissionState ? await avecDelai(reg.pushManager.permissionState({ userVisibleOnly: true }), 3000, "", "x") : "?";
       const appli = matchMedia("(display-mode: standalone)").matches ? "appli" : "navigateur";
@@ -819,6 +866,9 @@ export async function activerNotifFin(permission, etape = () => {}, force = { fi
 /** Coupe une sorte de notification (force = { fin: false } ou { ann: false }) ; l'appareil reste abonné si l'autre reste active. */
 export async function desactiverNotif(force) {
   const q = quoiNotif(force);
+  if ((q.fin || q.ann) && fb && courant && !OBS && appliAndroid()) {
+    try { const j = localStorage.getItem("natif-jeton"); if (j) { await enregistrerNatif(j, force); return; } } catch {}
+  }
   if ((q.fin || q.ann) && fb && courant && !OBS) {
     try { const abo = await abonnement(false); if (abo) { await enregistrerAbonnement(abo, force); return; } } catch {}
   }
@@ -827,6 +877,11 @@ export async function desactiverNotif(force) {
 /** Désactive toute notification sur cet appareil (abonnement du navigateur et document retirés). */
 export async function desactiverNotifFin() {
   if (!fb) return;
+  if (appliAndroid()) {
+    let nid = null; try { nid = localStorage.getItem("appareil-id"); localStorage.removeItem("notif-natif"); localStorage.removeItem("natif-jeton"); } catch {}
+    if (nid && courant && !OBS) await fb.F.deleteDoc(fb.F.doc(fb.db, "appareils", nid)).catch(() => {});
+    return;
+  }
   let id = null;
   try { id = localStorage.getItem(CLE_NOTIF); localStorage.removeItem(CLE_NOTIF); } catch {}
   try {
@@ -841,7 +896,13 @@ export async function majNotifFin(forcer) {
   if (OBS || !fb || !courant || refus || !window.Reglages) return;
   const q = quoiNotif();
   if (!q.fin && !q.ann) return;
-  if (notifFinPossible() !== "ok" || Notification.permission !== "granted") return;
+  if (notifFinPossible() !== "ok") return;
+  if (appliAndroid()) {
+    // jeton Google renouvelé et calendrier suivi tenus à jour à chaque ouverture de l'appli
+    try { const j = await jetonNatif(false); if (j) await enregistrerNatif(j); } catch (e) { console.warn("Notifications de l'appli :", e.message); }
+    return;
+  }
+  if (Notification.permission !== "granted") return;
   try {
     if (!forcer && sessionStorage.getItem("notif-fin-maj") === courant.uid) return;
     sessionStorage.setItem("notif-fin-maj", courant.uid);
@@ -985,7 +1046,8 @@ export async function personnesEnLigne() {
 export async function appareilsNotif(uid) {
   exigerComptes();
   const { F, db } = fb;
-  return (await F.getCountFromServer(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).data().count;
+  const nb = async (c) => (await F.getCountFromServer(F.query(F.collection(db, c), F.where("uid", "==", uid)))).data().count;
+  return (await nb("notifs")) + (await nb("appareils"));
 }
 export async function envoyerNotifMembre(uid, titre, corps) {
   exigerComptes();
@@ -1312,6 +1374,8 @@ export async function deconnexion() {
   if (!OBS && courant) {
     let id = null; try { id = localStorage.getItem(CLE_NOTIF); } catch {}
     if (id) await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "notifs", id)).catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
+    let aid = null; try { aid = appliAndroid() && localStorage.getItem("appareil-id"); } catch {}
+    if (aid) await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "appareils", aid)).catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
   }
   viderAppareil(); // la progression est dans le compte : on évite de la mélanger avec un autre compte
   await fb.A.signOut(fb.auth);
@@ -1534,6 +1598,7 @@ export async function supprimerDonneesMembre(uid, info) {
   await F.deleteDoc(F.doc(db, "users", uid)).catch(() => {});
   await F.deleteDoc(F.doc(db, "profils", uid)).catch(() => {});
   try { for (const d of (await F.getDocs(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).docs) await F.deleteDoc(d.ref); } catch {}
+  try { for (const d of (await F.getDocs(F.query(F.collection(db, "appareils"), F.where("uid", "==", uid)))).docs) await F.deleteDoc(d.ref); } catch {}
 }
 /** Le membre connecté (compte e-mail) change son mot de passe ; Firebase exige le mot de passe actuel. */
 export async function changerMotDePasse(ancien, nouveau) {

@@ -1,0 +1,83 @@
+# Appli Android (android-app/) : coque Capacitor autour du site, notifications Firebase Cloud Messaging.
+# Lancer à la main (onglet Actions ▸ « Appli Android » ▸ Run workflow) ou à chaque push sur main qui modifie android-app/.
+# Nécessite android-app/google-services.json (Firebase ▸ Paramètres du projet ▸ application Android « app.eopourlesnuls »).
+# Résultat : fichier APK dans la version « apk » du dépôt (…/releases/download/apk/EOPourLesNuls.apk) et en artefact du passage.
+name: Appli Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier google-services.json
+        run: |
+          if [ ! -s android-app/google-services.json ]; then
+            echo "::error::android-app/google-services.json absent : l'ajouter au dépôt (Firebase ▸ Paramètres du projet ▸ Android)."; exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # même clé de signature d'un passage à l'autre : l'APK se met à jour par-dessus l'ancien
+      - name: Clé de signature
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-debug-keystore-v1
+
+      - name: Projet Android
+        working-directory: android-app
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          cp google-services.json android/app/google-services.json
+          RES=android/app/src/main/res
+          # icône : logo du site (fond bleu nuit), icône de notification : sablier blanc
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          rm -rf "$RES"/mipmap-anydpi-v26
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            dir="$RES/mipmap-${d%%:*}"; px="${d##*:}"
+            convert ../icones/icone-maskable-512.png -resize "${px}x${px}" "$dir/ic_launcher.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            rm -f "$dir/ic_launcher_foreground.png"
+          done
+          mkdir -p "$RES/drawable"
+          convert ../icones/badge-96.png -resize 96x96 "$RES/drawable/ic_stat.png"
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+
+      - name: Construire l'APK
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug --no-daemon -q
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EOPourLesNuls-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publier la version « apk »
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk EOPourLesNuls.apk
+          gh release delete apk --cleanup-tag --yes || true
+          gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "Fichier à installer sur Android (autoriser l'installation depuis cette source). Site : https://eopourlesnuls.web.app" --target "${GITHUB_SHA}"

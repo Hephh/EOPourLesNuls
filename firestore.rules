@@ -257,6 +257,17 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['liste', 'majLe'])
         && request.resource.data.liste is map && request.resource.data.liste.size() <= 50;
     }
+    // Appli Android : jeton Firebase Cloud Messaging de l'appareil (écrit par le membre, lu par la fonction finDeCours).
+    match /appareils/{id} {
+      allow read, delete: if request.auth != null && (resource.data.uid == request.auth.uid || estAdmin());
+      allow create, update: if membre() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'cal', 'token', 'fin', 'ann', 'le'])
+        && (!('fin' in request.resource.data) || request.resource.data.fin is bool)
+        && (!('ann' in request.resource.data) || request.resource.data.ann is bool)
+        && request.resource.data.cal is string && request.resource.data.cal.size() <= 24
+        && request.resource.data.token is string && request.resource.data.token.size() <= 400
+        && request.resource.data.le == request.time;
+    }
     match /site/vapid {
       allow read: if request.auth != null;
     }

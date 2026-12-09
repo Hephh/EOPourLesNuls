@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=71";
+import * as C from "./compte.js?v=72";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -1867,7 +1867,7 @@ function formulaireConnexion() {
     <h2 id="t-connexion">${ins ? "Créer un compte" : "Se connecter"}</h2>
     <p>${ins ? "Votre progression, vos favoris et vos révisions vous suivront sur tous vos appareils." : "Retrouvez votre progression, vos favoris et vos révisions sur tous vos appareils."}</p>
     <button class="btn btn-plein btn-google" type="button" id="btn-google">${LOGO_GOOGLE}Continuer avec Google</button>
-    ${navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
+    ${C.appliAndroid() ? `<p class="astuce">Dans l'appli, Google refuse la connexion : utiliser l'adresse e-mail et le mot de passe du compte (mot de passe oublié possible).</p>` : navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
     <div class="sep">ou</div>
     <form id="form-email" novalidate>
       ${ins ? `<label class="champ-lab" for="cx-nom">Prénom ou pseudo</label><input class="champ" id="cx-nom" name="nom" maxlength="40" autocomplete="nickname">` : ""}
@@ -1922,7 +1922,7 @@ function brancherConnexion(redessiner = vueProfil) {
 let invitInstall = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invitInstall = e; majInviteInstall(); });
 window.addEventListener("appinstalled", () => { invitInstall = null; noterInvite(true); fermerInviteInstall(); toast("Application installée"); });
-const estInstallee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const estInstallee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || C.appliAndroid();
 const surIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 /* ---------- Proposition d'installation (1re visite sur téléphone) ----------
@@ -2125,7 +2125,7 @@ function vueReglages() {
   // notification « Il reste 10 min » avant la fin des cours (demande du 08/12/2026), propre à l'appareil
   let notifs = "";
   if (u && !C.observation()) {
-    const possible = C.notifFinPossible(), permis = possible === "ok" && Notification.permission === "granted";
+    const possible = C.notifFinPossible(), permis = possible === "ok" && C.permissionNotif() === "granted";
     const actif = !!r.notifFin && permis, annOn = (r.notifAnn == null ? !!r.notifFin : !!r.notifAnn) && permis;
     const detail = possible === "ios" ? (estInstallee() ? "Nécessite iOS 16.4 ou plus récent." : "Sur iPhone : ajouter d'abord le site à l'écran d'accueil (Partager ▸ Sur l'écran d'accueil), puis activer l'option depuis l'icône.")
       : possible === "refuse" ? "Notifications bloquées pour ce site dans les réglages du navigateur."
@@ -2138,7 +2138,7 @@ function vueReglages() {
       <p class="notif-etat" id="notif-etat" role="status" aria-live="polite"${notifEtat ? "" : " hidden"}>${esc(notifEtat)}</p>
       <button class="ligne" type="button" role="switch" id="notif-ann" aria-checked="${annOn}"${possible === "ok" ? "" : ' aria-disabled="true"'}>
         <span class="ligne-ico" aria-hidden="true">${ICONES.megaphone}</span>${texte("Annonces", possible === "ok" ? "Messages de l'administration (changement de salle, cours annulé, nouveauté du site), sur cet appareil." : detail)}<span class="interrupteur"></span></button>
-      ${actif || annOn ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
+      ${(actif || annOn) && !C.appliAndroid() ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
     </div>`;
   }
 
@@ -2222,7 +2222,7 @@ function vueReglages() {
     const etat = $("#notif-etat");
     const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
     if (activer) {
-      const permission = Notification.requestPermission();
+      const permission = C.demanderNotif();
       try { await C.activerNotifFin(permission, dire, { ann: true }); R.ecrire("notifAnn", true); notifEtat = ""; toast("Annonces activées"); }
       catch (e) { notifEtat = e.message || "Activation impossible"; na.removeAttribute("aria-busy"); dire(notifEtat, true); return; }
     } else {
@@ -2241,7 +2241,7 @@ function vueReglages() {
     const etat = $("#notif-etat");
     const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
     if (activer) {
-      const permission = Notification.requestPermission(); // demandée au clic (obligatoire sur iPhone)
+      const permission = C.demanderNotif(); // demandée au clic (obligatoire sur iPhone)
       try { await C.activerNotifFin(permission, dire, { fin: true }); R.ecrire("notifFin", true); notifEtat = ""; toast("Notification de fin de cours activée"); }
       catch (e) { R.ecrire("notifFin", false); notifEtat = e.message || "Activation impossible"; nf.removeAttribute("aria-busy"); dire(notifEtat, true); return; }
     } else {
