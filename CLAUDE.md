@@ -317,8 +317,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   onglet et après un changement de calendrier) ; `notifs/{empreinte de l'adresse}` = `{ uid, cal, abo: { endpoint, p256dh, auth }, le }`, effacé à
   la déconnexion et avec le compte ; clé publique `site/vapid`. sw.js : `push` (notification, icône `icones/icone-192.png`, badge Android
   `icones/badge-96.png`) et `notificationclick`. **Envoi depuis l'offre Blaze** (09/12/2026, « je peux passer à blaze ») : fonction planifiée
-  `finDeCours` de `functions/index.js` (Cloud Functions 2e génération, europe-west1, chaque minute de 5 h à 21 h du lundi au samedi, heure de
-  Paris) : envoie les rappels dus (fin − 30, 20, 10 min ; `instantParis` pour l'heure d'été), un message par appareil et par minute ; abonnements
+  `finDeCours` de `functions/index.js` (Cloud Functions 2e génération, europe-west1, chaque minute : file `envois` de l'admin, puis de 5 h à 21 h
+  du lundi au samedi, heure de Paris) : envoie les rappels dus (fin − 30, 20, 10 min ; `instantParis` pour l'heure d'été), un message par appareil et par minute ; abonnements
   et calendriers gardés 5 min en mémoire puis relus avant un envoi (quota gratuit de lectures) ; `prive/envois` = `{ dernier, vu }` ; clés
   VAPID créées si besoin. Publiée par `.github/workflows/fonctions.yml` (push sur main qui touche `functions/`, ou « Run workflow » ; rôle
   « Éditeur » nécessaire au compte de service ; `--force` = nettoyage automatique des images) ou depuis Cloud Shell :
@@ -330,6 +330,13 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
   `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
   identifiant de compte. Mention dans À propos ▸ Données. Sur ordinateur, le navigateur doit être ouvert (même sans onglet du site).
+- **Personnes connectées** (demande du 09/12/2026, dans l'admin seulement ; la pastille de l'accueil a été retirée le 08/12) : `presence/{uid}` = `{ le }`
+  réécrit toutes les 2 min tant qu'une page est visible (`signalerPresence`, rien en observation) ; Admin ▸ Aperçu ▸ « En ligne maintenant »
+  (`remplirEnLigne`, `C.personnesEnLigne()` : signe de vie de moins de 5 min, relu chaque minute) ; règle `match /presence/{uid}` (lecture admin).
+- **Notification à une personne** (demande du 09/12/2026) : fiche d'une personne ▸ « Envoyer une notification » (`formNotif` : titre ≤ 60, message
+  ≤ 180, nombre d'appareils abonnés `C.appareilsNotif`) → `C.envoyerNotifMembre` écrit `envois/{id}` = `{ uid, titre, corps, fait: false, le }`
+  (règle : admin seul), remis en moins d'une minute par `fileAdmin` de la fonction `finDeCours` (tous les appareils abonnés de la personne,
+  même option « Fin de cours ») qui complète `{ fait, envoyes, appareils, envoyeLe }` ; suivi en direct par `C.suivreEnvoi`.
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
 - Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
   activite{ "AAAA-MM-JJ": n }, creeLe, vuLe, remise? }`. Favoris : la liste du compte fait foi (un favori retiré ne revient plus

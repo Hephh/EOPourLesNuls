@@ -531,7 +531,7 @@ async function demarrer() {
       if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} drapeauVerrous(catalogueBrut()); }
       await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
-      if (u && !OBS) journalOuverture();
+      if (u && !OBS) { journalOuverture(); signalerPresence(); }
       if (u) {
         try { await synchroniser(); }
         catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
@@ -795,6 +795,51 @@ export async function majNotifFin(forcer) {
     sessionStorage.setItem("notif-fin-maj", courant.uid);
   } catch {}
   try { await enregistrerAbonnement(await abonnement(true)); } catch (e) { console.warn("Notification de fin de cours :", e.message); }
+}
+
+/* Personnes connectées, visibles dans l'admin seulement (demande du 09/12/2026 : « ajoute aussi les personnes connectées ») :
+   presence/{uid} = { le } réécrit toutes les 2 min tant qu'une page est visible ; en ligne = signe de vie de moins de 5 min. */
+const PRESENCE_MS = 2 * 60000, EN_LIGNE_MS = 5 * 60000;
+let presenceT = 0;
+async function signalerPresence() {
+  if (OBS || !fb || !courant || refus || document.visibilityState !== "visible") return;
+  if (Date.now() - presenceT < PRESENCE_MS - 5000) return;
+  presenceT = Date.now();
+  try { await fb.F.setDoc(fb.F.doc(fb.db, "presence", courant.uid), { le: fb.F.serverTimestamp() }); } catch {}
+  if (!signalerPresence.ecoute) {
+    signalerPresence.ecoute = true;
+    setInterval(signalerPresence, PRESENCE_MS);
+    document.addEventListener("visibilitychange", signalerPresence);
+  }
+}
+/** Admin : personnes connectées [{ uid, le (ms) }], la plus récente d'abord. */
+export async function personnesEnLigne() {
+  exigerComptes();
+  const { F, db } = fb;
+  const q = F.query(F.collection(db, "presence"), F.where("le", ">", F.Timestamp.fromMillis(Date.now() - EN_LIGNE_MS)));
+  return (await F.getDocs(q)).docs.map((d) => ({ uid: d.id, le: d.data().le ? d.data().le.toMillis() : Date.now() })).sort((a, b) => b.le - a.le);
+}
+/* Notification envoyée par l'admin à une personne (demande du 09/12/2026) : envois/{id} = { uid, titre, corps, fait, le },
+   remis par la fonction Firebase finDeCours (moins d'une minute) à tous les appareils abonnés de la personne, puis complété par
+   { fait: true, envoyes, appareils, envoyeLe }. */
+/** Admin : nombre d'appareils abonnés aux notifications d'un compte. */
+export async function appareilsNotif(uid) {
+  exigerComptes();
+  const { F, db } = fb;
+  return (await F.getCountFromServer(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).data().count;
+}
+export async function envoyerNotifMembre(uid, titre, corps) {
+  exigerComptes();
+  const { F, db } = fb;
+  const ref = await F.addDoc(F.collection(db, "envois"), {
+    uid, titre: String(titre || "").trim().slice(0, 60) || "EOPour les nuls", corps: String(corps || "").trim().slice(0, 180), fait: false, le: F.serverTimestamp(),
+  });
+  return ref.id;
+}
+/** Suit un envoi : cb({ fait, envoyes, appareils }) à chaque changement ; renvoie la fonction d'arrêt. */
+export function suivreEnvoi(id, cb) {
+  const { F, db } = fb;
+  return F.onSnapshot(F.doc(db, "envois", id), (d) => d.exists() && cb(d.data()), () => {});
 }
 
 const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*EOPour les nuls.*$/i, ""), 80) || "Page";
@@ -1278,6 +1323,7 @@ export async function supprimerDonneesMembre(uid, info) {
   await F.updateDoc(F.doc(db, "comptes", uid), "supprimeLe", F.serverTimestamp()); // Admin ▸ Comptes ▸ Corbeille
   await F.deleteDoc(F.doc(db, "users", uid)).catch(() => {});
   await F.deleteDoc(F.doc(db, "profils", uid)).catch(() => {});
+  await F.deleteDoc(F.doc(db, "presence", uid)).catch(() => {});
   try { for (const d of (await F.getDocs(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).docs) await F.deleteDoc(d.ref); } catch {}
 }
 /** Le membre connecté (compte e-mail) change son mot de passe ; Firebase exige le mot de passe actuel. */

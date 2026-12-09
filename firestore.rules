@@ -239,6 +239,24 @@ service cloud.firestore {
       allow read: if request.auth != null;
     }
 
+    // Personnes connectées (Admin ▸ Aperçu) : chacun écrit son signe de vie, l'admin seul les lit.
+    match /presence/{uid} {
+      allow read: if estAdmin();
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['le']) && request.resource.data.le == request.time;
+      allow delete: if request.auth != null && (request.auth.uid == uid || estAdmin());
+    }
+    // Notification de l'admin à une personne : file lue par la fonction Firebase finDeCours (compte de service, hors règles).
+    match /envois/{id} {
+      allow read, delete: if estAdmin();
+      allow create: if estAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'titre', 'corps', 'fait', 'le'])
+        && request.resource.data.uid is string && request.resource.data.uid.size() <= 128
+        && request.resource.data.titre is string && request.resource.data.titre.size() <= 60
+        && request.resource.data.corps is string && request.resource.data.corps.size() <= 180
+        && request.resource.data.fait == false && request.resource.data.le == request.time;
+    }
+
     // Journal des connexions et des actions (Admin ▸ Membres ▸ fiche ▸ Historique) : écrit par le membre, lu et effacé par l'admin seul.
     match /journal/{uid}/entrees/{id} {
       allow read, delete: if estAdmin();

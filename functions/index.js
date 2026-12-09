@@ -1,6 +1,6 @@
 // Notifications « Il reste 30, 20, 10 min » avant la fin des cours (Réglages ▸ Notifications ▸ Fin de cours).
-// Offre Blaze (demande du 09/12/2026) : à la place de GitHub Actions, une fonction planifiée vérifie chaque minute, de 5 h à 21 h
-// du lundi au samedi (heure de Paris), les rappels dus et les envoie par Web Push (clés VAPID de prive/vapid).
+// Offre Blaze (demande du 09/12/2026) : à la place de GitHub Actions, une fonction planifiée tourne chaque minute : notifications de
+// l'admin en attente (envois/{id}), puis, de 5 h à 21 h du lundi au samedi (heure de Paris), rappels de cours dus, par Web Push (clés VAPID de prive/vapid).
 // Données : notifs/{id} = { uid, cal, abo: { endpoint, p256dh, auth }, le } (compte.js) ; site/calendrier ou calendriers/{id} ;
 // prive/envois = { dernier (ms), vu (ms) } : dernier rappel envoyé (pas de doublon) et signe de vie (GitHub Actions ne double plus l'envoi).
 // Lectures limitées pour le quota gratuit : abonnements et calendriers gardés 5 min en mémoire, relus juste avant un envoi.
@@ -90,8 +90,25 @@ async function envoyer(n, message) {
   }
 }
 
-exports.finDeCours = onSchedule({ schedule: "* 5-21 * * 1-6", timeZone: "Europe/Paris", region: "europe-west1", memory: "256MiB", maxInstances: 1, retryCount: 0 }, async () => {
+// notifications de l'admin à une personne (envois/{id}, écrits depuis Admin ▸ Personnes ▸ fiche)
+async function fileAdmin() {
+  const file = await db.collection("envois").where("fait", "==", false).limit(20).get();
+  for (const d of file.docs) {
+    const e = d.data();
+    await cles();
+    const abos = (await db.collection("notifs").where("uid", "==", e.uid).get()).docs.map((x) => ({ id: x.id, ...x.data() }))
+      .filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth);
+    let n = 0;
+    for (const a of abos) if (await envoyer(a, { titre: e.titre || "EOPour les nuls", corps: e.corps || "", tag: "admin-" + d.id, url: "./#accueil" })) n++;
+    await d.ref.update({ fait: true, envoyes: n, appareils: abos.length, envoyeLe: new Date() });
+  }
+}
+
+exports.finDeCours = onSchedule({ schedule: "* * * * *", timeZone: "Europe/Paris", region: "europe-west1", memory: "256MiB", maxInstances: 1, retryCount: 0 }, async () => {
   const maintenant = Date.now();
+  await fileAdmin();
+  const heure = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hour: "numeric", hourCycle: "h23" }).format(maintenant));
+  if (heure < 5 || heure > 21 || new Date(maintenant).getUTCDay() === 0) return; // rappels de cours : 5 h – 21 h, lundi au samedi
   if (dernier === null) { const e = (await db.doc("prive/envois").get()).data() || {}; dernier = Number(e.dernier) || 0; }
   const depuis = Math.max(dernier, maintenant - RETARD_MAX_MS);
   if (maintenant - vu > 10 * 60000) { vu = maintenant; await db.doc("prive/envois").set({ vu }, { merge: true }); }
