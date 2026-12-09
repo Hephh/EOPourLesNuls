@@ -11,8 +11,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
   `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC).
-  Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ catégorie (`majBarreLaterale`, état gardé sur l'appareil) ;
-  lien direct d'une catégorie : `lienCategorie` ou `chapitresTog` dans outils.js. Pages d'outils : `data-fil` et `data-retour` suivent la place
+  Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ onglet (`majBarreLaterale`, état gardé sur l'appareil) ;
+  sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
+  de outils.js, `ongletsDe` (demande du 09/12/2026 : « affiche plutôt les onglets que les thèmes » ; plus de liste des catégories ni de carte « Catégories »). Pages d'outils : `data-fil` et `data-retour` suivent la place
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
   (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; hématologie : `H.questions()` de `cas.js` ; outils créés dans l'admin :
@@ -253,7 +254,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
    Pour un QCM : copier le modèle, changer le titre et l'emoji de l'en-tête, remplacer seulement `QUESTIONS`.
    Garder dans le `<head>` : `<meta name="theme-color">` puis `<script src="../reglages.js?v=N"></script>`.
 2. Ajouter son entrée dans `OUTILS` (`outils.js`) : `id` (= nom du fichier sans .html), `titre`, `annee` ("P1"…"P5"),
-   `matiere`, `type`, `description`, `fichier`, `emoji`. Réutiliser exactement l'orthographe d'une `matiere` existante
+   `matiere`, `type`, `description`, `fichier`, `emoji`, et `onglets` si la page a des onglets (`[[hash, nom]]`). Réutiliser exactement l'orthographe d'une `matiere` existante
    (nouvelle matière : son emoji dans `MATIERES`, et si besoin son nom complet et son enseignant dans `INFOS_MATIERES`).
 3. En fin de partie : `noterActivite()` (chaque partie) et `enregistrerScore(id, bonnes, total)` (partie complète),
    tous deux de `../compte.js` (déjà fait dans le modèle).

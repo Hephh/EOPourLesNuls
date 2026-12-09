@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=55">
+<link rel="stylesheet" href="style.css?v=56">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=40";
-import * as C from "./compte.js?v=60";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=41";
+import * as C from "./compte.js?v=61";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -194,7 +194,7 @@ function appliquerCatalogue(c) {
     if (p.type === "tog") {
       const ch = /^[a-z0-9-]{1,40}$/.test(String(p.ch || "")) ? p.ch : "", an = /^p[1-9]$/.test(String(p.annee || "")) ? p.annee : "";
       if (!ch && !an) continue;
-      OUTILS.push({ id, perso: true, typePerso: "tog", titre: String(p.titre || (ch ? "Chapitre" : "Révision T.O.G.")), emoji: String(p.emoji || "🤲"), type: "Techniques, vidéos de l'école, tirage au sort",
+      OUTILS.push({ id, perso: true, typePerso: "tog", onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]], titre: String(p.titre || (ch ? "Chapitre" : "Révision T.O.G.")), emoji: String(p.emoji || "🤲"), type: "Techniques, vidéos de l'école, tirage au sort",
         description: String(p.description || ""), fichier: "outils/tog.html?" + (ch ? "ch=" + ch : "annee=" + an), chapitresTog: ch ? "" : an.toUpperCase(), matiere: matiereDe(p.matiere)?.nom || "", annee: p.annee });
       continue;
     }
@@ -257,6 +257,8 @@ function categoriesDe(o) {
     .map(([id, nom]) => ({ id, nom, cible: "c:" + o.id + ":" + id, etat: etatDe("c:" + o.id + ":" + id), href: o.fichier + (o.lienCategorie ? o.lienCategorie + id : ""), m: m[id] || null }))
     .filter((c) => c.etat !== "cache");
 }
+/** Onglets d'un module (Résumé, Fiches, Annales…) avec leur lien direct : [{ id, nom, href }]. */
+const ongletsDe = (o) => (o.onglets || []).map(([id, nom]) => ({ id, nom, href: o.fichier + "#" + id }));
 const iconeEtat = (etat) => (etat === "maint" ? ICONE_MAINT : ICONE_VERROU);
 const illustrationMaintenance = (img) => (img ? `<img class="maint-img" data-media="${esc(img)}" alt="">` : C.DESSIN_MAINTENANCE);
 /** Pour tout le monde : "ouvert" | "restreint" | "maint" | "cache" (v : verrou d'une cible). */
@@ -1183,22 +1185,11 @@ function vueMatiere(id, m) {
     <nav class="ariane" aria-label="Fil d'Ariane"><a href="#cours">Mes cours</a><span aria-hidden="true">›</span><a href="#${esc(a.id)}">${esc(a.nom)}</a><span aria-hidden="true">›</span><span>${esc(titre)}</span></nav>
     <header class="page-tete matiere-page"><span class="matiere-visuel">${visuel(m, "📚")}</span><div><h1>${esc(titre)}${m === AUTRES ? "" : badgeAcces("m:" + m.id)}</h1><p class="sub">${[m.complet && m !== AUTRES ? m.nom : "", m.prof, a.nom, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div></header>
     ${!ouverteM ? carteVerrou("m:" + m.id, titre) : !liste.length ? `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`
-      : liste.map((o) => `<section class="bloc matiere-outil" aria-label="${esc(o.titre)}"><div class="lignes">${ligneOutil(o)}</div>${verrouOutil(o) ? "" : blocCategories(o, liste.length > 1)}</section>`).join("")}
+      : liste.map((o) => `<section class="bloc matiere-outil" aria-label="${esc(o.titre)}"><div class="lignes">${ligneOutil(o, true)}</div></section>`).join("")}
     ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
   </div></div>`;
   brancherMatieres(id);
   brancherDernierOutil();
-}
-/** Catégories d'un outil : lien direct vers chacune, avec la maîtrise. */
-function blocCategories(o, nomme) {
-  const cats = categoriesDe(o);
-  if (!cats.length) return "";
-  return `<div class="carte"><h2 class="cats-titre">${o.chapitresTog ? "Parties du corps" : "Catégories"}${nomme ? " · " + esc(o.titre) : ""}</h2><div class="maitrise">${cats.map((c) => {
-    if (c.etat !== "ouvert") return `<button class="maitrise-ligne fermee" type="button" data-deverrouiller="${esc(c.cible)}" data-nom="${esc(c.nom)}"><span class="maitrise-nom"><b>${esc(c.nom)}</b><small>${iconeEtat(c.etat)}${c.etat === "maint" ? "En maintenance" : "Accès restreint"}</small></span></button>`;
-    const n = c.m?.niveau || 0;
-    return `<a class="maitrise-ligne" href="${esc(c.href)}" data-outil="${esc(o.id)}"><span class="maitrise-nom"><b>${esc(c.nom)}</b><small>${c.m ? `${C.NIVEAUX_MAITRISE[n]} · ${c.m.justes}/${c.m.vues} juste${c.m.justes > 1 ? "s" : ""}` : c.pct != null ? `maîtrise ${c.pct} %` : "pas commencé"}</small></span>
-      ${o.chapitresTog ? `<span class="jauge"><i style="width:${c.pct || 0}%"></i></span>` : `<span class="segments n${n}" role="img" aria-label="${esc(c.nom)} : ${C.NIVEAUX_MAITRISE[n]}"><i></i><i></i><i></i><i></i></span>`}</a>`;
-  }).join("")}</div></div>`;
 }
 
 /* ---------- À revoir / Mes erreurs ---------- */
@@ -1365,8 +1356,8 @@ function majBarreLaterale(actif, matiere) {
     const outils = outilsMatiere(a, m).map((o) => {
       const k = verrouOutil(o);
       if (k) return feuille(`<a class="arbre-outil" href="${esc(page)}">${iconeEtat(etatDe(k))}<span>${esc(o.titre)}</span></a>`);
-      return noeud("o:" + o.id, "Catégories de " + o.titre, `<a class="arbre-outil" href="${esc(o.fichier)}" data-outil="${esc(o.id)}"><span>${esc(o.titre)}</span></a>`,
-        categoriesDe(o).map((c) => feuille(c.etat === "ouvert" ? `<a class="arbre-cat" href="${esc(c.href)}" data-outil="${esc(o.id)}"><span>${esc(c.nom)}</span></a>` : `<a class="arbre-cat" href="${esc(page)}">${iconeEtat(c.etat)}<span>${esc(c.nom)}</span></a>`)).join(""));
+      return noeud("o:" + o.id, "Onglets de " + o.titre, `<a class="arbre-outil" href="${esc(o.fichier)}" data-outil="${esc(o.id)}"><span>${esc(o.titre)}</span></a>`,
+        ongletsDe(o).map((t) => feuille(`<a class="arbre-cat" href="${esc(t.href)}" data-outil="${esc(o.id)}"><span>${esc(t.nom)}</span></a>`)).join(""));
     }).join("");
     return noeud(a.id + "/" + m.id, "Outils de " + m.nom, `<a class="arbre-matiere${ici ? " actif" : ""}" href="${esc(page)}"${courant(ici)}><span>${esc(m.nom)}</span></a>`, outils);
   };
@@ -1390,8 +1381,8 @@ function ligneOutil(o, cats = false) {
       <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
       <span class="lo-txt"><b>${esc(o.titre)}</b><small>${esc(o.type || "Outil")}</small><span class="lo-cadenas">${iconeEtat(e.etat)}${e.etat === "maint" ? "En maintenance" : e.mdp ? "Accès par mot de passe" : "Réservé aux comptes autorisés"}</span></span></button></div>`;
   }
-  const liste = cats === true ? categoriesDe(o) : [];
-  const chaps = liste.length ? [] : chapitresFermes(o);
+  const liste = cats === true ? ongletsDe(o) : [];
+  const chaps = chapitresFermes(o);
   const s = C.scoreLocal(o.id);
   const mm = maitriseModule(o.id);
   const fav = C.favorisLocaux().has(o.id);
@@ -1407,7 +1398,7 @@ function ligneOutil(o, cats = false) {
       <button class="action like${fav ? " on" : ""}" type="button" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${ICONE.coeur}</button>
     </span>
     ${chaps.length ? `<button class="lien lo-chapitres" type="button" data-chapitres="${esc(o.id)}">${pluriel(chaps.length, "chapitre")} indisponible${chaps.length > 1 ? "s" : ""}</button>` : ""}
-    ${liste.length ? `<details class="lo-cats"><summary>${CHEVRON}${o.chapitresTog ? (liste.length > 1 ? liste.length + " parties du corps" : "1 partie du corps") : pluriel(liste.length, "catégorie")}</summary><div class="lo-cats-liste">${liste.map((c) => (c.etat === "ouvert" ? `<a href="${esc(c.href)}" data-outil="${esc(o.id)}">${esc(c.nom)}</a>` : `<button type="button" data-deverrouiller="${esc(c.cible)}" data-nom="${esc(c.nom)}">${iconeEtat(c.etat)}${esc(c.nom)}</button>`)).join("")}</div></details>` : ""}
+    ${liste.length ? `<nav class="lo-onglets" aria-label="Onglets de ${esc(o.titre)}">${liste.map((t) => `<a href="${esc(t.href)}" data-outil="${esc(o.id)}">${esc(t.nom)}</a>`).join("")}</nav>` : ""}
   </div>`;
 }
 

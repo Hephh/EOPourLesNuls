@@ -1221,6 +1221,9 @@ a.annee-carte:hover, .annee-carte:has(.annee-carte-lien):hover { border-color: v
 .matiere-outil { display: flex; flex-direction: column; gap: 12px; }
 .matiere-outil .lignes { grid-template-columns: minmax(0, 1fr); }
 .ligne-outil { flex-wrap: wrap; }
+.lo-onglets { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--line-2); margin-top: 6px; padding: 10px 0 4px; }
+.lo-onglets a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 99px; background: var(--surface); color: var(--text); font: 600 13px/1.25 inherit; font-family: inherit; text-decoration: none; transition: border-color .15s, color .15s; }
+.lo-onglets a:hover, .lo-onglets a:focus-visible { border-color: var(--accent); color: var(--accent-ink); }
 .lo-cats { flex: 1 0 100%; border-top: 1px solid var(--line-2); margin-top: 6px; }
 .lo-cats summary, .src-det summary, .cc-annee > summary, .cc-cats > summary, .fiche-plus > summary { display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--muted); font-size: 14px; font-weight: 600; list-style: none; cursor: pointer; }
 .lo-cats summary::-webkit-details-marker, .cc-annee > summary::-webkit-details-marker, .cc-cats > summary::-webkit-details-marker, .fiche-plus > summary::-webkit-details-marker { display: none; }

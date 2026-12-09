@@ -11,7 +11,7 @@
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=55">
+<link rel="stylesheet" href="../style.css?v=56">
 <link rel="stylesheet" href="viscere/style.css?v=11">
 <link rel="stylesheet" href="physio-sn/style.css?v=11">
 </head>
@@ -85,7 +85,7 @@
 <script src="physio-sn/app.js?v=9"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=60";
+import * as Compte from "../compte.js?v=61";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

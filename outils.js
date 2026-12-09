@@ -28,6 +28,7 @@ export const OUTILS = [
     type: "Fiches, cas cliniques, 203 questions",
     description: "Programme du contrôle continu : dix fiches illustrées, cas cliniques (tableau, cartes réflexes, rappel actif), QCM et choix unique, examen blanc, cartes et lexique.",
     fichier: "outils/hematologie.html",
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["cas", "Cas"], ["qcm", "QCM"], ["cartes", "Cartes"], ["ecoute", "Écoute"], ["lexique", "Lexique"]],
     emoji: "🩸",
     categories: [["plasma", "Plasma"], ["proprietes", "Propriétés et usages"], ["plasmapherese", "Plasmaphérèse"], ["hematopoiese", "Hématopoïèse"], ["globule-rouge", "Globule rouge"], ["anemies", "Anémies et transfusion"], ["dons", "Produits sanguins et don"], ["leucocytes", "Leucocytes"], ["hemostase", "Hémostase"], ["organes", "Organes et clinique"]],
     lienCategorie: "#fiches/"
@@ -40,6 +41,7 @@ export const OUTILS = [
     type: "CC blanc, schémas, jeux, 218 questions",
     description: "Préparation du CC : résumé du cours, sujets corrigés et sujets inédits en 30 minutes, dix-huit schémas à légender (dont ceux du cours, trois niveaux), nerfs crâniens en jeux, fiches, QCM, cartes et lexique.",
     fichier: "outils/anat-snc.html",
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["jeux", "Jeux"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "🧠",
     categories: [["bases", "Organisation du système nerveux"], ["embryo", "Embryologie du SNC"], ["enveloppes", "Crâne, méninges et moelle épinière"], ["cerveau", "Cerveau : faces et sillons"], ["lobes", "Lobes et aires corticales"], ["diencephale", "Diencéphale et troisième ventricule"], ["noyaux", "Substance blanche et noyaux gris"], ["tronc", "Tronc cérébral, cervelet et ventricules"], ["nerfs", "Nerfs crâniens"]],
     lienCategorie: "#fiches/"
@@ -52,6 +54,7 @@ export const OUTILS = [
     type: "Fiche, cartes, 61 QCM",
     description: "Coude, épaule, poignet-main, rachis thoracique et côtes : fiche en blocs, cartes et QCM d'annales, avec un parcours guidé.",
     fichier: "outils/me-revision.html",
+    onglets: [["parcours", "Parcours"], ["fiche", "Fiche"], ["cartes", "Cartes"], ["qcm", "QCM"], ["lexique", "Lexique"]],
     emoji: "🦴",
     categories: [["coude", "Coude"], ["epaule", "Épaule"], ["poignet", "Poignet-main"], ["thorax", "Rachis thoracique"], ["cotes", "Côtes"], ["bases", "Bases d'arthrologie"]],
     lienCategorie: "#cat-"
@@ -64,6 +67,7 @@ export const OUTILS = [
     type: "Annales, fiches, 164 questions",
     description: "Préparation du partiel : 15 questions d'annales avec réponses modèles et sujet complet noté, fiches illustrées (potentiel d'action, synapse, moelle, réflexes), QCM, cartes, écoute et lexique.",
     fichier: "outils/physio-sn.html",
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["cartes", "Cartes"], ["ecoute", "Écoute"], ["lexique", "Lexique"]],
     emoji: "🧠",
     categories: [["organisation", "Organisation du système nerveux"], ["cellules", "Neurones et gliocytes"], ["signaux", "Signaux électriques du neurone"], ["synapse", "Synapses et neurotransmetteurs"], ["moelle", "Moelle épinière et nerfs spinaux"], ["reflexes", "Réflexes et arcs réflexes"], ["encephale", "Encéphale"]],
     lienCategorie: "#fiches/"
@@ -76,6 +80,7 @@ export const OUTILS = [
     type: "P1 et P2, 163 QCM, examen blanc",
     description: "Questions du partiel : P2 (énergie, travail et puissance ; ondes ; chaleur) et sujet de P1, révisables ensemble ou séparément. QCM corrigés, examen blanc, tableaux à connaître, questions à rédiger et cartes.",
     fichier: "outils/biophysique.html",
+    onglets: [["resume", "Résumé"], ["annales", "Annales"], ["qcm", "QCM"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "⚛️",
     categories: [["energie", "Énergie, travail et puissance (P2)"], ["ondes", "Ondes (P2)"], ["chaleur", "Chaleur (P2)"], ["histoire", "Histoire des sciences (P1)"], ["calcul", "Kit de survie en calcul (P1)"], ["mouvement", "Mouvements, forces et couples (P1)"], ["grandeurs", "Grandeurs fondamentales (P1)"]],
     lienCategorie: "#resume/"
@@ -88,6 +93,7 @@ export const OUTILS = [
     type: "Fiche, cartes, quiz",
     description: "Mobilité, chyme, sécrétine et CCK, enzymes, repas sans féculent, fructose : fiche illustrée, cartes et quiz, avec digestion et clinique en complément.",
     fichier: "outils/duodenum.html",
+    onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["digestion", "Digestion"], ["clinique", "Clinique"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
     emoji: "🍽️",
     apprendre: true,
     categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]],
@@ -101,6 +107,7 @@ export const OUTILS = [
     type: "Pratique : fiche, techniques, cartes, quiz",
     description: "Mobilité, indications, repérage et palpation, tests, moyens d'union et les 7 techniques, avec la place du praticien.",
     fichier: "outils/estomac.html",
+    onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["techniques", "Techniques"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
     emoji: "🫃",
     apprendre: true,
     categories: [["mobilite", "Mobilité"], ["indications", "Indications et contre-indications"], ["reperage", "Repérage et palpation"], ["tests", "Tests"], ["ligaments", "Moyens d'union"], ["techniques", "Techniques"]],
@@ -117,6 +124,7 @@ export const OUTILS = [
     type: "47 techniques, vidéos de l'école, tirage au sort",
     description: "Bassin et hanche, genou, cheville et pied, rachis lombaire, épaule : fiches, séance guidée et tirage au sort comme à l'examen pratique, sur les parties du corps choisies.",
     fichier: "outils/tog.html?annee=p1",
+    onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]],
     chapitresTog: "P1",
     emoji: "🤲"
   },
@@ -128,6 +136,7 @@ export const OUTILS = [
     type: "24 techniques, vidéos de l'école, tirage au sort",
     description: "Épaule, coude, poignet et main, thorax et rachis dorsal : fiches, séance guidée et tirage au sort comme à l'examen pratique, avec la P1 en option.",
     fichier: "outils/tog.html?annee=p2",
+    onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]],
     chapitresTog: "P2",
     emoji: "🤲"
   },
