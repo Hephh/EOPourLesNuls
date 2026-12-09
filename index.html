@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
 </head>
 <body class="app">
 
@@ -478,7 +478,7 @@ function ligneAgenda(e, j, hl) {
   const enCours = auj && e.debut && minutes(e.debut) <= m && m < finEv(e);
   return `<button class="cal-ag${classeEv(e)}${passe ? " passe" : ""}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">
     <span class="cal-ag-h">${e.debut ? `<b>${heure(e.debut)}</b>${e.fin ? `<small>${heure(e.fin)}</small>` : ""}` : "<small>Journée</small>"}</span>
-    <span class="cal-ag-corps"><span class="cal-ev-haut">${badgeEv(e)}${enCours ? `<span class="cal-encours">En cours</span>` : ""}</span>
+    <span class="cal-ag-corps">${enCours ? `<i class="cal-ag-now" style="--p:${Math.round(((m - minutes(e.debut)) / Math.max(1, finEv(e) - minutes(e.debut))) * 100)}%" aria-hidden="true"></i>` : ""}<span class="cal-ev-haut">${badgeEv(e)}${enCours ? `<span class="cal-encours">En cours</span>` : ""}</span>
       <b class="cal-nom">${T(nomEv(e))}</b>${e.titre && e.matiere ? `<small>${T(e.titre)}</small>` : ""}
       ${e.prof || e.salle ? `<small class="cal-ag-det">${e.prof ? `<span>${ICONE.user}${T(e.prof)}</span>` : ""}${e.salle ? `<span>${ICO_LIEU}${T(e.salle)}</span>` : ""}</small>` : ""}
       ${e.note ? `<small class="cal-ag-note${hl ? "" : " court"}">${T(e.note)}</small>` : ""}</span></button>`;
@@ -511,7 +511,14 @@ function vueSemaineCal(evs) {
     return `<button class="cal-bj${j === auj ? " auj" : ""}" type="button" data-jour="${j}" aria-pressed="${j === CAL.choisi}" aria-label="${esc(dateLongue(j))}${n.length ? ", " + pluriel(n.length, "événement") : ""}"><span>${JOURS_COURTS[i].slice(0, 3)}</span><b>${dateDe(j).getDate()}</b><span class="cal-points">${n.slice(0, 3).map((e) => `<i class="${typeEv(e).examen ? "examen" : ""}" style="--h:${teinteEv(e)}"></i>`).join("")}</span></button>`;
   }).join("")}</div>
   <div class="cal-agenda"><div class="cal-jour-tete"><h3>${esc(dateLongue(CAL.choisi))}</h3>${jeSuisAdmin ? `<button class="btn btn-sm" type="button" data-ajout="${CAL.choisi}">${ICO_PLUS}Ajouter</button>` : ""}</div>
-    ${choisi.length ? `<div class="cal-ag-liste">${choisi.map((e) => ligneAgenda(e, CAL.choisi)).join("")}</div>` : `<p class="cal-rien cal-rien-jour">Rien de prévu ce jour-là.</p>`}</div>`;
+    ${choisi.length ? `<div class="cal-ag-liste">${(() => {
+      // Aujourd'hui : repère de l'heure actuelle entre les événements (dans la carte quand un cours est en cours)
+      const lignes = choisi.map((e) => ligneAgenda(e, CAL.choisi));
+      if (CAL.choisi !== auj || choisi.some((e) => e.debut && e.etat !== "annule" && minutes(e.debut) <= m && m < finEv(e))) return lignes.join("");
+      const k = choisi.findIndex((e) => e.debut && minutes(e.debut) > m);
+      lignes.splice(k < 0 ? lignes.length : k, 0, `<div class="cal-ag-maint" role="separator" aria-label="Maintenant"><b>${Math.floor(m / 60)}h${String(m % 60).padStart(2, "0")}</b><i></i></div>`);
+      return lignes.join("");
+    })()}</div>` : `<p class="cal-rien cal-rien-jour">Rien de prévu ce jour-là.</p>`}</div>`;
   return `<div class="cal-semaine-ordi">${grille}</div><div class="cal-semaine-tel">${bande}</div>`;
 }
 

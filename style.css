@@ -1655,6 +1655,13 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-bloc .cal-salle svg { color: var(--ev-trait); }
 .cal-ag.examen .cal-ag-corps { border-left-color: var(--ko); background: var(--ko-soft); box-shadow: inset 0 0 0 1.5px var(--ko); }
 .cal-ag.examen .cal-nom { color: var(--ko); }
+.cal-ag-corps { position: relative; }
+.cal-ag-now { position: absolute; left: -8px; right: 0; top: var(--p); height: 2px; background: var(--ko); pointer-events: none; }
+.cal-ag-now::before { content: ""; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ko); }
+.cal-ag-maint { display: flex; align-items: center; gap: 12px; }
+.cal-ag-maint b { flex: none; width: 48px; text-align: right; color: var(--ko); font-size: .78rem; font-variant-numeric: tabular-nums; }
+.cal-ag-maint i { position: relative; flex: 1; height: 2px; background: var(--ko); }
+.cal-ag-maint i::before { content: ""; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ko); }
 .cal-ag.passe { opacity: .7; }
 .cal-ag.passe.examen { opacity: 1; }
 .cal-encours { padding: 1px 8px; border-radius: 99px; background: var(--ok); color: #fff; font-size: .68rem; font-weight: 750; }
