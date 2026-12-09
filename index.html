@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=40";
-import * as C from "./compte.js?v=59";
+import * as C from "./compte.js?v=60";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -2739,7 +2739,7 @@ async function formAlerte(mode) {
   try { d = await C.lireNotifications(); } catch (e) { toast(C.messageErreur(e) || "Lecture impossible"); return; }
   ouvrirModal(`<h3>Alerte e-mail</h3>
     <form id="f-alerte" class="adm-form" novalidate>
-      <p class="sub">Un e-mail est envoyé dès qu'une personne inscrite arrive « en attente » (site « Sur invitation »)${mode === "invitation" ? "" : " ; le site est actuellement en inscription libre : aucune attente, donc aucune alerte"}.</p>
+      <p class="sub">Un e-mail est envoyé à chaque nouvelle inscription : « en attente » si le site est sur invitation, simple information en inscription libre. Les comptes créés depuis l'admin ne déclenchent pas d'alerte. Premier e-mail de Web3Forms : vérifier le dossier des indésirables.</p>
       <ol class="sub alerte-etapes"><li>Ouvrir <a href="https://web3forms.com" target="_blank" rel="noopener">web3forms.com</a>, saisir l'adresse qui doit recevoir les alertes, puis « Create Access Key ».</li><li>Copier la clé reçue par e-mail et la coller ci-dessous.</li></ol>
       <button class="ligne" type="button" role="switch" id="fa-actif" aria-checked="${d.actif}"><span class="ligne-txt"><b>Alerte activée</b><small>Un seul e-mail par personne</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="fa-cle">Clé d'accès Web3Forms</label>

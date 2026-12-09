@@ -375,7 +375,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   - **Alerte e-mail** (demande du 04/12/2026 : « recevoir un mail quand un nouvel inscrit est en attente ») : Admin ▸ Comptes ▸ Alerte e-mail
     (`formAlerte`) : clé d'accès Web3Forms (gratuite, créée sur web3forms.com à l'adresse de l'admin, jamais dans le dépôt) dans
     `site/notifications` = `{ cle, actif, majLe }` (lu par tout compte connecté, écrit par l'admin ; règle `match /site/notifications`).
-    `verifierCompte()` → `alerterAttente()` : le navigateur de la personne en attente POST sur `api.web3forms.com/submit` (nom, e-mail, date,
+    `verifierCompte()` → `alerterAttente(u, attente)` (09/12/2026 : « pas reçu de mail malgré le nouvel inscrit » : aussi en inscription libre, pour un compte sans fiche créé il y a moins de 2 jours, `creeAuth` = date de création Firebase Auth ; sujet « Nouvel inscrit » ou « Nouvel inscrit en attente ») : le navigateur de la personne POST sur `api.web3forms.com/submit` (nom, e-mail, date,
     lien vers l'admin), une fois par compte et par appareil (localStorage `alerte-attente:<uid>`), rien en observation. compte.js :
     `lireNotifications`, `definirNotifications`, `testerNotifications` (bouton « Envoyer un essai »). Mention obligatoire dans À propos ▸ Données.
   - Créer un compte (nom, e-mail, mot de passe proposé au hasard, permanent ou temporaire) : `creerCompte()` passe par une

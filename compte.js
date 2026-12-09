@@ -84,6 +84,7 @@ export const imageSure = (p) => (typeof p === "string" && p.length <= 90000 && /
 /* ---------- État du compte ---------- */
 let fb = null;            // { auth, db, A, F } une fois Firebase chargé
 let courant = null;       // { uid, nom, email, photo, avatar } ou null
+let creeAuth = 0;         // date de création du compte connecté (Firebase Auth, ms) : alerte « nouvel inscrit »
 let adminCache = null;
 let nomEnAttente = null;  // prénom saisi à l'inscription, appliqué dès la création du compte
 const abonnes = new Set();
@@ -202,7 +203,9 @@ async function verifierCompte() {
       else if (exp) courant.expire = exp;
     } else if (invitation) refus = { raison: "attente" };
     try { localStorage.setItem(cleEtat(courant.uid), JSON.stringify(refus)); } catch {}
-    if (refus && refus.raison === "attente") alerterAttente(courant);
+    // alerte e-mail : personne en attente (sur invitation), ou compte créé il y a moins de 2 jours sans fiche (inscription libre)
+    if (refus && refus.raison === "attente") alerterAttente(courant, true);
+    else if (!c.exists() && !refus && creeAuth && Date.now() - creeAuth < 2 * 864e5) alerterAttente(courant, false);
   } catch (e) {
     // hors ligne ou règles pas encore publiées : dernier état connu sur cet appareil
     try { refus = JSON.parse(localStorage.getItem(cleEtat(courant.uid))); } catch { refus = null; }
@@ -515,6 +518,7 @@ async function demarrer() {
     const maintenancePrete = ecouterMaintenance();
     A.onAuthStateChanged(auth, async (u) => {
       adminCache = null;
+      creeAuth = u && u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) || 0 : 0;
       courant = u ? {
         uid: u.uid,
         nom: (nomEnAttente || u.displayName || (u.email || "").split("@")[0] || "Moi").slice(0, 40),
@@ -1350,7 +1354,7 @@ async function envoyerAlerte(cle, sujet, lignes) {
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.success === false) throw Object.assign(new Error(j.message || "Envoi refusé"), { code: "app/alerte" });
 }
-async function alerterAttente(u) {
+async function alerterAttente(u, attente) {
   if (OBS || !fb || !u) return;
   const drapeau = "alerte-attente:" + u.uid;
   try { if (localStorage.getItem(drapeau)) return; } catch { return; }
@@ -1358,10 +1362,10 @@ async function alerterAttente(u) {
     const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "notifications"));
     const d = snap.exists() ? snap.data() : {};
     if (!d.actif || !d.cle) return;
-    await envoyerAlerte(d.cle, "Nouvel inscrit en attente : " + (u.nom || u.email || "sans nom"), {
+    await envoyerAlerte(d.cle, (attente ? "Nouvel inscrit en attente : " : "Nouvel inscrit : ") + (u.nom || u.email || "sans nom"), {
       Nom: u.nom || "—", "E-mail": u.email || "—",
-      Inscription: new Date().toLocaleString("fr-FR"),
-      "Valider l'accès": new URL("index.html#admin", import.meta.url).href + " (Admin ▸ Comptes)",
+      Inscription: new Date(creeAuth || Date.now()).toLocaleString("fr-FR"),
+      [attente ? "Valider l'accès" : "Gérer l'accès"]: new URL("index.html#admin", import.meta.url).href + " (Admin ▸ Personnes)",
     });
     localStorage.setItem(drapeau, String(Date.now()));
   } catch {} // hors ligne ou clé invalide : nouvel essai à la prochaine ouverture
