@@ -2744,7 +2744,7 @@ function formNotif(l) {
           if (!r.fait) return;
           arret(); clearTimeout(delai); ok.disabled = false;
           if (r.envoyes) dire(`Envoyée sur ${r.envoyes} appareil${r.envoyes > 1 ? "s" : ""}.`);
-          else dire(r.appareils ? "Envoi refusé par les appareils (abonnements expirés)." : "Aucun appareil abonné : rien n'a été envoyé.", true);
+          else dire(r.appareils ? "Envoi refusé par les appareils" + (r.erreurs && r.erreurs.length ? " (" + r.erreurs.join(" ; ") + ")" : "") + ". Abonnement expiré : réactiver la notification dans Réglages de l'appareil." : "Aucun appareil abonné : rien n'a été envoyé.", true);
         });
         delai = setTimeout(() => { ok.disabled = false; dire("Pas encore envoyée après 2 minutes : la fonction Firebase n'est peut-être pas encore en ligne. Le message partira dès qu'elle tournera.", true); }, 120000);
       } catch (err) { ok.disabled = false; dire(C.messageErreur(err) || "Envoi impossible (règles pas encore publiées ?).", true); }

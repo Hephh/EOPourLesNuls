@@ -85,6 +85,7 @@ async function envoyer(n, message, options = { TTL: 600, urgency: "high", topic:
       JSON.stringify(message), options);
     return true;
   } catch (e) {
+    envoyer.erreur = (e.statusCode || "") + " " + String(e.body || e.message).slice(0, 100); // lu par fileAdmin (affiché dans l'admin)
     if (e.statusCode === 404 || e.statusCode === 410) await db.doc("notifs/" + n.id).delete().catch(() => {});
     else console.warn("Envoi refusé", e.statusCode || "", String(e.body || e.message).slice(0, 160));
     return false;
@@ -100,8 +101,13 @@ async function fileAdmin() {
     const abos = (await db.collection("notifs").where("uid", "==", e.uid).get()).docs.map((x) => ({ id: x.id, ...x.data() }))
       .filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth);
     let n = 0;
-    for (const a of abos) if (await envoyer(a, { titre: e.titre || "EOPour les nuls", corps: e.corps || "", tag: "admin-" + d.id, url: "./#accueil" })) n++;
-    await d.ref.update({ fait: true, envoyes: n, appareils: abos.length, envoyeLe: new Date() });
+    const erreurs = [];
+    for (const a of abos) {
+      envoyer.erreur = "";
+      if (await envoyer(a, { titre: e.titre || "EOPour les nuls", corps: e.corps || "", tag: "admin-" + d.id, url: "./#accueil" })) n++;
+      else if (envoyer.erreur) erreurs.push(envoyer.erreur.trim());
+    }
+    await d.ref.update({ fait: true, envoyes: n, appareils: abos.length, erreurs: erreurs.slice(0, 5), envoyeLe: new Date() });
   }
 }
 
