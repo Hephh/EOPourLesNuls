@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Biophysique · EOPour les nuls</title>
-<meta name="description" content="Révision de biophysique pour le partiel de P2 : questions de P2 (énergie, ondes, chaleur) et de P1, annales corrigées, QCM, examen blanc, tableaux à connaître et cartes.">
+<meta name="description" content="Révision de biophysique pour le partiel de P2 : questions de P2 (énergie, ondes, chaleur) et de P1, annales corrigées, QCM, examen blanc, tableaux à connaître, cartes et lexique.">
 <meta name="theme-color" content="#ffffff">
 <script src="../reglages.js?v=39"></script>
 <link rel="manifest" href="../manifest.webmanifest">
@@ -23,6 +23,7 @@
 <a href="#annales" data-v="annales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Annales</span></a>
 <a href="#qcm" data-v="qcm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>QCM</span></a>
 <a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
+<a href="#lexique" data-v="lexique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h9"/><circle cx="17.5" cy="14.5" r="3.5"/><path d="M20 17l2 2"/></svg><span>Lexique</span></a>
 </nav>
 <header class="top">
 <a class="ib" data-retour href="../index.html#cours" aria-label="Retour aux cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
@@ -33,11 +34,14 @@
 <section class="dview" id="v-annales" aria-label="Annales" hidden></section>
 <section class="dview" id="v-qcm" aria-label="QCM" hidden></section>
 <section class="dview" id="v-cartes" aria-label="Cartes" hidden></section>
+<section class="dview" id="v-lexique" aria-label="Lexique" hidden></section>
 </main>
 </div>
+<div id="defpop" role="dialog" tabindex="-1" hidden></div>
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
 <script src="biophysique/donnees.js?v=3"></script>
-<script src="biophysique/app.js?v=3"></script>
+<script src="biophysique/lexique.js?v=1"></script>
+<script src="biophysique/app.js?v=4"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
 import * as Compte from "../compte.js?v=59";

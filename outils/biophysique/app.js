@@ -1,4 +1,4 @@
-/* Biophysique : moteur de la page (résumé, annales corrigées, QCM, examen blanc, cartes), P1 et P2 révisables ensemble.
+/* Biophysique : moteur de la page (résumé, annales corrigées, QCM, examen blanc, cartes, lexique et définitions), P1 et P2 révisables ensemble.
    Mise en page et séries reprises de la physiologie du SN (physio-sn/app.js), sans fiches, écoute ni lexique.
    État sur l'appareil (localStorage « biophysique », champ t), synchronisé par Compte.enregistrerModule.
    Chaque question corrigée passe par Compte.noterReponse : « À revoir », « Mes erreurs », maîtrise par chapitre. */
@@ -82,8 +82,104 @@ const barreAnnee = () => `<div class="modes bp-annee"><div class="seg" role="gro
 const puces = (act, nb, actif, label) => { const chs = chsVus(), tot = chs.reduce((t, c) => t + nb(c), 0); return `<div class="lchips" role="group" aria-label="${label || "Chapitre"}"><button type="button" data-act="${act}" data-v="" aria-pressed="${actif("")}">Tous <small>${tot}</small></button>${chs.map((c) => `<button type="button" data-act="${act}" data-v="${c}" aria-pressed="${actif(c)}">${H.annee[c]} · ${esc(COURTS[c])} <small>${nb(c)}</small></button>`).join("")}</div>`; };
 const noteV = (n) => (n ? `${n.v ? `<p class="bp-note verif"><b>À vérifier</b> ${esc(n.v)}</p>` : ""}${n.c ? `<p class="bp-note corr"><b>Corrigé</b> ${esc(n.c)}</p>` : ""}` : "");
 
+/* ---------- définitions : mots du lexique soulignés (lexique.js), bulle Définition / Plus simple / Autrement / Tout ---------- */
+const LEXL = H.lexique || [];
+const LEX = Object.fromEntries(LEXL.map((t) => [t.id, t]));
+const sansAccent = (x) => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-’']/g, " ");
+const sigle = (v) => /\d|[A-Z].*[A-Z]/.test(v);
+const VAR = new Map(), formes = [];
+for (const t of LEXL) for (const v of t.v) { VAR.set(sigle(v) ? v : v.toLowerCase(), t.id); formes.push(v); }
+formes.sort((a, b) => b.length - a.length);
+const RX = formes.length ? new RegExp("(^|[^\\p{L}\\p{N}])(" + formes.map((v) => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "[ \\u00a0]")).join("|") + ")(?=s?(?![\\p{L}\\p{N}]))", "giu") : null;
+const trouver = (txt) => VAR.get(txt) || VAR.get(txt.replace(/\u00a0/g, " ").toLowerCase()) || null;
+/* chaque terme n'est souligné qu'une fois par bloc ; un sigle n'est reconnu qu'en majuscules */
+function lier(racine, sauf) {
+  if (!RX) return;
+  const deja = new Set(sauf || []);
+  const w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("svg,button,a,h2,h3,h4,th,summary,textarea,.sanslex") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+  const noeuds = [];
+  while (w.nextNode()) if (w.currentNode.nodeValue.trim().length > 1) noeuds.push(w.currentNode);
+  for (const n of noeuds) {
+    const txt = n.nodeValue;
+    let i = 0, frag = null, m;
+    RX.lastIndex = 0;
+    while ((m = RX.exec(txt))) {
+      const mot = m[2], debut = m.index + m[1].length;
+      const id = sigle(mot) && !VAR.has(mot) ? null : trouver(mot);
+      const fin = debut + mot.length + (txt[debut + mot.length] === "s" && !/\p{L}/u.test(txt[debut + mot.length + 1] || "") ? 1 : 0);
+      RX.lastIndex = fin;
+      const forme = id && LEX[id].v.find((v) => v.toLowerCase() === mot.replace(/\u00a0/g, " ").toLowerCase());
+      if (!id || deja.has(id) || (forme && sigle(forme) && forme !== mot)) continue;
+      deja.add(id);
+      frag = frag || document.createDocumentFragment();
+      frag.append(txt.slice(i, debut));
+      const a = document.createElement("a");
+      a.className = "defx"; a.href = "#lexique/" + id; a.dataset.def = id; a.textContent = txt.slice(debut, fin);
+      frag.append(a);
+      i = fin;
+    }
+    if (frag) { frag.append(txt.slice(i)); n.replaceWith(frag); }
+  }
+}
+const lierTout = (racine) => { if (racine) racine.querySelectorAll("[data-lex]").forEach((el) => lier(el)); };
+let defOrigine = null, defId = null, facon = "def";
+const CLE_AIDE = ID + "-aide", FACONS = [["def", "Définition"], ["simple", "Plus simple"], ["autre", "Autrement"], ["tout", "Tout"]];
+try { const f = localStorage.getItem(CLE_AIDE); if (FACONS.some(([k]) => k === f)) facon = f; } catch (e) {}
+const faconsDe = (t) => (t.s || t.a ? FACONS.filter(([k]) => (k !== "simple" || t.s) && (k !== "autre" || t.a)) : []);
+function fermerDef(rendre) { const p = $("defpop"); if (!p || p.hidden) return; p.hidden = true; if (rendre && defOrigine && defOrigine.isConnected) defOrigine.focus(); }
+function corpsDef(t, f) {
+  const tout = f === "tout", bloc = (titre, txt, cl) => (txt ? `<p class="${cl}"><b>${titre}</b>${esc(txt)}</p>` : "");
+  return (f === "def" || tout ? `<p>${esc(t.d)}</p>${bloc("Mnémotechnique", t.m, "mn")}` : "") + (f === "simple" || tout ? bloc("Plus simple", t.s, "pc fort") : "") + (f === "autre" || tout ? bloc("Autrement", t.a, "pc fort") : "");
+}
+function ouvrirDef(id, el) {
+  const t = LEX[id], p = $("defpop");
+  if (!t || !p) return;
+  if (el && !p.contains(el)) defOrigine = el;
+  defId = id;
+  const l = faconsDe(t), f = l.some(([k]) => k === facon) ? facon : "def";
+  p.innerHTML = `<button class="x" type="button" data-act="fermer-def" aria-label="Fermer la définition">×</button><h3>${esc(t.t)}</h3>${l.length ? `<div class="facons" role="group" aria-label="Explication">${l.map(([k, n]) => `<button type="button" data-act="facon" data-v="${k}" aria-pressed="${k === f}">${n}</button>`).join("")}</div>` : ""}<div class="def-c">${corpsDef(t, f)}</div><p class="lien"><a href="#lexique/${t.id}">Lexique</a>${vu(t.ch) ? ` · <a href="#resume/${t.ch}">Résumé : ${esc(H.annee[t.ch] + " · " + NOMS[t.ch])}</a>` : ""}</p>`;
+  lier(p.querySelector(".def-c"), [id]);
+  p.hidden = false;
+  p.scrollTop = 0;
+  p.setAttribute("aria-label", t.t);
+  if (innerWidth >= 700) {
+    const r = (defOrigine && defOrigine.isConnected ? defOrigine : document.body).getBoundingClientRect();
+    const h = p.offsetHeight, w = p.offsetWidth, bas = r.bottom + 8 + h <= innerHeight - 8;
+    p.style.top = Math.max(8, Math.min(innerHeight - h - 8, bas ? r.bottom + 8 : r.top - h - 8)) + "px";
+    p.style.left = Math.max(8, Math.min(r.left, innerWidth - w - 12)) + "px";
+  }
+  p.focus({ preventScroll: true });
+}
+function choisirFacon(v) {
+  facon = v;
+  try { localStorage.setItem(CLE_AIDE, v); } catch (e) {}
+  ouvrirDef(defId);
+  const b = $("defpop").querySelector('[data-act="facon"][aria-pressed="true"]');
+  if (b) b.focus({ preventScroll: true });
+}
+/* onglet Lexique : termes des chapitres visibles, recherche sans accents */
+let lexF = "";
+function vueLexique() {
+  const h = $("v-lexique");
+  if (!h.querySelector("#lx-q")) {
+    h.innerHTML = `<div class="fhead"><h2>Lexique</h2><p id="lx-n"></p></div>${barreAnnee()}<div class="lexbar"><input id="lx-q" type="search" placeholder="Chercher un terme" aria-label="Chercher un terme" autocomplete="off"></div><div id="lx-liste"></div>`;
+    $("lx-q").addEventListener("input", (e) => { lexF = e.target.value; listeLex(); });
+  } else h.querySelector(".bp-annee").outerHTML = barreAnnee();
+  if (arg[0] && LEX[arg[0]] && lexF) { lexF = ""; $("lx-q").value = ""; }
+  listeLex();
+}
+function listeLex() {
+  const f = sansAccent(lexF).trim(), z = $("lx-liste");
+  const ok = (t) => vu(t.ch) && (!f || sansAccent(t.t + " " + t.v.join(" ") + " " + t.d).includes(f));
+  let n = 0;
+  const blocs = chsVus().map((ch) => { const l = LEXL.filter((t) => t.ch === ch && ok(t)); n += l.length; return l.length ? `<h3 class="groupe-t">${H.annee[ch]} · ${esc(NOMS[ch])} <small>${l.length}</small></h3><dl class="lex">${l.map((t) => `<div id="lx-${t.id}"><dt>${esc(t.t)}</dt><dd data-lex>${esc(t.d)}${t.m ? `<span class="mn">Mnémo : ${esc(t.m)}</span>` : ""}${t.s || t.a ? `<button class="lienbtn autrement" type="button" data-def="${t.id}">Expliquer autrement</button>` : ""}</dd></div>`).join("")}</dl>` : ""; }).join("");
+  z.innerHTML = blocs || `<p class="vide-d">Aucun terme ne correspond.</p>`;
+  $("lx-n").textContent = pl(n, "terme");
+  z.querySelectorAll("dd[data-lex]").forEach((dd) => lier(dd, [dd.parentElement.id.slice(3)]));
+}
+
 /* ---------- navigation ---------- */
-const VUES = ["resume", "annales", "qcm", "cartes"];
+const VUES = ["resume", "annales", "qcm", "cartes", "lexique"];
 let vue = "", arg = [];
 const SER = {};
 function lireHash() { const [v, ...a] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/"); return [VUES.includes(v) ? v : "resume", a]; }
@@ -92,9 +188,11 @@ function afficher(focus) {
   vue = v; arg = a;
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
-  ({ resume: vueResume, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes })[v]();
-  document.title = ({ resume: "Biophysique", annales: "Annales · Biophysique", qcm: "QCM · Biophysique", cartes: "Cartes · Biophysique" })[v] + " · EOPour les nuls";
-  const cible = v === "resume" && a[0] && $("rs-" + a[0]);
+  fermerDef();
+  ({ resume: vueResume, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
+  if (v !== "lexique" && !SER[v]) lierTout($("v-" + v));
+  document.title = ({ resume: "Biophysique", annales: "Annales · Biophysique", lexique: "Lexique · Biophysique", qcm: "QCM · Biophysique", cartes: "Cartes · Biophysique" })[v] + " · EOPour les nuls";
+  const cible = (v === "resume" && a[0] && $("rs-" + a[0])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
   if (focus && !cible) $("vue").focus({ preventScroll: true });
@@ -115,9 +213,9 @@ function vueResume() {
   ${chs.map((ch) => {
     const red = H.redigees.filter((r) => r[1] === ch), tabs = H.tableaux.filter((t) => t[1] === ch), nq = QS.filter((q) => q.ch === ch).length;
     return `<article class="rs-ch bp-ch" id="rs-${ch}"><p class="bp-an">${H.annee[ch]}</p><h3>${esc(NOMS[ch])}</h3>
-      ${H.essentiel[ch] ? `<ul>${H.essentiel[ch].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${H.essentiel[ch] ? `<ul data-lex>${H.essentiel[ch].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${tabs.map(tableau).join("")}
-      ${red.length ? `<h4 class="rs-g">Questions à rédiger</h4><dl class="rs-qa">${red.map(ligne).join("")}</dl>` : ""}
+      ${red.length ? `<h4 class="rs-g">Questions à rédiger</h4><dl class="rs-qa" data-lex>${red.map(ligne).join("")}</dl>` : ""}
       <div class="btns"><button class="btn btn-sm" type="button" data-act="verif-ch" data-ch="${ch}">S'entraîner : ${pl(Math.min(10, nq), "QCM")} de ce chapitre</button></div></article>`;
   }).join("")}
   <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
@@ -130,12 +228,12 @@ const okA = (ch) => vu(ch) && (!ACFG.ch || ch === ACFG.ch);
 function anFiltrees() { let l = H.annales.filter((a) => okA(a.ch)); if (ACFG.rev) l = l.filter((a) => !su(a.id) || aRevoir(a.id)); return l; }
 function qcmFiltres() { const rp = reponses(); let l = QS.filter((q) => okA(q.ch)); if (ACFG.rev) l = l.filter((q) => !(rp[q.id] && rp[q.id].j)); return l; }
 const corr = (c) => (c ? `<p class="bp-note corr"><b>Corrigé</b> ${esc(c.charAt(0).toUpperCase() + c.slice(1))}</p>` : "");
-const repAn = (a) => (a.tab ? `<table class="stack bp-antab"><thead><tr>${a.tab[0].map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${a.tab[1].map((l) => `<tr>${l.map((c, i) => `<td data-l="${esc(a.tab[0][i])}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="bp-rep">${esc(a.r)}</p>`) + corr(a.c);
+const repAn = (a) => (a.tab ? `<table class="stack bp-antab"><thead><tr>${a.tab[0].map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${a.tab[1].map((l) => `<tr>${l.map((c, i) => `<td data-l="${esc(a.tab[0][i])}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>` : `<p class="bp-rep" data-lex>${esc(a.r)}</p>`) + corr(a.c);
 const point = (k) => `<span class="etat-p${su(k) ? " su" : S.f[k] ? " rev" : ""}" title="${su(k) ? "Su" : S.f[k] ? "À revoir" : "Pas encore vu"}"></span>`;
 const boutonsJuge = (k) => `<button class="btn btn-sm" type="button" data-act="juge-tab" data-n="0" aria-pressed="${!!S.f[k] && !su(k)}">À revoir</button><button class="btn btn-sm" type="button" data-act="juge-tab" data-n="2" aria-pressed="${su(k)}">Su</button>`;
 const contenuRep = (a) => `${repAn(a)}<span class="btns juge-t">${boutonsJuge(a.id)}</span>`;
 const blocAn = (a) => `<div class="cq2" data-an="${a.id}"><dt>${point(a.id)} ${esc(a.q)}</dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-rep">Voir la réponse</button>` : contenuRep(a)}</dd></div>`;
-const contenuCorr = (q) => `<ul class="bp-corr">${q.o.filter((o) => o[1]).map((o) => `<li>${esc(o[0])}</li>`).join("")}</ul>${q.n && q.n.c ? corr(q.n.c) : ""}`;
+const contenuCorr = (q) => `<ul class="bp-corr" data-lex>${q.o.filter((o) => o[1]).map((o) => `<li>${esc(o[0])}</li>`).join("")}</ul>${q.n && q.n.c ? corr(q.n.c) : ""}`;
 const blocQcm = (q, rp) => `<div class="cq2" data-q="${q.id}"><dt><span class="etat-p${rp[q.id] ? (rp[q.id].j ? " su" : " rev") : ""}"></span> ${esc(q.q)}</dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-corr">Voir la réponse</button>` : contenuCorr(q)}</dd></div>`;
 function vueAnnales() {
   const h = $("v-annales");
@@ -235,10 +333,11 @@ function lancer(v, items, o) {
 const hote = () => $("v-" + vue);
 function rendreSerie(h) {
   const s = SER[vue];
-  if (s.bilan) { h.innerHTML = s.exam ? bilanExam(s) : bilanSerie(s); return; }
+  if (s.bilan) { h.innerHTML = s.exam ? bilanExam(s) : bilanSerie(s); lierTout(h); return; }
   const it = s.items[s.i], n = s.items.length;
   const tete = `<div class="serie-tete"><p>${it.k === "f" ? "Carte" : "Question"} ${s.i + 1} / ${n}</p>${s.exam ? `<span class="chrono" id="chrono" role="timer"></span>` : ""}<button class="lienbtn" type="button" data-act="quitter" style="padding:8px 0">${s.exam ? "Abandonner" : "Quitter"}</button></div>${meter(100 * s.i / n)}`;
   h.innerHTML = `<div class="serie-c">${tete}${it.k === "q" ? corpsQ(it, s) : it.k === "r" ? corpsR(it) : corpsF(it)}</div>`;
+  lierTout(h);
   if (s.exam) majChrono();
 }
 const lettre = (i) => "ABCDEFGH"[i];
@@ -252,7 +351,7 @@ function corpsQ(it, s) {
     return `<button class="opt${cl}" type="button" data-act="opt" data-k="${k}" aria-pressed="${coche}"${fini ? " disabled" : ""}><span class="k">${lettre(i)}</span><span>${esc(t)}${et ? ` <span class="et">(${et})</span>` : ""}</span></button>`;
   }).join("");
   const ok = fini && juste(it);
-  const fb = fini ? `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" : "Faux"}</b>${q.e ? `<p>${esc(q.e)}</p>` : ""}${noteV(q.n)}</div>` : "";
+  const fb = fini ? `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" : "Faux"}</b>${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}${noteV(q.n)}</div>` : "";
   const nav = s.exam ? `<div class="exam-n" aria-label="Questions">${s.items.map((x, i) => `<button type="button" data-act="ex-i" data-n="${i}" class="${x.sel.length ? "fait" : ""}${i === s.i ? " cour" : ""}" aria-label="Question ${i + 1}">${i + 1}</button>`).join("")}</div>` : "";
   const pied = s.exam
     ? `<div class="pied-s"><button class="btn" type="button" data-act="ex-prec"${s.i ? "" : " disabled"}>Précédente</button>${s.i + 1 < s.items.length ? `<button class="btn btn-primary" type="button" data-act="ex-suiv">Suivante</button>` : `<button class="btn btn-primary" type="button" data-act="ex-fin">Terminer</button>`}</div>${s.confirme ? `<div class="tip" role="alert"><p>${s.confirme}</p><div class="btns" style="margin:0"><button class="btn btn-primary" type="button" data-act="ex-fin2">Terminer maintenant</button><button class="btn" type="button" data-act="ex-continuer">Continuer</button></div></div>` : ""}${nav}${s.i + 1 < s.items.length ? `<button class="lienbtn" type="button" data-act="ex-fin">Terminer l'examen</button>` : ""}`
@@ -260,7 +359,7 @@ function corpsQ(it, s) {
   return `<p class="etiq"><b>${q.multi ? "QCM" : "Choix unique"}</b><span>${esc(nomAn(q.ch))}</span></p><h3 class="qtxt">${esc(q.q)}</h3><p class="consigne">${q.multi ? "Plusieurs réponses exactes." : "Une seule réponse exacte."}</p><div class="opts">${opts}</div>${fb}${pied}`;
 }
 function corpsF(it) {
-  return `<button class="carte-d${it.tourne ? " retournee" : ""}" type="button" data-act="tourner" style="margin-top:10px"><span class="ctag">${esc(it.tag)}</span><span class="cq">${it.recto}</span>${it.tourne ? `<span class="ca">${it.verso}</span>` : `<span class="chint">Appuyer pour voir la réponse</span>`}</button>${it.tourne ? `<div class="pied-s"><div class="juge3"><button class="btn j0" type="button" data-act="juge" data-n="0">À revoir</button><button class="btn" type="button" data-act="juge" data-n="1">Difficile</button><button class="btn j2" type="button" data-act="juge" data-n="2">Su</button></div></div>` : ""}`;
+  return `<button class="carte-d${it.tourne ? " retournee" : ""}" type="button" data-act="tourner" style="margin-top:10px"><span class="ctag">${esc(it.tag)}</span><span class="cq">${it.recto}</span>${it.tourne ? `<span class="ca" data-lex>${it.verso}</span>` : `<span class="chint">Appuyer pour voir la réponse</span>`}</button>${it.tourne ? `<div class="pied-s"><div class="juge3"><button class="btn j0" type="button" data-act="juge" data-n="0">À revoir</button><button class="btn" type="button" data-act="juge" data-n="1">Difficile</button><button class="btn j2" type="button" data-act="juge" data-n="2">Su</button></div></div>` : ""}`;
 }
 function validerQ(it) {
   if (it.fini) return;
@@ -288,7 +387,7 @@ function finSerie(s) {
   save();
   try { const C = window.Compte; if (C) { C.noterActivite(); if (qs.length >= 10) C.enregistrerScore(ID, ok, qs.length); } } catch (e) {}
 }
-const corrige = (it, ok) => { const q = it.q; return `<details class="corrige ${ok ? "ok" : "ko"}"><summary><b>${ok ? "Juste" : "Faux"}</b><span>${esc(q.q)}</span></summary><ul>${q.o.map((o, k) => { const c = it.sel.includes(k); return `<li>${o[1] ? "<b>" : ""}${esc(o[0])}${o[1] ? "</b> (exacte)" : c ? " (cochée, fausse)" : ""}</li>`; }).join("")}</ul>${q.e ? `<p>${esc(q.e)}</p>` : ""}${noteV(q.n)}</details>`; };
+const corrige = (it, ok) => { const q = it.q; return `<details class="corrige ${ok ? "ok" : "ko"}"><summary><b>${ok ? "Juste" : "Faux"}</b><span>${esc(q.q)}</span></summary><ul>${q.o.map((o, k) => { const c = it.sel.includes(k); return `<li>${o[1] ? "<b>" : ""}${esc(o[0])}${o[1] ? "</b> (exacte)" : c ? " (cochée, fausse)" : ""}</li>`; }).join("")}</ul>${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}${noteV(q.n)}</details>`; };
 function bilanSerie(s) {
   if (s.sujet) return bilanSujet(s);
   const qs = s.items.map((x, i) => [x, s.res[i]]).filter(([x]) => x.k === "q"), ok = qs.filter(([, r]) => r === true).length;
@@ -335,12 +434,18 @@ function bilanExam(s) {
 
 /* ---------- actions ---------- */
 document.addEventListener("click", (e) => {
+  const d = e.target.closest("[data-def]");
+  if (d) { e.preventDefault(); ouvrirDef(d.dataset.def, d); return; }
+  const p = $("defpop");
+  if (p && !p.hidden && !p.contains(e.target)) fermerDef();
   const b = e.target.closest("[data-act]");
   if (!b || b.tagName === "INPUT") return;
   const act = b.dataset.act, s = SER[vue];
-  if (act === "annee") { ANNEE = b.dataset.v; try { localStorage.setItem(ID + "-annee", ANNEE); } catch (x) {} rafraichir(); }
+  if (act === "fermer-def") fermerDef(true);
+  else if (act === "facon") choisirFacon(b.dataset.v);
+  else if (act === "annee") { ANNEE = b.dataset.v; try { localStorage.setItem(ID + "-annee", ANNEE); } catch (x) {} rafraichir(); }
   else if (act === "rs-masque") { rsMasque = !rsMasque; rafraichir(); }
-  else if (act === "rs-voir") { const r = H.redigees.find((x) => x[0] === b.dataset.r); if (r) b.replaceWith(document.createTextNode(r[3])); }
+  else if (act === "rs-voir") { const r = H.redigees.find((x) => x[0] === b.dataset.r); if (r) { const dd = b.parentElement; b.replaceWith(document.createTextNode(r[3])); lier(dd); } }
   else if (act === "verif-ch") lancer("qcm", shuf(QS.filter((q) => q.ch === b.dataset.ch)).slice(0, 10).map(itemQ));
   else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les cartes et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
   else if (act === "effacer2") { S.f = {}; S.qbest = S.qn = null; S.ex = []; save(); rafraichir(); toast("Progression effacée"); }
@@ -355,8 +460,8 @@ document.addEventListener("click", (e) => {
   else if (act === "an-ch") { ACFG.ch = b.dataset.v; rafraichir(); }
   else if (act === "an-go") { const l = anFiltrees().map(itemR); lancer("annales", ACFG.mode === "sujet" ? l : shuf(l), { sujet: ACFG.mode === "sujet" }); }
   else if (act === "an-qcm") { const r = reponses(), p = (q) => (r[q.id] ? (r[q.id].j ? 2 : 0) : 1); lancer("qcm", shuf(qcmFiltres()).sort((a, c) => p(a) - p(c)).map(itemQ)); }
-  else if (act === "voir-rep") { const z = b.closest("[data-an]"); z.querySelector("dd").innerHTML = contenuRep(AN[z.dataset.an]); }
-  else if (act === "voir-corr") { const z = b.closest("[data-q]"), q = QS.find((x) => x.id === z.dataset.q); if (q) z.querySelector("dd").innerHTML = contenuCorr(q); }
+  else if (act === "voir-rep") { const z = b.closest("[data-an]"); z.querySelector("dd").innerHTML = contenuRep(AN[z.dataset.an]); lierTout(z); }
+  else if (act === "voir-corr") { const z = b.closest("[data-q]"), q = QS.find((x) => x.id === z.dataset.q); if (q) { z.querySelector("dd").innerHTML = contenuCorr(q); lierTout(z); } }
   else if (act === "juge-tab") { const z = b.closest("[data-an]"), k = z.dataset.an; juger(k, +b.dataset.n); z.querySelector(".etat-p").outerHTML = point(k); b.parentElement.innerHTML = boutonsJuge(k); const t = document.querySelector("#v-annales .fhead p"); if (t) { const l = H.annales.filter((a) => vu(a.ch)); t.textContent = l.filter((a) => su(a.id)).length + " / " + l.length + " réponses sues"; } }
   else if (act === "k-paquet") { KCFG.paquet = b.dataset.v; rafraichir(); }
   else if (act === "k-ch") { KCFG.ch = b.dataset.v; rafraichir(); }
@@ -396,6 +501,7 @@ document.addEventListener("change", (e) => {
   else if (a === "an-masque") { ACFG.masque = e.target.checked; rafraichir(); }
 });
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { fermerDef(true); return; }
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) return;
   const s = SER[vue];
   if (!s || s.bilan) return;
@@ -413,6 +519,7 @@ document.addEventListener("keydown", (e) => {
 addEventListener("catalogue", (e) => { const av = JSON.stringify([...masques]); lireMasques(e.detail); if (JSON.stringify([...masques]) !== av && !SER[vue]) rafraichir(); });
 addEventListener("compte-pret", () => { const t = S.t; lireEtat(); if (S.t !== t && !SER[vue]) rafraichir(); });
 try { localStorage.setItem("maitrise:" + ID, String(maitrisePct())); } catch (e) {}
+addEventListener("scroll", () => { if (innerWidth >= 700) fermerDef(); }, { passive: true });
 insecables(document.body);
 afficher();
 })();

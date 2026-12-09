@@ -179,7 +179,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Annales (09/12/2026 : « uniquement la réponse de l'annale sans rajouter de mot [...] mais corrige si c'est faux ») : `H.annales` = les 12 questions à rédiger
   qui ont une réponse dans les documents, réponse du document mot pour mot (tableau `tab` possible), corrigée seulement si fausse avec la note « Corrigé » (`c`) ;
   modes Questions à rédiger, QCM (réponses exactes seules, plus « Corrigé »), Rappel, Sujet (note sur 20 d'après Su / Difficile / À revoir) ; aucun mot-clé ni explication ajoutés),
-  QCM (entraînement, Mes erreurs, examen blanc), Cartes (questions à rédiger, lignes des tableaux). Puces de chapitre avec le nombre de questions (`puces`). Choix « P1 et P2 », « P2 » ou « P1 » commun aux
+  QCM (entraînement, Mes erreurs, examen blanc), Cartes (questions à rédiger, lignes des tableaux), Lexique (09/12/2026, « les définitions comme en SN » :
+  `lexique.js`, `H.lexique` de 85 termes { id, ch, t, v formes, d, m, s plus simple, a autrement } ; mots soulignés une fois par bloc `[data-lex]` (résumé,
+  annales, corrections, cartes) qui ouvrent la bulle `#defpop` Définition / Plus simple / Autrement / Tout, choix gardé dans `biophysique-aide` ; une forme
+  n'appartient qu'à un terme). Puces de chapitre avec le nombre de questions (`puces`). Choix « P1 et P2 », « P2 » ou « P1 » commun aux
   onglets (localStorage `biophysique-annee`). Progression : localStorage `biophysique` (synchronisée par `enregistrerModule`), maîtrise
   `maitrise:biophysique`. Écarts : « À vérifier » ou « Corrigé » (Gödel, nombres décimaux, mole, poids de la tête, Q68, Q116), jamais en silence.
 - **T.O.G.** (P1 et P2, M. Alcoulombre) : page unique `outils/tog.html` + dossier `outils/tog/` :
