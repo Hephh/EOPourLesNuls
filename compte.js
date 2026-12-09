@@ -125,7 +125,7 @@ function sansEcriture(F) {
 function sansConnexion(A) {
   const r = {};
   for (const k of ["signOut", "updateProfile", "updatePassword", "updateEmail", "deleteUser", "sendPasswordResetEmail", "sendEmailVerification",
-    "reauthenticateWithPopup", "reauthenticateWithCredential", "signInWithPopup", "signInWithEmailAndPassword", "createUserWithEmailAndPassword", "linkWithPopup"]) r[k] = rien;
+    "reauthenticateWithPopup", "reauthenticateWithCredential", "signInWithPopup", "signInWithCredential", "signInWithEmailAndPassword", "createUserWithEmailAndPassword", "linkWithPopup"]) r[k] = rien;
   return { ...A, ...r };
 }
 export function surChangement(cb) { abonnes.add(cb); return () => abonnes.delete(cb); }
@@ -1342,7 +1342,13 @@ function noterConnexion(mode) {
 }
 export async function connexionGoogle() {
   exigerComptes();
-  await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider());
+  if (appliAndroid()) {
+    // appli Android : fenêtre Google native (le popup web est refusé dans une WebView), puis connexion Firebase avec le jeton obtenu
+    const r = await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
+    const jeton = r && r.credential && r.credential.idToken;
+    if (!jeton) throw Object.assign(new Error("Connexion Google sans réponse."), { code: "auth/google-natif" });
+    await fb.A.signInWithCredential(fb.auth, fb.A.GoogleAuthProvider.credential(jeton));
+  } else await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider());
   noterConnexion("Google");
 }
 export async function connexionEmail(email, mdp) {

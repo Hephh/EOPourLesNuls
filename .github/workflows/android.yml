@@ -61,6 +61,8 @@ jobs:
             cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
             rm -f "$dir/ic_launcher_foreground.png"
           done
+          # connexion Google native : dépendance Google Sign-In du plugin et SDK minimal 23
+          sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/; s/minSdkVersion = .*/minSdkVersion = 23/' android/variables.gradle
           mkdir -p "$RES/drawable"
           convert ../icones/badge-96.png -resize 96x96 "$RES/drawable/ic_stat.png"
           sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat" />\n    </application>#' android/app/src/main/AndroidManifest.xml
@@ -68,6 +70,15 @@ jobs:
       - name: Construire l'APK
         working-directory: android-app/android
         run: ./gradlew assembleDebug --no-daemon -q
+
+      # empreinte SHA-1 de la clé de signature : à déclarer dans Firebase pour la connexion Google de l'appli
+      - name: Empreinte de la clé
+        id: sha
+        run: |
+          SHA=$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android 2>/dev/null | grep -m1 "SHA1:" | sed 's/.*SHA1: *//')
+          echo "sha1=$SHA" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Empreinte SHA-1 (Firebase)::$SHA"
+          echo "SHA-1 de la clé de signature : \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -80,4 +91,4 @@ jobs:
         run: |
           cp android-app/android/app/build/outputs/apk/debug/app-debug.apk EOPourLesNuls.apk
           gh release delete apk --cleanup-tag --yes || true
-          gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "Fichier à installer sur Android (autoriser l'installation depuis cette source). Site : https://eopourlesnuls.web.app" --target "${GITHUB_SHA}"
+          gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "Fichier à installer sur Android (autoriser l'installation depuis cette source). Site : https://eopourlesnuls.web.app. SHA-1 de la clé : ${{ steps.sha.outputs.sha1 }}" --target "${GITHUB_SHA}"

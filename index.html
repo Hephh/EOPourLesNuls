@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=72";
+import * as C from "./compte.js?v=73";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -1867,7 +1867,7 @@ function formulaireConnexion() {
     <h2 id="t-connexion">${ins ? "Créer un compte" : "Se connecter"}</h2>
     <p>${ins ? "Votre progression, vos favoris et vos révisions vous suivront sur tous vos appareils." : "Retrouvez votre progression, vos favoris et vos révisions sur tous vos appareils."}</p>
     <button class="btn btn-plein btn-google" type="button" id="btn-google">${LOGO_GOOGLE}Continuer avec Google</button>
-    ${C.appliAndroid() ? `<p class="astuce">Dans l'appli, Google refuse la connexion : utiliser l'adresse e-mail et le mot de passe du compte (mot de passe oublié possible).</p>` : navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
+    ${!C.appliAndroid() && navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
     <div class="sep">ou</div>
     <form id="form-email" novalidate>
       ${ins ? `<label class="champ-lab" for="cx-nom">Prénom ou pseudo</label><input class="champ" id="cx-nom" name="nom" maxlength="40" autocomplete="nickname">` : ""}

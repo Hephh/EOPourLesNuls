@@ -4,10 +4,29 @@
   "webDir": "www",
   "server": {
     "url": "https://eopourlesnuls.web.app",
-    "allowNavigation": ["eopourlesnuls.web.app", "*.firebaseapp.com", "*.googleapis.com", "*.gstatic.com"]
+    "allowNavigation": [
+      "eopourlesnuls.web.app",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "*.gstatic.com"
+    ]
   },
-  "android": { "backgroundColor": "#0b1020" },
+  "android": {
+    "backgroundColor": "#0b1020"
+  },
   "plugins": {
-    "PushNotifications": { "presentationOptions": ["badge", "sound", "alert"] }
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
   }
 }
