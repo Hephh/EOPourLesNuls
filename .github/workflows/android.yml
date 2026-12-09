@@ -82,19 +82,10 @@ jobs:
           # connexion Google native : dépendance Google Sign-In du plugin et SDK minimal 23
           sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/; s/minSdkVersion = .*/minSdkVersion = 23/' android/variables.gradle
           # Gradle ne lisait pas toujours ~/.android/debug.keystore (nouvelle clé à chaque construction) : clé imposée dans le projet
-          cat >> android/app/build.gradle <<GRADLE
-
-android {
-    signingConfigs {
-        debug {
-            storeFile file("${HOME}/.android/debug.keystore")
-            storePassword "android"
-            keyAlias "androiddebugkey"
-            keyPassword "android"
-        }
-    }
-}
-GRADLE
+          printf '%s\n' 'android {' '    signingConfigs {' '        debug {' \
+            "            storeFile file('$HOME/.android/debug.keystore')" \
+            "            storePassword 'android'" "            keyAlias 'androiddebugkey'" "            keyPassword 'android'" \
+            '        }' '    }' '}' >> android/app/build.gradle
           mkdir -p "$RES/drawable"
           convert ../icones/badge-96.png -resize 96x96 "$RES/drawable/ic_stat.png"
           sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat" />\n    </application>#' android/app/src/main/AndroidManifest.xml
