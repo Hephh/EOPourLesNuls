@@ -744,7 +744,7 @@ function messageNotif(e) {
   if (e && e.code && String(e.code).startsWith("notif/")) return e.message;
   if (e && e.code === "permission-denied") return "Enregistrement refusé par la base de données (règles). Code : permission-denied.";
   if (/NotAllowed/i.test(n)) return "Notifications refusées pour ce site : les autoriser dans les réglages du navigateur (cadenas ou Paramètres du site ▸ Notifications).";
-  if (/AbortError|push service/i.test(n)) return "Le service de notifications du téléphone ne répond pas (Google Play ou navigateur). Code : " + (e.name || "AbortError") + ".";
+  if (/AbortError|push service/i.test(n)) return "Le service de notifications du téléphone ne répond pas (Google Play ou navigateur). Code : " + (e.name || "AbortError") + "." + (/SamsungBrowser/i.test(navigator.userAgent) ? " Essayer depuis Chrome (⋮ ▸ Ajouter à l'écran d'accueil)." : "");
   if (/InvalidState|InvalidAccess/i.test(n)) return "Inscription impossible sur ce navigateur. Code : " + e.name + ".";
   return "Activation impossible : " + (e && (e.code || e.name || "erreur")) + (e && e.message ? " · " + String(e.message).slice(0, 120) : "");
 }
@@ -767,7 +767,10 @@ export async function activerNotifFin(permission, etape = () => {}, force = { fi
     if (p === "denied") throw Object.assign(new Error("Notifications refusées pour ce site. Autoriser à la main : " + MAIN), { code: "notif/refus" });
     etape("Inscription de l'appareil…");
     let abo;
-    try { abo = await avecDelai(abonnement(true), 25000, "Le téléphone n'a pas pu s'inscrire aux notifications (délai dépassé).", "notif/inscription"); }
+    const CONSEIL = /SamsungBrowser/i.test(navigator.userAgent)
+      ? " Samsung Internet n'obtient pas de réponse du service de notifications : installer le site depuis Chrome (⋮ ▸ Ajouter à l'écran d'accueil) et activer les notifications depuis cette icône. Vérifier aussi que Google Play services n'est pas en « Applis en veille prolongée » (Paramètres ▸ Batterie)."
+      : /Android/i.test(navigator.userAgent) ? " Vérifier que Google Play services est à jour et n'est pas mis en veille par l'économiseur de batterie, puis réessayer." : "";
+    try { abo = await avecDelai(abonnement(true), 25000, "Le téléphone n'a pas pu s'inscrire aux notifications (délai dépassé)." + CONSEIL, "notif/inscription"); }
     catch (e) {
       if (p !== "granted" && !(e && e.code === "notif/indisponible")) throw Object.assign(new Error("Le navigateur n'a pas donné l'autorisation. Autoriser à la main : " + MAIN), { code: "notif/refus" });
       throw e;
