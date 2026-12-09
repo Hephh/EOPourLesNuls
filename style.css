@@ -1976,8 +1976,41 @@ dialog.modal.modal-journal { width: min(640px, calc(100vw - 32px)); }
 .notif-etat.erreur { color: var(--ko); }
 
 
-/* Annonces de l'admin (Admin ▸ Site ▸ Annonces) : bandeau de l'accueil et liste de l'admin */
-.annonce-txt small.sub { font-size: .8rem; }
+/* Annonces de l'admin (Admin ▸ Site ▸ Annonces) : bandeau de l'accueil (reste jusqu'à « Fermer »),
+   fenêtre en haut de l'écran sur toutes les pages (10 s, barre de temps, pause sous le doigt) et liste de l'admin */
+.annonce-site, .annonce-pop {
+  position: relative; display: flex; align-items: flex-start; gap: 14px; padding: 16px 52px 16px 16px;
+  border: 1px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); overflow: hidden;
+}
+.annonce-site::before, .annonce-pop::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--grad); }
+.annonce-pastille {
+  flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%;
+  background: var(--accent-soft); color: var(--accent-ink);
+}
+.annonce-pastille svg { width: 22px; height: 22px; }
+.annonce-corps { min-width: 0; display: grid; gap: 3px; }
+.annonce-sur { color: var(--accent-ink); font-size: .74rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.annonce-corps b { font-size: 1.02rem; line-height: 1.3; }
+.annonce-corps p { margin: 0; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; }
+.annonce-x {
+  position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer;
+}
+.annonce-x:hover { background: var(--bg-2); color: var(--text); }
+.annonce-x svg { width: 20px; height: 20px; }
+.annonce-pop {
+  position: fixed; z-index: 10000; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; width: min(440px, calc(100vw - 24px));
+  transform: translateX(-50%); box-shadow: var(--ombre), 0 12px 32px rgba(0, 0, 0, .18);
+  animation: annonce-entre .35s cubic-bezier(.2, .8, .2, 1);
+}
+.annonce-pop.sort, .annonce-site.sort { opacity: 0; transition: opacity .25s, transform .25s; }
+.annonce-pop.sort { transform: translate(-50%, -12px); }
+.annonce-temps { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--grad); transform-origin: left; animation: annonce-temps 10s linear forwards; }
+.annonce-pop.pause .annonce-temps { animation-play-state: paused; }
+@keyframes annonce-entre { from { opacity: 0; transform: translate(-50%, -16px); } }
+@keyframes annonce-temps { to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .annonce-pop { animation: none; } .annonce-pop.sort, .annonce-site.sort { transition: none; } }
+html[data-anim="off"] .annonce-pop { animation: none; }
 .annonces-adm { display: grid; gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; }
 .annonces-adm li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .annonces-adm li > div { display: grid; gap: 2px; min-width: 0; }

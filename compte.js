@@ -537,6 +537,7 @@ async function demarrer() {
         catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
       }
       if (u && !OBS) majNotifFin();
+      if (u && !refus) ecouterAnnonces();
       finPret();
       notifier();
     });
@@ -834,6 +835,51 @@ export async function chargerAnnonces() {
     if (!OBS) ecrire("annonces", JSON.parse(JSON.stringify(liste, (k, v) => (v && typeof v.toMillis === "function" ? v.toMillis() : v))));
     return annoncesSures(liste);
   } catch { return annoncesLocales(); }
+}
+/* Écoute en direct (demande du 09/12/2026 : « qu'elles apparaissent sans refresh [...] même sur un module ; disparaît en 10 s mais reste sur
+   l'accueil ») : à chaque nouvelle annonce, fenêtre en haut de l'écran sur toute page du site (10 s), une seule fois par appareil
+   (localStorage annonces-pop) et seulement pour les annonces des dernières 24 h ; événement « annonces » pour le bandeau de l'accueil. */
+let annoncesEcoutees = false;
+function ecouterAnnonces() {
+  if (annoncesEcoutees || !fb) return;
+  annoncesEcoutees = true;
+  try {
+    fb.F.onSnapshot(fb.F.doc(fb.db, "site", "annonces"), (snap) => {
+      if (snap.metadata.fromCache && !snap.exists()) return;
+      const liste = (snap.exists() && snap.data().liste) || {};
+      ecrire("annonces", JSON.parse(JSON.stringify(liste, (k, v) => (v && typeof v.toMillis === "function" ? v.toMillis() : v))));
+      window.dispatchEvent(new CustomEvent("annonces"));
+      const vues = lire("annonces-pop", []), fermees = lire("annonces-vues", []);
+      const neuve = annoncesSures(liste).find((a) => a.le > Date.now() - 864e5 && !vues.includes(a.id) && !fermees.includes(a.id));
+      if (neuve) { ecrire("annonces-pop", [neuve.id, ...vues].slice(0, 40)); fenetreAnnonce(neuve); }
+    }, () => { annoncesEcoutees = false; });
+  } catch { annoncesEcoutees = false; }
+}
+const ICO_ANNONCE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>';
+const echapper = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+/** Moment d'une annonce en mots : « À l'instant », « Il y a 5 min », « Aujourd'hui à 9 h 05 », « 9 décembre ». */
+export function momentAnnonce(le) {
+  const min = Math.round((Date.now() - le) / 60000), d = new Date(le);
+  if (min < 2) return "À l'instant";
+  if (min < 60) return `Il y a ${min} min`;
+  if (d.toDateString() === new Date().toDateString()) return "Aujourd'hui à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+  return d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
+}
+function fenetreAnnonce(a) {
+  if (!document.body) return;
+  document.querySelector(".annonce-pop")?.remove();
+  const f = document.createElement("div");
+  f.className = "annonce-pop";
+  f.setAttribute("role", "status");
+  f.innerHTML = `<span class="annonce-pastille" aria-hidden="true">${ICO_ANNONCE}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${echapper(momentAnnonce(a.le))}</span>${a.titre ? `<b>${echapper(a.titre)}</b>` : ""}<p>${echapper(a.texte)}</p></div><button class="annonce-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><i class="annonce-temps" aria-hidden="true"></i>`;
+  const fermer = () => { f.classList.add("sort"); setTimeout(() => f.remove(), 250); };
+  f.querySelector(".annonce-x").onclick = fermer;
+  let t = setTimeout(fermer, 10000), reste = 10000, debut = Date.now();
+  // pause tant que le doigt ou la souris est dessus (le temps de lire)
+  f.addEventListener("pointerenter", () => { clearTimeout(t); reste -= Date.now() - debut; f.classList.add("pause"); });
+  f.addEventListener("pointerleave", () => { debut = Date.now(); t = setTimeout(fermer, Math.max(1500, reste)); f.classList.remove("pause"); });
+  document.body.append(f);
+  try { if (window.Reglages?.lire().vibrations !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(60); } catch {}
 }
 /** Admin : publie une annonce (notif = notification sur les appareils abonnés). Renvoie son id. */
 export async function publierAnnonce({ titre, texte, notif }) {

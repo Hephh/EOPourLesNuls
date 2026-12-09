@@ -334,8 +334,11 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - **Annonces** (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») : Admin ▸ Site ▸ Annonces (`formAnnonce`) : titre
   (≤ 60), message (≤ 300), « Envoyer une notification », liste des annonces publiées (état de l'envoi, Retirer). `site/annonces` = `{ liste: { <id>:
   { titre, texte, le (ms), notif, envoi?: { le, nb } } }, majLe }` (20 dernières ; lu par les membres, écrit par l'admin ; `envoi` écrit par le compte
-  de service). Accueil : la plus récente des 30 derniers jours en bandeau au-dessus du calendrier (`bandeauAnnonce`), fermée = localStorage
-  `annonces-vues`. compte.js : `annoncesLocales`, `chargerAnnonces`, `publierAnnonce`, `retirerAnnonce`, `jetonGithub`, `definirJetonGithub`,
+  de service). Accueil : la plus récente des 30 derniers jours en bandeau au-dessus du calendrier (`bandeauAnnonce`, `.annonce-site`), fermée = localStorage
+  `annonces-vues`. En direct (09/12/2026 : « sans refresh [...] même sur un module, disparaît en 10 s mais reste sur l'accueil ») : `ecouterAnnonces`
+  (onSnapshot de `site/annonces` sur toute page, après la connexion) → fenêtre `.annonce-pop` en haut de l'écran (`fenetreAnnonce`, 10 s, barre de temps,
+  pause sous le doigt), une fois par appareil (localStorage `annonces-pop`), annonces des dernières 24 h seulement ; événement `annonces` → bandeau de
+  l'accueil remplacé sans recharger ; `momentAnnonce` (« Il y a 5 min »). compte.js : `annoncesLocales`, `chargerAnnonces`, `publierAnnonce`, `retirerAnnonce`, `jetonGithub`, `definirJetonGithub`,
   `envoyerAnnoncesMaintenant` (API GitHub `workflow_dispatch` de `.github/workflows/annonces.yml` sur main, jeton GitHub à grain fin « Actions :
   lecture et écriture » gardé sur l'appareil de l'admin, localStorage `jeton-github`, jamais dans Firestore). Sans jeton : envoi au début de chaque
   passage du workflow des notifications et chaque minute pendant ses attentes (`envoyerAnnonces` de `.github/notifications.js`, `--annonces`).

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=52">
+<link rel="stylesheet" href="style.css?v=53">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=40";
-import * as C from "./compte.js?v=57";
+import * as C from "./compte.js?v=58";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -577,8 +577,26 @@ function annonceAffichee() {
 function bandeauAnnonce() {
   const a = annonceAffichee();
   if (!a) return "";
-  return `<div class="annonce" role="note" id="annonce-site" data-id="${esc(a.id)}"><span class="annonce-ico" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-txt">${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p><small class="sub">${esc(new Date(a.le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }))}</small></div><button class="icon-btn" type="button" id="annonce-fermer" aria-label="Fermer l'annonce">${ICONE.fermer}</button></div>`;
+  return `<div class="annonce-site" role="note" id="annonce-site" data-id="${esc(a.id)}"><span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${esc(C.momentAnnonce(a.le))}</span>${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p></div><button class="annonce-x" type="button" id="annonce-fermer" aria-label="Fermer l'annonce">${ICONE.fermer}</button></div>`;
 }
+function brancherBandeau() {
+  $("#annonce-fermer")?.addEventListener("click", () => {
+    const b = $("#annonce-site"); if (!b) return;
+    let vues = [];
+    try { vues = JSON.parse(localStorage.getItem("annonces-vues") || "[]"); } catch {}
+    vues = [b.dataset.id, ...vues.filter((x) => x !== b.dataset.id)].slice(0, 40);
+    try { localStorage.setItem("annonces-vues", JSON.stringify(vues)); } catch {}
+    b.classList.add("sort"); setTimeout(() => b.remove(), 250);
+  });
+}
+/* Nouvelle annonce reçue en direct (compte.js, ecouterAnnonces) : bandeau de l'accueil remplacé sans recharger la page */
+addEventListener("annonces", () => {
+  const page = vue.querySelector(".cal-page");
+  if (!page) return;
+  $("#annonce-site")?.remove();
+  const h = bandeauAnnonce();
+  if (h) { page.insertAdjacentHTML("afterbegin", h); brancherBandeau(); }
+});
 /* ---------- recherche, filtres et vue Liste (le meilleur de Pronote, d'HyperPlanning et des agendas de téléphone) ----------
    Recherche instantanée dans tout le calendrier (matière, intitulé, enseignant, salle, note, type, jour, mois), sans accents ni
    majuscules ; plusieurs mots = tous présents. Résultats groupés par jour, mots trouvés surlignés, récapitulatif (nombre, heures,
@@ -713,14 +731,7 @@ function dessinerCalendrier() {
     <div class="cal-legende" aria-label="Légende">${legende}</div>
   </div>`;
   $("#accueil-maint")?.addEventListener("click", formMaintenance);
-  $("#annonce-fermer")?.addEventListener("click", () => {
-    const b = $("#annonce-site"); if (!b) return;
-    let vues = [];
-    try { vues = JSON.parse(localStorage.getItem("annonces-vues") || "[]"); } catch {}
-    vues = [b.dataset.id, ...vues.filter((x) => x !== b.dataset.id)].slice(0, 40);
-    try { localStorage.setItem("annonces-vues", JSON.stringify(vues)); } catch {}
-    b.remove();
-  });
+  brancherBandeau();
   const page = $(".cal-page"), champ = $("#cal-q"), corps = $("#cal-corps");
   page.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
