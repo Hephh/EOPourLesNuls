@@ -1,0 +1,116 @@
+// Notifications « Il reste 30, 20, 10 min » avant la fin des cours (Réglages ▸ Notifications ▸ Fin de cours).
+// Offre Blaze (demande du 09/12/2026) : à la place de GitHub Actions, une fonction planifiée vérifie chaque minute, de 5 h à 21 h
+// du lundi au samedi (heure de Paris), les rappels dus et les envoie par Web Push (clés VAPID de prive/vapid).
+// Données : notifs/{id} = { uid, cal, abo: { endpoint, p256dh, auth }, le } (compte.js) ; site/calendrier ou calendriers/{id} ;
+// prive/envois = { dernier (ms), vu (ms) } : dernier rappel envoyé (pas de doublon) et signe de vie (GitHub Actions ne double plus l'envoi).
+// Lectures limitées pour le quota gratuit : abonnements et calendriers gardés 5 min en mémoire, relus juste avant un envoi.
+const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { initializeApp } = require("firebase-admin/app");
+const { getFirestore } = require("firebase-admin/firestore");
+const crypto = require("crypto");
+const webpush = require("web-push");
+
+initializeApp();
+const db = getFirestore();
+
+const RAPPELS = [30, 20, 10]; // minutes avant la fin
+const TYPES = new Set(["cours", "td", "autre"]);
+const RETARD_MAX_MS = 5 * 60000; // rappel en retard de plus de 5 min : abandonné
+const CACHE_MS = 5 * 60000;
+const b64url = (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+// heure de Paris → instant (la fonction tourne en UTC)
+function instantParis(date, hm) {
+  const [a, m, j] = date.split("-").map(Number), [h, mi] = hm.split(":").map(Number);
+  const utc = Date.UTC(a, m - 1, j, h, mi);
+  const decalage = (t) => {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - t;
+  };
+  return utc - decalage(utc - decalage(utc));
+}
+
+let vapid = null, memo = { t: 0, abos: [], cals: {} }, dernier = null, vu = 0;
+
+async function cles() {
+  if (vapid) return vapid;
+  const ref = db.doc("prive/vapid");
+  let p = (await ref.get()).data();
+  if (!p || !p.publique || !p.privee) {
+    const ecdh = crypto.createECDH("prime256v1");
+    ecdh.generateKeys();
+    p = { publique: b64url(ecdh.getPublicKey()), privee: b64url(ecdh.getPrivateKey()), le: new Date() };
+    await ref.set(p);
+  }
+  const s = (await db.doc("site/vapid").get()).data();
+  if (!s || s.publique !== p.publique) await db.doc("site/vapid").set({ publique: p.publique, le: new Date() });
+  webpush.setVapidDetails("https://eopourlesnuls.web.app", p.publique, p.privee);
+  return (vapid = p);
+}
+
+async function charger(forcer) {
+  if (!forcer && Date.now() - memo.t < CACHE_MS) return memo;
+  const abos = (await db.collection("notifs").get()).docs.map((d) => ({ id: d.id, ...d.data() }))
+    .filter((n) => n.abo && n.abo.endpoint && n.abo.p256dh && n.abo.auth);
+  const cals = {};
+  for (const cal of new Set(abos.map((n) => n.cal || ""))) {
+    const d = await db.doc(cal ? "calendriers/" + cal : "site/calendrier").get();
+    cals[cal] = (d.exists && d.data().evenements) || {};
+  }
+  return (memo = { t: Date.now(), abos, cals });
+}
+
+// rappels dus dans (depuis, jusque] : [{ cal, t, reste, id, ev }], le plus proche de la fin d'abord à heure égale
+function rappels(cals, depuis, jusque) {
+  const res = [];
+  for (const [cal, evs] of Object.entries(cals)) {
+    for (const [id, ev] of Object.entries(evs)) {
+      if (!ev || !TYPES.has(ev.type || "cours") || ev.etat === "annule") continue;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "") || !/^\d{2}:\d{2}$/.test(ev.debut || "") || !/^\d{2}:\d{2}$/.test(ev.fin || "")) continue;
+      const debut = instantParis(ev.date, ev.debut), fin = instantParis(ev.date, ev.fin);
+      for (const reste of RAPPELS) {
+        const t = fin - reste * 60000;
+        if (fin - debut > reste * 60000 && t > depuis && t <= jusque) res.push({ cal, t, reste, id, ev });
+      }
+    }
+  }
+  return res.sort((a, b) => a.t - b.t || a.reste - b.reste);
+}
+
+async function envoyer(n, message) {
+  try {
+    await webpush.sendNotification({ endpoint: n.abo.endpoint, keys: { p256dh: n.abo.p256dh, auth: n.abo.auth } },
+      JSON.stringify(message), { TTL: 600, urgency: "high", topic: "fincours" });
+    return true;
+  } catch (e) {
+    if (e.statusCode === 404 || e.statusCode === 410) await db.doc("notifs/" + n.id).delete().catch(() => {});
+    else console.warn("Envoi refusé", e.statusCode || "", String(e.body || e.message).slice(0, 160));
+    return false;
+  }
+}
+
+exports.finDeCours = onSchedule({ schedule: "* 5-21 * * 1-6", timeZone: "Europe/Paris", region: "europe-west1", memory: "256MiB", maxInstances: 1, retryCount: 0 }, async () => {
+  const maintenant = Date.now();
+  if (dernier === null) { const e = (await db.doc("prive/envois").get()).data() || {}; dernier = Number(e.dernier) || 0; }
+  const depuis = Math.max(dernier, maintenant - RETARD_MAX_MS);
+  if (maintenant - vu > 10 * 60000) { vu = maintenant; await db.doc("prive/envois").set({ vu }, { merge: true }); }
+  if (!rappels((await charger(false)).cals, depuis, maintenant).length) return;
+  // quelque chose à envoyer : données relues (cours annulé ou déplacé, appareil désabonné)
+  await cles();
+  const { abos, cals } = await charger(true);
+  const dus = rappels(cals, depuis, maintenant);
+  const servis = new Set(); // un seul message par appareil et par minute
+  let n = 0;
+  for (const f of dus) {
+    const msg = { titre: `Il reste ${f.reste} min`, corps: `${f.ev.matiere || f.ev.titre || "Cours"} · fin à ${f.ev.fin.replace(":", " h ")}`, tag: "fin-" + f.id, url: "./#accueil" };
+    for (const a of abos) {
+      if ((a.cal || "") !== f.cal || servis.has(a.id + ":" + f.t)) continue;
+      servis.add(a.id + ":" + f.t);
+      if (await envoyer(a, msg)) n++;
+    }
+  }
+  dernier = Math.max(...dus.map((f) => f.t));
+  await db.doc("prive/envois").set({ dernier, vu: Date.now() }, { merge: true });
+  console.log(n, "notification(s) envoyée(s)");
+});
