@@ -1336,11 +1336,14 @@ async function testerAdmin() {
   if (!fb || !courant) return false;
   if (adminCache === null) {
     const { F, db } = fb;
+    // Réponse du serveur obligatoire : hors connexion, getDocs renvoie un résultat vide tiré du cache, sans erreur,
+    // ce qui donnait à tort les droits d'administrateur à un membre dont l'appareil était hors ligne au chargement.
     try {
-      await F.getDocs(F.query(F.collection(db, "users"), F.limit(1)));
-      adminCache = true;
-    } catch {
-      adminCache = false;
+      const r = await (F.getDocsFromServer || F.getDocs)(F.query(F.collection(db, "users"), F.limit(1)));
+      adminCache = !r.metadata.fromCache && !r.empty;
+    } catch (e) {
+      if (e && e.code === "permission-denied") adminCache = false;
+      else return !!(droits && droits.uid === courant.uid && droits.admin); // réseau indisponible : dernier état vérifié sur cet appareil, sans le mémoriser
     }
   }
   return adminCache;
