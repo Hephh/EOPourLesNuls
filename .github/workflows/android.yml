@@ -38,12 +38,29 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # même clé de signature d'un passage à l'autre : l'APK se met à jour par-dessus l'ancien
+      # Clé de signature STABLE (la connexion Google de l'appli dépend de son empreinte SHA-1) : créée une seule fois puis gardée dans le dépôt
+      # sous android-app/signing.enc, chiffrée avec un mot de passe tiré du secret FIREBASE_SERVICE_ACCOUNT (illisible sans ce secret).
       - name: Clé de signature
-        uses: actions/cache@v4
-        with:
-          path: ~/.android/debug.keystore
-          key: android-debug-keystore-v1
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          mkdir -p ~/.android
+          PASS=$(printf '%s' "${CLE:-sans-secret}" | sha256sum | cut -d' ' -f1)
+          if [ -s android-app/signing.enc ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in android-app/signing.enc -out ~/.android/debug.keystore 2>/dev/null; then
+            echo "Clé de signature relue depuis android-app/signing.enc"
+          else
+            echo "::notice::Nouvelle clé de signature créée : déclarer sa nouvelle empreinte SHA-1 dans Firebase."
+            rm -f ~/.android/debug.keystore
+            keytool -genkeypair -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            if [ -n "$CLE" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              openssl enc -aes-256-cbc -pbkdf2 -pass env:PASS -in ~/.android/debug.keystore -out android-app/signing.enc
+              git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+              git add android-app/signing.enc
+              git commit -q -m "Appli Android : clé de signature chiffrée (créée une fois, empreinte stable)"
+              git pull -q --rebase origin main && git push -q origin HEAD:main || echo "::warning::Clé non enregistrée dans le dépôt."
+            fi
+          fi
 
       - name: Projet Android
         working-directory: android-app

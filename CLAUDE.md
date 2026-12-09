@@ -342,7 +342,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - **Appli Android** (demande du 09/12/2026 : « je veux bien apk », car les notifications du navigateur expirent) : dossier `android-app/` (exception à « pas de npm » comme `functions/`,
   ignoré par firebase.json) = coque **Capacitor 6** qui affiche le site en ligne (`server.url` = `https://eopourlesnuls.web.app`, le site se met à jour sans republier l'APK) ;
   `.github/workflows/android.yml` (« Appli Android » : Run workflow, ou push sur main touchant `android-app/`) génère le projet (`cap add android`), y copie `android-app/google-services.json`
-  (**à fournir une fois** : Firebase ▸ Paramètres du projet ▸ Android, package `app.eopourlesnuls`), icônes tirées de `icones/`, signe en debug (clé gardée en cache) et publie
+  (**à fournir une fois** : Firebase ▸ Paramètres du projet ▸ Android, package `app.eopourlesnuls`), icônes tirées de `icones/`, signe avec une clé stable (`android-app/signing.enc`, créée au premier passage et chiffrée avec un mot de passe tiré du secret `FIREBASE_SERVICE_ACCOUNT`, validée par le workflow lui-même) et publie
   `https://github.com/Hephh/EOPourLesNuls/releases/download/apk/EOPourLesNuls.apk` (installation hors Play Store). Notifications par **FCM** (`@capacitor/push-notifications`) :
   compte.js `appliAndroid()`, `jetonNatif`, `enregistrerNatif` → `appareils/{id}` = `{ uid, cal, token, fin, ann, le }` (id aléatoire `appareil-id`, règle `match /appareils/{id}`, **à republier**) ;
   `notifFinPossible`, `activerNotifFin`, `desactiverNotif(Fin)`, `majNotifFin` ont une branche native (jeton relu à chaque ouverture) ; `permissionNotif` / `demanderNotif` remplacent
@@ -351,7 +351,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   **Connexion Google dans l'appli** (demande du 09/12/2026) : la fenêtre Google web est refusée dans une WebView ; `connexionGoogle` utilise donc le plugin `@capacitor-firebase/authentication`
   (`skipNativeAuth`, `rgcfaIncludeGoogle` et minSdk 23 réglés par le workflow) : fenêtre Google native → `idToken` → `signInWithCredential`. **Exige l'empreinte SHA-1 de la clé de signature déclarée dans
   Firebase** (application Android ▸ Ajouter une empreinte) **puis `google-services.json` retéléchargé** (il doit contenir un `oauth_client` de type 1) ; le workflow affiche le SHA-1 (annotation du passage, résumé, notes de la version « apk »).
-  Clé de signature en cache GitHub : si le cache est effacé, le SHA-1 change et la connexion Google de l'appli casse jusqu'à nouvelle déclaration. Connexion e-mail et mot de passe toujours possible.
+  Clé de signature : le cache GitHub ne la gardait pas (SHA-1 différent à chaque construction, constaté le 09/12/2026) ; elle est donc créée une fois par le workflow et gardée chiffrée dans `android-app/signing.enc` (jamais la remplacer à la main : le SHA-1 changerait). Si le secret `FIREBASE_SERVICE_ACCOUNT` change, une nouvelle clé est créée : redéclarer son SHA-1 dans Firebase. Connexion e-mail et mot de passe toujours possible.
   Navigateur et appli peuvent coexister : un appareil peut avoir les deux abonnements.
 - **Annonces** (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») : Admin ▸ Site ▸ Annonces (`formAnnonce`) : titre
   (≤ 60), message (≤ 300), « Envoyer une notification ». Admin ▸ Site ▸ Historique des annonces (`historiqueAnnonces`, demande du 09/12/2026 : « voir
