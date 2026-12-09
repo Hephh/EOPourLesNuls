@@ -316,7 +316,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Année « verrouillée » (bientôt) : ses outils ne s'ouvrent plus non plus par leur adresse. Les contenus écrits dans l'admin
   réservés à des comptes (sans mot de passe) sont aussi bloqués par firestore.rules (`contenuOuvert`). Ancien `annees[].mdp` encore lu.
 
-## Comptes (Firebase, plan gratuit Spark)
+## Comptes (Firebase, offre Blaze depuis le 09/12/2026 : paiement à l'usage, rester dans les quotas gratuits)
 - **Notification de fin de cours** (demande du 08/12/2026 : « une option [...] dans les réglages [...] recevoir une notif 10 mins avant la fin du cours
   [...] sur pc portable iphone android », texte « Il reste 10 min » ; puis « toutes les 10 mins 30 mins avant » : 30, 20 et 10 min avant la fin,
   `RAPPELS` de notifications.js, même `tag` par cours donc chaque notification remplace la précédente) : Réglages ▸ Notifications ▸ « Fin de cours » (réglage de l'appareil `notifFin`,
@@ -325,8 +325,16 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   l'écran d'accueil, iOS 16.4+, refuse, non), `activerNotifFin(permission demandée au clic)`, `desactiverNotifFin`, `majNotifFin` (une fois par
   onglet et après un changement de calendrier) ; `notifs/{empreinte de l'adresse}` = `{ uid, cal, abo: { endpoint, p256dh, auth }, le }`, effacé à
   la déconnexion et avec le compte ; clé publique `site/vapid`. sw.js : `push` (notification, icône `icones/icone-192.png`, badge Android
-  `icones/badge-96.png`) et `notificationclick`. Envoi : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 10 min de 5 h à 21 h (GitHub saute souvent des passages ; un seul passage avait tourné le 09/12/2026),
-  lundi au samedi, **seulement depuis main**) lance `.github/notifications.js` avec le secret `FIREBASE_SERVICE_ACCOUNT` (rôle Firestore
+  `icones/badge-96.png`) et `notificationclick`. **Envoi depuis l'offre Blaze** (09/12/2026, « je peux passer à blaze ») : fonction planifiée
+  `finDeCours` de `functions/index.js` (Cloud Functions 2e génération, europe-west1, chaque minute : file `envois` de l'admin et annonces en attente (`annonces()`), puis de 5 h à 21 h
+  du lundi au samedi, heure de Paris) : envoie les rappels dus (fin − 30, 20, 10 min ; `instantParis` pour l'heure d'été), un message par appareil et par minute ; abonnements
+  et calendriers gardés 5 min en mémoire puis relus avant un envoi (quota gratuit de lectures) ; `prive/envois` = `{ dernier, vu }` ; clés
+  VAPID créées si besoin. Publiée par `.github/workflows/fonctions.yml` (push sur main qui touche `functions/`, ou « Run workflow » ; rôle
+  « Éditeur » nécessaire au compte de service ; `--force` = nettoyage automatique des images) ou depuis Cloud Shell :
+  `cd ~/eo-deploy && git pull && npm install --prefix functions && firebase deploy --only functions --force --project eopourlesnuls`.
+  `functions/` = seule exception à « pas de npm, pas de serveur » (dépendances : firebase-admin, firebase-functions, web-push), jamais publiée
+  avec le site (ignorée par firebase.json). Secours : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 10 min de 5 h à 21 h,
+  lundi au samedi, **seulement depuis main**) lance `.github/notifications.js` (ne fait rien si `prive/envois.vu` a moins de 15 min, donc tant que la fonction tourne) avec le secret `FIREBASE_SERVICE_ACCOUNT` (rôle Firestore
   nécessaire : « Utilisateur Cloud Datastore ») : chaque passage attend l'heure exacte (fin − 30, 20, 10 min) des cours, TD et « autre » non annulés des
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
   `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
@@ -342,10 +350,17 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   pause sous le doigt), une fois par appareil (localStorage `annonces-pop`), annonces des dernières 24 h seulement ; événement `annonces` → bandeau de
   l'accueil remplacé sans recharger ; `momentAnnonce` (« Il y a 5 min »). compte.js : `annoncesLocales`, `chargerAnnonces`, `publierAnnonce`, `retirerAnnonce`, `jetonGithub`, `definirJetonGithub`,
   `envoyerAnnoncesMaintenant` (API GitHub `workflow_dispatch` de `.github/workflows/annonces.yml` sur main, jeton GitHub à grain fin « Actions :
-  lecture et écriture » gardé sur l'appareil de l'admin, localStorage `jeton-github`, jamais dans Firestore). Sans jeton : envoi au début de chaque
-  passage du workflow des notifications et chaque minute pendant ses attentes (`envoyerAnnonces` de `.github/notifications.js`, `--annonces`).
+  lecture et écriture » gardé sur l'appareil de l'admin, localStorage `jeton-github`, jamais dans Firestore). Sans jeton : envoi par la fonction `finDeCours`
+  (`annonces()`, chaque minute, appareils avec `ann !== false`), à défaut par le workflow des notifications (`envoyerAnnonces` de `.github/notifications.js`, `--annonces`).
   Réglages ▸ Notifications ▸ « Annonces » (réglage `notifAnn`, null = comme la fin de cours) ; `notifs/{id}` porte `fin` et `ann` (absents = les deux) ;
   `desactiverNotif({ fin|ann: false })` garde l'abonnement si l'autre option reste active.
+- **Personnes connectées** (demande du 09/12/2026, dans l'admin seulement ; la pastille de l'accueil a été retirée le 08/12) : `users/{uid}.vuLe`
+  réécrit toutes les 3 min tant qu'une page est visible (`signalPresence`, rien en observation) ; Admin ▸ Aperçu ▸ « En ligne maintenant »
+  (nombre, et liste `remplirEnLigne` : `C.personnesEnLigne()` = vuLe de moins de 5 min, relu chaque minute).
+- **Notification à une personne** (demande du 09/12/2026) : fiche d'une personne ▸ « Envoyer une notification » (`formNotif` : titre ≤ 60, message
+  ≤ 180, nombre d'appareils abonnés `C.appareilsNotif`) → `C.envoyerNotifMembre` écrit `envois/{id}` = `{ uid, titre, corps, fait: false, le }`
+  (règle : admin seul), remis en moins d'une minute par `fileAdmin` de la fonction `finDeCours` (tous les appareils abonnés de la personne,
+  quelle que soit l'option choisie) qui complète `{ fait, envoyes, appareils, envoyeLe }` ; suivi en direct par `C.suivreEnvoi`.
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
 - Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
   activite{ "AAAA-MM-JJ": n }, creeLe, vuLe, remise? }`. Favoris : la liste du compte fait foi (un favori retiré ne revient plus

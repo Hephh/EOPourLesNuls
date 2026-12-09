@@ -963,6 +963,37 @@ export async function envoyerAnnoncesMaintenant(jeton = jetonGithub()) {
   const t = rep.status === 401 ? "Jeton GitHub refusé (expiré ou mal copié)." : rep.status === 403 || rep.status === 404 ? "Jeton GitHub sans le droit « Actions : lecture et écriture » sur le dépôt, ou workflow pas encore sur main." : "GitHub a répondu " + rep.status + ".";
   throw Object.assign(new Error(t), { code: "annonce/github" });
 }
+/* Personnes connectées, visibles dans l'admin seulement (demande du 09/12/2026) : users/{uid}.vuLe rafraîchi par signalPresence ;
+   en ligne = vu il y a moins de 5 min. */
+/** Admin : personnes connectées [{ uid, le (ms) }], la plus récente d'abord. */
+export async function personnesEnLigne() {
+  exigerComptes();
+  const { F, db } = fb;
+  const q = F.query(F.collection(db, "users"), F.where("vuLe", ">", F.Timestamp.fromMillis(Date.now() - 5 * 60000)));
+  return (await F.getDocs(q)).docs.map((d) => ({ uid: d.id, le: d.data().vuLe && d.data().vuLe.toMillis ? d.data().vuLe.toMillis() : Date.now() })).sort((a, b) => b.le - a.le);
+}
+/* Notification envoyée par l'admin à une personne (demande du 09/12/2026) : envois/{id} = { uid, titre, corps, fait, le },
+   remis par la fonction Firebase finDeCours (moins d'une minute) à tous les appareils abonnés de la personne, puis complété par
+   { fait: true, envoyes, appareils, envoyeLe }. */
+/** Admin : nombre d'appareils abonnés aux notifications d'un compte. */
+export async function appareilsNotif(uid) {
+  exigerComptes();
+  const { F, db } = fb;
+  return (await F.getCountFromServer(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).data().count;
+}
+export async function envoyerNotifMembre(uid, titre, corps) {
+  exigerComptes();
+  const { F, db } = fb;
+  const ref = await F.addDoc(F.collection(db, "envois"), {
+    uid, titre: String(titre || "").trim().slice(0, 60) || "EOPour les nuls", corps: String(corps || "").trim().slice(0, 180), fait: false, le: F.serverTimestamp(),
+  });
+  return ref.id;
+}
+/** Suit un envoi : cb({ fait, envoyes, appareils }) à chaque changement ; renvoie la fonction d'arrêt. */
+export function suivreEnvoi(id, cb) {
+  const { F, db } = fb;
+  return F.onSnapshot(F.doc(db, "envois", id), (d) => d.exists() && cb(d.data()), () => {});
+}
 
 const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*EOPour les nuls.*$/i, ""), 80) || "Page";
 let dernierePage = "";

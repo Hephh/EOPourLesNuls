@@ -1997,6 +1997,9 @@ dialog.modal.modal-journal { width: min(640px, calc(100vw - 32px)); }
 }
 .notif-etat { margin: 0; padding: 0 16px 14px 56px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
 .notif-etat.erreur { color: var(--ko); }
+/* Admin ▸ Aperçu ▸ En ligne maintenant */
+.point-enligne { flex: none; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 22%, transparent); }
+.modal .nf-etat { padding: 2px 0 0; }
 
 
 /* Annonces de l'admin (Admin ▸ Site ▸ Annonces) : bandeau de l'accueil (reste jusqu'à « Fermer »),

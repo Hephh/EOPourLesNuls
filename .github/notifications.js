@@ -1,5 +1,7 @@
 // Notifications de fin de cours (demande du 08/12/2026 : « recevoir une notification 10 min avant la fin du cours [...] Il reste 10 min » ;
 // puis « toutes les 10 mins 30 mins avant [...] 12H00 12H10 12H20 » pour un cours qui finit à 12 h 30 : « Il reste 30 min », 20, 10).
+// Secours depuis le passage à l'offre Blaze (09/12/2026) : la fonction Firebase finDeCours (functions/index.js) envoie ;
+// ce script ne fait rien tant qu'elle donne signe de vie (prive/envois.vu de moins de 15 min).
 // Lancé par .github/workflows/notifications.yml (toutes les 30 min en journée, du lundi au samedi) avec le secret FIREBASE_SERVICE_ACCOUNT.
 // Lit les abonnements notifs/{id} = { uid, cal, abo: { endpoint, p256dh, auth }, le } écrits par compte.js (Réglages ▸ Fin de cours),
 // le calendrier suivi (site/calendrier ou calendriers/{id}) et envoie « Il reste N min » par Web Push (VAPID) à fin du cours − 30, 20 et 10 min.
@@ -159,6 +161,9 @@ async function finsDeCours(cals) {
 
 async function envoyer() {
   const debut = Date.now(), limite = debut + FENETRE_MS;
+  // offre Blaze : la fonction Firebase finDeCours (functions/index.js) envoie déjà ; signe de vie récent = rien à faire ici
+  const vu = Number(((await lireDoc("prive/envois")) || {}).vu) || 0;
+  if (debut - vu < 15 * 60000) { console.log("Envoi assuré par la fonction Firebase."); return; }
   const p = await cles(), envoi = preparerEnvoi(p);
   const etat = (await lireDoc("prive/envois")) || {};
   let dernier = Math.max(Number(etat.dernier) || 0, debut - RETARD_MAX_MS);
