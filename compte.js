@@ -846,7 +846,13 @@ export async function majNotifFin(forcer) {
     if (!forcer && sessionStorage.getItem("notif-fin-maj") === courant.uid) return;
     sessionStorage.setItem("notif-fin-maj", courant.uid);
   } catch {}
-  try { await enregistrerAbonnement(await abonnement(true)); } catch (e) { console.warn("Notification de fin de cours :", e.message); }
+  try {
+    /* Réparation automatique : si le serveur a effacé l'abonnement de cet appareil (refus 404 ou 410 du service de notifications), le
+       navigateur peut encore en garder un mort ; il est alors supprimé et un neuf est créé, sans action de la personne. */
+    const ancien = await abonnement(false);
+    if (ancien && !(await fb.F.getDoc(fb.F.doc(fb.db, "notifs", await empreinte(ancien.endpoint)))).exists()) await ancien.unsubscribe().catch(() => {});
+    await enregistrerAbonnement(await abonnement(true));
+  } catch (e) { console.warn("Notification de fin de cours :", e.message); }
 }
 
 /* ---------- Annonces de l'admin (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») ----------

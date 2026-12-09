@@ -354,6 +354,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (`annonces()`, chaque minute, appareils avec `ann !== false`), à défaut par le workflow des notifications (`envoyerAnnonces` de `.github/notifications.js`, `--annonces`).
   Réglages ▸ Notifications ▸ « Annonces » (réglage `notifAnn`, null = comme la fin de cours) ; `notifs/{id}` porte `fin` et `ann` (absents = les deux) ;
   `desactiverNotif({ fin|ann: false })` garde l'abonnement si l'autre option reste active.
+  Abonnement refusé (404 ou 410) : la fonction efface `notifs/{id}` ; `majNotifFin` (à chaque ouverture du site) voit le document absent, supprime l'abonnement mort du navigateur et en crée un neuf. Raison du refus lue par l'admin : `envois/{id}.erreurs`.
 - **Personnes connectées** (demande du 09/12/2026, dans l'admin seulement ; la pastille de l'accueil a été retirée le 08/12) : `users/{uid}.vuLe`
   réécrit toutes les 3 min tant qu'une page est visible (`signalPresence`, rien en observation) ; Admin ▸ Aperçu ▸ « En ligne maintenant »
   (nombre, et liste `remplirEnLigne` : `C.personnesEnLigne()` = vuLe de moins de 5 min, relu chaque minute) ; sous chaque nom, la page ou l'outil en cours : champ `users/{uid}.ou` (titre de la page, 80 car., renvoyé dans les 20 s après un changement de page ; règle `profilValide`, **à republier**).
