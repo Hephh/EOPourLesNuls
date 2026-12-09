@@ -243,7 +243,7 @@ service cloud.firestore {
       allow read: if membre();
       allow create, update: if estAdmin()
         && request.resource.data.keys().hasOnly(['liste', 'majLe'])
-        && request.resource.data.liste is map && request.resource.data.liste.size() <= 20;
+        && request.resource.data.liste is map && request.resource.data.liste.size() <= 50;
     }
     match /site/vapid {
       allow read: if request.auth != null;

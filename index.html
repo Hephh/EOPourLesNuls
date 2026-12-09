@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=53">
+<link rel="stylesheet" href="style.css?v=54">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=40";
-import * as C from "./compte.js?v=58";
+import * as C from "./compte.js?v=59";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -2503,6 +2503,7 @@ function sectionSite(z, d) {
     <h2>Annonces</h2>
     <div class="groupe">
       ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Publier une annonce", "Bandeau sur l'accueil de tout le monde et notification sur les appareils abonnés")}
+      ${ligneLien('data-acte="annonces-hist"', ICONES.liste, "Historique des annonces", "Annonces publiées, envoi des notifications, suppression")}
     </div>
     <h2>Accès au site</h2>
     <div class="groupe">
@@ -2546,6 +2547,30 @@ function sectionSite(z, d) {
   $('[data-acte="alerte"]', z).onclick = () => formAlerte(mode);
   $('[data-acte="journal"]', z).onclick = journalModifs;
   $('[data-acte="annonces"]', z).onclick = formAnnonce;
+  $('[data-acte="annonces-hist"]', z).onclick = historiqueAnnonces;
+}
+/** Admin ▸ Site ▸ Historique des annonces : les 50 dernières, avec l'envoi de la notification ; supprimer une annonce ou tout l'historique. */
+async function historiqueAnnonces() {
+  ouvrirModal(`<h3>Historique des annonces</h3><p class="sub">Chargement…</p>`);
+  const liste = await C.chargerAnnonces();
+  const etat = (a) => !a.notif ? ["neutre", "Sans notification"] : a.envoi ? (a.envoi.nb ? ["ok", `Notification reçue par ${pluriel(a.envoi.nb, "appareil")}`] : ["neutre", "Notification envoyée, aucun appareil abonné"]) : ["attente", "Notification en attente d'envoi"];
+  const accueil = (a) => a.le > Date.now() - ANNONCE_JOURS * 864e5;
+  const quand = (a) => new Date(a.le).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+  ouvrirModal(`<h3>Historique des annonces</h3>
+    <p class="sub">${liste.length ? `${pluriel(liste.length, "annonce")} (50 au plus). Supprimer une annonce la retire de l'accueil de tout le monde ; une notification déjà reçue disparaît du téléphone à sa prochaine ouverture du site.` : "Aucune annonce publiée."}</p>
+    ${liste.length ? `<ul class="annonces-hist">${liste.map((a) => { const [cl, t] = etat(a); return `<li>
+      <div class="annonces-hist-tete"><span>${esc(quand(a))}</span>${accueil(a) ? `<span class="annonce-badge">Sur l'accueil</span>` : ""}</div>
+      ${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p>
+      <div class="annonces-hist-pied"><span class="annonce-envoi ${cl}">${esc(t)}</span><button class="btn btn-sm" type="button" data-suppr="${esc(a.id)}">Supprimer</button></div></li>`; }).join("")}</ul>` : ""}
+    <div class="modal-btns"><button class="btn btn-primary" type="button" data-nouvelle>Publier une annonce</button>${liste.length > 1 ? `<button class="btn btn-danger" type="button" data-tout>Tout supprimer</button>` : ""}<button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    $("[data-nouvelle]", m).onclick = formAnnonce;
+    const supprimer = (id, titre, texte) => confirmer(titre, texte, "Supprimer", async () => {
+      try { await C.retirerAnnonce(id); toast(id ? "Annonce supprimée" : "Historique vidé"); } catch (x) { toast(C.messageErreur(x) || "Suppression impossible"); }
+      historiqueAnnonces();
+    });
+    m.querySelectorAll("[data-suppr]").forEach((b) => (b.onclick = () => supprimer(b.dataset.suppr, "Supprimer l'annonce ?", "Elle disparaît de l'accueil et de l'historique, pour tout le monde.")));
+    $("[data-tout]", m)?.addEventListener("click", () => supprimer(null, `Supprimer les ${liste.length} annonces ?`, "L'historique est vidé et plus aucune annonce ne s'affiche sur l'accueil."));
+  });
 }
 /** Admin ▸ Site ▸ Annonces : publier un message (bandeau de l'accueil + notification), voir l'envoi, retirer.
     Notification : envoyée par GitHub Actions ; tout de suite avec un jeton GitHub enregistré sur cet appareil, sinon au prochain passage
@@ -2567,7 +2592,7 @@ async function formAnnonce() {
       <p class="erreur" id="fn-err" role="alert" hidden></p>
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Publier</button><button class="btn" type="button" data-fermer>Fermer</button></div>
     </form>
-    ${liste.length ? `<h4>Publiées</h4><ul class="annonces-adm">${liste.map((a) => `<li><div><b>${esc(a.titre || a.texte.slice(0, 50))}</b>${a.titre ? `<span>${esc(a.texte)}</span>` : a.texte.length > 50 ? `<span>${esc(a.texte)}</span>` : ""}<small>${esc(new Date(a.le).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }))} · ${esc(etatEnvoi(a))}</small></div><button class="btn btn-sm" type="button" data-retirer="${esc(a.id)}">Retirer</button></li>`).join("")}</ul>` : ""}
+    ${liste.length ? `<button class="ligne lien-hist" type="button" data-hist><span class="ligne-ico" aria-hidden="true">${ICONES.liste}</span><span class="ligne-txt"><b>Historique des annonces</b><small>${pluriel(liste.length, "annonce publiée", "annonces publiées")}, la dernière ${esc(C.momentAnnonce(liste[0].le).toLowerCase())}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>` : ""}
     <details class="fiche-plus"><summary>${CHEVRON}Envoi immédiat des notifications</summary>
       <ol class="sub alerte-etapes"><li>Sur GitHub : photo de profil ▸ Settings ▸ Developer settings ▸ Personal access tokens ▸ Fine-grained tokens ▸ Generate new token.</li><li>Repository access : seulement EOPourLesNuls ; Permissions ▸ Actions : Read and write ; durée au choix.</li><li>Coller le jeton ci-dessous (gardé seulement sur cet appareil).</li></ol>
       <label class="champ-lab" for="fn-jeton">Jeton GitHub</label>
@@ -2593,10 +2618,7 @@ async function formAnnonce() {
       fermerModal(); toast(msg);
       if (vue.querySelector(".cal-page")) dessinerCalendrier();
     };
-    m.querySelectorAll("[data-retirer]").forEach((b) => (b.onclick = () => confirmer("Retirer l'annonce ?", "Elle disparaît de l'accueil. Une notification déjà reçue reste sur les appareils.", "Retirer", async () => {
-      try { await C.retirerAnnonce(b.dataset.retirer); toast("Annonce retirée"); } catch (x) { toast(C.messageErreur(x) || "Suppression impossible"); }
-      if (vue.querySelector(".cal-page")) dessinerCalendrier();
-    })));
+    $("[data-hist]", m)?.addEventListener("click", historiqueAnnonces);
     $("[data-jeton]", m).onclick = () => { const v = $("#fn-jeton", m).value.trim(); if (!v) return toast("Coller d'abord le jeton"); C.definirJetonGithub(v); toast("Jeton enregistré sur cet appareil"); formAnnonce(); };
     $("[data-oublier]", m)?.addEventListener("click", () => { C.definirJetonGithub(""); toast("Jeton oublié"); formAnnonce(); });
   });

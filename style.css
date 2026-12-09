@@ -2011,6 +2011,17 @@ dialog.modal.modal-journal { width: min(640px, calc(100vw - 32px)); }
 @keyframes annonce-temps { to { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .annonce-pop { animation: none; } .annonce-pop.sort, .annonce-site.sort { transition: none; } }
 html[data-anim="off"] .annonce-pop { animation: none; }
+.lien-hist { margin-top: 6px; border: 1px solid var(--line); border-radius: 14px; }
+.annonces-hist { display: grid; gap: 10px; margin: 8px 0 14px; padding: 0; list-style: none; }
+.annonces-hist li { position: relative; display: grid; gap: 4px; padding: 12px 14px 12px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+.annonces-hist li::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--grad); }
+.annonces-hist p { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.annonces-hist-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .82rem; }
+.annonces-hist-pied { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.annonce-badge { padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font-size: .74rem; font-weight: 700; }
+.annonce-envoi { font-size: .85rem; color: var(--muted); }
+.annonce-envoi.ok { color: var(--ok); }
+.annonce-envoi.attente { color: var(--accent-ink); }
 .annonces-adm { display: grid; gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; }
 .annonces-adm li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
 .annonces-adm li > div { display: grid; gap: 2px; min-width: 0; }

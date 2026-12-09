@@ -849,11 +849,20 @@ function ecouterAnnonces() {
       const liste = (snap.exists() && snap.data().liste) || {};
       ecrire("annonces", JSON.parse(JSON.stringify(liste, (k, v) => (v && typeof v.toMillis === "function" ? v.toMillis() : v))));
       window.dispatchEvent(new CustomEvent("annonces"));
+      retirerNotifsSupprimees(Object.keys(liste));
       const vues = lire("annonces-pop", []), fermees = lire("annonces-vues", []);
       const neuve = annoncesSures(liste).find((a) => a.le > Date.now() - 864e5 && !vues.includes(a.id) && !fermees.includes(a.id));
       if (neuve) { ecrire("annonces-pop", [neuve.id, ...vues].slice(0, 40)); fenetreAnnonce(neuve); }
     }, () => { annoncesEcoutees = false; });
   } catch { annoncesEcoutees = false; }
+}
+/* Notifications d'annonces encore affichées sur l'appareil (tag « annonce-<id> ») dont l'annonce a été supprimée : retirées. */
+async function retirerNotifsSupprimees(ids) {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (!reg || !reg.getNotifications) return;
+    for (const n of await reg.getNotifications()) if (/^annonce-/.test(n.tag) && !ids.includes(n.tag.slice(8))) n.close();
+  } catch {}
 }
 const ICO_ANNONCE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/></svg>';
 const echapper = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -890,17 +899,19 @@ export async function publierAnnonce({ titre, texte, notif }) {
   const snap = await F.getDoc(ref), liste = (snap.exists() && snap.data().liste) || {};
   const id = "a" + Date.now().toString(36);
   liste[id] = { titre, texte, le: Date.now(), notif: !!notif };
-  const garder = Object.entries(liste).sort((a, b) => (b[1].le || 0) - (a[1].le || 0)).slice(0, 20); // 20 dernières
+  const garder = Object.entries(liste).sort((a, b) => (b[1].le || 0) - (a[1].le || 0)).slice(0, 50); // 50 dernières (historique)
   await F.setDoc(ref, { liste: Object.fromEntries(garder), majLe: F.serverTimestamp() });
   ecrire("annonces", Object.fromEntries(garder));
   return id;
 }
-/** Admin : retire une annonce (elle disparaît de l'accueil ; une notification déjà partie reste sur les appareils). */
+/** Admin : supprime une annonce, ou toutes (id omis) : elle disparaît de l'accueil et de l'historique ; une notification déjà reçue
+    est retirée du centre de notifications de chaque appareil à sa prochaine ouverture du site (retirerNotifsSupprimees). */
 export async function retirerAnnonce(id) {
   exigerComptes();
   const { F, db } = fb, ref = F.doc(db, "site", "annonces");
-  const snap = await F.getDoc(ref), liste = (snap.exists() && snap.data().liste) || {};
-  delete liste[id];
+  const snap = await F.getDoc(ref);
+  let liste = (snap.exists() && snap.data().liste) || {};
+  if (id) delete liste[id]; else liste = {};
   await F.setDoc(ref, { liste, majLe: F.serverTimestamp() });
   ecrire("annonces", liste);
 }
