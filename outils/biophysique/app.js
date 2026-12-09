@@ -1,4 +1,4 @@
-/* Biophysique : moteur de la page (résumé, QCM, examen blanc, cartes), P1 et P2 révisables ensemble.
+/* Biophysique : moteur de la page (résumé, annales corrigées, QCM, examen blanc, cartes), P1 et P2 révisables ensemble.
    Mise en page et séries reprises de la physiologie du SN (physio-sn/app.js), sans fiches, écoute ni lexique.
    État sur l'appareil (localStorage « biophysique », champ t), synchronisé par Compte.enregistrerModule.
    Chaque question corrigée passe par Compte.noterReponse : « À revoir », « Mes erreurs », maîtrise par chapitre. */
@@ -12,6 +12,7 @@ const pl = (n, mot, plur) => n + " " + (n > 1 ? plur || mot + "s" : mot);
 const R = window.Reglages;
 const doux = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 const jour = (n) => { const d = new Date(); d.setDate(d.getDate() + (n || 0)); return d.toLocaleDateString("sv-SE"); };
+const sansAccent = (x) => String(x).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-’']/g, " ");
 const NOMS = H.chapitres, COURTS = H.courts, CHS = Object.keys(NOMS);
 const QS = H.qcm.map((q) => Object.assign({}, q, { multi: q.o.filter((x) => x[1]).length > 1 }));
 
@@ -78,10 +79,12 @@ const meter = (p) => `<div class="meter"><i style="width:${Math.max(0, Math.min(
 const noteSur20 = (x) => (Math.round(x * 200) / 10).toString().replace(".", ",");
 const seg = (nom, act, l, cour) => `<fieldset><legend>${nom}</legend><div class="seg">${l.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(cour) === String(v)}">${t}</button>`).join("")}</div></fieldset>`;
 const barreAnnee = () => `<div class="modes bp-annee"><div class="seg" role="group" aria-label="Année">${[["tout", "P1 et P2"], ["P2", "P2"], ["P1", "P1"]].map(([v, t]) => `<button type="button" data-act="annee" data-v="${v}" aria-pressed="${ANNEE === v}">${t}</button>`).join("")}</div></div>`;
+/* puces de chapitre : « Tous » puis chaque chapitre visible, avec le nombre d'éléments de la sélection */
+const puces = (act, nb, actif, label) => { const chs = chsVus(), tot = chs.reduce((t, c) => t + nb(c), 0); return `<div class="lchips" role="group" aria-label="${label || "Chapitre"}"><button type="button" data-act="${act}" data-v="" aria-pressed="${actif("")}">Tous <small>${tot}</small></button>${chs.map((c) => `<button type="button" data-act="${act}" data-v="${c}" aria-pressed="${actif(c)}">${H.annee[c]} · ${esc(COURTS[c])} <small>${nb(c)}</small></button>`).join("")}</div>`; };
 const noteV = (n) => (n ? `${n.v ? `<p class="bp-note verif"><b>À vérifier</b> ${esc(n.v)}</p>` : ""}${n.c ? `<p class="bp-note corr"><b>Corrigé</b> ${esc(n.c)}</p>` : ""}` : "");
 
 /* ---------- navigation ---------- */
-const VUES = ["resume", "qcm", "cartes"];
+const VUES = ["resume", "annales", "qcm", "cartes"];
 let vue = "", arg = [];
 const SER = {};
 function lireHash() { const [v, ...a] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/"); return [VUES.includes(v) ? v : "resume", a]; }
@@ -90,8 +93,8 @@ function afficher(focus) {
   vue = v; arg = a;
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
-  ({ resume: vueResume, qcm: vueQcm, cartes: vueCartes })[v]();
-  document.title = ({ resume: "Biophysique", qcm: "QCM · Biophysique", cartes: "Cartes · Biophysique" })[v] + " · EOPour les nuls";
+  ({ resume: vueResume, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes })[v]();
+  document.title = ({ resume: "Biophysique", annales: "Annales · Biophysique", qcm: "QCM · Biophysique", cartes: "Cartes · Biophysique" })[v] + " · EOPour les nuls";
   const cible = v === "resume" && a[0] && $("rs-" + a[0]);
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
@@ -121,6 +124,72 @@ function vueResume() {
   <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
 }
 
+/* ---------- annales : questions du document corrigées (à rédiger, avec mots-clés ; QCM avec les propositions exactes) ---------- */
+const ACFG = { mode: "tableau", ch: "", rev: false, masque: true };
+const SITE = /\s*\(Réponse rédigée pour le site\.\)\s*$/;
+const RED = Object.fromEntries(H.redigees.map((r) => [r[0], r]));
+const okA = (ch) => vu(ch) && (!ACFG.ch || ch === ACFG.ch);
+function redFiltrees() { let l = H.redigees.filter((r) => okA(r[1])); if (ACFG.rev) l = l.filter((r) => !su(r[0]) || aRevoir(r[0])); return l; }
+function qcmFiltres() { const rp = reponses(); let l = QS.filter((q) => okA(q.ch)); if (ACFG.rev) l = l.filter((q) => !(rp[q.id] && rp[q.id].j)); return l; }
+/* réponse en lignes courtes : une phrase par ligne, terme avant « : » en gras */
+function repHtml(r) {
+  const t = String(r).replace(SITE, ""), ph = t.split(/(?<=[.;])\s+(?=[A-ZÉÈÀÂÎ0-9«])/).filter(Boolean);
+  const ligne = (x) => { const m = x.match(/^([^:]{2,48}?) : ([\s\S]+)$/); return m ? `<b>${esc(m[1])}</b> : ${esc(m[2])}` : esc(x); };
+  return (ph.length > 1 ? `<ul class="rep-l">${ph.map((x) => `<li>${ligne(x)}</li>`).join("")}</ul>` : `<span>${ligne(ph[0] || "")}</span>`)
+    + (SITE.test(r) ? `<p class="bp-site">Sans corrigé dans le document : réponse rédigée pour le site.</p>` : "");
+}
+const point = (k) => `<span class="etat-p${su(k) ? " su" : S.f[k] ? " rev" : ""}" title="${su(k) ? "Su" : S.f[k] ? "À revoir" : "Pas encore vu"}"></span>`;
+const boutonsJuge = (k) => `<button class="btn btn-sm" type="button" data-act="juge-tab" data-n="0" aria-pressed="${!!S.f[k] && !su(k)}">À revoir</button><button class="btn btn-sm" type="button" data-act="juge-tab" data-n="2" aria-pressed="${su(k)}">Su</button>`;
+const contenuRep = (r) => `<div class="rep">${repHtml(r[3])}</div><ul class="cles">${(H.cles[r[0]] || []).map((k) => `<li>${esc(k.split("|")[0])}</li>`).join("")}</ul><span class="btns juge-t">${boutonsJuge(r[0])}</span>`;
+const blocRed = (r) => `<div class="cq2" data-red="${r[0]}"><dt>${point(r[0])} ${esc(r[2])}</dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-rep">Voir la réponse attendue</button>` : contenuRep(r)}</dd></div>`;
+const coche = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const contenuCorr = (q) => `<ul class="bp-corr">${q.o.map((o) => `<li class="${o[1] ? "ok" : ""}">${o[1] ? coche : "<i></i>"}<span>${esc(o[0])}${o[1] ? '<span class="sr"> (exacte)</span>' : ""}</span></li>`).join("")}</ul>${q.e ? `<p class="bp-e">${esc(q.e)}</p>` : ""}${noteV(q.n)}`;
+const blocQcm = (q, rp) => `<div class="cq2" data-q="${q.id}"><dt><span class="etat-p${rp[q.id] ? (rp[q.id].j ? " su" : " rev") : ""}"></span> ${esc(q.q)} <small class="bp-type">${q.multi ? "QCM" : "Choix unique"}</small></dt><dd>${ACFG.masque ? `<button class="voile" type="button" data-act="voir-corr">Voir la correction</button>` : contenuCorr(q)}</dd></div>`;
+function vueAnnales() {
+  const h = $("v-annales");
+  if (SER.annales) { rendreSerie(h); return; }
+  if (ACFG.ch && !vu(ACFG.ch)) ACFG.ch = "";
+  const qcmMode = ACFG.mode === "qcm", rp = reponses();
+  const tousR = H.redigees.filter((r) => vu(r[1])), lR = redFiltrees(), lQ = qcmMode ? qcmFiltres() : [];
+  const modes = [["tableau", "Questions à rédiger"], ["qcm", "QCM corrigés"], ["rappel", "Rappel"], ["sujet", "Sujet"]];
+  const aide = {
+    tableau: "Questions à rédiger des documents de P2 et de P1, avec la réponse attendue et les mots-clés à placer.",
+    qcm: "Toutes les questions des documents avec les propositions exactes cochées, l'explication et les points à vérifier.",
+    rappel: "Répondre par écrit, puis comparer : les mots-clés attendus sont repérés dans la réponse.",
+    sujet: "Toutes les questions à rédiger de la sélection à la suite, comme au partiel. Note estimée à la fin d'après les mots-clés repérés : un repère, pas une note officielle." }[ACFG.mode];
+  const parCh = (l, f) => chsVus().map((ch) => { const x = l.filter((e) => (e[1] || e.ch) === ch); return x.length ? `<article class="bp-anl"><p class="bp-an">${H.annee[ch]}</p><h3>${esc(NOMS[ch])} <small>${pl(x.length, "question")}</small></h3><dl class="cq2">${x.map(f).join("")}</dl></article>` : ""; }).join("");
+  const n = qcmMode ? lQ.length : lR.length;
+  h.innerHTML = `<div class="fhead"><h2>Annales</h2><p>${tousR.filter((r) => su(r[0])).length} / ${tousR.length} réponses sues</p></div>${barreAnnee()}
+    <div class="modes"><div class="seg" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="an-mode" data-v="${k}" aria-pressed="${ACFG.mode === k}">${t}</button>`).join("")}</div></div>
+    ${puces("an-ch", (c) => (qcmMode ? QS.filter((q) => q.ch === c).length : H.redigees.filter((r) => r[1] === c).length), (c) => ACFG.ch === c)}
+    <div class="outils-l"><label><input type="checkbox" data-act="an-rev"${ACFG.rev ? " checked" : ""}> ${qcmMode ? "Seulement les questions pas encore réussies" : "Seulement ce qui n'est pas su"}</label>${ACFG.mode === "tableau" || qcmMode ? `<label><input type="checkbox" data-act="an-masque"${ACFG.masque ? " checked" : ""}> Masquer les réponses</label>` : ""}</div>
+    <p class="sub">${aide} <b class="bp-nb">${pl(n, "question sélectionnée", "questions sélectionnées")}.</b></p>`
+    + (!n ? `<p class="vide-d">${ACFG.rev ? "Tout est su dans cette sélection." : "Aucune question dans cette sélection."}</p>`
+      : ACFG.mode === "tableau" ? `<div class="caslist">${parCh(lR, blocRed)}</div>`
+      : qcmMode ? `<div class="caslist">${parCh(lQ, (q) => blocQcm(q, rp))}</div><div class="btns"><button class="btn btn-primary" type="button" data-act="an-qcm">S'entraîner sur ces ${pl(n, "question")}</button></div>`
+      : `<div class="btns"><button class="btn btn-primary" type="button" data-act="an-go">Commencer : ${pl(n, "question")}</button></div>`);
+}
+const itemR = (r) => ({ k: "r", r, key: r[0], ch: r[1], txt: "", ouvert: false });
+function couverture(it) {
+  const k = H.cles[it.key] || [], t = sansAccent(it.txt);
+  if (!it.txt.trim() || !k.length) return 0;
+  return k.filter((c) => c.split("|").some((x) => t.includes(sansAccent(x)))).length / k.length;
+}
+function corpsR(it) {
+  const r = it.r, t = sansAccent(it.txt), ecrit = it.txt.trim();
+  const cles = it.ouvert ? `<ul class="cles">${(H.cles[r[0]] || []).map((k) => { const oui = k.split("|").some((x) => t.includes(sansAccent(x))); return `<li class="${ecrit ? (oui ? "oui" : "non") : ""}">${esc(k.split("|")[0])}${ecrit ? (oui ? " : présent" : " : absent") : ""}</li>`; }).join("")}</ul>` : "";
+  return `<p class="etiq"><b>${SER[vue] && SER[vue].sujet ? "Sujet complet" : "Rappel actif"}</b><span>${esc(nomAn(it.ch))}</span></p><h3 class="qtxt">${esc(r[2])}</h3>
+    <label class="consigne" for="rap">Réponse (facultative par écrit)</label><textarea class="rappel" id="rap"${it.ouvert ? " readonly" : ""} placeholder="Quelques mots suffisent">${esc(it.txt)}</textarea>
+    ${it.ouvert ? `<div class="fb bien"><b>Réponse attendue</b><div class="rep">${repHtml(r[3])}</div>${cles}</div><div class="pied-s"><div class="juge3"><button class="btn j0" type="button" data-act="juge" data-n="0">À revoir</button><button class="btn" type="button" data-act="juge" data-n="1">Difficile</button><button class="btn j2" type="button" data-act="juge" data-n="2">Su</button></div></div>` : `<div class="pied-s"><button class="btn btn-primary" type="button" data-act="comparer">Comparer à la réponse attendue</button></div>`}`;
+}
+/* sujet complet : chaque question vaut le même nombre de points, note sur 20 d'après les mots-clés repérés */
+function bilanSujet(s) {
+  const l = s.items.filter((x) => x.k === "r" && !x.deuxieme), moy = l.length ? l.reduce((t, x) => t + (x.cov || 0), 0) / l.length : 0;
+  return `<div class="serie-c qend"><h2>Sujet terminé</h2><p class="big">${noteSur20(moy)}<small> / 20</small></p><p class="sub">Note estimée d'après les mots-clés repérés dans les réponses écrites, chaque question comptant autant. Un repère seulement : la correction réelle porte aussi sur la rédaction et l'exactitude.</p>
+    <div class="btns"><button class="btn btn-primary" type="button" data-act="quitter">Retour</button></div>
+    <h3 class="groupe-t">Par question</h3><div class="bilan-l">${l.map((x) => `<div><span>${esc(x.r[2])}</span>${meter(100 * (x.cov || 0))}<b>${Math.round(100 * (x.cov || 0))} %</b></div>`).join("")}</div></div>`;
+}
+
 /* ---------- QCM ---------- */
 const QCFG = { chs: new Set(), n: 20, exn: 30 };
 const qFiltres = () => QS.filter((q) => vu(q.ch) && (!QCFG.chs.size || QCFG.chs.has(q.ch)));
@@ -133,7 +202,7 @@ function vueQcm() {
   const ne = Math.min(QCFG.exn, tous.length);
   h.innerHTML = `<div class="fhead"><h2>QCM</h2><p>${vues} / ${tous.length} questions vues</p></div>${barreAnnee()}
   <div class="two" style="padding-top:8px"><div class="config">
-    <fieldset><legend>Chapitres</legend><div class="lchips"><button type="button" data-act="q-ch" data-v="" aria-pressed="${!QCFG.chs.size}">Tous</button>${chsVus().map((c) => `<button type="button" data-act="q-ch" data-v="${c}" aria-pressed="${QCFG.chs.has(c)}">${H.annee[c]} · ${esc(COURTS[c])}</button>`).join("")}</div></fieldset>
+    <fieldset><legend>Chapitres <span class="bp-nb">· ${pl(dispo, "question sélectionnée", "questions sélectionnées")}</span></legend>${puces("q-ch", (c) => QS.filter((q) => q.ch === c).length, (c) => (c ? QCFG.chs.has(c) : !QCFG.chs.size), "Chapitres")}</fieldset>
     ${seg("Nombre", "q-n", [[10, "10"], [20, "20"], [40, "40"], [999, "Toutes"]], QCFG.n)}
     <div class="btns" style="margin:0"><button class="btn btn-primary" type="button" data-act="q-go"${dispo ? "" : " disabled"}>S'entraîner : ${pl(Math.min(dispo, QCFG.n), "question")}</button><button class="btn" type="button" data-act="erreurs"${err.length ? "" : " disabled"}>Mes erreurs (${err.length})</button></div>
     <p class="sub">Questions jamais vues et manquées d'abord.</p>
@@ -164,7 +233,7 @@ function vueCartes() {
   const l = cartesDe();
   h.innerHTML = `<div class="fhead"><h2>Cartes</h2><p>${Object.keys(S.f).filter(su).length} sues</p></div>${barreAnnee()}
     <div class="modes"><div class="seg" role="group" aria-label="Paquet">${[["red", "Questions à rédiger"], ["tab", "Chiffres et tableaux"]].map(([k, t]) => `<button type="button" data-act="k-paquet" data-v="${k}" aria-pressed="${KCFG.paquet === k}">${t}</button>`).join("")}</div></div>
-    <div class="lchips" role="group" aria-label="Chapitre"><button type="button" data-act="k-ch" data-v="" aria-pressed="${!KCFG.ch}">Tous</button>${chsVus().map((c) => `<button type="button" data-act="k-ch" data-v="${c}" aria-pressed="${KCFG.ch === c}">${H.annee[c]} · ${esc(COURTS[c])}</button>`).join("")}</div>
+    ${puces("k-ch", (c) => (KCFG.paquet === "red" ? H.redigees.filter((r) => r[1] === c).length : H.tableaux.filter((t) => t[1] === c).reduce((n, t) => n + t[4].length, 0)), (c) => KCFG.ch === c)}
     <div class="outils-l"><label><input type="checkbox" data-act="k-rev"${KCFG.rev ? " checked" : ""}> Seulement les cartes à revoir aujourd'hui</label></div>
     ${l.length ? `<div class="btns"><button class="btn btn-primary" type="button" data-act="k-go">Commencer : ${pl(l.length, "carte")}</button>${l.length > 20 ? `<button class="btn" type="button" data-act="k-go20">20 cartes, les moins sues d'abord</button>` : ""}</div>` : `<p class="vide-d">Aucune carte dans cette sélection.</p>`}`;
 }
@@ -182,8 +251,8 @@ function rendreSerie(h) {
   const s = SER[vue];
   if (s.bilan) { h.innerHTML = s.exam ? bilanExam(s) : bilanSerie(s); return; }
   const it = s.items[s.i], n = s.items.length;
-  const tete = `<div class="serie-tete"><p>${it.k === "q" ? "Question" : "Carte"} ${s.i + 1} / ${n}</p>${s.exam ? `<span class="chrono" id="chrono" role="timer"></span>` : ""}<button class="lienbtn" type="button" data-act="quitter" style="padding:8px 0">${s.exam ? "Abandonner" : "Quitter"}</button></div>${meter(100 * s.i / n)}`;
-  h.innerHTML = `<div class="serie-c">${tete}${it.k === "q" ? corpsQ(it, s) : corpsF(it)}</div>`;
+  const tete = `<div class="serie-tete"><p>${it.k === "f" ? "Carte" : "Question"} ${s.i + 1} / ${n}</p>${s.exam ? `<span class="chrono" id="chrono" role="timer"></span>` : ""}<button class="lienbtn" type="button" data-act="quitter" style="padding:8px 0">${s.exam ? "Abandonner" : "Quitter"}</button></div>${meter(100 * s.i / n)}`;
+  h.innerHTML = `<div class="serie-c">${tete}${it.k === "q" ? corpsQ(it, s) : it.k === "r" ? corpsR(it) : corpsF(it)}</div>`;
   if (s.exam) majChrono();
 }
 const lettre = (i) => "ABCDEFGH"[i];
@@ -235,10 +304,11 @@ function finSerie(s) {
 }
 const corrige = (it, ok) => { const q = it.q; return `<details class="corrige ${ok ? "ok" : "ko"}"><summary><b>${ok ? "Juste" : "Faux"}</b><span>${esc(q.q)}</span></summary><ul>${q.o.map((o, k) => { const c = it.sel.includes(k); return `<li>${o[1] ? "<b>" : ""}${esc(o[0])}${o[1] ? "</b> (exacte)" : c ? " (cochée, fausse)" : ""}</li>`; }).join("")}</ul>${q.e ? `<p>${esc(q.e)}</p>` : ""}${noteV(q.n)}</details>`; };
 function bilanSerie(s) {
+  if (s.sujet) return bilanSujet(s);
   const qs = s.items.map((x, i) => [x, s.res[i]]).filter(([x]) => x.k === "q"), ok = qs.filter(([, r]) => r === true).length;
   const cartes = s.items.length - qs.length, rev = s.items.filter((x, i) => x.k !== "q" && s.res[i] === 0).length;
   const faux = qs.filter(([, r]) => r !== true);
-  return `<div class="serie-c qend"><h2>Série terminée</h2>${qs.length ? `<p class="big">${ok}<small> / ${qs.length}</small></p>` : ""}${cartes ? `<p>${pl(cartes, "carte")} vue${cartes > 1 ? "s" : ""}, dont ${rev} à revoir.</p>` : ""}
+  return `<div class="serie-c qend"><h2>Série terminée</h2>${qs.length ? `<p class="big">${ok}<small> / ${qs.length}</small></p>` : ""}${cartes ? `<p>${pl(cartes, s.items[0].k === "r" ? "question" : "carte")} vue${cartes > 1 ? "s" : ""}, dont ${rev} à revoir.</p>` : ""}
     <div class="btns">${faux.length ? `<button class="btn btn-primary" type="button" data-act="refaire">Refaire ${pl(faux.length, "question manquée", "questions manquées")}</button>` : ""}<button class="btn${faux.length ? "" : " btn-primary"}" type="button" data-act="quitter">Retour</button></div>
     ${faux.length ? `<h3 class="groupe-t">À reprendre</h3>${faux.map(([x]) => corrige(x, false)).join("")}` : ""}</div>`;
 }
@@ -295,6 +365,13 @@ document.addEventListener("click", (e) => {
   else if (act === "q-go") { const r = reponses(), p = (q) => (r[q.id] ? (r[q.id].j ? 2 : 0) : 1); lancer("qcm", shuf(qFiltres()).sort((a, c) => p(a) - p(c)).slice(0, QCFG.n).map(itemQ)); }
   else if (act === "erreurs") { const r = reponses(); lancer("qcm", shuf(QS.filter((q) => vu(q.ch) && r[q.id] && !r[q.id].j)).map(itemQ)); }
   else if (act === "ex-go") lancer("qcm", composerExam(QCFG.exn), { exam: true });
+  else if (act === "an-mode") { ACFG.mode = b.dataset.v; rafraichir(); }
+  else if (act === "an-ch") { ACFG.ch = b.dataset.v; rafraichir(); }
+  else if (act === "an-go") { const l = redFiltrees().map(itemR); lancer("annales", ACFG.mode === "sujet" ? l : shuf(l), { sujet: ACFG.mode === "sujet" }); }
+  else if (act === "an-qcm") { const r = reponses(), p = (q) => (r[q.id] ? (r[q.id].j ? 2 : 0) : 1); lancer("qcm", shuf(qcmFiltres()).sort((a, c) => p(a) - p(c)).map(itemQ)); }
+  else if (act === "voir-rep") { const z = b.closest("[data-red]"); z.querySelector("dd").innerHTML = contenuRep(RED[z.dataset.red]); }
+  else if (act === "voir-corr") { const z = b.closest("[data-q]"), q = QS.find((x) => x.id === z.dataset.q); if (q) z.querySelector("dd").innerHTML = contenuCorr(q); }
+  else if (act === "juge-tab") { const z = b.closest("[data-red]"), k = z.dataset.red; juger(k, +b.dataset.n); z.querySelector(".etat-p").outerHTML = point(k); b.parentElement.innerHTML = boutonsJuge(k); const t = document.querySelector("#v-annales .fhead p"); if (t) { const l = H.redigees.filter((r) => vu(r[1])); t.textContent = l.filter((r) => su(r[0])).length + " / " + l.length + " réponses sues"; } }
   else if (act === "k-paquet") { KCFG.paquet = b.dataset.v; rafraichir(); }
   else if (act === "k-ch") { KCFG.ch = b.dataset.v; rafraichir(); }
   else if (act === "k-go") lancer("cartes", shuf(cartesDe()));
@@ -315,8 +392,9 @@ document.addEventListener("click", (e) => {
   }
   else if (act === "valider") validerQ(s.items[s.i]);
   else if (act === "suivant") suivant();
+  else if (act === "comparer") { const it = s.items[s.i]; it.txt = $("rap").value; it.ouvert = true; it.cov = couverture(it); rendreSerie(hote()); hote().querySelector(".fb").scrollIntoView({ block: "nearest", behavior: doux() }); }
   else if (act === "tourner") { const it = s.items[s.i]; it.tourne = true; rendreSerie(hote()); }
-  else if (act === "juge") { const it = s.items[s.i], n = +b.dataset.n; juger(it.key, n); s.res[s.i] = n; if (n === 0 && !it.deuxieme && s.items.length < 80) s.items.push(Object.assign({}, it, { tourne: false, deuxieme: true })); suivant(); }
+  else if (act === "juge") { const it = s.items[s.i], n = +b.dataset.n; juger(it.key, n); s.res[s.i] = n; if (n === 0 && !it.deuxieme && !s.sujet && s.items.length < 80) s.items.push(Object.assign({}, it, { tourne: false, ouvert: false, txt: "", deuxieme: true })); suivant(); }
   else if (act === "refaire") { const l = s.items.filter((x, i) => x.k === "q" && s.res[i] !== true).map((x) => itemQ(x.q)); SER[vue] = null; lancer(vue, l); }
   else if (act === "ex-i") { s.i = +b.dataset.n; s.confirme = ""; rendreSerie(hote()); }
   else if (act === "ex-prec") { s.i = Math.max(0, s.i - 1); s.confirme = ""; rendreSerie(hote()); scrollTo({ top: 0 }); }
@@ -325,7 +403,12 @@ document.addEventListener("click", (e) => {
   else if (act === "ex-fin2") terminerExam();
   else if (act === "ex-continuer") { s.confirme = ""; rendreSerie(hote()); }
 });
-document.addEventListener("change", (e) => { if (e.target.dataset && e.target.dataset.act === "k-rev") { KCFG.rev = e.target.checked; rafraichir(); } });
+document.addEventListener("change", (e) => {
+  const a = e.target.dataset && e.target.dataset.act;
+  if (a === "k-rev") { KCFG.rev = e.target.checked; rafraichir(); }
+  else if (a === "an-rev") { ACFG.rev = e.target.checked; rafraichir(); }
+  else if (a === "an-masque") { ACFG.masque = e.target.checked; rafraichir(); }
+});
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement && document.activeElement.tagName)) return;
   const s = SER[vue];
@@ -335,7 +418,8 @@ document.addEventListener("keydown", (e) => {
     const i = /^[1-8]$/.test(e.key) ? +e.key - 1 : /^[a-h]$/i.test(e.key) ? e.key.toLowerCase().charCodeAt(0) - 97 : -1;
     if (i >= 0 && i < it.ordre.length && !it.fini) { const b = hote().querySelectorAll(".opt")[i]; if (b) { b.click(); e.preventDefault(); } }
     else if (e.key === "Enter" && document.activeElement.tagName !== "BUTTON" && document.activeElement.tagName !== "A") { const b = hote().querySelector('[data-act="suivant"]') || hote().querySelector('[data-act="valider"]:not(:disabled)') || hote().querySelector('[data-act="ex-suiv"]'); if (b) { b.click(); e.preventDefault(); } }
-  } else if (!it.tourne && (e.key === " " || e.key === "Enter")) { const b = hote().querySelector('[data-act="tourner"]'); if (b) { b.click(); e.preventDefault(); } }
+  } else if (it.k === "r") { if (it.ouvert && /^[1-3]$/.test(e.key)) { const b = hote().querySelector(`[data-act="juge"][data-n="${+e.key - 1}"]`); if (b) b.click(); } }
+  else if (!it.tourne && (e.key === " " || e.key === "Enter")) { const b = hote().querySelector('[data-act="tourner"]'); if (b) { b.click(); e.preventDefault(); } }
   else if (it.tourne && /^[1-3]$/.test(e.key)) { const b = hote().querySelector(`[data-act="juge"][data-n="${+e.key - 1}"]`); if (b) b.click(); }
 });
 

@@ -229,6 +229,36 @@ H.redigees = [
 ["r1-18", "grandeurs", "Combien y a-t-il de grandeurs physiques fondamentales ? Les citer.", "Sept, à partir desquelles les autres se construisent : longueur (L), masse (M), temps (t), intensité du courant électrique (I), température absolue (T), quantité de matière (n), intensité lumineuse (Iv)."],
 ];
 
+/* Mots-clés attendus des questions rédigées (rappel actif et sujet) : variantes séparées par « | », comparées sans accents ni majuscules. */
+H.cles = {
+  "r2-1": ["cinétique|cinetique", "potentielle", "chimique", "thermique|chaleur", "électrique|electrique|influx"],
+  "r2-2": ["énergie|energie|travail", "temps|par seconde|/ t|/t", "watt|j/s|en w"],
+  "r2-3": ["utile", "20|25", "chaleur"],
+  "r2-4": ["perturbation|déformation|deformation", "milieu", "énergie|energie", "sans transport de matière|pas de transport de matière|sans matière|sans matiere"],
+  "r2-5": ["fréquence propre|frequence propre|f0|f₀", "proche|égale|egale|voisine", "amplitude"],
+  "r2-6": ["deux ondes|2 ondes", "voisines|proches", "amplitude", "f1 - f2|f1-f2|différence|difference|f₁ − f₂"],
+  "r2-7": ["énergie|energie", "joule", "état|etat", "kelvin|°c|degré|degre", "extensive", "intensive"],
+  "r2-8": ["rayonnement|radiation", "évaporation|evaporation|sudation|transpiration", "convection", "conduction", "60"],
+  "r1-1": ["popper", "1934|xxe|20e|vingtième|vingtieme", "réfutable|refutable|réfuter|refuter|contredite|falsifiable", "expérience|experience|épreuve|epreuve"],
+  "r1-2": ["(a + b) + c|(a+b)+c|regroupement", "a + b = b + a|a+b=b+a|ordre"],
+  "r1-3": ["(a × b) × c|(a x b) x c|(axb)xc|(ab)c|regroupement", "a × b = b × a|a x b = b x a|axb=bxa|ab=ba|ordre"],
+  "r1-4": ["a × (b + c)|a x (b + c)|a(b+c)|ax(b+c)", "a × b + a × c|a x b + a x c|ab+ac|axb+axc|chacun"],
+  "r1-5": ["cos", "angle", "scalaire|nombre", "perpendiculaire|orthogona|nul"],
+  "r1-6": ["projection|projeter", "force", "axe"],
+  "r1-7": ["perpendiculaire|orthogona", "sin", "main droite|trièdre|triedre|sens", "vecteur"],
+  "r1-8": ["levier", "moment|couple", "rotation", "articulation"],
+  "r1-9": ["origine", "axes", "coordonnées|coordonnees", "vecteurs unitaires|unitaire|base"],
+  "r1-10": ["référence|reference", "repère|repere", "temps|horloge", "mouvement"],
+  "r1-11": ["masse", "barycentre|concentrée|concentree", "poids|gravité|gravite", "s2"],
+  "r1-12": ["surface", "appui", "projection", "centre de masse|centre de gravité|centre de gravite"],
+  "r1-13": ["inertie", "galiléen|galileen", "compensent|somme des forces nulle|σf = 0|aucune force", "rectiligne uniforme|immobile|repos"],
+  "r1-14": ["principe fondamental|pfd", "galiléen|galileen", "somme des forces|σf", "m · a|m.a|m×a|m x a|masse|accélération|acceleration"],
+  "r1-15": ["actions réciproques|actions reciproques|action-réaction|action-reaction|action réaction|action reaction", "même norme|meme norme|même intensité|meme intensite|égale|egale", "sens opposé|sens oppose|opposée|opposee"],
+  "r1-16": ["inertie", "principe fondamental|pfd", "actions réciproques|actions reciproques|action-réaction|action-reaction|action réaction|action reaction"],
+  "r1-17": ["non", "mesurable|propriété|propriete", "référence|reference|exprimer", "mètre|metre", "longueur"],
+  "r1-18": ["sept|7", "longueur", "masse", "temps", "courant", "température|temperature", "quantité de matière|quantite de matiere|mole", "intensité lumineuse|intensite lumineuse|candela"],
+};
+
 /* Tableaux à connaître : [id, chapitre, titre, intitulés des colonnes, lignes] ; le 1er élément d'une ligne = recto de la carte. */
 H.tableaux = [
 ["t-travail", "energie", "Ordres de grandeur du travail mécanique", ["Situation", "Calcul (approximatif)", "Travail"], [
