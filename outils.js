@@ -93,7 +93,7 @@ export const OUTILS = [
     type: "Fiche, cartes, quiz",
     description: "Mobilité, chyme, sécrétine et CCK, enzymes, repas sans féculent, fructose : fiche illustrée, cartes et quiz, avec digestion et clinique en complément.",
     fichier: "outils/duodenum.html",
-    onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["digestion", "Digestion"], ["clinique", "Clinique"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
+    onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["digestion", "Digestion", [["glucides", "Glucides"], ["lipides", "Lipides"], ["proteines", "Protéines"], ["fibres", "Fibres"], ["carboxylation", "Carboxylation"], ["lexique", "Lexique"]]], ["clinique", "Clinique"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
     emoji: "🍽️",
     apprendre: true,
     categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]],

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=74";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=43";
+import * as C from "./compte.js?v=75";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -278,7 +278,7 @@ function categoriesDe(o) {
     .filter((c) => c.etat !== "cache");
 }
 /** Onglets d'un module (Résumé, Fiches, Annales…) avec leur lien direct : [{ id, nom, href }]. */
-const ongletsDe = (o) => (o.onglets || []).map(([id, nom]) => ({ id, nom, href: o.fichier + "#" + id }));
+const ongletsDe = (o) => (o.onglets || []).map(([id, nom, sous]) => ({ id, nom, href: o.fichier + "#" + id, sous: (sous || []).map(([i, n]) => ({ id: i, nom: n, href: o.fichier + "#" + i })) }));
 const iconeEtat = (etat) => (etat === "maint" ? ICONE_MAINT : ICONE_VERROU);
 const illustrationMaintenance = (img) => (img ? `<img class="maint-img" data-media="${esc(img)}" alt="">` : C.DESSIN_MAINTENANCE);
 /** Pour tout le monde : "ouvert" | "restreint" | "maint" | "cache" (v : verrou d'une cible). */
@@ -1412,7 +1412,10 @@ function majBarreLaterale(actif, matiere) {
       const k = verrouOutil(o);
       if (k) return feuille(`<a class="arbre-outil" href="${esc(page)}">${iconeEtat(etatDe(k))}<span>${esc(o.titre)}</span></a>`);
       return noeud("o:" + o.id, "Onglets de " + o.titre, `<a class="arbre-outil" href="${esc(o.fichier)}" data-outil="${esc(o.id)}"><span>${esc(o.titre)}</span></a>`,
-        ongletsDe(o).map((t) => feuille(`<a class="arbre-cat" href="${esc(t.href)}" data-outil="${esc(o.id)}"><span>${esc(t.nom)}</span></a>`)).join(""));
+        ongletsDe(o).map((t) => {
+          const lien = `<a class="arbre-cat" href="${esc(t.href)}" data-outil="${esc(o.id)}"><span>${esc(t.nom)}</span></a>`;
+          return noeud("t:" + o.id + ":" + t.id, "Sections de " + t.nom, lien, t.sous.map((u) => feuille(`<a class="arbre-cat arbre-cat2" href="${esc(u.href)}" data-outil="${esc(o.id)}"><span>${esc(u.nom)}</span></a>`)).join(""));
+        }).join(""));
     }).join("");
     return noeud(a.id + "/" + m.id, "Outils de " + m.nom, `<a class="arbre-matiere${ici ? " actif" : ""}" href="${esc(page)}"${courant(ici)}><span>${esc(m.nom)}</span></a>`, outils);
   };

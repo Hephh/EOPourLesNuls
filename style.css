@@ -1101,6 +1101,7 @@ html[data-observation] .topbar::after { background: var(--ko); opacity: 1; }
   .arbre-matiere { color: var(--text); font-weight: 550; }
   .arbre-outil { padding-left: 39px; }
   .arbre-cat { padding-left: 49px; font-size: 13px; }
+  .arbre-cat2 { padding-left: 69px; font-size: 12.5px; }
   .arbre-ligne a > svg { flex: none; width: 13px; height: 13px; }
   .arbre-matiere:hover, .arbre-outil:hover, .arbre-cat:hover { background: var(--bg-2); color: var(--text); }
   .arbre-matiere.actif { background: var(--accent-soft); color: var(--accent-ink); }
