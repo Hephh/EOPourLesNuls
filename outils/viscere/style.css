@@ -611,8 +611,9 @@ dl.pos dd{margin:0}
 .tj-bile{stroke:var(--bile)}
 .tj-wir{stroke:var(--panc-o)}
 .tj-sortie{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:4 4;opacity:.18}
-.tj-veine{stroke:var(--vein)}.tj-lym{stroke:#7a8fa6}.tj-sg{stroke:var(--art)}
+.tj-veine{stroke:var(--vein)}.tj-lym{stroke:#7a8fa6}.tj-sg,.tj-gen{stroke:var(--art)}.tj-ret{stroke:var(--foie-f)}
 .tj-sorties-lab text{opacity:.3}
+.tj-l-gen{opacity:0!important}#trajet:has(.tj-sortie.on[data-sortie="general"]) .tj-l-gen{opacity:1!important}
 /* organes allumés à l'étape en cours */
 [data-org]{transition:opacity .35s,filter .35s}
 #trajet [data-org].on :is(.tj-foie,.tj-vb,.tj-saliv,.tj-panc){opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--nut) 70%,transparent))}
@@ -621,7 +622,7 @@ dl.pos dd{margin:0}
 #trajet .tj-tube.on{stroke:color-mix(in srgb,var(--nut) 45%,var(--muq))}
 #trajet .tj-colon.on{stroke:color-mix(in srgb,var(--nut) 40%,var(--colon))}
 #trajet .tj-sortie.on{opacity:1;animation:tj-flux 1s linear infinite}
-#trajet:has(.tj-sortie.on[data-sortie="porte"]) .tj-l-porte,#trajet:has(.tj-sortie.on[data-sortie="lymphe"]) .tj-l-lym,#trajet:has(.tj-sortie.on[data-sortie="sang"]) .tj-l-sang{opacity:1;fill:var(--text)}
+#trajet:has(.tj-sortie.on[data-sortie="porte"]) .tj-l-porte,#trajet:has(.tj-sortie.on[data-sortie="lymphe"]) .tj-l-lym,#trajet:has(.tj-sortie.on[data-sortie="sang"]) .tj-l-sang,#trajet:has(.tj-sortie.on[data-sortie="general"]) .tj-l-gen{opacity:1;fill:var(--text)}
 @keyframes tj-flux{to{stroke-dashoffset:-18}}
 .tj-stn{fill:var(--surface);stroke:var(--nut);stroke-width:2;cursor:pointer;transition:fill .3s}
 .tj-stn.n1{fill:color-mix(in srgb,var(--nut) 25%,var(--surface))}

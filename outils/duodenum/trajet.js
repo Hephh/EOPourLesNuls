@@ -13,7 +13,7 @@
   /* stations le long du tracé (x, y) : la fraction du chemin est retrouvée par l'échantillonnage du tracé */
   const STATIONS = { bouche: [150, 24], estomac: [212, 132], duodenum: [99, 186], jejunum: [180, 247], grele: [130, 275], ileon: [92, 318], colon: [246, 300] };
   /* sorties : tracés propres, la bille les suit pour la dernière étape */
-  const SORTIES = { porte: "tj-porte", lymphe: "tj-lymphe", sang: "tj-sang" };
+  const SORTIES = { porte: "tj-porte", lymphe: "tj-lymphe", sang: "tj-sang", general: "tj-general", retour: "tj-retour" };
 
   /* niveaux (0 à 3) = cases de la carte ci-dessus, pour colorer les stations */
   const NIV = {
@@ -32,6 +32,8 @@
       { a: "duodenum", lieu: "Duodénum", t: "Amylase pancréatique", x: "Versée par le pancréas au niveau de la papille. Amidon restant → disaccharides (maltose) et petits fragments.", on: ["panc", "wirsung"], n: 5 },
       { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : maltase, saccharase, lactase", x: "Maltose → glucose + glucose · saccharose → glucose + fructose · lactose → glucose + galactose.", on: ["grele"], n: 8 },
       { s: "porte", lieu: "Vers le sang", t: "Veine porte → foie", x: "Glucose et galactose entrent avec le sodium (SGLT1), le fructose par GLUT5 ; tous ressortent par GLUT2, puis rejoignent le foie par la veine porte.", on: ["porte", "foie"], n: 8 },
+      { s: "porte", reste: 1, lieu: "Foie", t: "Stockage et transformation", x: "Le foie retient une grande partie du glucose : stocké en glycogène (glycogenèse, favorisée par l'insuline), dégradé par la glycolyse, ou transformé en acides gras quand il est en excès. Fructose et galactose y sont convertis en dérivés du glucose.", on: ["foie"], n: 8 },
+      { s: "general", lieu: "Circulation générale", t: "Veines hépatiques → veine cave inférieure → cœur → organes", x: "Le glucose non retenu par le foie gagne tous les organes : muscles et tissu adipeux le font entrer sous l'effet de l'insuline (GLUT4), le cerveau l'utilise en continu. Entre les repas, le foie libère du glucose à partir de son glycogène (glycogénolyse).", on: ["foie"], n: 8 },
     ],
     lipides: [
       { a: "bouche", lieu: "Bouche", t: "Lipase linguale", x: "Rôle minime chez l'adulte.", on: [], n: 1 },
@@ -40,6 +42,9 @@
       { a: "jejunum", lieu: "Jéjunum", t: "Micelles, puis chylomicrons", x: "Les sels biliaires transportent les produits de digestion jusqu'à l'entérocyte, où les TG sont reconstruits puis intégrés aux chylomicrons.", on: ["grele"], n: 8 },
       { a: "ileon", lieu: "Iléon", t: "Retour des sels biliaires", x: "Les sels biliaires sont réabsorbés et retournent au foie (cycle entéro-hépatique).", on: ["grele", "foie"], n: 8 },
       { s: "lymphe", lieu: "Vers le sang", t: "Lymphe, sans passer par le foie", x: "Chylomicrons → lymphe (chylifère) → canal thoracique → sang. Les acides gras à chaîne courte, eux, rejoignent directement la veine porte.", on: ["lymphe"], n: 8 },
+      { s: "lymphe", reste: 1, lieu: "Sang", t: "Canal thoracique → veine sous-clavière gauche", x: "Les chylomicrons entrent dans le sang veineux près du cœur, puis circulent dans tout l'organisme.", on: ["lymphe"], n: 8 },
+      { s: "lymphe", reste: 1, lieu: "Tissu adipeux et muscles", t: "Lipoprotéine lipase", x: "Dans les capillaires, la lipoprotéine lipase coupe les triglycérides des chylomicrons : les acides gras entrent dans les cellules, mis en réserve (tissu adipeux) ou utilisés pour l'énergie (muscles, cœur).", on: ["lymphe"], n: 8 },
+      { s: "retour", lieu: "Foie", t: "Restes de chylomicrons", x: "Les chylomicrons appauvris (remnants) sont captés par le foie, qui renvoie ensuite des lipides vers les tissus sous forme de VLDL.", on: ["foie"], n: 8 },
     ],
     proteines: [
       { a: "bouche", lieu: "Bouche", t: "Aucune action chimique", x: "Seulement la mastication.", on: [], n: 1 },
@@ -47,12 +52,15 @@
       { a: "duodenum", lieu: "Duodénum", t: "Protéases pancréatiques", x: "Entérokinase → trypsine, qui active chymotrypsine, élastase et carboxypeptidases (version des manuels ; voir la fiche pour celle du cours). Polypeptides → petits peptides + acides aminés.", on: ["panc", "wirsung"], n: 6 },
       { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : aminopeptidases, dipeptidases", x: "→ acides aminés, di- et tripeptides.", on: ["grele"], n: 8 },
       { s: "porte", lieu: "Vers le sang", t: "Veine porte → foie", x: "Acides aminés (transporteurs couplés au sodium) et di/tripeptides (PepT1) → veine porte → foie.", on: ["porte", "foie"], n: 8 },
+      { s: "porte", reste: 1, lieu: "Foie", t: "Tri des acides aminés", x: "Le foie fabrique les protéines du plasma (albumine, facteurs de la coagulation). L'excès d'acides aminés est désaminé : l'ammoniac devient de l'urée, éliminée par les reins ; le reste de la molécule sert à la néoglucogenèse ou est mis en réserve.", on: ["foie"], n: 8 },
+      { s: "general", lieu: "Circulation générale", t: "Vers les muscles et tous les tissus", x: "Les acides aminés restants servent à fabriquer les protéines des cellules (muscles, enzymes, hormones, anticorps). L'organisme ne les stocke pas : le surplus est dégradé.", on: ["foie"], n: 8 },
     ],
     fibres: [
       { a: "bouche", lieu: "Bouche", t: "Seulement mâchées", x: "Aucune enzyme humaine ne sait couper les fibres.", on: [], n: 1 },
       { a: "ileon", lieu: "Estomac → grêle", t: "Traversée intacte", x: "Ni l'acide, ni les enzymes du pancréas, ni la bordure en brosse ne les dégradent.", on: [], n: 1 },
       { a: "colon", lieu: "Côlon", t: "Fermentation par le microbiote", x: "Fibres solubles (pectines, inuline…) → acides gras à chaîne courte (acétate, propionate, butyrate) + gaz. Fibres insolubles (cellulose…) : retiennent l'eau, augmentent le volume des selles et accélèrent le transit.", on: ["colon"], n: 5 },
       { s: "sang", lieu: "Ensuite", t: "Butyrate et acides gras à chaîne courte", x: "Le butyrate nourrit les cellules du côlon ; les autres acides gras à chaîne courte passent dans le sang.", on: ["sang", "colon"], n: 5 },
+      { s: "sang", reste: 1, lieu: "Foie et tissus", t: "Devenir des acides gras à chaîne courte", x: "Ils rejoignent le foie par la veine porte : le propionate y sert à la néoglucogenèse ; l'acétate passe dans la circulation générale et sert de carburant aux tissus.", on: ["foie"], n: 5 },
     ],
   };
 
@@ -119,7 +127,7 @@
     dessinerBille(e.n, nut);
     allumer(e.on);
     svg.querySelectorAll("[data-sortie]").forEach((p) => p.classList.toggle("on", p.dataset.sortie === e.s));
-    aller(e, vite);
+    aller(e, vite || e.reste);
     carte.innerHTML = `<p class="tj-lieu"><span>Étape ${i + 1} sur ${liste.length}</span>${e.lieu}</p><p class="tj-t">${e.t}</p><p class="tj-x">${e.x}</p>`;
     points.innerHTML = liste.map((x, j) => `<button type="button" class="tj-pt${j === i ? " ici" : j < i ? " vu" : ""}" data-i="${j}" aria-label="Étape ${j + 1} : ${x.lieu}"${j === i ? ' aria-current="step"' : ""}><span></span></button>`).join("");
     prec.disabled = i === 0;
