@@ -120,5 +120,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp android-app/android/app/build/outputs/apk/debug/app-debug.apk EOPourLesNuls.apk
-          gh release delete apk --cleanup-tag --yes || true
-          gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "Fichier à installer sur Android (autoriser l'installation depuis cette source). Site : https://eopourlesnuls.web.app. SHA-1 de la clé : ${{ steps.sha.outputs.sha1 }}" --target "${GITHUB_SHA}"
+          # anciennes versions « apk », brouillons compris (un brouillon rend le lien public introuvable), puis l'étiquette
+          for id in $(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[] | select(.tag_name == "apk") | .id'); do gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id" || true; done
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/apk" 2>/dev/null || true
+          NOTES="Fichier à installer sur Android (autoriser l'installation depuis cette source). Site : https://eopourlesnuls.web.app. SHA-1 de la clé : ${{ steps.sha.outputs.sha1 }}"
+          gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "$NOTES" --target "${GITHUB_SHA}" --latest \
+            || { sleep 20; gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "$NOTES" --target "${GITHUB_SHA}" --latest; }
+          gh release edit apk --draft=false
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/apk" --jq '"Publiée : " + .html_url'
