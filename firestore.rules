@@ -18,7 +18,8 @@ service cloud.firestore {
     }
 
     function profilValide(d) {
-      return d.keys().hasOnly(['nom', 'email', 'photo', 'avatar', 'image', 'favoris', 'scores', 'activite', 'revisions', 'modules', 'cal', 'remise', 'creeLe', 'vuLe'])
+      return d.keys().hasOnly(['nom', 'email', 'photo', 'avatar', 'image', 'favoris', 'scores', 'activite', 'revisions', 'modules', 'cal', 'remise', 'creeLe', 'vuLe', 'ou'])
+        && (!('ou' in d) || (d.ou is string && d.ou.size() <= 80))
         && (!('remise' in d) || d.remise is number)
         && (!('cal' in d) || (d.cal is map && d.cal.keys().hasOnly(['id', 't']) && d.cal.id is string && d.cal.id.size() <= 24 && d.cal.t is number))
         && (!('email' in d) || d.email == null || (d.email is string && d.email.size() <= 120))
@@ -256,8 +257,30 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['liste', 'majLe'])
         && request.resource.data.liste is map && request.resource.data.liste.size() <= 50;
     }
+    // Appli Android : jeton Firebase Cloud Messaging de l'appareil (écrit par le membre, lu par la fonction finDeCours).
+    match /appareils/{id} {
+      allow read, delete: if request.auth != null && (resource.data.uid == request.auth.uid || estAdmin());
+      allow create, update: if membre() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'cal', 'token', 'fin', 'ann', 'le'])
+        && (!('fin' in request.resource.data) || request.resource.data.fin is bool)
+        && (!('ann' in request.resource.data) || request.resource.data.ann is bool)
+        && request.resource.data.cal is string && request.resource.data.cal.size() <= 24
+        && request.resource.data.token is string && request.resource.data.token.size() <= 400
+        && request.resource.data.le == request.time;
+    }
     match /site/vapid {
       allow read: if request.auth != null;
+    }
+
+    // Notification de l'admin à une personne : file lue par la fonction Firebase finDeCours (compte de service, hors règles).
+    match /envois/{id} {
+      allow read, delete: if estAdmin();
+      allow create: if estAdmin()
+        && request.resource.data.keys().hasOnly(['uid', 'titre', 'corps', 'fait', 'le'])
+        && request.resource.data.uid is string && request.resource.data.uid.size() <= 128
+        && request.resource.data.titre is string && request.resource.data.titre.size() <= 60
+        && request.resource.data.corps is string && request.resource.data.corps.size() <= 180
+        && request.resource.data.fait == false && request.resource.data.le == request.time;
     }
 
     // Journal des connexions et des actions (Admin ▸ Membres ▸ fiche ▸ Historique) : écrit par le membre, lu et effacé par l'admin seul.

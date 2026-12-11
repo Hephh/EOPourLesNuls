@@ -125,7 +125,7 @@ function sansEcriture(F) {
 function sansConnexion(A) {
   const r = {};
   for (const k of ["signOut", "updateProfile", "updatePassword", "updateEmail", "deleteUser", "sendPasswordResetEmail", "sendEmailVerification",
-    "reauthenticateWithPopup", "reauthenticateWithCredential", "signInWithPopup", "signInWithEmailAndPassword", "createUserWithEmailAndPassword", "linkWithPopup"]) r[k] = rien;
+    "reauthenticateWithPopup", "reauthenticateWithCredential", "signInWithPopup", "signInWithCredential", "signInWithEmailAndPassword", "createUserWithEmailAndPassword", "linkWithPopup"]) r[k] = rien;
   return { ...A, ...r };
 }
 export function surChangement(cb) { abonnes.add(cb); return () => abonnes.delete(cb); }
@@ -348,7 +348,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=42"); } catch { return null; }
+  try { ref = await import("./outils.js?v=43"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -363,7 +363,7 @@ export async function placeOutil(c, id) {
 }
 /** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
 export async function verrousFermes(c, id) {
-  if (!BETA) try { const ref = await import("./outils.js?v=42"); if (ref.OUTILS.some((o) => o.id === id && o.beta)) return ["b:" + id]; } catch {} // outil en validation : « Pas encore ouvert » hors bêta
+  if (!BETA) try { const ref = await import("./outils.js?v=43"); if (ref.OUTILS.some((o) => o.id === id && o.beta)) return ["b:" + id]; } catch {} // outil en validation : « Pas encore ouvert » hors bêta
   if (!c && !Object.keys(droitsActuels().etats).length) return [];
   const p = await placeOutil(c, id);
   if (p && p.annee && p.annee.verrou && !droitsActuels().admin) return ["a:" + p.annee.id];
@@ -725,8 +725,48 @@ async function journaliser(type, quoi, detail) {
    Abonnement Web Push du navigateur (clé publique site/vapid) gardé dans notifs/{empreinte de l'adresse} = { uid, cal, abo, le } ;
    envoyé par .github/notifications.js (GitHub Actions, toutes les 30 min). iPhone : seulement depuis l'appli installée (iOS 16.4+). */
 const CLE_NOTIF = "notif-fin-id";
+/* Appli Android (dossier android-app/, coque Capacitor qui affiche le site) : notifications par Firebase Cloud Messaging, bien plus fiables que le
+   navigateur (jeton géré par Google Play services, message gardé jusqu'à 4 semaines, reçu après un redémarrage sans ouvrir l'appli).
+   `appareils/{id}` = { uid, cal, token, fin, ann, le } ; id aléatoire propre à l'installation (localStorage appareil-id). */
+export const appliAndroid = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const pushNatif = () => window.Capacitor.Plugins.PushNotifications;
+/** Autorisation des notifications : « granted » dans l'appli une fois activées, sinon celle du navigateur. */
+export const permissionNotif = () => (appliAndroid() ? (localStorage.getItem("notif-natif") === "1" ? "granted" : "default") : Notification.permission);
+export const demanderNotif = () => (appliAndroid() ? Promise.resolve("default") : Notification.requestPermission());
+let natifEcoute = false;
+async function jetonNatif(demander) {
+  const P = pushNatif();
+  const droit = await (demander ? P.requestPermissions() : P.checkPermissions());
+  if (droit.receive !== "granted") {
+    try { localStorage.removeItem("notif-natif"); } catch {}
+    if (demander) throw Object.assign(new Error("Notifications refusées : les autoriser dans Paramètres du téléphone ▸ Applications ▸ EOPour les nuls ▸ Notifications."), { code: "notif/refus" });
+    return null;
+  }
+  if (!natifEcoute) {
+    natifEcoute = true;
+    // appli ouverte : Android n'affiche rien tout seul, la fenêtre d'annonce du site prend le relais
+    P.addListener("pushNotificationReceived", (n) => { try { fenetreAnnonce({ titre: n.title || "", texte: n.body || "", le: Date.now() }); } catch {} });
+    P.addListener("pushNotificationActionPerformed", (a) => { const u = a && a.notification && a.notification.data && a.notification.data.url; if (u && /^\.\/#/.test(u)) location.hash = u.slice(2); });
+  }
+  try { await P.createChannel({ id: "rappels", name: "Rappels et annonces", description: "Fin de cours, annonces et messages", importance: 5, visibility: 1, vibration: true }); } catch {}
+  return new Promise((ok, non) => {
+    const fin = setTimeout(() => non(Object.assign(new Error("Google Play services ne répond pas : vérifier la connexion internet et que Google Play services est à jour."), { code: "notif/inscription" })), 25000);
+    Promise.all([
+      P.addListener("registration", (j) => { clearTimeout(fin); ok(j.value); }),
+      P.addListener("registrationError", (e) => { clearTimeout(fin); non(Object.assign(new Error("Inscription refusée : " + ((e && e.error) || "erreur")), { code: "notif/inscription" })); }),
+    ]).then((ls) => { const t = setTimeout(() => ls.forEach((l) => l.remove()), 26000); void t; P.register(); });
+  });
+}
+async function enregistrerNatif(jeton, force) {
+  const q = quoiNotif(force), { F, db } = fb;
+  let id = localStorage.getItem("appareil-id");
+  if (!id) { id = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join(""); localStorage.setItem("appareil-id", id); }
+  await F.setDoc(F.doc(db, "appareils", id), { uid: courant.uid, cal: calendrierSuivi(), token: jeton, fin: q.fin, ann: q.ann, le: F.serverTimestamp() });
+  try { localStorage.setItem("notif-natif", "1"); localStorage.setItem("natif-jeton", jeton); } catch {}
+}
 /** "ok", "ios" (à installer d'abord sur l'écran d'accueil), "refuse" (bloquées dans le navigateur) ou "non" (navigateur sans notifications). */
 export function notifFinPossible() {
+  if (appliAndroid()) return "ok";
   if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window))
     return /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) ? "ios" : "non";
   return Notification.permission === "denied" ? "refuse" : "ok";
@@ -783,6 +823,13 @@ export async function activerNotifFin(permission, etape = () => {}, force = { fi
     exigerComptes();
     if (!courant) throw Object.assign(new Error("Connexion nécessaire."), { code: "notif/connexion" });
     if (OBS) throw Object.assign(new Error("Indisponible en observation."), { code: "notif/observation" });
+    if (appliAndroid()) {
+      etape("Autorisation d'Android…");
+      const jeton = await jetonNatif(true);
+      etape("Enregistrement…");
+      await avecDelai(enregistrerNatif(jeton, force), 15000, "Enregistrement impossible (connexion internet ?).", "notif/enregistrement");
+      return;
+    }
     etape("Autorisation du navigateur…");
     // déjà autorisé : pas de demande. Sinon la demande peut rester sans réponse (Chrome la cache dans une appli installée) :
     // après 8 s on tente quand même l'inscription, qui réussit si l'autorisation a été donnée dans les réglages.
@@ -807,7 +854,7 @@ export async function activerNotifFin(permission, etape = () => {}, force = { fi
   } catch (e) {
     console.warn("Notification de fin de cours :", e);
     let diag = "";
-    try {
+    if (!appliAndroid()) try {
       const reg = await avecDelai(navigator.serviceWorker.getRegistration(), 3000, "", "x");
       const etat = reg && reg.pushManager.permissionState ? await avecDelai(reg.pushManager.permissionState({ userVisibleOnly: true }), 3000, "", "x") : "?";
       const appli = matchMedia("(display-mode: standalone)").matches ? "appli" : "navigateur";
@@ -819,6 +866,9 @@ export async function activerNotifFin(permission, etape = () => {}, force = { fi
 /** Coupe une sorte de notification (force = { fin: false } ou { ann: false }) ; l'appareil reste abonné si l'autre reste active. */
 export async function desactiverNotif(force) {
   const q = quoiNotif(force);
+  if ((q.fin || q.ann) && fb && courant && !OBS && appliAndroid()) {
+    try { const j = localStorage.getItem("natif-jeton"); if (j) { await enregistrerNatif(j, force); return; } } catch {}
+  }
   if ((q.fin || q.ann) && fb && courant && !OBS) {
     try { const abo = await abonnement(false); if (abo) { await enregistrerAbonnement(abo, force); return; } } catch {}
   }
@@ -827,6 +877,11 @@ export async function desactiverNotif(force) {
 /** Désactive toute notification sur cet appareil (abonnement du navigateur et document retirés). */
 export async function desactiverNotifFin() {
   if (!fb) return;
+  if (appliAndroid()) {
+    let nid = null; try { nid = localStorage.getItem("appareil-id"); localStorage.removeItem("notif-natif"); localStorage.removeItem("natif-jeton"); } catch {}
+    if (nid && courant && !OBS) await fb.F.deleteDoc(fb.F.doc(fb.db, "appareils", nid)).catch(() => {});
+    return;
+  }
   let id = null;
   try { id = localStorage.getItem(CLE_NOTIF); localStorage.removeItem(CLE_NOTIF); } catch {}
   try {
@@ -841,12 +896,24 @@ export async function majNotifFin(forcer) {
   if (OBS || !fb || !courant || refus || !window.Reglages) return;
   const q = quoiNotif();
   if (!q.fin && !q.ann) return;
-  if (notifFinPossible() !== "ok" || Notification.permission !== "granted") return;
+  if (notifFinPossible() !== "ok") return;
+  if (appliAndroid()) {
+    // jeton Google renouvelé et calendrier suivi tenus à jour à chaque ouverture de l'appli
+    try { const j = await jetonNatif(false); if (j) await enregistrerNatif(j); } catch (e) { console.warn("Notifications de l'appli :", e.message); }
+    return;
+  }
+  if (Notification.permission !== "granted") return;
   try {
     if (!forcer && sessionStorage.getItem("notif-fin-maj") === courant.uid) return;
     sessionStorage.setItem("notif-fin-maj", courant.uid);
   } catch {}
-  try { await enregistrerAbonnement(await abonnement(true)); } catch (e) { console.warn("Notification de fin de cours :", e.message); }
+  try {
+    /* Réparation automatique : si le serveur a effacé l'abonnement de cet appareil (refus 404 ou 410 du service de notifications), le
+       navigateur peut encore en garder un mort ; il est alors supprimé et un neuf est créé, sans action de la personne. */
+    const ancien = await abonnement(false);
+    if (ancien && !(await fb.F.getDoc(fb.F.doc(fb.db, "notifs", await empreinte(ancien.endpoint)))).exists()) await ancien.unsubscribe().catch(() => {});
+    await enregistrerAbonnement(await abonnement(true));
+  } catch (e) { console.warn("Notification de fin de cours :", e.message); }
 }
 
 /* ---------- Annonces de l'admin (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») ----------
@@ -962,6 +1029,40 @@ export async function envoyerAnnoncesMaintenant(jeton = jetonGithub()) {
   if (rep.status === 204) return true;
   const t = rep.status === 401 ? "Jeton GitHub refusé (expiré ou mal copié)." : rep.status === 403 || rep.status === 404 ? "Jeton GitHub sans le droit « Actions : lecture et écriture » sur le dépôt, ou workflow pas encore sur main." : "GitHub a répondu " + rep.status + ".";
   throw Object.assign(new Error(t), { code: "annonce/github" });
+}
+/* Personnes connectées, visibles dans l'admin seulement (demande du 09/12/2026) : users/{uid}.vuLe rafraîchi par signalPresence ;
+   en ligne = vu il y a moins de 5 min. */
+/** Admin : personnes connectées [{ uid, le (ms) }], la plus récente d'abord. */
+export async function personnesEnLigne() {
+  exigerComptes();
+  const { F, db } = fb;
+  const q = F.query(F.collection(db, "users"), F.where("vuLe", ">", F.Timestamp.fromMillis(Date.now() - 5 * 60000)));
+  return (await F.getDocs(q)).docs.map((d) => ({ uid: d.id, le: d.data().vuLe && d.data().vuLe.toMillis ? d.data().vuLe.toMillis() : Date.now(), ou: String(d.data().ou || "").slice(0, 80) })).sort((a, b) => b.le - a.le);
+}
+/* Notification envoyée par l'admin à une personne (demande du 09/12/2026) : envois/{id} = { uid, titre, corps, fait, le },
+   remis tout de suite par la fonction envoyerNotif (appelée par le bouton), sinon par finDeCours (moins d'une minute) à tous les appareils abonnés de la personne, puis complété par
+   { fait: true, envoyes, appareils, envoyeLe }. */
+/** Admin : nombre d'appareils abonnés aux notifications d'un compte. */
+export async function appareilsNotif(uid) {
+  exigerComptes();
+  const { F, db } = fb;
+  const nb = async (c) => (await F.getCountFromServer(F.query(F.collection(db, c), F.where("uid", "==", uid)))).data().count;
+  return (await nb("notifs")) + (await nb("appareils"));
+}
+export async function envoyerNotifMembre(uid, titre, corps) {
+  exigerComptes();
+  const { F, db } = fb;
+  const ref = await F.addDoc(F.collection(db, "envois"), {
+    uid, titre: String(titre || "").trim().slice(0, 60) || "EOPour les nuls", corps: String(corps || "").trim().slice(0, 180), fait: false, le: F.serverTimestamp(),
+  });
+  // remise immédiate par la fonction envoyerNotif ; en cas d'échec, la minuterie (chaque minute) prend le relais
+  import(CDN + "firebase-functions.js").then((Fn) => Fn.httpsCallable(Fn.getFunctions(fb.App.getApp(), "europe-west1"), "envoyerNotif")({ id: ref.id })).catch(() => {});
+  return ref.id;
+}
+/** Suit un envoi : cb({ fait, envoyes, appareils }) à chaque changement ; renvoie la fonction d'arrêt. */
+export function suivreEnvoi(id, cb) {
+  const { F, db } = fb;
+  return F.onSnapshot(F.doc(db, "envois", id), (d) => d.exists() && cb(d.data()), () => {});
 }
 
 const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*EOPour les nuls.*$/i, ""), 80) || "Page";
@@ -1243,7 +1344,13 @@ function noterConnexion(mode) {
 }
 export async function connexionGoogle() {
   exigerComptes();
-  await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider());
+  if (appliAndroid()) {
+    // appli Android : fenêtre Google native (le popup web est refusé dans une WebView), puis connexion Firebase avec le jeton obtenu
+    const r = await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
+    const jeton = r && r.credential && r.credential.idToken;
+    if (!jeton) throw Object.assign(new Error("Connexion Google sans réponse."), { code: "auth/google-natif" });
+    await fb.A.signInWithCredential(fb.auth, fb.A.GoogleAuthProvider.credential(jeton));
+  } else await fb.A.signInWithPopup(fb.auth, new fb.A.GoogleAuthProvider());
   noterConnexion("Google");
 }
 export async function connexionEmail(email, mdp) {
@@ -1275,6 +1382,8 @@ export async function deconnexion() {
   if (!OBS && courant) {
     let id = null; try { id = localStorage.getItem(CLE_NOTIF); } catch {}
     if (id) await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "notifs", id)).catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
+    let aid = null; try { aid = appliAndroid() && localStorage.getItem("appareil-id"); } catch {}
+    if (aid) await Promise.race([fb.F.deleteDoc(fb.F.doc(fb.db, "appareils", aid)).catch(() => {}), new Promise((r) => setTimeout(r, 1000))]);
   }
   viderAppareil(); // la progression est dans le compte : on évite de la mélanger avec un autre compte
   await fb.A.signOut(fb.auth);
@@ -1497,6 +1606,7 @@ export async function supprimerDonneesMembre(uid, info) {
   await F.deleteDoc(F.doc(db, "users", uid)).catch(() => {});
   await F.deleteDoc(F.doc(db, "profils", uid)).catch(() => {});
   try { for (const d of (await F.getDocs(F.query(F.collection(db, "notifs"), F.where("uid", "==", uid)))).docs) await F.deleteDoc(d.ref); } catch {}
+  try { for (const d of (await F.getDocs(F.query(F.collection(db, "appareils"), F.where("uid", "==", uid)))).docs) await F.deleteDoc(d.ref); } catch {}
 }
 /** Le membre connecté (compte e-mail) change son mot de passe ; Firebase exige le mot de passe actuel. */
 export async function changerMotDePasse(ancien, nouveau) {
@@ -2275,14 +2385,20 @@ async function verifierVersion(retour) {
   else proposerMiseAJour();
 }
 /* Présence : « vuLe » rafraîchi toutes les 3 min tant que la page est visible (Admin ▸ Aperçu : membres en ligne = vus il y a moins de 5 min). */
-let dernierSignal = 0;
+/* « ou » = page ou outil en cours (titre de la page sans le nom du site, 80 caractères), lu par l'admin dans la liste « En ligne maintenant » ;
+   renvoyé aussitôt (20 s au plus tôt) quand la personne change de page. */
+let dernierSignal = 0, dernierOu = "";
+const ouEnCours = () => String(document.title || "").replace(/\s*·\s*EOPour les nuls\s*$/i, "").replace(/^EOPour les nuls$/i, "Accueil").trim().slice(0, 80);
 async function signalPresence() {
-  if (!fb || !courant || OBS || document.visibilityState !== "visible" || Date.now() - dernierSignal < 150000) return;
-  dernierSignal = Date.now();
-  try { await fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { vuLe: fb.F.serverTimestamp() }, { merge: true }); } catch {}
+  if (!fb || !courant || OBS || document.visibilityState !== "visible") return;
+  const ou = ouEnCours(), depuis = Date.now() - dernierSignal;
+  if (depuis < (ou !== dernierOu ? 20000 : 150000)) return;
+  dernierSignal = Date.now(); dernierOu = ou;
+  try { await fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { vuLe: fb.F.serverTimestamp(), ou }, { merge: true }); } catch {}
 }
 if (typeof document !== "undefined" && location.protocol !== "file:") {
   setInterval(signalPresence, 180000);
+  addEventListener("hashchange", () => setTimeout(signalPresence, 800));
   document.addEventListener("visibilitychange", signalPresence);
   setTimeout(signalPresence, 20000);
   verifierVersion();

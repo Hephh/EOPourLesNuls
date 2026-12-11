@@ -1,0 +1,130 @@
+# Appli Android (android-app/) : coque Capacitor autour du site, notifications Firebase Cloud Messaging.
+# Lancer à la main (onglet Actions ▸ « Appli Android » ▸ Run workflow) ou à chaque push sur main qui modifie android-app/.
+# Nécessite android-app/google-services.json (Firebase ▸ Paramètres du projet ▸ application Android « app.eopourlesnuls »).
+# Résultat : fichier APK dans la version « apk » du dépôt (…/releases/download/apk/EOPourLesNuls.apk) et en artefact du passage.
+name: Appli Android
+
+on:
+  push:
+    branches: [main]
+    paths: ['android-app/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: android
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Vérifier google-services.json
+        run: |
+          if [ ! -s android-app/google-services.json ]; then
+            echo "::error::android-app/google-services.json absent : l'ajouter au dépôt (Firebase ▸ Paramètres du projet ▸ Android)."; exit 1
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Clé de signature STABLE (la connexion Google de l'appli dépend de son empreinte SHA-1) : créée une seule fois puis gardée dans le dépôt
+      # sous android-app/signing.enc, chiffrée avec un mot de passe tiré du secret FIREBASE_SERVICE_ACCOUNT (illisible sans ce secret).
+      - name: Clé de signature
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          mkdir -p ~/.android
+          export PASS=$(printf '%s' "${CLE:-sans-secret}" | sha256sum | cut -d' ' -f1)
+          if [ -s android-app/signing.enc ] && openssl enc -d -aes-256-cbc -pbkdf2 -pass env:PASS -in android-app/signing.enc -out ~/.android/debug.keystore 2>/dev/null; then
+            echo "Clé de signature relue depuis android-app/signing.enc"
+            keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android 2>&1 | grep -E "SHA1:|Keystore type|error|Exception" || true
+          else
+            echo "::notice::Nouvelle clé de signature créée : déclarer sa nouvelle empreinte SHA-1 dans Firebase."
+            rm -f ~/.android/debug.keystore
+            keytool -genkeypair -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            if [ -n "$CLE" ] && [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              openssl enc -aes-256-cbc -pbkdf2 -pass env:PASS -in ~/.android/debug.keystore -out android-app/signing.enc
+              git config user.name "github-actions"; git config user.email "actions@users.noreply.github.com"
+              git add android-app/signing.enc
+              git commit -q -m "Appli Android : clé de signature chiffrée (créée une fois, empreinte stable)"
+              git pull -q --rebase origin main && git push -q origin HEAD:main || echo "::warning::Clé non enregistrée dans le dépôt."
+            fi
+          fi
+
+      - name: Projet Android
+        working-directory: android-app
+        run: |
+          npm install --no-audit --no-fund
+          npx cap add android
+          cp google-services.json android/app/google-services.json
+          RES=android/app/src/main/res
+          # icône : logo du site (fond bleu nuit), icône de notification : sablier blanc
+          sudo apt-get install -y -qq imagemagick > /dev/null
+          # icône adaptative (Android 8+) : logo centré à 70 %, cadre cuivré jusqu'au bord, fond bronze sans marge visible, le lanceur applique son masque sans décaler le logo
+          mkdir -p "$RES/mipmap-anydpi-v26"
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' \
+            '    <background android:drawable="@color/ic_launcher_background"/>' '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>' '</adaptive-icon>' \
+            | tee "$RES/mipmap-anydpi-v26/ic_launcher.xml" > "$RES/mipmap-anydpi-v26/ic_launcher_round.xml"
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<resources>' '    <color name="ic_launcher_background">#6A3E26</color>' '</resources>' > "$RES/values/ic_launcher_background.xml"
+          for d in mdpi:48:108 hdpi:72:162 xhdpi:96:216 xxhdpi:144:324 xxxhdpi:192:432; do
+            IFS=: read dn px pa <<< "$d"; dir="$RES/mipmap-$dn"
+            convert ../icones/icone-512.png -resize "${px}x${px}" "$dir/ic_launcher.png"
+            cp "$dir/ic_launcher.png" "$dir/ic_launcher_round.png"
+            fg=$((pa * 70 / 100))
+            convert ../icones/icone-512.png -resize "${fg}x${fg}" -background none -gravity center -extent "${pa}x${pa}" "$dir/ic_launcher_foreground.png"
+          done
+          # connexion Google native : dépendance Google Sign-In du plugin et SDK minimal 23
+          sed -i 's/^ext {/ext {\n    rgcfaIncludeGoogle = true/; s/minSdkVersion = .*/minSdkVersion = 23/' android/variables.gradle
+          # Gradle ne lisait pas toujours ~/.android/debug.keystore (nouvelle clé à chaque construction) : clé imposée dans le projet
+          printf '%s\n' 'android {' '    signingConfigs {' '        debug {' \
+            "            storeFile file('$HOME/.android/debug.keystore')" \
+            "            storePassword 'android'" "            keyAlias 'androiddebugkey'" "            keyPassword 'android'" \
+            '        }' '    }' '}' >> android/app/build.gradle
+          mkdir -p "$RES/drawable"
+          convert ../icones/badge-96.png -resize 96x96 "$RES/drawable/ic_stat.png"
+          sed -i 's#</application>#    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat" />\n    </application>#' android/app/src/main/AndroidManifest.xml
+
+      - name: Construire l'APK
+        working-directory: android-app/android
+        run: ./gradlew assembleDebug --no-daemon -q
+
+      # empreinte SHA-1 de la clé de signature : à déclarer dans Firebase pour la connexion Google de l'appli
+      - name: Empreinte de la clé
+        id: sha
+        run: |
+          # lue directement dans l'APK : fonctionne quel que soit l'emplacement de la clé
+          SHA=$(keytool -printcert -jarfile android-app/android/app/build/outputs/apk/debug/app-debug.apk | grep -m1 "SHA1:" | sed 's/.*SHA1: *//')
+          echo "sha1=$SHA" >> "$GITHUB_OUTPUT"
+          echo "::notice title=Empreinte SHA-1 (Firebase)::$SHA"
+          echo "SHA-1 de la clé de signature : \`$SHA\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EOPourLesNuls-apk
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publier la version « apk »
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android-app/android/app/build/outputs/apk/debug/app-debug.apk EOPourLesNuls.apk
+          # anciennes versions « apk », brouillons compris (un brouillon rend le lien public introuvable), puis l'étiquette
+          for id in $(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --jq '.[] | select(.tag_name == "apk") | .id'); do gh api -X DELETE "repos/${GITHUB_REPOSITORY}/releases/$id" || true; done
+          gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/apk" 2>/dev/null || true
+          NOTES="Fichier à installer sur Android (autoriser l'installation depuis cette source). Site : https://eopourlesnuls.web.app. SHA-1 de la clé : ${{ steps.sha.outputs.sha1 }}"
+          gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "$NOTES" --target "${GITHUB_SHA}" --latest \
+            || { sleep 20; gh release create apk EOPourLesNuls.apk --title "Appli Android" --notes "$NOTES" --target "${GITHUB_SHA}" --latest; }
+          gh release edit apk --draft=false
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/apk" --jq '"Publiée : " + .html_url'

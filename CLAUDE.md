@@ -81,7 +81,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Progression : `S.ap = { appris, c, duree, derniere, faibles }` ; tout l'état du module (clé = id, champ t) est synchronisé avec
   le compte : `enregistrerModule()` de compte.js → `users/{uid}.modules.<id>`, fusion « le plus récent gagne » dans synchroniser()
   (règles : champ `modules`). La maîtrise est publiée dans localStorage `maitrise:<id>` pour l'accueil et les lignes d'outils. Ton sobre, pas de « Bravo ».
-  - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen),
+  - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen ; Digestion ouvre sur le **trajet animé** `#trajet`, `duodenum/trajet.js` (10/12/2026) : schéma simplifié du tube digestif vu de face, choix Glucides / Lipides / Protéines / Fibres, bille qui avance et se fragmente, organes allumés, explication de chaque étape reprise des frises de la page, lecture automatique, stations touchables ; sections de Digestion aussi dans le menu de gauche : 3e élément de `onglets` = sous-onglets),
     Cartes, Quiz ; catégories mobilite, physiologie, alimentation, fructose, digestion, clinique.
   - `estomac` (TD pratique) : Parcours, Fiche (7 blocs), Techniques (7 fiches techniques), Cartes, Quiz ; catégories
     mobilite, indications, reperage, tests, ligaments, techniques.
@@ -316,7 +316,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Année « verrouillée » (bientôt) : ses outils ne s'ouvrent plus non plus par leur adresse. Les contenus écrits dans l'admin
   réservés à des comptes (sans mot de passe) sont aussi bloqués par firestore.rules (`contenuOuvert`). Ancien `annees[].mdp` encore lu.
 
-## Comptes (Firebase, plan gratuit Spark)
+## Comptes (Firebase, offre Blaze depuis le 09/12/2026 : paiement à l'usage, rester dans les quotas gratuits)
 - **Notification de fin de cours** (demande du 08/12/2026 : « une option [...] dans les réglages [...] recevoir une notif 10 mins avant la fin du cours
   [...] sur pc portable iphone android », texte « Il reste 10 min » ; puis « toutes les 10 mins 30 mins avant » : 30, 20 et 10 min avant la fin,
   `RAPPELS` de notifications.js, même `tag` par cours donc chaque notification remplace la précédente) : Réglages ▸ Notifications ▸ « Fin de cours » (réglage de l'appareil `notifFin`,
@@ -325,12 +325,34 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   l'écran d'accueil, iOS 16.4+, refuse, non), `activerNotifFin(permission demandée au clic)`, `desactiverNotifFin`, `majNotifFin` (une fois par
   onglet et après un changement de calendrier) ; `notifs/{empreinte de l'adresse}` = `{ uid, cal, abo: { endpoint, p256dh, auth }, le }`, effacé à
   la déconnexion et avec le compte ; clé publique `site/vapid`. sw.js : `push` (notification, icône `icones/icone-192.png`, badge Android
-  `icones/badge-96.png`) et `notificationclick`. Envoi : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 10 min de 5 h à 21 h (GitHub saute souvent des passages ; un seul passage avait tourné le 09/12/2026),
-  lundi au samedi, **seulement depuis main**) lance `.github/notifications.js` avec le secret `FIREBASE_SERVICE_ACCOUNT` (rôle Firestore
+  `icones/badge-96.png`) et `notificationclick`. **Envoi depuis l'offre Blaze** (09/12/2026, « je peux passer à blaze ») : fonction planifiée
+  `finDeCours` de `functions/index.js` (Cloud Functions 2e génération, europe-west1, chaque minute : file `envois` de l'admin et annonces en attente (`annonces()`), puis de 5 h à 21 h
+  du lundi au samedi, heure de Paris) : envoie les rappels dus (fin − 30, 20, 10 min ; `instantParis` pour l'heure d'été), un message par appareil et par minute ; abonnements
+  et calendriers gardés 5 min en mémoire puis relus avant un envoi (quota gratuit de lectures) ; `prive/envois` = `{ dernier, vu }` ; clés
+  VAPID créées si besoin. Publiée par `.github/workflows/fonctions.yml` (push sur main qui touche `functions/`, ou « Run workflow » ; rôle
+  « Éditeur » nécessaire au compte de service ; `--force` = nettoyage automatique des images) ou depuis Cloud Shell :
+  `cd ~/eo-deploy && git pull && npm install --prefix functions && firebase deploy --only functions --force --project eopourlesnuls`.
+  `functions/` = seule exception à « pas de npm, pas de serveur » (dépendances : firebase-admin, firebase-functions, web-push), jamais publiée
+  avec le site (ignorée par firebase.json). Secours : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 10 min de 5 h à 21 h,
+  lundi au samedi, **seulement depuis main**) lance `.github/notifications.js` (ne fait rien si `prive/envois.vu` a moins de 15 min, donc tant que la fonction tourne) avec le secret `FIREBASE_SERVICE_ACCOUNT` (rôle Firestore
   nécessaire : « Utilisateur Cloud Datastore ») : chaque passage attend l'heure exacte (fin − 30, 20, 10 min) des cours, TD et « autre » non annulés des
   40 minutes suivantes, un message par appareil, abonnements expirés retirés ; `prive/envois.dernier` évite les doublons ; clés VAPID dans
   `prive/vapid` (illisible par le site), créées par `--cles` (aussi à chaque mise en ligne). Essai : onglet Actions ▸ « Run workflow » avec un
   identifiant de compte. Mention dans À propos ▸ Données. Sur ordinateur, le navigateur doit être ouvert (même sans onglet du site).
+- **Appli Android** (demande du 09/12/2026 : « je veux bien apk », car les notifications du navigateur expirent) : dossier `android-app/` (exception à « pas de npm » comme `functions/`,
+  ignoré par firebase.json) = coque **Capacitor 6** qui affiche le site en ligne (`server.url` = `https://eopourlesnuls.web.app`, le site se met à jour sans republier l'APK) ;
+  `.github/workflows/android.yml` (« Appli Android » : Run workflow, ou push sur main touchant `android-app/`) génère le projet (`cap add android`), y copie `android-app/google-services.json`
+  (**à fournir une fois** : Firebase ▸ Paramètres du projet ▸ Android, package `app.eopourlesnuls`), icônes tirées de `icones/`, signe avec une clé stable (`android-app/signing.enc`, créée au premier passage et chiffrée avec un mot de passe tiré du secret `FIREBASE_SERVICE_ACCOUNT`, validée par le workflow lui-même) et publie
+  `https://github.com/Hephh/EOPourLesNuls/releases/download/apk/EOPourLesNuls.apk` (installation hors Play Store). Notifications par **FCM** (`@capacitor/push-notifications`) :
+  compte.js `appliAndroid()`, `jetonNatif`, `enregistrerNatif` → `appareils/{id}` = `{ uid, cal, token, fin, ann, le }` (id aléatoire `appareil-id`, règle `match /appareils/{id}`, **à republier**) ;
+  `notifFinPossible`, `activerNotifFin`, `desactiverNotif(Fin)`, `majNotifFin` ont une branche native (jeton relu à chaque ouverture) ; `permissionNotif` / `demanderNotif` remplacent
+  `Notification.*` dans index.html (l'API n'existe pas dans la WebView) ; pas de « Voir un aperçu » dans l'appli. functions/index.js : `envoyer` envoie un message FCM
+  (priorité haute, TTL = durée de garde, canal « rappels », icône `ic_stat`) quand le document porte un `token`, sinon Web Push ; jeton refusé = document effacé.
+  **Connexion Google dans l'appli** (demande du 09/12/2026) : la fenêtre Google web est refusée dans une WebView ; `connexionGoogle` utilise donc le plugin `@capacitor-firebase/authentication`
+  (`skipNativeAuth`, `rgcfaIncludeGoogle` et minSdk 23 réglés par le workflow) : fenêtre Google native → `idToken` → `signInWithCredential`. **Exige l'empreinte SHA-1 de la clé de signature déclarée dans
+  Firebase** (application Android ▸ Ajouter une empreinte) **puis `google-services.json` retéléchargé** (il doit contenir un `oauth_client` de type 1) ; le workflow affiche le SHA-1 (annotation du passage, résumé, notes de la version « apk »).
+  Clé de signature : le cache GitHub ne la gardait pas (SHA-1 différent à chaque construction, constaté le 09/12/2026) ; elle est donc créée une fois par le workflow et gardée chiffrée dans `android-app/signing.enc` (jamais la remplacer à la main : le SHA-1 changerait). Si le secret `FIREBASE_SERVICE_ACCOUNT` change, une nouvelle clé est créée : redéclarer son SHA-1 dans Firebase. Connexion e-mail et mot de passe toujours possible.
+  Navigateur et appli peuvent coexister : un appareil peut avoir les deux abonnements.
 - **Annonces** (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») : Admin ▸ Site ▸ Annonces (`formAnnonce`) : titre
   (≤ 60), message (≤ 300), « Envoyer une notification ». Admin ▸ Site ▸ Historique des annonces (`historiqueAnnonces`, demande du 09/12/2026 : « voir
   l'historique et supprimer les notif ») : date, « Sur l'accueil », état de l'envoi, Supprimer, Tout supprimer (`retirerAnnonce(id | null)`) ; une
@@ -342,10 +364,18 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   pause sous le doigt), une fois par appareil (localStorage `annonces-pop`), annonces des dernières 24 h seulement ; événement `annonces` → bandeau de
   l'accueil remplacé sans recharger ; `momentAnnonce` (« Il y a 5 min »). compte.js : `annoncesLocales`, `chargerAnnonces`, `publierAnnonce`, `retirerAnnonce`, `jetonGithub`, `definirJetonGithub`,
   `envoyerAnnoncesMaintenant` (API GitHub `workflow_dispatch` de `.github/workflows/annonces.yml` sur main, jeton GitHub à grain fin « Actions :
-  lecture et écriture » gardé sur l'appareil de l'admin, localStorage `jeton-github`, jamais dans Firestore). Sans jeton : envoi au début de chaque
-  passage du workflow des notifications et chaque minute pendant ses attentes (`envoyerAnnonces` de `.github/notifications.js`, `--annonces`).
+  lecture et écriture » gardé sur l'appareil de l'admin, localStorage `jeton-github`, jamais dans Firestore). Sans jeton : envoi par la fonction `finDeCours`
+  (`annonces()`, chaque minute, appareils avec `ann !== false`), à défaut par le workflow des notifications (`envoyerAnnonces` de `.github/notifications.js`, `--annonces`).
   Réglages ▸ Notifications ▸ « Annonces » (réglage `notifAnn`, null = comme la fin de cours) ; `notifs/{id}` porte `fin` et `ann` (absents = les deux) ;
   `desactiverNotif({ fin|ann: false })` garde l'abonnement si l'autre option reste active.
+  Abonnement refusé (404 ou 410) : la fonction efface `notifs/{id}` ; `majNotifFin` (à chaque ouverture du site) voit le document absent, supprime l'abonnement mort du navigateur et en crée un neuf. Raison du refus lue par l'admin : `envois/{id}.erreurs`. Durée de garde chez le service de notifications (TTL) : 4 semaines pour les messages de l'admin, 7 jours pour les annonces, 10 min pour les rappels de cours (inutiles en retard) : un appareil éteint ou hors ligne les reçoit à son retour, sans ouvrir le site.
+- **Personnes connectées** (demande du 09/12/2026, dans l'admin seulement ; la pastille de l'accueil a été retirée le 08/12) : `users/{uid}.vuLe`
+  réécrit toutes les 3 min tant qu'une page est visible (`signalPresence`, rien en observation) ; Admin ▸ Aperçu ▸ « En ligne maintenant »
+  (nombre, et liste `remplirEnLigne` : `C.personnesEnLigne()` = vuLe de moins de 5 min, relu chaque minute) ; sous chaque nom, la page ou l'outil en cours : champ `users/{uid}.ou` (titre de la page, 80 car., renvoyé dans les 20 s après un changement de page ; règle `profilValide`, **à republier**).
+- **Notification à une personne** (demande du 09/12/2026) : fiche d'une personne ▸ « Envoyer une notification » (`formNotif` : titre ≤ 60, message
+  ≤ 180, nombre d'appareils abonnés `C.appareilsNotif`) → `C.envoyerNotifMembre` écrit `envois/{id}` = `{ uid, titre, corps, fait: false, le }`
+  (règle : admin seul), remis en moins d'une minute par `fileAdmin` de la fonction `finDeCours` (tous les appareils abonnés de la personne,
+  quelle que soit l'option choisie) qui complète `{ fait, envoyes, appareils, envoyeLe }` ; suivi en direct par `C.suivreEnvoi`.
 - Connexion Google (popup) + e-mail/mot de passe. Domaines autorisés dans Firebase Auth : `eopourlesnuls.web.app` (et `hephh.github.io`, ancienne adresse).
 - Données : `users/{uid}` = `{ nom, email, photo, avatar, favoris[], scores{ <id>: {best, total} },
   activite{ "AAAA-MM-JJ": n }, creeLe, vuLe, remise? }`. Favoris : la liste du compte fait foi (un favori retiré ne revient plus

@@ -1,0 +1,55 @@
+{
+  "project_info": {
+    "project_number": "32324854292",
+    "project_id": "eopourlesnuls",
+    "storage_bucket": "eopourlesnuls.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:32324854292:android:70e694ba31ac2886c3fd01",
+        "android_client_info": {
+          "package_name": "app.eopourlesnuls"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "32324854292-4116lgc95d29g45kj2su9rm7u23lp8lq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.eopourlesnuls",
+            "certificate_hash": "2a6a9bce916b421e0eb0036a2bbd4697f61ab9ad"
+          }
+        },
+        {
+          "client_id": "32324854292-n3cpbqqici640uittp7i3f9ta73humf3.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "app.eopourlesnuls",
+            "certificate_hash": "dc9d12157a3b2c700abb2ba59a38120517b67616"
+          }
+        },
+        {
+          "client_id": "32324854292-t0kes6fpoq8qi9k6up3378pb5t67mj0r.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBjH3d_DlM0yeqmMaxw4uO_RANNC6ARWss"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "32324854292-t0kes6fpoq8qi9k6up3378pb5t67mj0r.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

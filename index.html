@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=62">
 </head>
 <body class="app">
 
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=42";
-import * as C from "./compte.js?v=68";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=43";
+import * as C from "./compte.js?v=75";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -278,7 +278,7 @@ function categoriesDe(o) {
     .filter((c) => c.etat !== "cache");
 }
 /** Onglets d'un module (Résumé, Fiches, Annales…) avec leur lien direct : [{ id, nom, href }]. */
-const ongletsDe = (o) => (o.onglets || []).map(([id, nom]) => ({ id, nom, href: o.fichier + "#" + id }));
+const ongletsDe = (o) => (o.onglets || []).map(([id, nom, sous]) => ({ id, nom, href: o.fichier + "#" + id, sous: (sous || []).map(([i, n]) => ({ id: i, nom: n, href: o.fichier + "#" + i })) }));
 const iconeEtat = (etat) => (etat === "maint" ? ICONE_MAINT : ICONE_VERROU);
 const illustrationMaintenance = (img) => (img ? `<img class="maint-img" data-media="${esc(img)}" alt="">` : C.DESSIN_MAINTENANCE);
 /** Pour tout le monde : "ouvert" | "restreint" | "maint" | "cache" (v : verrou d'une cible). */
@@ -1412,7 +1412,10 @@ function majBarreLaterale(actif, matiere) {
       const k = verrouOutil(o);
       if (k) return feuille(`<a class="arbre-outil" href="${esc(page)}">${iconeEtat(etatDe(k))}<span>${esc(o.titre)}</span></a>`);
       return noeud("o:" + o.id, "Onglets de " + o.titre, `<a class="arbre-outil" href="${esc(o.fichier)}" data-outil="${esc(o.id)}"><span>${esc(o.titre)}</span></a>`,
-        ongletsDe(o).map((t) => feuille(`<a class="arbre-cat" href="${esc(t.href)}" data-outil="${esc(o.id)}"><span>${esc(t.nom)}</span></a>`)).join(""));
+        ongletsDe(o).map((t) => {
+          const lien = `<a class="arbre-cat" href="${esc(t.href)}" data-outil="${esc(o.id)}"><span>${esc(t.nom)}</span></a>`;
+          return noeud("t:" + o.id + ":" + t.id, "Sections de " + t.nom, lien, t.sous.map((u) => feuille(`<a class="arbre-cat arbre-cat2" href="${esc(u.href)}" data-outil="${esc(o.id)}"><span>${esc(u.nom)}</span></a>`)).join(""));
+        }).join(""));
     }).join("");
     return noeud(a.id + "/" + m.id, "Outils de " + m.nom, `<a class="arbre-matiere${ici ? " actif" : ""}" href="${esc(page)}"${courant(ici)}><span>${esc(m.nom)}</span></a>`, outils);
   };
@@ -1867,7 +1870,7 @@ function formulaireConnexion() {
     <h2 id="t-connexion">${ins ? "Créer un compte" : "Se connecter"}</h2>
     <p>${ins ? "Votre progression, vos favoris et vos révisions vous suivront sur tous vos appareils." : "Retrouvez votre progression, vos favoris et vos révisions sur tous vos appareils."}</p>
     <button class="btn btn-plein btn-google" type="button" id="btn-google">${LOGO_GOOGLE}Continuer avec Google</button>
-    ${navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
+    ${!C.appliAndroid() && navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
     <div class="sep">ou</div>
     <form id="form-email" novalidate>
       ${ins ? `<label class="champ-lab" for="cx-nom">Prénom ou pseudo</label><input class="champ" id="cx-nom" name="nom" maxlength="40" autocomplete="nickname">` : ""}
@@ -1922,7 +1925,7 @@ function brancherConnexion(redessiner = vueProfil) {
 let invitInstall = null;
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); invitInstall = e; majInviteInstall(); });
 window.addEventListener("appinstalled", () => { invitInstall = null; noterInvite(true); fermerInviteInstall(); toast("Application installée"); });
-const estInstallee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const estInstallee = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true || C.appliAndroid();
 const surIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
 
 /* ---------- Proposition d'installation (1re visite sur téléphone) ----------
@@ -2125,7 +2128,7 @@ function vueReglages() {
   // notification « Il reste 10 min » avant la fin des cours (demande du 08/12/2026), propre à l'appareil
   let notifs = "";
   if (u && !C.observation()) {
-    const possible = C.notifFinPossible(), permis = possible === "ok" && Notification.permission === "granted";
+    const possible = C.notifFinPossible(), permis = possible === "ok" && C.permissionNotif() === "granted";
     const actif = !!r.notifFin && permis, annOn = (r.notifAnn == null ? !!r.notifFin : !!r.notifAnn) && permis;
     const detail = possible === "ios" ? (estInstallee() ? "Nécessite iOS 16.4 ou plus récent." : "Sur iPhone : ajouter d'abord le site à l'écran d'accueil (Partager ▸ Sur l'écran d'accueil), puis activer l'option depuis l'icône.")
       : possible === "refuse" ? "Notifications bloquées pour ce site dans les réglages du navigateur."
@@ -2138,7 +2141,7 @@ function vueReglages() {
       <p class="notif-etat" id="notif-etat" role="status" aria-live="polite"${notifEtat ? "" : " hidden"}>${esc(notifEtat)}</p>
       <button class="ligne" type="button" role="switch" id="notif-ann" aria-checked="${annOn}"${possible === "ok" ? "" : ' aria-disabled="true"'}>
         <span class="ligne-ico" aria-hidden="true">${ICONES.megaphone}</span>${texte("Annonces", possible === "ok" ? "Messages de l'administration (changement de salle, cours annulé, nouveauté du site), sur cet appareil." : detail)}<span class="interrupteur"></span></button>
-      ${actif || annOn ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
+      ${(actif || annOn) && !C.appliAndroid() ? action("essaiNotif", ICONES.etincelle, "Voir un aperçu", "Notification d'exemple sur cet appareil") : ""}
     </div>`;
   }
 
@@ -2222,7 +2225,7 @@ function vueReglages() {
     const etat = $("#notif-etat");
     const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
     if (activer) {
-      const permission = Notification.requestPermission();
+      const permission = C.demanderNotif();
       try { await C.activerNotifFin(permission, dire, { ann: true }); R.ecrire("notifAnn", true); notifEtat = ""; toast("Annonces activées"); }
       catch (e) { notifEtat = e.message || "Activation impossible"; na.removeAttribute("aria-busy"); dire(notifEtat, true); return; }
     } else {
@@ -2241,7 +2244,7 @@ function vueReglages() {
     const etat = $("#notif-etat");
     const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
     if (activer) {
-      const permission = Notification.requestPermission(); // demandée au clic (obligatoire sur iPhone)
+      const permission = C.demanderNotif(); // demandée au clic (obligatoire sur iPhone)
       try { await C.activerNotifFin(permission, dire, { fin: true }); R.ecrire("notifFin", true); notifEtat = ""; toast("Notification de fin de cours activée"); }
       catch (e) { R.ecrire("notifFin", false); notifEtat = e.message || "Activation impossible"; nf.removeAttribute("aria-busy"); dire(notifEtat, true); return; }
     } else {
@@ -2282,7 +2285,8 @@ function vueAPropos() {
       <div class="carte ap-texte">
         <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
         <p>Pour la sécurité du site, chaque connexion et chaque activité (date et heure, pages consultées, scores, appareil, navigateur, adresse IP et ville approximative) sont enregistrées dans l'historique du compte, visible par l'administrateur seul et effacé après 90 jours. L'adresse IP et la ville sont obtenues auprès du service ipapi.co (ou ipwho.is).</p>
-        <p>Notifications de fin de cours et annonces (options des Réglages) : l'adresse d'envoi fournie par le navigateur (Google, Apple ou Mozilla) et le calendrier suivi sont enregistrés pour chaque appareil abonné, puis effacés quand les deux options sont désactivées, à la déconnexion ou à la suppression du compte. Les notifications partent du service GitHub Actions.</p>
+        <p>Notifications de fin de cours et annonces (options des Réglages) : l'adresse d'envoi fournie par le navigateur (Google, Apple ou Mozilla) et le calendrier suivi sont enregistrés pour chaque appareil abonné, puis effacés quand les deux options sont désactivées, à la déconnexion ou à la suppression du compte. Les notifications partent de Firebase (Google) ; l'administrateur peut aussi envoyer un message à un compte par ce moyen.</p>
+        <p>L'heure de dernière activité de chaque compte (signe de vie toutes les 3 minutes quand le site est ouvert) permet à l'administrateur de voir qui est connecté ; elle est effacée avec le compte.</p>
         <p>Lorsque l'inscription est soumise à validation, le nom et l'adresse e-mail d'une nouvelle inscription sont transmis à l'administrateur par e-mail, via le service Web3Forms, afin qu'il valide l'accès.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
@@ -2435,6 +2439,8 @@ function sectionApercu(z, d, lignes) {
     <div class="groupe">${taches.length ? taches.map(([ico, titre, sous, act, cle]) => `<button class="ligne adm-tache" type="button" data-tache="${cle}"><span class="adm-tache-ico" aria-hidden="true">${ico}</span>
       <span class="ligne-txt"><b>${esc(titre)}</b><small>${esc(sous)}</small></span><span class="adm-tache-act">${act}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
       : `<div class="ligne adm-tache"><span class="adm-tache-ico ok" aria-hidden="true">${ICO_COCHE}</span><span class="ligne-txt"><b>Rien à traiter</b><small>Aucune inscription en attente, aucun accès sur le point d'expirer.</small></span></div>`}</div>
+    <h2>En ligne maintenant</h2>
+    <div class="groupe" id="adm-enligne"><div class="ligne"><span class="ligne-txt"><small>Chargement…</small></span></div></div>
     <div class="adm-raccourcis" role="group" aria-label="Raccourcis">
       <button class="btn" type="button" data-rac="creer">${ICO.plus}<span>Créer un compte</span></button>
       <a class="btn" href="#accueil">${ICONES.calendrier}<span>Modifier le calendrier</span></a>
@@ -2463,6 +2469,7 @@ function sectionApercu(z, d, lignes) {
     </div>
     <p class="note">Chiffres tirés des comptes ; les visiteurs sans compte ne sont pas comptés. <button class="lien" type="button" id="stats-maj">Actualiser</button></p>`;
   z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : allerAdmin("personnes", x.dataset.tache))));
+  remplirEnLigne(z, lignes, d.mode);
   z.querySelectorAll("[data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
   $('[data-rac="creer"]', z).onclick = creerCompteModal;
   $('[data-rac="outil"]', z).onclick = () => { const a = anneeDe(anneeAdmin) || CAT.annees[0]; if (a) formNouvelOutil(a.id, null); else toast("Créer d'abord une année (Contenus)"); };
@@ -2695,6 +2702,59 @@ async function formAnnonce() {
   });
 }
 /** Fiche d'une personne : statistiques (scores, parties sur 14 jours) puis accès (durée, contenus, suspension, note) et actions. */
+/* Admin ▸ Aperçu ▸ En ligne maintenant (demande du 09/12/2026) : signe de vie de moins de 5 min (C.personnesEnLigne), relu chaque minute. */
+async function remplirEnLigne(z, lignes, mode) {
+  const bloc = $("#adm-enligne", z);
+  if (!bloc) return;
+  let liste;
+  try { liste = await C.personnesEnLigne(); }
+  catch (e) { bloc.innerHTML = `<div class="ligne"><span class="ligne-txt"><small>Liste indisponible (règles pas encore publiées ?).</small></span></div>`; return; }
+  if (!bloc.isConnected) return;
+  const vues = liste.map((p) => ({ p, l: lignes.find((x) => x.uid === p.uid) })).filter((x) => x.l);
+  bloc.innerHTML = vues.length ? vues.map(({ p, l }) => `<button class="ligne" type="button" data-enligne="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
+      <span class="ligne-txt"><b>${esc(l.nom)}${l.admin ? " (vous)" : ""}</b><small>${p.ou ? esc(p.ou) + " · " : ""}${Date.now() - p.le < 150000 ? "actif en ce moment" : "actif " + depuis(p.le)}</small></span><span class="point-enligne" aria-hidden="true"></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
+    : `<div class="ligne"><span class="ligne-txt"><small>Personne d'autre en ligne pour l'instant.</small></span></div>`;
+  bloc.querySelectorAll("[data-enligne]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.enligne), mode)));
+  clearTimeout(remplirEnLigne.t);
+  remplirEnLigne.t = setTimeout(() => { if (bloc.isConnected) remplirEnLigne(z, lignes, mode); }, 60000);
+}
+
+/* Notification envoyée par l'admin à une personne (demande du 09/12/2026), remise par la fonction Firebase en moins d'une minute
+   à tous ses appareils où Réglages ▸ Notifications ▸ Fin de cours est activé. */
+function formNotif(l) {
+  let arret = null, delai = null;
+  ouvrirModal(`<h3>Notification à ${esc(l.nom)}</h3><p id="nf-app">Recherche des appareils abonnés…</p>
+    <form id="f-notif" novalidate>
+      <label class="champ-lab" for="nf-titre">Titre</label><input class="champ" id="nf-titre" maxlength="60" value="EOPour les nuls">
+      <label class="champ-lab" for="nf-corps">Message</label><textarea class="champ" id="nf-corps" maxlength="180" rows="3" placeholder="Ex. Cours de 14 h déplacé en salle 12."></textarea>
+      <p class="notif-etat nf-etat" id="nf-etat" role="status" aria-live="polite" hidden></p>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit" id="nf-ok">Envoyer</button><button class="btn" type="button" data-fermer>Fermer</button></div>
+    </form>`, (f) => {
+    const etat = $("#nf-etat", f), ok = $("#nf-ok", f);
+    const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
+    C.appareilsNotif(l.uid).then((n) => { $("#nf-app", f).textContent = n ? `${n} appareil${n > 1 ? "s" : ""} abonné${n > 1 ? "s" : ""} aux notifications.` : "Aucun appareil abonné : la personne doit activer Réglages ▸ Notifications ▸ Fin de cours."; })
+      .catch(() => { $("#nf-app", f).textContent = "Nombre d'appareils abonnés inconnu."; });
+    modal.addEventListener("close", () => { arret?.(); clearTimeout(delai); }, { once: true });
+    $("#f-notif", f).onsubmit = async (e) => {
+      e.preventDefault();
+      const corps = $("#nf-corps", f).value.trim();
+      if (!corps) return dire("Message à écrire.", true);
+      ok.disabled = true;
+      dire("Envoi en cours…");
+      try {
+        const id = await C.envoyerNotifMembre(l.uid, $("#nf-titre", f).value, corps);
+        arret = C.suivreEnvoi(id, (r) => {
+          if (r.fait !== true) return;
+          arret(); clearTimeout(delai); ok.disabled = false;
+          if (r.envoyes) dire(`Envoyée sur ${r.envoyes} appareil${r.envoyes > 1 ? "s" : ""}.`);
+          else dire(r.appareils ? "Envoi refusé par les appareils" + (r.erreurs && r.erreurs.length ? " (" + r.erreurs.join(" ; ") + ")" : "") + ". Abonnement expiré : réactiver la notification dans Réglages de l'appareil." : "Aucun appareil abonné : rien n'a été envoyé.", true);
+        });
+        delai = setTimeout(() => { ok.disabled = false; dire("Pas encore envoyée après 2 minutes : la fonction Firebase n'est peut-être pas encore en ligne. Le message partira dès qu'elle tournera.", true); }, 120000);
+      } catch (err) { ok.disabled = false; dire(C.messageErreur(err) || "Envoi impossible (règles pas encore publiées ?).", true); }
+    };
+  });
+}
+
 function fichePersonne(l, mode) {
   if (!l) return;
   const m = l.membre, a = activiteDe(m), jours = joursRecents(14), [cl, lib] = etatAcces(l, mode);
@@ -2715,7 +2775,7 @@ function fichePersonne(l, mode) {
     ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
   const hist = () => historiqueMembre({ uid: l.uid, nom: l.nom });
   if (l.admin) return ouvrirModal(`${tete}${stats}<p class="sub">Compte d'administration : il entre toujours et ne peut pas être suspendu.</p>
-    <div class="modal-btns"><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => { $("[data-hist]", f).onclick = hist; });
+    <div class="modal-btns"><button class="btn" type="button" data-notif>Envoyer une notification</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => { $("[data-hist]", f).onclick = hist; $("[data-notif]", f).onclick = () => formNotif(l); });
   if (aLaCorbeille(l)) return ouvrirModal(`${tete}
     <p class="sub">Progression, favoris et profil effacés ; accès bloqué. « Rendre l'accès » laisse la personne revenir avec le même identifiant, en repartant de zéro. Sa connexion reste visible dans la console Firebase (Authentication).</p>
     <div class="modal-btns"><button class="btn btn-primary" type="button" data-rendre>Rendre l'accès</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => {
@@ -2736,6 +2796,7 @@ function fichePersonne(l, mode) {
       <label class="champ-lab" for="cpt-note">Note (visible par l'admin seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
       <div class="modal-btns"><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer l'accès"}</button><button class="btn" type="button" data-fermer>Fermer</button></div>
       <div class="fiche-actions">
+        <button class="btn btn-sm" type="button" id="cpt-notif">Envoyer une notification</button>
         <button class="btn btn-sm" type="button" id="cpt-hist">Historique</button>
         <button class="btn btn-sm" type="button" id="cpt-obs">Observer ce compte</button>
         ${l.email ? `<button class="btn btn-sm" type="button" id="cpt-mdp">Réinitialiser le mot de passe</button>` : ""}
@@ -2755,6 +2816,7 @@ function fichePersonne(l, mode) {
     };
     $("#cpt-obs", f).onclick = () => { fermerModal(); C.ouvrirObservation({ uid: l.uid, nom: l.nom }); };
     $("#cpt-hist", f).onclick = hist;
+    $("#cpt-notif", f).onclick = () => formNotif(l);
     $("#cpt-mdp", f)?.addEventListener("click", () => confirmer("Réinitialiser le mot de passe ?", `Un e-mail de réinitialisation est envoyé à ${l.email}. Le mot de passe actuel reste valable tant que la personne ne l'a pas changé.`, "Envoyer l'e-mail", async () => {
       try { await C.motDePasseOublie(l.email); toast("E-mail de réinitialisation envoyé à " + l.email); }
       catch (err) { toast(C.messageErreur(err) || "Envoi impossible"); }

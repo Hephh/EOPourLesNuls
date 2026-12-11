@@ -1,0 +1,49 @@
+# Mise en ligne des fonctions Firebase (offre Blaze) : notifications de fin de cours (functions/index.js).
+# À chaque push sur main qui modifie functions/, ou à la demande (onglet Actions ▸ « Run workflow »).
+# Le compte de service du secret FIREBASE_SERVICE_ACCOUNT doit avoir le rôle « Éditeur » (ou Cloud Functions Admin, Cloud Scheduler Admin,
+# Artifact Registry Administrator et Utilisateur du compte de service). Sinon : Cloud Shell, `firebase deploy --only functions --force`.
+name: Fonctions Firebase
+
+on:
+  push:
+    branches: [main]
+    paths: ['functions/**']
+  workflow_dispatch:
+
+concurrency:
+  group: fonctions
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Vérifier la clé
+        id: cle
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$CLE" ]; then echo "::warning::Secret FIREBASE_SERVICE_ACCOUNT absent."; echo "ok=0" >> "$GITHUB_OUTPUT"; else echo "ok=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/checkout@v4
+        if: steps.cle.outputs.ok == '1'
+
+      - uses: actions/setup-node@v4
+        if: steps.cle.outputs.ok == '1'
+        with:
+          node-version: 22
+
+      - name: Publier les fonctions
+        if: steps.cle.outputs.ok == '1'
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$CLE" > "$RUNNER_TEMP/cle.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
+          npm install --silent --no-audit --no-fund --prefix functions
+          # --force : règle de nettoyage automatique des images (évite quelques centimes de stockage par mois)
+          npx --yes firebase-tools deploy --only functions --project eopourlesnuls --non-interactive --force
+          rm -f "$RUNNER_TEMP/cle.json"

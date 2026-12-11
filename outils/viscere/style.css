@@ -447,7 +447,9 @@ dl.pos dd{margin:0}
 /* ---------- mode apprentissage ---------- */
 @media(max-width:999px){.mtabs:has(a:nth-child(7)) a{font-size:.64rem}}
 /* 7 onglets sur un petit téléphone : libellés resserrés, jamais coupés au bord */
-@media(max-width:400px){.mtabs:has(a:nth-child(7)){grid-auto-columns:auto}.mtabs:has(a:nth-child(7)) a{padding-inline:0;font-size:.6rem}}
+/* 7 onglets sur téléphone : colonnes égales, icône et texte réduits, aucun nom coupé (11/12/2026 : « la barre des outils en bas est mauvaise taille ») */
+@media(max-width:400px){.mtabs:has(a:nth-child(7)) a{padding-inline:0;font-size:.6rem;letter-spacing:-.015em;gap:3px}.mtabs:has(a:nth-child(7)) a svg{width:21px;height:21px}}
+@media(max-width:340px){.mtabs:has(a:nth-child(7)) a{font-size:.55rem}}
 @media(max-width:999px){.mtabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .more .ap-lien{border-style:solid;background:var(--accent-soft)}
 .ap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 4px}
@@ -546,3 +548,113 @@ dl.pos dd{margin:0}
 .src-det summary { display: flex; align-items: center; min-height: 44px; font-weight: 700; cursor: pointer; }
 .top .crumb{padding-block:14px;margin-block:-14px}.top .crumb a{display:inline-block;padding-block:14px;margin-block:-14px} /* zone tactile de 44 px sans changer la hauteur de l'en-tête */
 .src-det li a{display:inline-block;padding-block:12px;margin-block:-8px} /* liens des sources : 44 px au toucher */
+
+/* Téléphone (10/12/2026, « le duodénum sur téléphone est beaucoup trop inadapté ») : texte plus compact, carte de digestion lisible,
+   frise des étapes sur toute la largeur (l'étape passe au-dessus du texte au lieu de prendre 40 % de la ligne) */
+@media(max-width:600px){
+  .pband{padding:16px 14px 18px}
+  .pband h2{font-size:1.2rem;line-height:1.25}
+  .pband>.sub{font-size:.9rem;line-height:1.45}
+  .dmap{grid-template-columns:4.7em repeat(4,minmax(0,1fr));gap:4px;margin:12px 0 8px}
+  .dmap .ch{font-size:.66rem;letter-spacing:-.01em}
+  .dmap .rh{font-size:.72rem;line-height:1.2}
+  .dmap .rh b{font-size:.86rem}
+  .dmap .cell{min-height:36px;aspect-ratio:auto;height:100%}
+  .legend{font-size:.8rem;gap:6px 14px}
+  .dbloc{padding:20px 0}
+  .dbloc>h3{font-size:1.1rem;line-height:1.3}
+  .pipe{margin:10px 0}
+  .dbloc .pipe li{margin-bottom:0}
+  .pipe li{display:block;position:relative;margin-left:7px;padding-left:18px;border-left:2px solid var(--line)}
+  .pipe li.key{border-left-color:var(--accent)}
+  .pipe li:last-child{border-left-color:transparent}
+  .pipe .ps{display:block;text-align:left;padding:0;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);line-height:1.2;margin-bottom:2px}
+  .pipe li.key .ps{color:var(--accent-ink)}
+  .pipe .pc{position:static;border:0;padding:0 0 16px}
+  .pipe .pc::before{left:-8px;top:2px;width:14px;height:14px}
+  .pipe .pc p{font-size:.95rem;line-height:1.45}
+  .sched a{grid-template-columns:3.2em minmax(0,1fr) 24px;gap:10px;padding:10px 12px}
+  .sched .t{font-size:1.3rem}
+  .sched .w{font-size:.92rem;line-height:1.35}
+  .chips{gap:6px;padding-bottom:10px}
+  .chips a{padding:6px 12px;font-size:.8rem}
+  .pat>div{padding:10px 12px}
+  .pat p{font-size:.92rem;line-height:1.45}
+  .tip,.warn,.bonus,.ecart{padding:10px 12px;font-size:.92rem}
+}
+
+/* Trajet animé d'un nutriment (duodénum ▸ Digestion, 10/12/2026 : « une animation du schéma des lipides etc. avec légendes et explication
+   des étapes, cliquer pour choisir le trajet ») : duodenum/trajet.js */
+.trajet{--nut:var(--accent)}
+.trajet[data-nut="glucides"]{--nut:#d9862b}
+.trajet[data-nut="lipides"]{--nut:#c9a227}
+.trajet[data-nut="proteines"]{--nut:#c2416b}
+.trajet[data-nut="fibres"]{--nut:#3f8f4e}
+.tj-choix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 10px;max-width:560px}
+.tj-choix button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:6px 8px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--text);font:600 .875rem/1.1 inherit;cursor:pointer}
+.tj-choix button[aria-pressed="true"]{border-color:var(--nut);box-shadow:inset 0 0 0 1px var(--nut);background:color-mix(in srgb,var(--nut) 10%,var(--surface))}
+.tj-choix [data-nut-btn="glucides"]{--c:#d9862b}.tj-choix [data-nut-btn="lipides"]{--c:#c9a227}.tj-choix [data-nut-btn="proteines"]{--c:#c2416b}.tj-choix [data-nut-btn="fibres"]{--c:#3f8f4e}
+.tj-pastille{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.tj-grille{display:grid;gap:14px;align-items:start}
+@container duo (min-width:640px){.tj-grille{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}}
+.tj-fig{margin:0}
+.tj-fig svg{display:block;width:100%;max-width:400px;height:auto;margin-inline:auto;overflow:visible}
+.tj-fig figcaption{font-size:.78rem;color:var(--muted);text-align:center;margin-top:4px}
+.tj-lab{font-size:9.5px;fill:var(--muted);font-weight:600}
+.tj-foie{fill:url(#g-foie);stroke:var(--foie-f);stroke-width:1.2;opacity:.55}
+.tj-vb{fill:url(#g-vb);stroke:var(--vb-f);stroke-width:1;opacity:.6}
+.tj-saliv{fill:var(--sto-c);stroke:var(--sto-l);stroke-width:1;opacity:.7}
+.tj-panc{fill:url(#p-panc);stroke:var(--panc-o);stroke-width:1.2;opacity:.6}
+.tj-sto{fill:url(#g-sto);stroke:var(--sto-l);stroke-width:1.4;opacity:.92}
+.tj-oeso{fill:none;stroke:var(--muq-o);stroke-width:5;stroke-linecap:round;opacity:.7}
+.tj-tube{fill:none;stroke:var(--muq);stroke-width:9;stroke-linecap:round;stroke-linejoin:round}
+.tj-colon{fill:none;stroke:var(--colon);stroke-width:13;stroke-linecap:round;stroke-linejoin:round}
+.tj-canal{fill:none;stroke:var(--line);stroke-width:2;stroke-linecap:round}
+.tj-bile{stroke:var(--bile)}
+.tj-wir{stroke:var(--panc-o)}
+.tj-sortie{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:4 4;opacity:.18}
+.tj-veine{stroke:var(--vein)}.tj-lym{stroke:#7a8fa6}.tj-sg{stroke:var(--art)}.tj-gen{stroke:var(--vein)}.tj-ret{stroke:var(--foie-f)}
+.tj-sorties-lab text{opacity:.3}
+.tj-l-art{opacity:0!important}#trajet:has(.tj-sortie.on[data-sortie="arteres"]) .tj-l-art{opacity:1!important;fill:var(--text)}
+.tj-coeur{fill:var(--art);opacity:.45;stroke:var(--art);stroke-width:1}
+#trajet [data-org="coeur"].on .tj-coeur{opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--art) 70%,transparent))}
+.tj-art{stroke:var(--art)}
+/* organes allumés à l'étape en cours */
+[data-org]{transition:opacity .35s,filter .35s}
+#trajet [data-org].on :is(.tj-foie,.tj-vb,.tj-saliv,.tj-panc){opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--nut) 70%,transparent))}
+#trajet [data-org="estomac"].on .tj-sto{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--nut) 70%,transparent))}
+#trajet .tj-canal.on{stroke-width:3.5;stroke-dasharray:5 4;animation:tj-flux 1s linear infinite}
+#trajet .tj-tube.on{stroke:color-mix(in srgb,var(--nut) 45%,var(--muq))}
+#trajet .tj-colon.on{stroke:color-mix(in srgb,var(--nut) 40%,var(--colon))}
+#trajet .tj-sortie.on{opacity:1;animation:tj-flux 1s linear infinite}
+#trajet:has(.tj-sortie.on[data-sortie="porte"]) .tj-l-porte,#trajet:has(.tj-sortie.on[data-sortie="lymphe"]) .tj-l-lym,#trajet:has(.tj-sortie.on[data-sortie="sang"]) .tj-l-sang,#trajet:has(.tj-sortie.on[data-sortie="general"]) .tj-l-gen{opacity:1;fill:var(--text)}
+@keyframes tj-flux{to{stroke-dashoffset:-18}}
+.tj-stn{fill:var(--surface);stroke:var(--nut);stroke-width:2;cursor:pointer;transition:fill .3s}
+.tj-stn.n1{fill:color-mix(in srgb,var(--nut) 25%,var(--surface))}
+.tj-stn.n2{fill:color-mix(in srgb,var(--nut) 60%,var(--surface))}
+.tj-stn.n3{fill:var(--nut)}
+.tj-stn.hors{stroke:var(--line);fill:var(--surface);cursor:default}
+.tj-bille circle{fill:var(--nut);stroke:var(--surface);stroke-width:1.5;transition:r .4s}
+/* panneau d'explication */
+.tj-panneau{display:grid;gap:10px}
+.tj-carte{position:relative;border-radius:14px;padding:12px 14px 12px 20px;background:var(--bg-2);box-sizing:border-box}
+.tj-carte::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--nut)}
+.tj-carte p{margin:0}
+.tj-lieu{font-weight:700;color:var(--text);font-size:1.05rem}
+.tj-lieu span{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px}
+.tj-t{font-weight:600;font-size:.95rem;line-height:1.45;margin:4px 0 4px!important}
+.tj-x{font-size:.92rem;line-height:1.5;color:var(--text)}
+.tj-points{display:flex;flex-wrap:wrap;gap:0;justify-content:center}
+.tj-pt{width:32px;height:40px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}
+.tj-pt span{width:10px;height:10px;border-radius:50%;background:var(--line);transition:transform .2s,background .2s}
+.tj-pt.vu span{background:color-mix(in srgb,var(--nut) 45%,var(--surface))}
+.tj-pt.ici span{background:var(--nut);transform:scale(1.4)}
+.tj-cmd{display:grid;grid-template-columns:52px 1fr 52px;gap:8px}
+.tj-cmd .btn{min-height:46px;justify-content:center}
+.tj-cmd svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.tj-cmd [data-tj="lecture"] svg path{fill:currentColor;stroke:none}
+.tj-cmd [data-tj="lecture"] .tj-pause,.tj-cmd [data-tj="lecture"][aria-pressed="true"] .tj-play{display:none}
+.tj-cmd [data-tj="lecture"][aria-pressed="true"] .tj-pause{display:inline}
+@media(prefers-reduced-motion:reduce){#trajet .tj-canal.on,#trajet .tj-sortie.on{animation:none}}
+:root[data-anim="off"] #trajet :is(.tj-canal,.tj-sortie).on{animation:none}
+@media(max-width:600px){.tj-choix button{font-size:.78rem;padding:6px 4px;gap:4px}.tj-pastille{width:8px;height:8px}}

@@ -1,0 +1,32 @@
+{
+  "appId": "app.eopourlesnuls",
+  "appName": "EOPour les nuls",
+  "webDir": "www",
+  "server": {
+    "url": "https://eopourlesnuls.web.app",
+    "allowNavigation": [
+      "eopourlesnuls.web.app",
+      "*.firebaseapp.com",
+      "*.googleapis.com",
+      "*.gstatic.com"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#0b1020"
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "FirebaseAuthentication": {
+      "skipNativeAuth": true,
+      "providers": [
+        "google.com"
+      ]
+    }
+  }
+}
