@@ -126,7 +126,8 @@ cartes: [
 {id: "k-carbox", ch: "digestion", g: "dig", q: "Carboxylation, décarboxylation, carboxypeptidase : la différence ?", a: "Carboxylation : on ajoute un COOH (à partir du CO2)\nDécarboxylation : on retire un CO2\nCarboxypeptidase : enzyme qui coupe le dernier acide aminé côté COOH", t: "Ajouter, retirer, couper."},
 {id: "k-vitk", ch: "digestion", g: "dig", q: "Quelle carboxylation dépend de la vitamine K ?", a: "Celle des facteurs de coagulation II, VII, IX et X (et des protéines C et S). Les AVK la bloquent."},
 {id: "k-acc", ch: "digestion", g: "dig", q: "Première étape de la fabrication des acides gras ?", a: "L'acétyl-CoA carboxylase : acétyl-CoA → malonyl-CoA (coenzyme : biotine), activée par le citrate."},
-{id: "k-chylo", ch: "digestion", g: "dig", q: "Comment les graisses digérées rejoignent-elles le sang ?", a: "Micelles → entérocyte → TG reconstruits en chylomicrons → lymphe (chylifère) → canal thoracique → sang."},
+{id: "k-chylo", ch: "digestion", g: "dig", q: "Comment les graisses digérées rejoignent-elles le sang ?", a: "Micelles → entérocyte : TG reconstruits dans le REL, apoB-48 fabriquée dans le REG, assemblage du chylomicron, maturation dans le Golgi, exocytose → lymphe (chylifère) → canal thoracique → sang."},
+{id: "k-golgi", ch: "digestion", g: "dig", q: "REL, REG, Golgi dans l'entérocyte : rôle de chacun pour les lipides ?", a: "REL : reconstruit les TG (acides gras + 2-monoglycérides)\nREG : fabrique l'apolipoprotéine B-48\nGolgi : maturation et emballage du chylomicron en vésicules\nPuis exocytose vers le chylifère"},
 {id: "k-fibres", ch: "digestion", g: "dig", q: "Que deviennent les fibres ?", a: "Aucune enzyme humaine ne les coupe : dans le côlon, les bactéries les fermentent en acides gras à chaîne courte (acétate, propionate, butyrate) et en gaz."},
 
 /* Compléments : clinique */
@@ -197,6 +198,7 @@ quiz: [
 {id: "d3", ch: "digestion", g: "dig", q: "Par où passent d'abord les chylomicrons ?", o: ["Par la lymphe", "Par la veine porte", "Par la bile", "Par le côlon"], e: "Chylifère → canal thoracique → sang : les graisses à chaîne longue ne passent pas d'abord par le foie."},
 {id: "d4", ch: "digestion", g: "dig", q: "Qui digère les fibres ?", o: ["Les bactéries du côlon", "L'amylase pancréatique", "La lactase", "La pepsine"], e: "Aucune enzyme humaine : elles sont fermentées en acides gras à chaîne courte et en gaz."},
 {id: "d5", ch: "digestion", g: "dig", q: "Où les disaccharides sont-ils coupés en sucres simples ?", o: ["Sur la bordure en brosse de l'intestin grêle", "Dans l'estomac", "Dans la bouche", "Dans le côlon"], e: "Maltase, saccharase et lactase produisent des sucres simples, les seuls absorbés."},
+{id: "d7", ch: "digestion", g: "dig", q: "Où les triglycérides sont-ils reconstruits dans l'entérocyte ?", o: ["Dans le réticulum endoplasmique lisse", "Dans le réticulum endoplasmique granuleux", "Dans l'appareil de Golgi", "Dans la bordure en brosse"], e: "REL : TG reconstruits. REG : apoB-48. Golgi : maturation et emballage du chylomicron."},
 {id: "d6", ch: "digestion", g: "dig", q: "Les sels biliaires sont réabsorbés…", o: ["dans l'iléon terminal", "dans le duodénum", "dans l'estomac", "dans le côlon"], e: "Ils retournent au foie : c'est le cycle entéro-hépatique."},
 
 /* Compléments : clinique */
@@ -252,6 +254,10 @@ lexique: [
 ["Villosités", "lieu", "Replis en doigt de gant de la muqueuse : multiplient la surface d'absorption."],
 ["Cryptes de Lieberkühn", "lieu", "Glandes situées entre les villosités. Renouvellent la muqueuse."],
 ["Cellules caliciformes", "lieu", "Produisent le mucus."],
+["REL (réticulum lisse)", "lieu", "Dans l'entérocyte : reconstruit les triglycérides à partir des acides gras et des 2-monoglycérides, estérifie le cholestérol."],
+["REG (réticulum granuleux)", "lieu", "Dans l'entérocyte : fabrique l'apolipoprotéine B-48, la protéine du chylomicron."],
+["Appareil de Golgi", "lieu", "Dans l'entérocyte : maturation et emballage du chylomicron dans des vésicules, avant l'exocytose."],
+["Apolipoprotéine B-48", "mol", "Protéine structurale du chylomicron, fabriquée dans le REG de l'entérocyte."],
 ["Chylifère", "lieu", "Vaisseau lymphatique au centre de chaque villosité. Recueille les chylomicrons."],
 ["Plaques de Peyer", "lieu", "Amas de tissu lymphoïde dans l'iléon."],
 ["Papille (ampoule de Vater)", "lieu", "Sur D2 : abouchement commun du cholédoque et du canal de Wirsung."],

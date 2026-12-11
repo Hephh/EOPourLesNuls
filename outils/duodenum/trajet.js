@@ -40,7 +40,7 @@
       { a: "bouche", lieu: "Bouche", t: "Lipase linguale", x: "Rôle minime chez l'adulte.", on: [], n: 1 },
       { a: "estomac", lieu: "Estomac", t: "Lipase gastrique", x: "Début de la digestion des triglycérides, première émulsion.", on: ["estomac"], n: 2 },
       { a: "duodenum", lieu: "Duodénum", t: "Bile, puis lipase pancréatique", x: "La bile émulsionne ; lipase + colipase : TG → 2-monoglycéride + 2 acides gras.", on: ["vb", "bile", "panc", "wirsung"], n: 6 },
-      { a: "jejunum", lieu: "Jéjunum", t: "Micelles, puis chylomicrons", x: "Dans l'entérocyte, les TG sont reconstruits et emballés en chylomicrons.", on: ["grele"], n: 8 },
+      { a: "jejunum", lieu: "Jéjunum", t: "Micelles, puis chylomicrons", x: "Dans l'entérocyte : TG reconstruits dans le REL, apoB-48 fabriquée dans le REG, chylomicron emballé par l'appareil de Golgi puis expulsé par exocytose.", on: ["grele"], n: 8 },
       { a: "ileon", lieu: "Iléon", t: "Retour des sels biliaires", x: "Réabsorbés, ils retournent au foie (cycle entéro-hépatique).", on: ["grele", "foie"], n: 8 },
       { s: "lymphe", lieu: "Lymphe", t: "Chylifère → vaisseaux lymphatiques → citerne du chyle (de Pecquet) → canal thoracique", x: "Les chylomicrons ne passent pas par la veine porte.", on: ["lymphe"], n: 8 },
       { s: "thoracique", lieu: "Retour au cœur", t: "Canal thoracique → veine sous-clavière gauche → tronc veineux brachiocéphalique gauche → veine cave supérieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche", x: "Passage par les poumons (petite circulation).", on: ["lymphe", "coeur"], n: 8 },

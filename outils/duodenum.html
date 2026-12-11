@@ -11,7 +11,7 @@
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=62">
+<link rel="stylesheet" href="../style.css?v=63">
 <link rel="stylesheet" href="viscere/style.css?v=18">
 <style>
 /* Digestion › Planches (illustrations Servier) */
@@ -492,23 +492,9 @@
 
 <!-- ======================= DIGESTION ======================= -->
 <section class="dview" id="v-digestion" hidden data-ch="digestion">
-<div class="pband">
-<p class="sur">Complément · hors cours</p>
-<h2>Le duodénum est le carrefour&nbsp;: 3 familles de nutriments sur 4 y sont coupées</h2>
-<p class="sub">Où chaque famille de nutriments est dégradée, le long du tube digestif. Plus la case est foncée, plus l'étape est importante.</p>
-<div class="dmap">
-<span></span><span class="ch">Glucides</span><span class="ch">Lipides</span><span class="ch">Protéines</span><span class="ch">Fibres</span>
-<span class="rh"><b>Bouche</b>mastication, amylase</span><i class="cell l1" role="img" aria-label="Glucides, bouche : un peu, amylase salivaire" title="Amylase salivaire : un peu"></i><i class="cell l1" role="img" aria-label="Lipides, bouche : minime, lipase linguale" title="Lipase linguale : minime"></i><i class="cell l0" role="img" aria-label="Protéines, bouche : rien" title="Rien"></i><i class="cell l0" role="img" aria-label="Fibres, bouche : seulement mâchées" title="Seulement mâchées"></i>
-<span class="rh"><b>Estomac</b>acide, pepsine</span><i class="cell l0" role="img" aria-label="Glucides, estomac : rien, l'acide inactive l'amylase" title="L'acide inactive l'amylase"></i><i class="cell l1" role="img" aria-label="Lipides, estomac : un peu, lipase gastrique" title="Lipase gastrique : un peu"></i><i class="cell l2" role="img" aria-label="Protéines, estomac : beaucoup, pepsine" title="Pepsine : beaucoup"></i><i class="cell l0" role="img" aria-label="Fibres, estomac : rien" title="Rien"></i>
-<span class="rh key"><b>Duodénum</b>bile + suc pancréatique</span><i class="cell l3" role="img" aria-label="Glucides, duodénum : l'essentiel, amylase pancréatique" title="Amylase pancréatique"></i><i class="cell l3" role="img" aria-label="Lipides, duodénum : l'essentiel, bile et lipase pancréatique" title="Bile + lipase pancréatique"></i><i class="cell l3" role="img" aria-label="Protéines, duodénum : l'essentiel, protéases pancréatiques" title="Protéases pancréatiques"></i><i class="cell l0" role="img" aria-label="Fibres, duodénum : rien" title="Rien"></i>
-<span class="rh"><b>Grêle</b>finition, absorption</span><i class="cell l3" role="img" aria-label="Glucides, grêle : l'essentiel, bordure en brosse puis absorption" title="Bordure en brosse + absorption"></i><i class="cell l3" role="img" aria-label="Lipides, grêle : l'essentiel, micelles et absorption" title="Micelles + absorption"></i><i class="cell l3" role="img" aria-label="Protéines, grêle : l'essentiel, peptidases et absorption" title="Peptidases + absorption"></i><i class="cell l0" role="img" aria-label="Fibres, grêle : rien" title="Rien"></i>
-<span class="rh"><b>Côlon</b>bactéries, eau</span><i class="cell l1" role="img" aria-label="Glucides, côlon : un peu, les restes sont fermentés" title="Les restes sont fermentés"></i><i class="cell l0" role="img" aria-label="Lipides, côlon : rien" title="Rien"></i><i class="cell l1" role="img" aria-label="Protéines, côlon : un peu, les restes sont fermentés" title="Les restes sont fermentés"></i><i class="cell l3" role="img" aria-label="Fibres, côlon : l'essentiel, fermentées par les bactéries" title="Fermentées par le microbiote"></i>
-</div>
-<div class="legend"><span><i class="sw l0"></i>rien</span><span><i class="sw l1"></i>un peu</span><span><i class="sw l2"></i>beaucoup</span><span><i class="sw l3"></i>l'essentiel</span></div>
-</div>
 <div class="pband trajet" id="trajet" data-nut="glucides">
-<p class="sur">Schéma animé</p>
-<h2>Le trajet d'un repas, étape par étape</h2>
+<p class="sur">Complément · hors cours</p>
+<h2>Le duodénum est le carrefour : 3 familles de nutriments sur 4 y sont coupées</h2>
 <p class="sub">Choisir une famille de nutriments, puis lancer la lecture ou avancer étape par étape. Les organes qui agissent s'allument ; la bille se fragmente à mesure qu'elle est coupée.</p>
 <div class="tj-choix" role="group" aria-label="Famille de nutriments">
 <button type="button" data-nut-btn="glucides" aria-pressed="true"><i class="tj-pastille"></i>Glucides</button><button type="button" data-nut-btn="lipides" aria-pressed="false"><i class="tj-pastille"></i>Lipides</button><button type="button" data-nut-btn="proteines" aria-pressed="false"><i class="tj-pastille"></i>Protéines</button><button type="button" data-nut-btn="fibres" aria-pressed="false"><i class="tj-pastille"></i>Fibres</button>
@@ -548,7 +534,8 @@
 <circle class="tj-stn" data-k="bouche" cx="150" cy="24" r="7"/><circle class="tj-stn" data-k="estomac" cx="212" cy="132" r="7"/><circle class="tj-stn" data-k="duodenum" cx="98" cy="186" r="7"/><circle class="tj-stn" data-k="jejunum" cx="180" cy="247" r="7"/><circle class="tj-stn" data-k="grele" cx="130" cy="275" r="7"/><circle class="tj-stn" data-k="ileon" cx="92" cy="318" r="7"/><circle class="tj-stn" data-k="colon" cx="246" cy="300" r="7"/>
 <g id="tj-bille" class="tj-bille"></g>
 </svg>
-<figcaption id="tj-cap">Schéma simplifié du tube digestif, vue de face (le foie est à gauche de l'image). Couleur des stations : importance de l'étape, comme dans la carte ci-dessus.</figcaption>
+<figcaption id="tj-cap">Schéma simplifié du tube digestif, vue de face (le foie est à gauche de l'image). Couleur des stations : importance de l'étape.</figcaption>
+<div class="legend"><span><i class="sw l0"></i>rien</span><span><i class="sw l1"></i>un peu</span><span><i class="sw l2"></i>beaucoup</span><span><i class="sw l3"></i>l'essentiel</span></div>
 </figure>
 <div class="tj-panneau">
 <div class="tj-carte" aria-live="polite"></div>
@@ -582,8 +569,7 @@
 <article class="dbloc" id="glucides">
 <h3>Glucides : coupés jusqu'aux sucres simples, les seuls absorbés</h3>
 <ol class="pipe">
-<li><span class="ps">Bouche</span><div class="pc"><p><b>Amylase salivaire</b> <span class="sub">(glandes salivaires)</span></p><p>Amidon → maltose et petits fragments (dextrines). Action brève et limitée.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p><b>Aucune enzyme pour les sucres</b></p><p>L'acidité inactive l'amylase salivaire.</p></div></li>
+<li><span class="ps">Bouche</span><div class="pc"><p><b>Amylase salivaire</b> : amidon → maltose et dextrines. Action brève : l'acidité de l'estomac l'inactive, et l'estomac n'a aucune enzyme pour les sucres.</p></div></li>
 <li class="key"><span class="ps">Duodénum</span><div class="pc"><p><b>Amylase pancréatique</b> <span class="sub">(pancréas, par la papille)</span></p><p>Amidon restant → disaccharides (maltose) et petits fragments.</p></div></li>
 <li><span class="ps">Grêle</span><div class="pc"><p><b>Bordure en brosse</b> : maltase, saccharase, lactase</p><p>Maltose → glucose + glucose · saccharose → glucose + fructose · lactose → glucose + galactose.</p></div></li>
 <li class="abs"><span class="ps">Vers le sang</span><div class="pc"><p>Glucose et galactose entrent avec le sodium (transporteur SGLT1), le fructose par GLUT5 ; tous ressortent par GLUT2, puis veine porte → <b>foie</b>.</p></div></li>
@@ -597,16 +583,25 @@
 </article>
 
 <article class="dbloc" id="lipides">
-<h3>Lipides : il faut d'abord les fragmenter en gouttelettes</h3>
+<h3>Lipides : fragmentés en gouttelettes, absorbés, puis reconstruits dans l'entérocyte</h3>
 <ol class="pipe">
-<li><span class="ps">Bouche</span><div class="pc"><p><b>Lipase linguale</b></p><p>Rôle minime chez l'adulte.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p><b>Lipase gastrique</b> <span class="sub">(cellules principales)</span></p><p>Commence à couper les triglycérides ; le brassage réalise une première émulsion.</p></div></li>
+<li><span class="ps">Bouche, estomac</span><div class="pc"><p><b>Lipase linguale</b> (minime) et <b>lipase gastrique</b> <span class="sub">(cellules principales)</span> : début de coupe des triglycérides ; le brassage réalise une première émulsion.</p></div></li>
 <li class="key"><span class="ps">Duodénum</span><div class="pc"><p><b>Bile</b> <span class="sub">(produite par le foie, stockée dans la vésicule, libérée sous l'effet de la CCK)</span> : émulsionne, les grosses gouttes deviennent de fines gouttelettes.</p><p><b>Lipase pancréatique + colipase</b> : TG → 2-monoglycéride + 2 acides gras. Aussi phospholipase A2 et cholestérol estérase.</p></div></li>
-<li><span class="ps">Jéjunum</span><div class="pc"><p><b>Micelles</b> : les sels biliaires transportent les produits de digestion jusqu'à l'entérocyte.</p><p>Dans l'entérocyte, les TG sont reconstruits puis intégrés aux <b>chylomicrons</b>.</p></div></li>
-<li><span class="ps">Iléon</span><div class="pc"><p>Les <b>sels biliaires</b> sont réabsorbés et retournent au foie (cycle entéro-hépatique).</p></div></li>
-<li class="abs"><span class="ps">Vers le sang</span><div class="pc"><p>Chylomicrons → lymphe (chylifère) → canal thoracique → sang : ils ne passent pas d'abord par le foie. Les acides gras à chaîne courte, eux, rejoignent directement la veine porte.</p></div></li>
+<li><span class="ps">Jéjunum</span><div class="pc"><p><b>Micelles</b> : les sels biliaires transportent les acides gras, les 2-monoglycérides et le cholestérol jusqu'à la bordure en brosse. Ces produits entrent dans l'entérocyte ; les sels biliaires restent dans la lumière.</p></div></li>
 </ol>
-<p class="tip"><b>Pourquoi</b> : les graisses ne se mélangent pas à l'eau. Sans bile pour les émulsionner ni micelles pour les transporter, la lipase n'a presque pas de prise.</p>
+<h4>Dans l'entérocyte : fabrication du chylomicron</h4>
+<ol class="pipe">
+<li class="key"><span class="ps">REL</span><div class="pc"><p><b>Réticulum endoplasmique lisse</b> : acides gras + 2-monoglycérides → <b>TG reconstruits</b>. Le cholestérol est estérifié (ACAT) et les phospholipides sont refaits au même endroit.</p></div></li>
+<li><span class="ps">REG</span><div class="pc"><p><b>Réticulum endoplasmique granuleux (rugueux)</b> : synthèse de l'<b>apolipoprotéine B-48</b>, la protéine du chylomicron. Elle se charge en TG, cholestérol estérifié et phospholipides : le chylomicron naissant se forme.</p></div></li>
+<li><span class="ps">Golgi</span><div class="pc"><p><b>Appareil de Golgi</b> : maturation (glycosylation de l'apoB-48) et conditionnement du chylomicron dans des vésicules de sécrétion.</p></div></li>
+<li class="abs"><span class="ps">Exocytose</span><div class="pc"><p>Les vésicules fusionnent avec la membrane basolatérale : le chylomicron sort dans l'espace interstitiel puis entre dans le <b>chylifère</b> (lymphe). Trop gros pour les capillaires, il ne passe pas par la veine porte.</p></div></li>
+</ol>
+<ol class="pipe">
+<li><span class="ps">Iléon</span><div class="pc"><p>Les <b>sels biliaires</b> sont réabsorbés et retournent au foie (cycle entéro-hépatique).</p></div></li>
+<li class="abs"><span class="ps">Vers le sang</span><div class="pc"><p>Chylomicrons → chylifère → canal thoracique → sang, sans passage initial par le foie. Les acides gras à chaîne courte rejoignent directement la veine porte.</p></div></li>
+</ol>
+<p class="tip"><b>Pourquoi</b> : les graisses ne se mélangent pas à l'eau. Sans bile pour les émulsionner ni micelles pour les transporter, la lipase n'a presque pas de prise. Le chylomicron, lui, rend le transport possible dans la lymphe puis le sang.</p>
+<p class="tip"><b>Moyen mnémotechnique</b> : Lisse = on fabrique les graisses (REL), Granuleux = on fabrique la protéine (REG), Golgi = on emballe et on expédie.</p>
 <h4>Pathologies associées</h4>
 <div class="pat">
 <div><p class="pn">Insuffisance pancréatique</p><p>Pancréatite chronique, mucoviscidose : lipase insuffisante → selles grasses (stéatorrhée), amaigrissement, carences en vitamines A, D, E, K.</p></div>
@@ -619,7 +614,6 @@
 <article class="dbloc" id="proteines">
 <h3>Protéines : des enzymes gardées inactives jusqu'au duodénum</h3>
 <ol class="pipe">
-<li><span class="ps">Bouche</span><div class="pc"><p>Aucune action chimique, seulement la mastication.</p></div></li>
 <li><span class="ps">Estomac</span><div class="pc"><p><b>HCl</b> <span class="sub">(cellules pariétales)</span> : déplie (dénature) les protéines et active le pepsinogène.</p><p><b>Pepsine</b> <span class="sub">(pepsinogène des cellules principales)</span> : protéines → polypeptides.</p></div></li>
 <li class="key"><span class="ps">Duodénum</span><div class="pc"><p><b>Entérokinase → trypsine</b>, qui active chymotrypsine, élastase et carboxypeptidases <span class="sub">(version des manuels ; voir la fiche pour celle du cours)</span>.</p><p>Polypeptides → petits peptides + acides aminés.</p></div></li>
 <li><span class="ps">Grêle</span><div class="pc"><p><b>Bordure en brosse</b> : aminopeptidases, dipeptidases → acides aminés, di- et tripeptides.</p></div></li>

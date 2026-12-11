@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
 </head>
 <body class="app">
 
@@ -2776,7 +2776,7 @@ function fichePersonne(l, mode) {
     ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
   const hist = () => historiqueMembre({ uid: l.uid, nom: l.nom });
   if (l.admin) return ouvrirModal(`${tete}${stats}<p class="sub">Compte d'administration : il entre toujours et ne peut pas être suspendu.</p>
-    <div class="modal-btns"><button class="btn" type="button" data-notif>Envoyer une notification</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => { $("[data-hist]", f).onclick = hist; $("[data-notif]", f).onclick = () => formNotif(l); });
+    <div class="modal-btns fiche-pied"><button class="btn" type="button" data-notif>Notifier</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => { $("[data-hist]", f).onclick = hist; $("[data-notif]", f).onclick = () => formNotif(l); });
   if (aLaCorbeille(l)) return ouvrirModal(`${tete}
     <p class="sub">Progression, favoris et profil effacés ; accès bloqué. « Rendre l'accès » laisse la personne revenir avec le même identifiant, en repartant de zéro. Sa connexion reste visible dans la console Firebase (Authentication).</p>
     <div class="modal-btns"><button class="btn btn-primary" type="button" data-rendre>Rendre l'accès</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => {
@@ -2795,14 +2795,14 @@ function fichePersonne(l, mode) {
       <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Réglages par défaut : rien de masqué ni en maintenance")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
       <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par l'admin seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
-      <div class="modal-btns"><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer l'accès"}</button><button class="btn" type="button" data-fermer>Fermer</button></div>
-      <div class="fiche-actions">
-        <button class="btn btn-sm" type="button" id="cpt-notif">Envoyer une notification</button>
-        <button class="btn btn-sm" type="button" id="cpt-hist">Historique</button>
-        <button class="btn btn-sm" type="button" id="cpt-obs">Observer ce compte</button>
-        ${l.email ? `<button class="btn btn-sm" type="button" id="cpt-mdp">Réinitialiser le mot de passe</button>` : ""}
-        <button class="btn btn-sm btn-danger" type="button" id="cpt-suppr">Supprimer le compte</button>
+      <div class="fiche-actions" role="group" aria-label="Actions sur ce compte">
+        <button class="btn fiche-act" type="button" id="cpt-notif">${ICO.cloche}<span>Notifier</span></button>
+        <button class="btn fiche-act" type="button" id="cpt-hist">${ICO.horloge}<span>Historique</span></button>
+        <button class="btn fiche-act" type="button" id="cpt-obs">${ICO.oeil}<span>Observer</span></button>
+        ${l.email ? `<button class="btn fiche-act" type="button" id="cpt-mdp">${ICO.cle}<span>Mot de passe</span></button>` : ""}
+        <button class="btn fiche-act fiche-suppr" type="button" id="cpt-suppr">${ICO.poubelle}<span>Supprimer le compte</span></button>
       </div>
+      <div class="modal-btns fiche-pied"><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer"}</button><button class="btn" type="button" data-fermer>Fermer</button></div>
     </form>`, (f) => {
     const duree = brancherDuree(f), susp = $("#cpt-susp", f);
     $("#cpt-contenus", f).onclick = () => (mode === "invitation" && !l.compte ? toast("Compte en attente : valider d'abord son accès") : contenusCompte(l));
@@ -3159,6 +3159,9 @@ const ICO = {
   megaphone: svg('<path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12"/>'),
   telecharger: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
   envoyer: svg('<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>'),
+  cloche: svg('<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21h4"/>'),
+  horloge: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  cle: svg('<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l3 3"/>'),
 };
 const btnAdm = (act, id, ico, label, classe = "") => `<button class="icon-btn adm-ico ${classe}" type="button" data-adm="${act}" data-id="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}">${ico}</button>`;
 const optAnnees = (sel) => CAT.annees.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.nom)}${x.verrou ? " (verrouillée)" : ""}</option>`).join("") + `<option value="-"${sel === "-" ? " selected" : ""}>Aucune (hors accueil)</option>`;

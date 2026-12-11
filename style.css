@@ -1953,8 +1953,18 @@ html[data-observation] .beta-panneau { bottom: calc(var(--nav-h) + env(safe-area
 .fiche-tete .acces-badge { display: inline-block; margin-top: 6px; }
 .fiche-acces { display: grid; gap: 6px; margin-top: 4px; }
 .fiche-acces .ligne { padding-inline: 0; }
-.fiche-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--line-2); }
-.fiche-actions .btn-sm { min-height: 44px; }
+.fiche-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.fiche-act { min-height: 48px; padding: 0 12px; font-size: .9rem; line-height: 1.2; text-align: center; }
+.fiche-act svg { flex: none; width: 18px; height: 18px; }
+.fiche-suppr { grid-column: 1 / -1; border-color: var(--ko); background: none; color: var(--ko); }
+.fiche-suppr:hover { background: var(--ko-soft); }
+.fiche-pied { grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); margin-top: 10px; }
+.modal-btns .btn { min-height: 48px; }
+.duree-raccourcis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.duree-raccourcis .btn-sm { min-height: 44px; padding: 0 4px; font-size: .82rem; }
+.adm-barre .btn { min-height: 48px; }
+.adm-barre .champ { min-height: 48px; }
+@media (max-width: 420px) { .adm-barre .btn { flex: 1 1 100%; } .duree-raccourcis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 599px) {
   .adm-filtres .segmente { width: 100%; }
   .adm-filtres .segmente button { min-height: 44px; }
