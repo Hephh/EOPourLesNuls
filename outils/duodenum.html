@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Duodénum · EOPour les nuls</title>
-<meta name="description" content="Révision du duodénum : fiche illustrée, cartes, quiz, digestion (trajets des glucides, lipides et protéines) et clinique.">
+<meta name="description" content="Révision du duodénum : fiche illustrée, cartes, quiz, digestion et clinique.">
 <meta name="theme-color" content="#ffffff">
 <script src="../reglages.js?v=39"></script>
 <link rel="manifest" href="../manifest.webmanifest">
@@ -13,32 +13,6 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=60">
 <link rel="stylesheet" href="viscere/style.css?v=11">
-<style>
-/* Digestion › Trajets */
-.tr-src{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.02em;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);vertical-align:.1em;margin-right:4px}
-.tr-src.cpl{background:var(--bg-2);color:var(--muted);border:1px solid var(--line)}
-.tr-choix{margin:12px 0 16px;display:flex;flex-wrap:wrap}
-.tr-choix button{flex:1 1 auto;min-height:44px}
-.tr-grille{display:grid;gap:18px;align-items:start}
-@media(min-width:860px){.tr-grille{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}.tr-carte{position:sticky;top:76px}}
-.tr-carte{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px}
-.tr-carte svg{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
-.tr-carte figcaption{font-size:.85rem;color:var(--muted);text-align:center;margin-top:6px}
-.tr-carte text{stroke:none;fill:var(--muted);font:600 13px/1 Inter,system-ui,sans-serif;text-anchor:middle;transition:fill .25s}
-.tr-carte rect{fill:var(--bg);stroke:var(--line);stroke-width:1.5;transition:fill .25s,stroke .25s}
-.tr-carte .on rect{fill:var(--accent-soft);stroke:var(--accent);stroke-width:2}
-.tr-carte .on text{fill:var(--text)}
-.tr-carte .tr-foie.on rect{stroke-width:3}
-.tr-carte .tr-foie text{font-size:15px;font-weight:700}
-.tr-aretes path{fill:none;stroke:var(--line);stroke-width:2;marker-end:url(#tr-m-off);transition:stroke .25s}
-.tr-aretes path.on{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 5;marker-end:url(#tr-m-on)}
-.tr-aretes path.tr-retour{stroke-dasharray:3 5}
-.tr-mk-on{fill:var(--accent)}.tr-mk-off{fill:var(--line)}
-@media(prefers-reduced-motion:no-preference){html:not([data-anim="off"]) .tr-aretes path.on{animation:tr-flux 1s linear infinite}}
-@keyframes tr-flux{to{stroke-dashoffset:-11}}
-.tr-etapes .pipe{margin-top:0}
-#trajets .stack th[scope=row]{font-weight:700}
-</style>
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -518,114 +492,8 @@
 <div class="legend"><span><i class="sw l0"></i>rien</span><span><i class="sw l1"></i>un peu</span><span><i class="sw l2"></i>beaucoup</span><span><i class="sw l3"></i>l'essentiel</span></div>
 </div>
 <nav class="chips" aria-label="Sections de Digestion">
-<a href="#trajets">Trajets</a><a href="#glucides">Glucides</a><a href="#lipides">Lipides</a><a href="#proteines">Protéines</a><a href="#fibres">Fibres</a><a href="#carboxylation">Carboxylation</a><a href="#lexique">Lexique</a>
+<a href="#glucides">Glucides</a><a href="#lipides">Lipides</a><a href="#proteines">Protéines</a><a href="#fibres">Fibres</a><a href="#carboxylation">Carboxylation</a><a href="#lexique">Lexique</a>
 </nav>
-
-<article class="dbloc" id="trajets">
-<h3>Trajets : du repas aux cellules, en passant par le foie</h3>
-<p class="sub">Le chemin complet de chaque famille de nutriments. Chaque étape indique sa source : <span class="tr-src">Cours</span> pour le cours de viscéral, <span class="tr-src cpl">Complément</span> pour ce qui vient des manuels.</p>
-<div class="seg tr-choix" role="group" aria-label="Nutriment à suivre">
-<button type="button" data-tr="g" aria-pressed="true">Glucides</button><button type="button" data-tr="l" aria-pressed="false">Lipides</button><button type="button" data-tr="p" aria-pressed="false">Protéines</button>
-</div>
-<div class="tr-grille">
-<figure class="tr-carte" data-tr-actif="g">
-<svg viewBox="0 0 360 542" role="img" aria-labelledby="tr-titre-svg">
-<title id="tr-titre-svg">Schéma du trajet : bouche, estomac, duodénum, intestin grêle, puis veine porte et foie, ou lymphe et canal thoracique, jusqu'au sang et aux tissus</title>
-<defs>
-<marker id="tr-m-on" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tr-mk-on" d="M0,0 L10,5 L0,10 Z"/></marker>
-<marker id="tr-m-off" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="tr-mk-off" d="M0,0 L10,5 L0,10 Z"/></marker>
-</defs>
-<g class="tr-aretes">
-<path data-n="g l p" d="M180,42 V60"/>
-<path data-n="g l p" d="M180,96 V114"/>
-<path data-n="g l p" d="M100,133 H113"/>
-<path data-n="l" d="M260,133 H247"/>
-<path data-n="g l p" d="M180,150 V168"/>
-<path data-n="g p" d="M150,204 C150,222 91,214 91,234"/>
-<path data-n="l" d="M210,204 C210,222 269,214 269,234"/>
-<path data-n="g p" d="M91,270 V296"/>
-<path data-n="l" d="M269,270 V296"/>
-<path data-n="g p" d="M91,338 V364"/>
-<path data-n="g p" d="M91,400 C91,420 128,414 140,426"/>
-<path data-n="l" d="M269,332 C269,398 242,408 222,426"/>
-<path data-n="g l p" d="M140,462 C120,480 61,478 61,498"/>
-<path data-n="g l" d="M180,462 V498"/>
-<path data-n="g p" d="M220,462 C240,480 299,478 299,498"/>
-<path data-n="l" class="tr-retour" d="M105,446 C32,452 2,372 14,330"/>
-</g>
-<g class="tr-noeuds">
-<g data-n="g l p"><rect x="115" y="8" width="130" height="34" rx="10"/><text x="180" y="30">Bouche</text></g>
-<g data-n="g l p"><rect x="115" y="62" width="130" height="34" rx="10"/><text x="180" y="84">Estomac</text></g>
-<g data-n="g l p"><rect x="115" y="116" width="130" height="34" rx="10"/><text x="180" y="138">Duodénum</text></g>
-<g data-n="g l p"><rect x="8" y="116" width="92" height="34" rx="10"/><text x="54" y="138">Pancréas</text></g>
-<g data-n="l"><rect x="260" y="116" width="92" height="34" rx="10"/><text x="306" y="138">Bile</text></g>
-<g data-n="g l p"><rect x="115" y="170" width="130" height="34" rx="10"/><text x="180" y="192">Intestin grêle</text></g>
-<g data-n="g p"><rect x="16" y="236" width="150" height="34" rx="10"/><text x="91" y="258">Veine porte</text></g>
-<g data-n="l"><rect x="194" y="236" width="150" height="34" rx="10"/><text x="269" y="258">Lymphe</text></g>
-<g data-n="g l p" class="tr-foie"><rect x="16" y="298" width="150" height="40" rx="12"/><text x="91" y="323">Foie</text></g>
-<g data-n="l"><rect x="194" y="298" width="150" height="34" rx="10"/><text x="269" y="320">Canal thoracique</text></g>
-<g data-n="g p"><rect x="16" y="366" width="150" height="34" rx="10"/><text x="91" y="388">Veine cave inf.</text></g>
-<g data-n="g l p"><rect x="105" y="428" width="150" height="34" rx="10"/><text x="180" y="450">Sang, cœur</text></g>
-<g data-n="g l p"><rect x="4" y="500" width="114" height="34" rx="10"/><text x="61" y="522">Muscles</text></g>
-<g data-n="g l"><rect x="123" y="500" width="114" height="34" rx="10"/><text x="180" y="522">Tissu adipeux</text></g>
-<g data-n="g p"><rect x="242" y="500" width="114" height="34" rx="10"/><text x="299" y="522">Cerveau, organes</text></g>
-</g>
-</svg>
-<figcaption id="tr-leg">Glucides : veine porte, puis foie, puis sang.</figcaption>
-</figure>
-
-<div class="tr-etapes">
-<div data-tr-panneau="g">
-<ol class="pipe">
-<li><span class="ps">Repas</span><div class="pc"><p><span class="tr-src">Cours</span> Amidon des féculents (polysaccharide) et sucres : saccharose = glucose + fructose.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p><span class="tr-src">Cours</span> Les polysaccharides commencent à être coupés en disaccharides.</p></div></li>
-<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><span class="tr-src">Cours</span> Chyme acide → <b>sécrétine</b> → bicarbonates du pancréas : pH neutre. Puis <b>amylase pancréatique</b> : polysaccharides → disaccharides.</p></div></li>
-<li><span class="ps">Grêle</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Bordure en brosse (maltase, saccharase, lactase) → glucose, fructose, galactose : seuls les sucres simples sont absorbés.</p></div></li>
-<li class="abs"><span class="ps">Veine porte</span><div class="pc"><p><span class="tr-src">Cours</span> Les sucres absorbés arrivent au foie par la <b>veine porte</b> (veine mésentérique supérieure + tronc spléno-mésaraïque).</p></div></li>
-<li class="key"><span class="ps">Foie</span><div class="pc"><p><span class="tr-src">Cours</span> <b>Glucose</b> : le foie n'en garde que 5 à 10 g sur 50 g. Glycolyse : Glc → G6P → F6P → F1,6-diP → G3P → pyruvate → acétyl-CoA → ATP.</p><p><span class="tr-src">Cours</span> <b>Fructose</b> : le foie en capte 30 à 40 g sur 50 g. Fru → F1P → G3P, après le frein de la glycolyse ; le surplus devient des triglycérides, exportés en <b>VLDL</b>, et l'AMP produit donne de l'acide urique (<a href="#fructose">les 4 G</a>).</p><p><span class="tr-src cpl">Complément</span> Le glucose en trop est stocké en glycogène dans le foie.</p></div></li>
-<li><span class="ps">Sang</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Veines sus-hépatiques → veine cave inférieure → cœur → circulation générale.</p></div></li>
-<li class="abs"><span class="ps">Tissus</span><div class="pc"><p><span class="tr-src">Cours</span> Le reste du glucose va aux <b>muscles</b> (environ 30 kg).</p><p><span class="tr-src cpl">Complément</span> Le cerveau consomme du glucose en continu ; l'insuline fait entrer le glucose dans les muscles et le tissu adipeux, où l'excès devient de la graisse.</p></div></li>
-</ol>
-</div>
-
-<div data-tr-panneau="l" hidden>
-<ol class="pipe">
-<li><span class="ps">Repas</span><div class="pc"><p><span class="tr-src">Cours</span> Triglycérides (TG) : 1 glycérol + 3 acides gras.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p><span class="tr-src">Cours</span> Encore des triglycérides à la sortie : le chyme est acido-graisseux.</p><p><span class="tr-src cpl">Complément</span> La lipase gastrique en coupe une petite partie.</p></div></li>
-<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><span class="tr-src">Cours</span> Chyme gras → <b>CCK</b> → la vésicule se contracte : la <b>bile</b> (fabriquée par le foie, stockée la nuit dans la vésicule) émulsionne les graisses en fines gouttelettes.</p><p><span class="tr-src">Cours</span> <b>Lipase pancréatique</b> : TG → monoglycérides (MG) + acides gras (AG).</p></div></li>
-<li><span class="ps">Grêle</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Micelles de sels biliaires → entérocyte : les TG y sont reconstruits et emballés dans des <b>chylomicrons</b>.</p></div></li>
-<li class="abs"><span class="ps">Lymphe</span><div class="pc"><p><span class="tr-src">Cours</span> Les lipides partent par les chylomicrons.</p><p><span class="tr-src cpl">Complément</span> Chylifère → lymphe → canal thoracique → sang, sans passer d'abord par le foie. Seuls les acides gras à chaîne courte prennent la veine porte.</p></div></li>
-<li class="abs"><span class="ps">Tissus</span><div class="pc"><p><span class="tr-src">Cours</span> 22 g de lipides (environ 200 kcal) vont au <b>tissu adipeux</b> (environ 10 kg).</p><p><span class="tr-src cpl">Complément</span> La lipoprotéine lipase des capillaires libère les acides gras pour le tissu adipeux (stockage) et les muscles (énergie).</p></div></li>
-<li class="key"><span class="ps">Foie</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Les restes des chylomicrons sont captés par le foie (flèche pointillée), qui réexporte des TG en VLDL.</p><p><span class="tr-src cpl">Complément</span> Les sels biliaires sont réabsorbés dans l'iléon et reviennent au foie par la veine porte : cycle entéro-hépatique.</p></div></li>
-</ol>
-<p class="ecart"><b>À vérifier</b> : le cours cite les acides gras parmi les sources de la néoglucogenèse. Chez l'humain, seul le glycérol des triglycérides peut redevenir du glucose (<a href="#dissocie">Repas sans féculent</a>).</p>
-</div>
-
-<div data-tr-panneau="p" hidden>
-<ol class="pipe">
-<li><span class="ps">Repas</span><div class="pc"><p><span class="tr-src">Cours</span> Protéines : viande, poisson, œufs, laitages, légumineuses.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p><span class="tr-src">Cours</span> <b>Pepsine</b> : protéines → polypeptides.</p></div></li>
-<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><span class="tr-src">Cours</span> <b>Enzymes protéolytiques</b> du pancréas, sorties inactives puis activées en cascade à partir de l'<b>entérokinase</b> : peptides + acides aminés (AA).</p><p class="sub">Ordre de la cascade : écart entre le cours et les manuels, voir <a href="#enzymes">Fiche › Enzymes</a>.</p></div></li>
-<li><span class="ps">Grêle</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Peptidases de la bordure en brosse ; absorption des AA et des di- ou tripeptides.</p></div></li>
-<li class="abs"><span class="ps">Veine porte</span><div class="pc"><p><span class="tr-src">Cours</span> Les acides aminés arrivent au foie par la <b>veine porte</b>.</p></div></li>
-<li class="key"><span class="ps">Foie</span><div class="pc"><p><span class="tr-src">Cours</span> Repas <b>sans glucides</b> : le foie fabrique son glucose à partir des AA (<b>néoglucogenèse</b>). Au moins 75 % des protéines y passent, il en reste 25 % pour construire.</p><p><span class="tr-src">Cours</span> Repas <b>avec un féculent</b> : l'amidon couvre l'énergie du foie, les protéines restent disponibles (<a href="#dissocie">Repas sans féculent</a>).</p><p><span class="tr-src cpl">Complément</span> Le foie fabrique aussi les protéines du plasma (albumine, facteurs de coagulation) et transforme l'azote des AA en <b>urée</b>, éliminée par les reins.</p></div></li>
-<li><span class="ps">Sang</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Veines sus-hépatiques → veine cave inférieure → cœur → circulation générale.</p></div></li>
-<li class="abs"><span class="ps">Tissus</span><div class="pc"><p><span class="tr-src">Cours</span> Les AA restants servent à construire les <b>muscles</b>, le <b>système immunitaire</b> et à fixer le calcium sur l'<b>os</b>.</p><p><span class="tr-src">Cours</span> En cas de manque répété : fonte musculaire, baisse de l'immunité, ostéoporose, fatigue chronique.</p></div></li>
-</ol>
-</div>
-</div>
-</div>
-
-<h4>Les trois trajets en un coup d'œil</h4>
-<div class="tdefil"><table class="stack"><thead><tr><th></th><th>Glucides</th><th>Lipides</th><th>Protéines</th></tr></thead><tbody>
-<tr><th scope="row">Coupés dans le duodénum par</th><td data-l="Glucides">amylase pancréatique</td><td data-l="Lipides">bile (CCK) + lipase pancréatique</td><td data-l="Protéines">enzymes protéolytiques (entérokinase)</td></tr>
-<tr><th scope="row">Forme absorbée</th><td data-l="Glucides">sucres simples</td><td data-l="Lipides">MG + AG, puis chylomicrons</td><td data-l="Protéines">acides aminés, di- et tripeptides</td></tr>
-<tr><th scope="row">Sortie de l'intestin</th><td data-l="Glucides"><b>veine porte</b></td><td data-l="Lipides"><b>lymphe</b></td><td data-l="Protéines"><b>veine porte</b></td></tr>
-<tr><th scope="row">Au foie</th><td data-l="Glucides">glucose : 5 à 10 g sur 50 g · fructose : 30 à 40 g sur 50 g</td><td data-l="Lipides">pas d'abord : seulement les restes des chylomicrons</td><td data-l="Protéines">néoglucogenèse si le repas n'a pas de glucides</td></tr>
-<tr><th scope="row">Destination</th><td data-l="Glucides">muscles, cerveau</td><td data-l="Lipides">tissu adipeux, muscles</td><td data-l="Protéines">muscles, immunité, os</td></tr>
-</tbody></table></div>
-<p class="tip"><b>Moyen mnémotechnique</b> : ce qui se dissout dans l'eau prend la <b>Porte</b> (sucres, acides aminés) ; le gras prend la <b>Lymphe</b> et contourne le foie.</p>
-</article>
 
 <article class="dbloc" id="glucides">
 <h3>Glucides : coupés jusqu'aux sucres simples, les seuls absorbés</h3>
@@ -899,23 +767,6 @@
 </main>
 </div>
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
-<script>
-/* Digestion › Trajets : choix du nutriment, schéma mis en valeur */
-(function () {
-  const art = document.getElementById("trajets"); if (!art) return;
-  const LEG = { g: "Glucides : veine porte, foie, puis sang.", l: "Lipides : lymphe et canal thoracique, sans passer d'abord par le foie.", p: "Protéines : veine porte, foie, puis sang." };
-  const choisir = (n) => {
-    art.querySelectorAll("[data-tr]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.tr === n)));
-    art.querySelectorAll("[data-tr-panneau]").forEach((p) => { p.hidden = p.dataset.trPanneau !== n; });
-    art.querySelectorAll("svg [data-n]").forEach((e) => e.classList.toggle("on", e.dataset.n.split(" ").includes(n)));
-    document.getElementById("tr-leg").textContent = LEG[n];
-    try { localStorage.setItem("duodenum-trajet", n); } catch (e) {}
-  };
-  art.querySelector(".tr-choix").addEventListener("click", (e) => { const b = e.target.closest("[data-tr]"); if (b) choisir(b.dataset.tr); });
-  let n = "g"; try { n = localStorage.getItem("duodenum-trajet") || "g"; } catch (e) {}
-  choisir(LEG[n] ? n : "g");
-})();
-</script>
 <script src="duodenum/donnees.js?v=3"></script>
 <script>window.MODULE = window.DUODENUM;</script>
 <script src="viscere/moteur.js?v=8"></script>
