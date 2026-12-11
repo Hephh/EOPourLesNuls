@@ -632,14 +632,15 @@ dl.pos dd{margin:0}
 .tj-bille circle{fill:var(--nut);stroke:var(--surface);stroke-width:1.5;transition:r .4s}
 /* panneau d'explication */
 .tj-panneau{display:grid;gap:10px}
-.tj-carte{border-radius:14px;padding:12px 14px;background:var(--bg-2);border-left:4px solid var(--nut);min-height:8.5em}
+.tj-carte{position:relative;border-radius:14px;padding:12px 14px 12px 20px;background:var(--bg-2);min-height:8.5em}
+.tj-carte::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;width:4px;border-radius:2px;background:var(--nut)}
 .tj-carte p{margin:0}
 .tj-lieu{font-weight:700;color:var(--text);font-size:1.05rem}
 .tj-lieu span{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:2px}
 .tj-t{font-weight:600;margin:4px 0 4px!important}
 .tj-x{font-size:.92rem;line-height:1.5;color:var(--text)}
 .tj-points{display:flex;flex-wrap:wrap;gap:0;justify-content:center}
-.tj-pt{width:44px;height:36px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}
+.tj-pt{width:32px;height:40px;display:grid;place-items:center;border:0;background:none;cursor:pointer;padding:0}
 .tj-pt span{width:10px;height:10px;border-radius:50%;background:var(--line);transition:transform .2s,background .2s}
 .tj-pt.vu span{background:color-mix(in srgb,var(--nut) 45%,var(--surface))}
 .tj-pt.ici span{background:var(--nut);transform:scale(1.4)}

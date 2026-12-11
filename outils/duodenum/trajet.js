@@ -128,7 +128,8 @@
     allumer(e.on);
     svg.querySelectorAll("[data-sortie]").forEach((p) => p.classList.toggle("on", p.dataset.sortie === e.s));
     aller(e, vite || e.reste);
-    carte.innerHTML = `<p class="tj-lieu"><span>Étape ${i + 1} sur ${liste.length}</span>${e.lieu}</p><p class="tj-t">${e.t}</p><p class="tj-x">${e.x}</p>`;
+    const ins = (t) => t.replace(/ ([;:!?])/g, "\u00a0$1"); /* pas de « ; » ni de « : » en début de ligne */
+    carte.innerHTML = `<p class="tj-lieu"><span>Étape ${i + 1} sur ${liste.length}</span>${e.lieu}</p><p class="tj-t">${ins(e.t)}</p><p class="tj-x">${ins(e.x)}</p>`;
     points.innerHTML = liste.map((x, j) => `<button type="button" class="tj-pt${j === i ? " ici" : j < i ? " vu" : ""}" data-i="${j}" aria-label="Étape ${j + 1} : ${x.lieu}"${j === i ? ' aria-current="step"' : ""}><span></span></button>`).join("");
     prec.disabled = i === 0;
     suiv.disabled = i === liste.length - 1;
