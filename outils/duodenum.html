@@ -15,6 +15,8 @@
 <link rel="stylesheet" href="viscere/style.css?v=11">
 <style>
 /* Digestion › Trajets */
+.tr-src{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.02em;padding:1px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);vertical-align:.1em;margin-right:4px}
+.tr-src.cpl{background:var(--bg-2);color:var(--muted);border:1px solid var(--line)}
 .tr-choix{margin:12px 0 16px;display:flex;flex-wrap:wrap}
 .tr-choix button{flex:1 1 auto;min-height:44px}
 .tr-grille{display:grid;gap:18px;align-items:start}
@@ -520,8 +522,8 @@
 </nav>
 
 <article class="dbloc" id="trajets">
-<h3>Trajet des glucides, des lipides et des protéines</h3>
-<p class="sub">Du repas aux tissus, en passant par le foie. Texte du cours de viscéral ; compléments des manuels en gris.</p>
+<h3>Trajets : du repas aux cellules, en passant par le foie</h3>
+<p class="sub">Le chemin complet de chaque famille de nutriments. Chaque étape indique sa source : <span class="tr-src">Cours</span> pour le cours de viscéral, <span class="tr-src cpl">Complément</span> pour ce qui vient des manuels.</p>
 <div class="seg tr-choix" role="group" aria-label="Nutriment à suivre">
 <button type="button" data-tr="g" aria-pressed="true">Glucides</button><button type="button" data-tr="l" aria-pressed="false">Lipides</button><button type="button" data-tr="p" aria-pressed="false">Protéines</button>
 </div>
@@ -575,40 +577,40 @@
 <div class="tr-etapes">
 <div data-tr-panneau="g">
 <ol class="pipe">
-<li><span class="ps">Repas</span><div class="pc"><p>Amidon des féculents (polysaccharide) et sucres : saccharose = glucose + fructose.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p>Les polysaccharides commencent à être coupés en disaccharides.</p></div></li>
-<li class="key"><span class="ps">Duodénum</span><div class="pc"><p>Chyme acide → <b>sécrétine</b> → bicarbonates du pancréas : pH neutre. Puis <b>amylase pancréatique</b> : polysaccharides → disaccharides.</p></div></li>
-<li><span class="ps">Grêle</span><div class="pc"><p class="sub">Complément : bordure en brosse (maltase, saccharase, lactase) → glucose, fructose, galactose : seuls les sucres simples sont absorbés.</p></div></li>
-<li class="abs"><span class="ps">Veine porte</span><div class="pc"><p>Les sucres absorbés arrivent au foie par la <b>veine porte</b> (veine mésentérique supérieure + tronc spléno-mésaraïque).</p></div></li>
-<li class="key"><span class="ps">Foie</span><div class="pc"><p><b>Glucose</b> : le foie n'en garde que 5 à 10 g sur 50 g. Glycolyse : Glc → G6P → F6P → F1,6-diP → G3P → pyruvate → acétyl-CoA → ATP.</p><p><b>Fructose</b> : le foie en capte 30 à 40 g sur 50 g. Fru → F1P → G3P, après le frein de la glycolyse ; le surplus devient des triglycérides, exportés en <b>VLDL</b>, et l'AMP produit donne de l'acide urique (<a href="#fructose">les 4 G</a>).</p><p class="sub">Complément : le glucose en trop est stocké en glycogène dans le foie.</p></div></li>
-<li><span class="ps">Sang</span><div class="pc"><p class="sub">Complément : veines sus-hépatiques → veine cave inférieure → cœur → circulation générale.</p></div></li>
-<li class="abs"><span class="ps">Tissus</span><div class="pc"><p>Le reste du glucose va aux <b>muscles</b> (environ 30 kg).</p><p class="sub">Complément : le cerveau consomme du glucose en continu ; l'insuline fait entrer le glucose dans les muscles et le tissu adipeux, où l'excès devient de la graisse.</p></div></li>
+<li><span class="ps">Repas</span><div class="pc"><p><span class="tr-src">Cours</span> Amidon des féculents (polysaccharide) et sucres : saccharose = glucose + fructose.</p></div></li>
+<li><span class="ps">Estomac</span><div class="pc"><p><span class="tr-src">Cours</span> Les polysaccharides commencent à être coupés en disaccharides.</p></div></li>
+<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><span class="tr-src">Cours</span> Chyme acide → <b>sécrétine</b> → bicarbonates du pancréas : pH neutre. Puis <b>amylase pancréatique</b> : polysaccharides → disaccharides.</p></div></li>
+<li><span class="ps">Grêle</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Bordure en brosse (maltase, saccharase, lactase) → glucose, fructose, galactose : seuls les sucres simples sont absorbés.</p></div></li>
+<li class="abs"><span class="ps">Veine porte</span><div class="pc"><p><span class="tr-src">Cours</span> Les sucres absorbés arrivent au foie par la <b>veine porte</b> (veine mésentérique supérieure + tronc spléno-mésaraïque).</p></div></li>
+<li class="key"><span class="ps">Foie</span><div class="pc"><p><span class="tr-src">Cours</span> <b>Glucose</b> : le foie n'en garde que 5 à 10 g sur 50 g. Glycolyse : Glc → G6P → F6P → F1,6-diP → G3P → pyruvate → acétyl-CoA → ATP.</p><p><span class="tr-src">Cours</span> <b>Fructose</b> : le foie en capte 30 à 40 g sur 50 g. Fru → F1P → G3P, après le frein de la glycolyse ; le surplus devient des triglycérides, exportés en <b>VLDL</b>, et l'AMP produit donne de l'acide urique (<a href="#fructose">les 4 G</a>).</p><p><span class="tr-src cpl">Complément</span> Le glucose en trop est stocké en glycogène dans le foie.</p></div></li>
+<li><span class="ps">Sang</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Veines sus-hépatiques → veine cave inférieure → cœur → circulation générale.</p></div></li>
+<li class="abs"><span class="ps">Tissus</span><div class="pc"><p><span class="tr-src">Cours</span> Le reste du glucose va aux <b>muscles</b> (environ 30 kg).</p><p><span class="tr-src cpl">Complément</span> Le cerveau consomme du glucose en continu ; l'insuline fait entrer le glucose dans les muscles et le tissu adipeux, où l'excès devient de la graisse.</p></div></li>
 </ol>
 </div>
 
 <div data-tr-panneau="l" hidden>
 <ol class="pipe">
-<li><span class="ps">Repas</span><div class="pc"><p>Triglycérides (TG) : 1 glycérol + 3 acides gras.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p>Encore des triglycérides à la sortie : le chyme est acido-graisseux.</p><p class="sub">Complément : la lipase gastrique en coupe une petite partie.</p></div></li>
-<li class="key"><span class="ps">Duodénum</span><div class="pc"><p>Chyme gras → <b>CCK</b> → la vésicule se contracte : la <b>bile</b> (fabriquée par le foie, stockée la nuit dans la vésicule) émulsionne les graisses en fines gouttelettes.</p><p><b>Lipase pancréatique</b> : TG → monoglycérides (MG) + acides gras (AG).</p></div></li>
-<li><span class="ps">Grêle</span><div class="pc"><p class="sub">Complément : micelles de sels biliaires → entérocyte : les TG y sont reconstruits et emballés dans des <b>chylomicrons</b>.</p></div></li>
-<li class="abs"><span class="ps">Lymphe</span><div class="pc"><p>Les lipides partent par les chylomicrons.</p><p class="sub">Complément : chylifère → lymphe → canal thoracique → sang, sans passer d'abord par le foie. Seuls les acides gras à chaîne courte prennent la veine porte.</p></div></li>
-<li class="abs"><span class="ps">Tissus</span><div class="pc"><p>22 g de lipides (environ 200 kcal) vont au <b>tissu adipeux</b> (environ 10 kg).</p><p class="sub">Complément : la lipoprotéine lipase des capillaires libère les acides gras pour le tissu adipeux (stockage) et les muscles (énergie).</p></div></li>
-<li class="key"><span class="ps">Foie</span><div class="pc"><p class="sub">Complément : les restes des chylomicrons sont captés par le foie (flèche pointillée), qui réexporte des TG en VLDL.</p><p class="sub">Complément : les sels biliaires sont réabsorbés dans l'iléon et reviennent au foie par la veine porte : cycle entéro-hépatique.</p></div></li>
+<li><span class="ps">Repas</span><div class="pc"><p><span class="tr-src">Cours</span> Triglycérides (TG) : 1 glycérol + 3 acides gras.</p></div></li>
+<li><span class="ps">Estomac</span><div class="pc"><p><span class="tr-src">Cours</span> Encore des triglycérides à la sortie : le chyme est acido-graisseux.</p><p><span class="tr-src cpl">Complément</span> La lipase gastrique en coupe une petite partie.</p></div></li>
+<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><span class="tr-src">Cours</span> Chyme gras → <b>CCK</b> → la vésicule se contracte : la <b>bile</b> (fabriquée par le foie, stockée la nuit dans la vésicule) émulsionne les graisses en fines gouttelettes.</p><p><span class="tr-src">Cours</span> <b>Lipase pancréatique</b> : TG → monoglycérides (MG) + acides gras (AG).</p></div></li>
+<li><span class="ps">Grêle</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Micelles de sels biliaires → entérocyte : les TG y sont reconstruits et emballés dans des <b>chylomicrons</b>.</p></div></li>
+<li class="abs"><span class="ps">Lymphe</span><div class="pc"><p><span class="tr-src">Cours</span> Les lipides partent par les chylomicrons.</p><p><span class="tr-src cpl">Complément</span> Chylifère → lymphe → canal thoracique → sang, sans passer d'abord par le foie. Seuls les acides gras à chaîne courte prennent la veine porte.</p></div></li>
+<li class="abs"><span class="ps">Tissus</span><div class="pc"><p><span class="tr-src">Cours</span> 22 g de lipides (environ 200 kcal) vont au <b>tissu adipeux</b> (environ 10 kg).</p><p><span class="tr-src cpl">Complément</span> La lipoprotéine lipase des capillaires libère les acides gras pour le tissu adipeux (stockage) et les muscles (énergie).</p></div></li>
+<li class="key"><span class="ps">Foie</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Les restes des chylomicrons sont captés par le foie (flèche pointillée), qui réexporte des TG en VLDL.</p><p><span class="tr-src cpl">Complément</span> Les sels biliaires sont réabsorbés dans l'iléon et reviennent au foie par la veine porte : cycle entéro-hépatique.</p></div></li>
 </ol>
 <p class="ecart"><b>À vérifier</b> : le cours cite les acides gras parmi les sources de la néoglucogenèse. Chez l'humain, seul le glycérol des triglycérides peut redevenir du glucose (<a href="#dissocie">Repas sans féculent</a>).</p>
 </div>
 
 <div data-tr-panneau="p" hidden>
 <ol class="pipe">
-<li><span class="ps">Repas</span><div class="pc"><p>Protéines : viande, poisson, œufs, laitages, légumineuses.</p></div></li>
-<li><span class="ps">Estomac</span><div class="pc"><p><b>Pepsine</b> : protéines → polypeptides.</p></div></li>
-<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><b>Enzymes protéolytiques</b> du pancréas, sorties inactives puis activées en cascade à partir de l'<b>entérokinase</b> : peptides + acides aminés (AA).</p><p class="sub">Ordre de la cascade : écart entre le cours et les manuels, voir <a href="#enzymes">Fiche › Enzymes</a>.</p></div></li>
-<li><span class="ps">Grêle</span><div class="pc"><p class="sub">Complément : peptidases de la bordure en brosse ; absorption des AA et des di- ou tripeptides.</p></div></li>
-<li class="abs"><span class="ps">Veine porte</span><div class="pc"><p>Les acides aminés arrivent au foie par la <b>veine porte</b>.</p></div></li>
-<li class="key"><span class="ps">Foie</span><div class="pc"><p>Repas <b>sans glucides</b> : le foie fabrique son glucose à partir des AA (<b>néoglucogenèse</b>). Au moins 75 % des protéines y passent, il en reste 25 % pour construire.</p><p>Repas <b>avec un féculent</b> : l'amidon couvre l'énergie du foie, les protéines restent disponibles (<a href="#dissocie">Repas sans féculent</a>).</p><p class="sub">Complément : le foie fabrique aussi les protéines du plasma (albumine, facteurs de coagulation) et transforme l'azote des AA en <b>urée</b>, éliminée par les reins.</p></div></li>
-<li><span class="ps">Sang</span><div class="pc"><p class="sub">Complément : veines sus-hépatiques → veine cave inférieure → cœur → circulation générale.</p></div></li>
-<li class="abs"><span class="ps">Tissus</span><div class="pc"><p>Les AA restants servent à construire les <b>muscles</b>, le <b>système immunitaire</b> et à fixer le calcium sur l'<b>os</b>.</p><p>En cas de manque répété : fonte musculaire, baisse de l'immunité, ostéoporose, fatigue chronique.</p></div></li>
+<li><span class="ps">Repas</span><div class="pc"><p><span class="tr-src">Cours</span> Protéines : viande, poisson, œufs, laitages, légumineuses.</p></div></li>
+<li><span class="ps">Estomac</span><div class="pc"><p><span class="tr-src">Cours</span> <b>Pepsine</b> : protéines → polypeptides.</p></div></li>
+<li class="key"><span class="ps">Duodénum</span><div class="pc"><p><span class="tr-src">Cours</span> <b>Enzymes protéolytiques</b> du pancréas, sorties inactives puis activées en cascade à partir de l'<b>entérokinase</b> : peptides + acides aminés (AA).</p><p class="sub">Ordre de la cascade : écart entre le cours et les manuels, voir <a href="#enzymes">Fiche › Enzymes</a>.</p></div></li>
+<li><span class="ps">Grêle</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Peptidases de la bordure en brosse ; absorption des AA et des di- ou tripeptides.</p></div></li>
+<li class="abs"><span class="ps">Veine porte</span><div class="pc"><p><span class="tr-src">Cours</span> Les acides aminés arrivent au foie par la <b>veine porte</b>.</p></div></li>
+<li class="key"><span class="ps">Foie</span><div class="pc"><p><span class="tr-src">Cours</span> Repas <b>sans glucides</b> : le foie fabrique son glucose à partir des AA (<b>néoglucogenèse</b>). Au moins 75 % des protéines y passent, il en reste 25 % pour construire.</p><p><span class="tr-src">Cours</span> Repas <b>avec un féculent</b> : l'amidon couvre l'énergie du foie, les protéines restent disponibles (<a href="#dissocie">Repas sans féculent</a>).</p><p><span class="tr-src cpl">Complément</span> Le foie fabrique aussi les protéines du plasma (albumine, facteurs de coagulation) et transforme l'azote des AA en <b>urée</b>, éliminée par les reins.</p></div></li>
+<li><span class="ps">Sang</span><div class="pc"><p><span class="tr-src cpl">Complément</span> Veines sus-hépatiques → veine cave inférieure → cœur → circulation générale.</p></div></li>
+<li class="abs"><span class="ps">Tissus</span><div class="pc"><p><span class="tr-src">Cours</span> Les AA restants servent à construire les <b>muscles</b>, le <b>système immunitaire</b> et à fixer le calcium sur l'<b>os</b>.</p><p><span class="tr-src">Cours</span> En cas de manque répété : fonte musculaire, baisse de l'immunité, ostéoporose, fatigue chronique.</p></div></li>
 </ol>
 </div>
 </div>
