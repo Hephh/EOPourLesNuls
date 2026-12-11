@@ -561,7 +561,8 @@
 </div>
 </div>
 </div>
-<article class="dbloc" id="planches">
+<article class="dbloc" id="planches" hidden data-admin>
+<p class="sur">Visible par l'administrateur seulement</p>
 <h3>Planches : les organes du trajet</h3>
 <div class="pl-grille">
 <figure class="pl-fig">
@@ -575,7 +576,7 @@
 </div>
 </article>
 <nav class="chips" aria-label="Sections de Digestion">
-<a href="#trajet">Trajet animé</a><a href="#planches">Planches</a><a href="#glucides">Glucides</a><a href="#lipides">Lipides</a><a href="#proteines">Protéines</a><a href="#fibres">Fibres</a><a href="#carboxylation">Carboxylation</a><a href="#lexique">Lexique</a>
+<a href="#trajet">Trajet animé</a><a href="#planches" hidden data-admin>Planches</a><a href="#glucides">Glucides</a><a href="#lipides">Lipides</a><a href="#proteines">Protéines</a><a href="#fibres">Fibres</a><a href="#carboxylation">Carboxylation</a><a href="#lexique">Lexique</a>
 </nav>
 
 <article class="dbloc" id="glucides">
@@ -862,6 +863,8 @@ window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 // Progression synchronisée : un état plus récent venant du compte est repris par le module
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
+// Planches de Digestion : en validation, visibles par l'administrateur seulement
+Compte.estAdmin().then((ok) => { if (ok) document.querySelectorAll("[data-admin]").forEach((el) => { el.hidden = false; }); }).catch(() => {});
 </script>
 </body>
 </html>
