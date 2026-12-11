@@ -27,43 +27,42 @@
   /* étapes : où (station ou sortie), lieu affiché, titre, texte, organes allumés, nombre de fragments de la bille */
   const E = {
     glucides: [
-      { a: "bouche", lieu: "Bouche", t: "Amylase salivaire", x: "Amidon → maltose et petits fragments (dextrines). Action brève et limitée.", on: ["saliv"], n: 2 },
+      { a: "bouche", lieu: "Bouche", t: "Amylase salivaire", x: "Amidon → maltose et dextrines. Action brève.", on: ["saliv"], n: 2 },
       { a: "estomac", lieu: "Estomac", t: "Aucune enzyme pour les sucres", x: "L'acidité inactive l'amylase salivaire.", on: ["estomac"], n: 2 },
-      { a: "duodenum", lieu: "Duodénum", t: "Amylase pancréatique", x: "Versée par le pancréas au niveau de la papille. Amidon restant → disaccharides (maltose) et petits fragments.", on: ["panc", "wirsung"], n: 5 },
-      { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : maltase, saccharase, lactase", x: "Maltose → glucose + glucose · saccharose → glucose + fructose · lactose → glucose + galactose.", on: ["grele"], n: 8 },
-      { s: "porte", lieu: "Vers le sang", t: "Veines de l'intestin → veine mésentérique supérieure → veine porte → foie", x: "Glucose et galactose entrent avec le sodium (SGLT1), le fructose par GLUT5 ; tous ressortent par GLUT2, puis rejoignent le foie par la veine porte.", on: ["porte", "foie"], n: 8 },
-      { s: "porte", reste: 1, lieu: "Foie", t: "Stockage et transformation", x: "Le foie retient une grande partie du glucose : stocké en glycogène (glycogenèse, favorisée par l'insuline), dégradé par la glycolyse, ou transformé en acides gras quand il est en excès. Fructose et galactose y sont convertis en dérivés du glucose.", on: ["foie"], n: 8 },
-      { s: "general", lieu: "Retour au cœur", t: "Veines hépatiques → veine cave inférieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche", x: "Passage par les poumons (petite circulation) : le sang se charge en oxygène avant de revenir au cœur gauche.", on: ["coeur"], n: 8 },
-      { s: "arteres", lieu: "Circulation artérielle", t: "Oreillette gauche → ventricule gauche → aorte → crosse de l'aorte → aorte thoracique → aorte abdominale → artères des organes → capillaires", x: "Le ventricule gauche éjecte le sang dans l'aorte ; les artères le distribuent à tous les organes. Dans les capillaires, le glucose passe aux cellules : muscles et tissu adipeux sous l'effet de l'insuline (GLUT4), cerveau en continu. Entre les repas, le foie libère du glucose à partir de son glycogène (glycogénolyse).", on: ["coeur", "arteres"], n: 8 },
+      { a: "duodenum", lieu: "Duodénum", t: "Amylase pancréatique", x: "Amidon restant → maltose et petits fragments.", on: ["panc", "wirsung"], n: 5 },
+      { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : maltase, saccharase, lactase", x: "Disaccharides → glucose, fructose, galactose.", on: ["grele"], n: 8 },
+      { s: "porte", lieu: "Vers le foie", t: "Veines de l'intestin → veine mésentérique supérieure → veine porte → foie", x: "Absorption : SGLT1, GLUT5, puis GLUT2.", on: ["porte", "foie"], n: 8 },
+      { s: "porte", reste: 1, lieu: "Foie", t: "Stockage du glucose", x: "Glycogène (glycogenèse, sous insuline) ; excès → acides gras.", on: ["foie"], n: 8 },
+      { s: "general", lieu: "Retour au cœur", t: "Veines hépatiques → veine cave inférieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche", x: "Passage par les poumons (petite circulation).", on: ["coeur"], n: 8 },
+      { s: "arteres", lieu: "Circulation artérielle", t: "Oreillette gauche → ventricule gauche → aorte → crosse de l'aorte → aorte thoracique → aorte abdominale → artères des organes", x: "Le glucose est distribué à toutes les cellules.", on: ["coeur", "arteres"], n: 8 },
     ],
     lipides: [
       { a: "bouche", lieu: "Bouche", t: "Lipase linguale", x: "Rôle minime chez l'adulte.", on: [], n: 1 },
-      { a: "estomac", lieu: "Estomac", t: "Lipase gastrique", x: "Commence à couper les triglycérides ; le brassage réalise une première émulsion.", on: ["estomac"], n: 2 },
-      { a: "duodenum", lieu: "Duodénum", t: "Bile, puis lipase pancréatique", x: "La bile (foie, stockée dans la vésicule, libérée sous l'effet de la CCK) émulsionne : les grosses gouttes deviennent de fines gouttelettes. Lipase pancréatique + colipase : TG → 2-monoglycéride + 2 acides gras.", on: ["vb", "bile", "panc", "wirsung"], n: 6 },
-      { a: "jejunum", lieu: "Jéjunum", t: "Micelles, puis chylomicrons", x: "Les sels biliaires transportent les produits de digestion jusqu'à l'entérocyte, où les TG sont reconstruits puis intégrés aux chylomicrons.", on: ["grele"], n: 8 },
-      { a: "ileon", lieu: "Iléon", t: "Retour des sels biliaires", x: "Les sels biliaires sont réabsorbés et retournent au foie (cycle entéro-hépatique).", on: ["grele", "foie"], n: 8 },
-      { s: "lymphe", lieu: "Vers le sang", t: "Chylifère → vaisseaux lymphatiques → citerne du chyle (de Pecquet) → canal thoracique", x: "Les chylomicrons passent dans la lymphe, sans passer par le foie. Les acides gras à chaîne courte, eux, rejoignent directement la veine porte.", on: ["lymphe"], n: 8 },
-      { s: "thoracique", lieu: "Retour au cœur", t: "Canal thoracique → veine sous-clavière gauche → tronc veineux brachiocéphalique gauche → veine cave supérieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche", x: "Les chylomicrons entrent dans le sang veineux près du cœur, sans être passés par le foie.", on: ["lymphe", "coeur"], n: 8 },
-      { s: "arteres", lieu: "Circulation artérielle", t: "Oreillette gauche → ventricule gauche → aorte → crosse de l'aorte → aorte thoracique → aorte abdominale → artères des organes → capillaires", x: "L'aorte et les artères conduisent les chylomicrons jusqu'aux capillaires de tous les tissus, en particulier du tissu adipeux et des muscles.", on: ["coeur", "arteres"], n: 8 },
-      { s: "arteres", reste: 1, lieu: "Tissu adipeux et muscles", t: "Lipoprotéine lipase", x: "Dans les capillaires, la lipoprotéine lipase coupe les triglycérides des chylomicrons : les acides gras entrent dans les cellules, mis en réserve (tissu adipeux) ou utilisés pour l'énergie (muscles, cœur).", on: ["lymphe"], n: 8 },
-      { s: "retour", lieu: "Foie", t: "Aorte abdominale → tronc cœliaque → artère hépatique commune → artère hépatique propre → foie", x: "Restes de chylomicrons : les chylomicrons appauvris (remnants) sont captés par le foie, qui renvoie ensuite des lipides vers les tissus sous forme de VLDL. Trajet complet depuis le canal thoracique : veine sous-clavière gauche → tronc veineux brachiocéphalique gauche → veine cave supérieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche → ventricule gauche → aorte → crosse de l'aorte → aorte thoracique → aorte abdominale → tronc cœliaque → artère hépatique commune → artère hépatique propre → foie.", on: ["foie"], n: 8 },
+      { a: "estomac", lieu: "Estomac", t: "Lipase gastrique", x: "Début de la digestion des triglycérides, première émulsion.", on: ["estomac"], n: 2 },
+      { a: "duodenum", lieu: "Duodénum", t: "Bile, puis lipase pancréatique", x: "La bile émulsionne ; lipase + colipase : TG → 2-monoglycéride + 2 acides gras.", on: ["vb", "bile", "panc", "wirsung"], n: 6 },
+      { a: "jejunum", lieu: "Jéjunum", t: "Micelles, puis chylomicrons", x: "Dans l'entérocyte, les TG sont reconstruits et emballés en chylomicrons.", on: ["grele"], n: 8 },
+      { a: "ileon", lieu: "Iléon", t: "Retour des sels biliaires", x: "Réabsorbés, ils retournent au foie (cycle entéro-hépatique).", on: ["grele", "foie"], n: 8 },
+      { s: "lymphe", lieu: "Lymphe", t: "Chylifère → vaisseaux lymphatiques → citerne du chyle (de Pecquet) → canal thoracique", x: "Les chylomicrons ne passent pas par la veine porte.", on: ["lymphe"], n: 8 },
+      { s: "thoracique", lieu: "Retour au cœur", t: "Canal thoracique → veine sous-clavière gauche → tronc veineux brachiocéphalique gauche → veine cave supérieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche", x: "Passage par les poumons (petite circulation).", on: ["lymphe", "coeur"], n: 8 },
+      { s: "arteres", lieu: "Circulation artérielle", t: "Oreillette gauche → ventricule gauche → aorte → crosse de l'aorte → aorte thoracique → aorte abdominale", x: "Les chylomicrons circulent dans tout l'organisme.", on: ["coeur", "arteres"], n: 8 },
+      { s: "retour", lieu: "Foie", t: "Aorte abdominale → tronc cœliaque → artère hépatique commune → artère hépatique propre → foie", x: "Le foie capte les restes de chylomicrons.", on: ["foie"], n: 8 },
     ],
     proteines: [
       { a: "bouche", lieu: "Bouche", t: "Aucune action chimique", x: "Seulement la mastication.", on: [], n: 1 },
-      { a: "estomac", lieu: "Estomac", t: "HCl et pepsine", x: "L'HCl (cellules pariétales) déplie les protéines et active le pepsinogène. Pepsine : protéines → polypeptides.", on: ["estomac"], n: 3 },
-      { a: "duodenum", lieu: "Duodénum", t: "Protéases pancréatiques", x: "Entérokinase → trypsine, qui active chymotrypsine, élastase et carboxypeptidases (version des manuels ; voir la fiche pour celle du cours). Polypeptides → petits peptides + acides aminés.", on: ["panc", "wirsung"], n: 6 },
-      { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : aminopeptidases, dipeptidases", x: "→ acides aminés, di- et tripeptides.", on: ["grele"], n: 8 },
-      { s: "porte", lieu: "Vers le sang", t: "Veines de l'intestin → veine mésentérique supérieure → veine porte → foie", x: "Acides aminés (transporteurs couplés au sodium) et di/tripeptides (PepT1) → veine porte → foie.", on: ["porte", "foie"], n: 8 },
-      { s: "porte", reste: 1, lieu: "Foie", t: "Tri des acides aminés", x: "Le foie fabrique les protéines du plasma (albumine, facteurs de la coagulation). L'excès d'acides aminés est désaminé : l'ammoniac devient de l'urée, éliminée par les reins ; le reste de la molécule sert à la néoglucogenèse ou est mis en réserve.", on: ["foie"], n: 8 },
-      { s: "general", lieu: "Retour au cœur", t: "Veines hépatiques → veine cave inférieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche", x: "Passage par les poumons (petite circulation) : le sang se charge en oxygène avant de revenir au cœur gauche.", on: ["coeur"], n: 8 },
-      { s: "arteres", lieu: "Circulation artérielle", t: "Oreillette gauche → ventricule gauche → aorte → crosse de l'aorte → aorte thoracique → aorte abdominale → artères des organes → capillaires", x: "Les artères distribuent les acides aminés à tous les organes ; dans les capillaires, ils passent aux cellules, qui en fabriquent leurs protéines (muscles, enzymes, hormones, anticorps). L'organisme ne les stocke pas : le surplus est dégradé.", on: ["coeur", "arteres"], n: 8 },
+      { a: "estomac", lieu: "Estomac", t: "HCl et pepsine", x: "Protéines → polypeptides.", on: ["estomac"], n: 3 },
+      { a: "duodenum", lieu: "Duodénum", t: "Protéases pancréatiques", x: "Trypsine, chymotrypsine… Polypeptides → petits peptides + acides aminés.", on: ["panc", "wirsung"], n: 6 },
+      { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : peptidases", x: "→ acides aminés, di- et tripeptides.", on: ["grele"], n: 8 },
+      { s: "porte", lieu: "Vers le foie", t: "Veines de l'intestin → veine mésentérique supérieure → veine porte → foie", x: "Absorption couplée au sodium (et PepT1).", on: ["porte", "foie"], n: 8 },
+      { s: "porte", reste: 1, lieu: "Foie", t: "Tri des acides aminés", x: "Protéines du plasma (albumine) ; excès → urée.", on: ["foie"], n: 8 },
+      { s: "general", lieu: "Retour au cœur", t: "Veines hépatiques → veine cave inférieure → oreillette droite → ventricule droit → tronc pulmonaire → artères pulmonaires → poumons → veines pulmonaires → oreillette gauche", x: "Passage par les poumons (petite circulation).", on: ["coeur"], n: 8 },
+      { s: "arteres", lieu: "Circulation artérielle", t: "Oreillette gauche → ventricule gauche → aorte → crosse de l'aorte → aorte thoracique → aorte abdominale → artères des organes", x: "Les acides aminés sont distribués à toutes les cellules.", on: ["coeur", "arteres"], n: 8 },
     ],
     fibres: [
-      { a: "bouche", lieu: "Bouche", t: "Seulement mâchées", x: "Aucune enzyme humaine ne sait couper les fibres.", on: [], n: 1 },
-      { a: "ileon", lieu: "Estomac → grêle", t: "Traversée intacte", x: "Ni l'acide, ni les enzymes du pancréas, ni la bordure en brosse ne les dégradent.", on: [], n: 1 },
-      { a: "colon", lieu: "Côlon", t: "Fermentation par le microbiote", x: "Fibres solubles (pectines, inuline…) → acides gras à chaîne courte (acétate, propionate, butyrate) + gaz. Fibres insolubles (cellulose…) : retiennent l'eau, augmentent le volume des selles et accélèrent le transit.", on: ["colon"], n: 5 },
-      { s: "sang", lieu: "Ensuite", t: "Butyrate et acides gras à chaîne courte", x: "Le butyrate nourrit les cellules du côlon ; les autres acides gras à chaîne courte passent dans le sang.", on: ["sang", "colon"], n: 5 },
-      { s: "sang", reste: 1, lieu: "Foie et tissus", t: "Veines du côlon → veines mésentériques → veine porte → foie", x: "Devenir des acides gras à chaîne courte : le propionate y sert à la néoglucogenèse ; l'acétate passe dans la circulation générale et sert de carburant aux tissus.", on: ["foie"], n: 5 },
+      { a: "bouche", lieu: "Bouche", t: "Seulement mâchées", x: "Aucune enzyme humaine ne les coupe.", on: [], n: 1 },
+      { a: "ileon", lieu: "Estomac → grêle", t: "Traversée intacte", x: "Ni acide ni enzymes ne les dégradent.", on: [], n: 1 },
+      { a: "colon", lieu: "Côlon", t: "Fermentation par le microbiote", x: "Solubles → acides gras à chaîne courte + gaz. Insolubles : volume des selles, transit.", on: ["colon"], n: 5 },
+      { s: "sang", lieu: "Côlon", t: "Butyrate", x: "Nourrit les cellules du côlon.", on: ["sang", "colon"], n: 5 },
+      { s: "sang", reste: 1, lieu: "Vers le foie", t: "Veines du côlon → veines mésentériques → veine porte → foie", x: "Autres acides gras à chaîne courte.", on: ["foie"], n: 5 },
     ],
   };
 
@@ -123,6 +122,9 @@
     anim = requestAnimationFrame(pas);
   }
 
+  const ins = (t) => t.replace(/ ([;:!?])/g, "\u00a0$1"); /* pas de « ; » ni de « : » en début de ligne */
+  const rendu = (e, j) => `<p class="tj-lieu"><span>Étape ${j + 1} sur ${E[nut].length}</span>${e.lieu}</p><p class="tj-t">${ins(e.t)}</p><p class="tj-x">${ins(e.x)}</p>`;
+
   function montrer(n, vite) {
     const liste = E[nut];
     i = Math.max(0, Math.min(liste.length - 1, n));
@@ -131,8 +133,7 @@
     allumer(e.on);
     svg.querySelectorAll("[data-sortie]").forEach((p) => p.classList.toggle("on", p.dataset.sortie === e.s));
     aller(e, vite || e.reste);
-    const ins = (t) => t.replace(/ ([;:!?])/g, "\u00a0$1"); /* pas de « ; » ni de « : » en début de ligne */
-    carte.innerHTML = `<p class="tj-lieu"><span>Étape ${i + 1} sur ${liste.length}</span>${e.lieu}</p><p class="tj-t">${ins(e.t)}</p><p class="tj-x">${ins(e.x)}</p>`;
+    carte.innerHTML = rendu(e, i);
     points.innerHTML = liste.map((x, j) => `<button type="button" class="tj-pt${j === i ? " ici" : j < i ? " vu" : ""}" data-i="${j}" aria-label="Étape ${j + 1} : ${x.lieu}"${j === i ? ' aria-current="step"' : ""}><span></span></button>`).join("");
     prec.disabled = i === 0;
     suiv.disabled = i === liste.length - 1;
@@ -145,6 +146,17 @@
     auto = setInterval(() => { if (i >= E[nut].length - 1) return arreter(); montrer(i + 1); }, 3800);
   }
 
+  /* carte à hauteur constante pour un nutriment : rien ne bouge en changeant d'étape */
+  function caler() {
+    carte.style.minHeight = "";
+    const garde = carte.innerHTML;
+    let h = 0;
+    E[nut].forEach((e) => { carte.innerHTML = rendu(e, 0); h = Math.max(h, carte.offsetHeight); });
+    carte.innerHTML = garde;
+    if (h) carte.style.minHeight = h + "px";
+  }
+  addEventListener("resize", () => { clearTimeout(caler.t); caler.t = setTimeout(caler, 150); });
+
   function choisir(n) {
     nut = n;
     racine.querySelectorAll("[data-nut-btn]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.nutBtn === n)));
@@ -152,6 +164,7 @@
     stationsCouleur();
     pos = { f: 0, s: null };
     montrer(0, true);
+    caler();
   }
 
   racine.addEventListener("click", (ev) => {
@@ -171,7 +184,7 @@
     if (j >= 0) { arreter(); if (j < i) { pos = { f: 0, s: null }; montrer(j, true); } else montrer(j); }
   });
   /* hors de l'écran ou onglet changé : la lecture s'arrête */
-  new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting && auto) arreter(); })).observe(racine);
+  new IntersectionObserver((es) => es.forEach((x) => { if (!x.isIntersecting && auto) arreter(); if (x.isIntersecting && !parseFloat(carte.style.minHeight)) caler(); })).observe(racine);
 
   choisir("glucides");
 })();
