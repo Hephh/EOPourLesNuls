@@ -447,7 +447,9 @@ dl.pos dd{margin:0}
 /* ---------- mode apprentissage ---------- */
 @media(max-width:999px){.mtabs:has(a:nth-child(7)) a{font-size:.64rem}}
 /* 7 onglets sur un petit téléphone : libellés resserrés, jamais coupés au bord */
-@media(max-width:400px){.mtabs:has(a:nth-child(7)){grid-auto-columns:auto}.mtabs:has(a:nth-child(7)) a{padding-inline:0;font-size:.6rem}}
+/* 7 onglets sur téléphone : colonnes égales, icône et texte réduits, aucun nom coupé (11/12/2026 : « la barre des outils en bas est mauvaise taille ») */
+@media(max-width:400px){.mtabs:has(a:nth-child(7)) a{padding-inline:0;font-size:.6rem;letter-spacing:-.015em;gap:3px}.mtabs:has(a:nth-child(7)) a svg{width:21px;height:21px}}
+@media(max-width:340px){.mtabs:has(a:nth-child(7)) a{font-size:.55rem}}
 @media(max-width:999px){.mtabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .more .ap-lien{border-style:solid;background:var(--accent-soft)}
 .ap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:16px 0 4px}
