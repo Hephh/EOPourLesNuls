@@ -864,7 +864,9 @@ Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("cata
 // Progression synchronisée : un état plus récent venant du compte est repris par le module
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
 // Planches de Digestion : en validation, visibles par l'administrateur seulement
-Compte.estAdmin().then((ok) => { if (ok) document.querySelectorAll("[data-admin]").forEach((el) => { el.hidden = false; }); }).catch(() => {});
+const montrerAdmin = (ok) => document.querySelectorAll("[data-admin]").forEach((el) => { el.hidden = !ok; });
+try { if (JSON.parse(localStorage.getItem("droits") || "null")?.admin) montrerAdmin(true); } catch {} // dernier compte vérifié sur l'appareil : affichage immédiat
+Compte.estAdmin().then(montrerAdmin).catch(() => {});
 </script>
 </body>
 </html>
