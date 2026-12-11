@@ -100,6 +100,20 @@ export const OUTILS = [
     lienCategorie: "#cat-"
   },
   {
+    id: "intestin-grele",
+    titre: "Intestin grêle",
+    annee: "P2",
+    matiere: "Viscéral",
+    type: "Fiche, cartes, quiz",
+    description: "Jéjuno-iléon, mésentère, vaisseaux et nerfs, paroi et défenses, absorption, motricité : fiche illustrée, cartes et quiz, avec la clinique en complément.",
+    fichier: "outils/intestin-grele.html",
+    onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["clinique", "Clinique"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
+    emoji: "🌀",
+    apprendre: true,
+    categories: [["anatomie", "Anatomie et rapports"], ["vaisseaux", "Vascularisation et innervation"], ["paroi", "Paroi et défenses"], ["fonction", "Absorption et motricité"], ["clinique", "Clinique"]],
+    lienCategorie: "#cat-"
+  },
+  {
     id: "estomac",
     titre: "Estomac",
     annee: "P2",

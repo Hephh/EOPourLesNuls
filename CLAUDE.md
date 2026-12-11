@@ -83,6 +83,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (règles : champ `modules`). La maîtrise est publiée dans localStorage `maitrise:<id>` pour l'accueil et les lignes d'outils. Ton sobre, pas de « Bravo ».
   - `duodenum` : Parcours, Fiche (10 blocs), Digestion et Clinique (compléments hors cours, lexique, carte de l'abdomen ; Digestion ouvre sur le **trajet animé** `#trajet`, `duodenum/trajet.js` (10/12/2026) : schéma simplifié du tube digestif vu de face, choix Glucides / Lipides / Protéines / Fibres, bille qui avance et se fragmente, organes allumés, explication de chaque étape reprise des frises de la page, lecture automatique, stations touchables ; sections de Digestion aussi dans le menu de gauche : 3e élément de `onglets` = sous-onglets),
     Cartes, Quiz ; catégories mobilite, physiologie, alimentation, fructose, digestion, clinique.
+  - `intestin-grele` (11/12/2026, « en te basant sur duodénum et sans faire d'erreur rajoute l'outil intestin grêle ») : établi d'après les manuels
+    (pas encore de notes de cours, signalé dans Points à vérifier) : Parcours, Apprendre, Fiche (7 blocs : anatomie, mesentere, vaisseaux, paroi,
+    defenses, absorption, motricite ; schémas SVG simplifiés), Clinique (12 pathologies, carte de l'abdomen), Cartes (42), Quiz (42) ; `window.GRELE` ;
+    catégories anatomie, vaisseaux, paroi, fonction, clinique. Mobilité et techniques à ajouter quand le cours sera fourni.
   - `estomac` (TD pratique) : Parcours, Fiche (7 blocs), Techniques (7 fiches techniques), Cartes, Quiz ; catégories
     mobilite, indications, reperage, tests, ligaments, techniques.
   Écarts entre les notes de cours et les manuels (activation des protéases, stéatose, ananas, néoglucogenèse) : signalés

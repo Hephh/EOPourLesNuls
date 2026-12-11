@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Intestin grêle · EOPour les nuls</title>
+<meta name="description" content="Révision de l'intestin grêle : anatomie, mésentère, vaisseaux, paroi, absorption, motricité ; fiche illustrée, cartes, quiz et clinique.">
+<meta name="theme-color" content="#ffffff">
+<script src="../reglages.js?v=39"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../style.css?v=62">
+<link rel="stylesheet" href="viscere/style.css?v=19">
+</head>
+<body>
+<svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
+<defs>
+<radialGradient id="g-sto" cx=".42" cy=".3" r=".8"><stop offset="0" style="stop-color:var(--sto-c)"/><stop offset="1" style="stop-color:var(--sto-f)"/></radialGradient>
+<radialGradient id="g-foie" cx=".3" cy=".25" r=".9"><stop offset="0" style="stop-color:var(--foie-c)"/><stop offset="1" style="stop-color:var(--foie-f)"/></radialGradient>
+<radialGradient id="g-rate" cx=".35" cy=".3" r=".85"><stop offset="0" style="stop-color:var(--rate-c)"/><stop offset="1" style="stop-color:var(--rate-f)"/></radialGradient>
+<radialGradient id="g-rein" cx=".35" cy=".35" r=".8"><stop offset="0" style="stop-color:var(--rein-c)"/><stop offset="1" style="stop-color:var(--rein-f)"/></radialGradient>
+<radialGradient id="g-vb" cx=".35" cy=".35" r=".8"><stop offset="0" style="stop-color:var(--vb-c)"/><stop offset="1" style="stop-color:var(--vb-f)"/></radialGradient>
+<linearGradient id="g-oeso" x1="0" x2="1" y1="0" y2="0"><stop offset="0" style="stop-color:var(--oeso-f)"/><stop offset=".45" style="stop-color:var(--oeso-c)"/><stop offset="1" style="stop-color:var(--oeso-f)"/></linearGradient>
+<linearGradient id="g-ombre-d" x1="0" y1="0" x2="1" y2="1"><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+<linearGradient id="g-ombre-b" x1="0" y1="0" x2="0" y2="1"><stop offset=".4" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient>
+<filter id="f-flou" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter>
+<pattern id="p-panc" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" style="fill:var(--panc)"/><circle cx="3.5" cy="3.5" r="3" style="fill:var(--panc-o);opacity:.28"/><circle cx="9.5" cy="8.5" r="2.6" style="fill:var(--panc-o);opacity:.22"/><circle cx="9" cy="2" r="1.6" style="fill:#fff;opacity:.25"/></pattern>
+<pattern id="p-graisse" width="16" height="14" patternUnits="userSpaceOnUse"><rect width="16" height="14" style="fill:var(--graisse)"/><ellipse cx="4" cy="4" rx="3.6" ry="3" style="fill:#fff;opacity:.35"/><ellipse cx="12" cy="10" rx="3.2" ry="2.7" style="fill:#fff;opacity:.3"/><ellipse cx="12" cy="3" rx="1.8" ry="1.5" style="fill:var(--graisse-l);opacity:.5"/></pattern>
+<pattern id="p-diaph" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(70)"><rect width="8" height="8" style="fill:var(--diaph)"/><line x1="0" y1="0" x2="0" y2="8" style="stroke:var(--diaph-l);stroke-width:2;opacity:.6"/></pattern>
+</defs>
+</svg>
+<div class="app" id="duo">
+<nav class="mtabs" aria-label="Sections du module">
+<a href="#plan" data-v="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span>Parcours</span></a>
+<a href="#apprendre" data-v="apprendre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.8.6 1.5 1.6 1.5 2.6V17h4v-.5c0-1 .7-2 1.5-2.6A6 6 0 0 0 12 3z"/></svg><span>Apprendre</span></a>
+<a href="#fiche" data-v="fiche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Fiche</span></a>
+<a href="#clinique" data-v="clinique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3H5v6a4 4 0 0 0 8 0V3h-1"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/></svg><span>Clinique</span></a>
+<a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
+<a href="#quiz" data-v="quiz"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>Quiz</span></a>
+</nav>
+<header class="top">
+<a class="ib" data-retour href="../index.html#cours" aria-label="Retour aux cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="ttl"><h1>Intestin grêle</h1><nav class="crumb" data-fil aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a></nav></div>
+</header>
+<main id="vue" tabindex="-1">
+<main id="vue" tabindex="-1">
+
+<!-- ======================= PARCOURS ======================= -->
+<section class="dview" id="v-plan">
+<div class="pband">
+<p class="sur">Viscéral · anatomie et physiologie du grêle</p>
+<h2>L'intestin grêle en 30 minutes</h2>
+<div class="pgrid">
+<figure class="route">
+<svg id="route" viewBox="0 0 360 280" aria-labelledby="rt-cap">
+<path id="rt-tube" d="M40,46 L296,46 Q326,46 326,78 Q326,110 296,110 L70,110 Q40,110 40,140 Q40,170 70,170 L290,170 Q320,170 320,200 Q320,232 290,232 L110,232"/>
+<path id="rt-prog" d="M40,46 L296,46 Q326,46 326,78 Q326,110 296,110 L70,110 Q40,110 40,140 Q40,170 70,170 L290,170 Q320,170 320,200 Q320,232 290,232 L110,232" style="stroke-dasharray:0 2000"/>
+<text x="40" y="22" class="tm">angle duodéno-jéjunal</text>
+<text x="86" y="228" text-anchor="end" class="tm" style="font-size:12px">valvule</text><text x="86" y="243" text-anchor="end" class="tm" style="font-size:12px">iléo-cæcale</text>
+<a href="#fiche" class="stn" data-i="0"><circle cx="170" cy="46" r="10"/><path class="ck" d="M165,46 l4,4 l7,-8"/><text x="170" y="80" text-anchor="middle" class="tb">Fiche</text></a>
+<a href="#cartes" class="stn" data-i="1"><circle cx="190" cy="110" r="10"/><path class="ck" d="M185,110 l4,4 l7,-8"/><text x="190" y="144" text-anchor="middle" class="tb">Cartes</text></a>
+<a href="#quiz" class="stn" data-i="2"><circle cx="180" cy="170" r="10"/><path class="ck" d="M175,170 l4,4 l7,-8"/><text x="180" y="204" text-anchor="middle" class="tb">Quiz</text></a>
+<a href="#cartes" class="stn" data-i="3" data-rev="1"><circle cx="200" cy="232" r="10"/><path class="ck" d="M195,232 l4,4 l7,-8"/><text x="200" y="266" text-anchor="middle" class="tb">Lendemain</text></a>
+<g id="tok" style="transform:translate(170px,46px)"><circle class="tok-b" r="13"/><circle class="tok-h" cx="-4" cy="-4" r="3.5"/></g>
+</svg>
+<figcaption id="rt-cap">Le parcours suit les anses du grêle : le chyme avance à chaque étape terminée.</figcaption>
+</figure>
+<div>
+<ol class="sched">
+<li id="row0"><a href="#fiche"><span class="t">12<small>&nbsp;min</small></span><span class="w"><b>Comprendre</b>la fiche en 7 blocs, avec schémas<span class="st" id="st0"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row1"><a href="#cartes"><span class="t">10<small>&nbsp;min</small></span><span class="w"><b>Retenir</b>les cartes, une par une<span class="st" id="st1"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row2"><a href="#quiz"><span class="t">8<small>&nbsp;min</small></span><span class="w"><b>S'évaluer</b>20 questions tirées au sort<span class="st" id="st2"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+<li id="row3"><a href="#cartes" data-rev="1"><span class="t">5<small>&nbsp;min</small></span><span class="w"><b>Le lendemain</b>seulement les cartes à revoir<span class="st" id="st3"></span></span><svg class="ic" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12"/><path d="M8.5,14.5 l3.6,3.6 l7.4,-8"/></svg></a></li>
+</ol>
+<a class="btn btn-primary btn-plein" id="go" href="#fiche">Commencer : la fiche</a>
+<div class="more">
+<a href="#apprendre" class="ap-lien"><b>Mode apprentissage : séance guidée de 10 minutes</b><span>Question avant lecture, un bloc à la fois, rappel actif, erreurs reprises, révisions espacées.</span></a>
+<a href="duodenum.html#digestion"><b>Digestion des nutriments</b><span>Le trajet animé des glucides, lipides, protéines et fibres, dans le module Duodénum.</span></a>
+<a href="#clinique" data-ch="clinique"><b>Clinique : du symptôme à la piste</b><span>Carte de l'abdomen, signes, carences, signes d'alerte.</span></a>
+</div>
+</div>
+</div>
+</div>
+<div class="two">
+<div>
+<h2>L'essentiel en 2 minutes</h2>
+<ul class="ess">
+<li data-ch="anatomie"><b>Jéjuno-iléon</b> : environ 6 m, de l'angle duodéno-jéjunal (L2, à gauche) à la valvule iléo-cæcale (fosse iliaque droite). Jéjunum 2/5, iléon 3/5.</li>
+<li data-ch="anatomie"><b>Mésentère</b> : racine d'environ 15 cm, oblique en bas et à droite ; elle croise D3, l'aorte, la veine cave inférieure, l'uretère droit et le psoas droit.</li>
+<li data-ch="vaisseaux"><b>Artère mésentérique supérieure</b> (L1) ; veine mésentérique supérieure → veine porte ; lymphe → canal thoracique. Douleur ressentie autour de l'ombilic.</li>
+<li data-ch="paroi"><b>Surface</b> : plis circulaires × 3, villosités × 10, microvillosités × 20, soit × 600.</li>
+<li data-ch="fonction"><b>Iléon terminal</b> : vitamine B12 (avec le facteur intrinsèque) et sels biliaires.</li>
+<li data-ch="fonction"><b>Eau</b> : sur environ 9 L par jour, le grêle en absorbe environ 7,5 L.</li>
+</ul>
+</div>
+<div>
+<h2>Points à vérifier</h2>
+<p class="sub petit">Ce module a été établi d'après les manuels d'anatomie et de physiologie, sans notes du cours de viscéral. La version enseignée en cours fait foi pour l'examen.</p>
+<ul class="ask">
+<li data-ch="paroi"><b>Surface d'absorption.</b> Les manuels classiques donnent environ 200 m² pour le grêle. Une mesure plus récente donne plutôt 30 m² pour tout le tube digestif.<span>Helander et Fändriks, Scandinavian Journal of Gastroenterology, 2014.</span></li>
+<li data-ch="anatomie"><b>Longueur.</b> Environ 6 m sur le cadavre, nettement moins sur le vivant ; les chiffres varient selon les ouvrages.<span>Retenir le chiffre donné en cours.</span></li>
+<li data-ch="anatomie"><b>Mobilité et techniques.</b> La mobilité du grêle et ses techniques ne sont pas traitées ici, faute de notes de cours.<span>À compléter à partir du cours.</span></li>
+</ul>
+</div>
+</div>
+<button class="lienbtn" id="reset" type="button">Effacer ma progression dans ce module</button>
+</section>
+
+<!-- ======================= MODE APPRENTISSAGE ======================= -->
+<section class="dview" id="v-apprendre" hidden><div id="ap"></div></section>
+
+<!-- ======================= FICHE ======================= -->
+<section class="dview" id="v-fiche" hidden>
+<div class="fhead"><h2>La fiche</h2><p><span class="fcount">0/7</span> blocs compris</p></div>
+<div class="meter"><i class="fbar"></i></div>
+<nav class="chips" id="fchips" aria-label="Blocs de la fiche">
+<a href="#anatomie" data-ch="anatomie">Anatomie</a><a href="#mesentere" data-ch="anatomie">Mésentère</a><a href="#vaisseaux" data-ch="vaisseaux">Vaisseaux et nerfs</a><a href="#paroi" data-ch="paroi">Paroi</a><a href="#defenses" data-ch="paroi">Défenses</a><a href="#absorption" data-ch="fonction">Absorption</a><a href="#motricite" data-ch="fonction">Motricité</a>
+</nav>
+
+<article class="dbloc" id="anatomie" data-ch="anatomie">
+<h3>Le jéjuno-iléon : environ 6 m d'anses mobiles</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 336" role="img" aria-label="Vue de face de l'abdomen : le cadre du côlon, le duodénum en C, puis les anses du jéjunum en haut à gauche du patient et celles de l'iléon en bas à droite, jusqu'à la valvule iléo-cæcale dans la fosse iliaque droite ; la racine du mésentère va en oblique de l'angle duodéno-jéjunal à la fosse iliaque droite.">
+<path class="colon-o" d="M60,286 L58,72 Q58,52 80,52 L280,52 Q302,52 302,74 L304,250 Q304,282 270,288 Q232,294 212,314"/><path class="colon-i" d="M60,286 L58,72 Q58,52 80,52 L280,52 Q302,52 302,74 L304,250 Q304,282 270,288 Q232,294 212,314"/>
+<path class="colon-o" style="stroke-width:32" d="M60,282 L60,296"/><path class="colon-i" style="stroke-width:28" d="M60,282 L60,296"/>
+<path class="colon-i" style="stroke-width:5" d="M64,310 C66,320 74,326 84,326"/>
+<path class="duo-corps" style="stroke-width:12;opacity:.55" d="M198,92 L156,92 Q136,92 136,112 L136,146 Q136,164 156,164 L206,164 Q222,164 222,148 L222,130"/>
+<path class="duo-ombre" style="stroke-width:16" d="M222,130 C248,116 272,126 270,148 C268,168 238,156 232,176 C226,196 268,190 270,210 C272,230 238,232 214,222 C192,212 170,234 190,250 C210,264 200,286 178,284 C154,282 162,256 136,254 C110,252 120,282 102,282 C88,282 86,270 74,272"/>
+<path class="duo-corps" style="stroke-width:12" d="M222,130 C248,116 272,126 270,148 C268,168 238,156 232,176 C226,196 268,190 270,210 C272,230 238,232 214,222 C192,212 170,234 190,250 C210,264 200,286 178,284 C154,282 162,256 136,254 C110,252 120,282 102,282 C88,282 86,270 74,272"/>
+<path class="duo-reflet" style="stroke-width:4" transform="translate(-2,-3)" d="M222,130 C248,116 272,126 270,148 C268,168 238,156 232,176 C226,196 268,190 270,210 C272,230 238,232 214,222 C192,212 170,234 190,250 C210,264 200,286 178,284 C154,282 162,256 136,254 C110,252 120,282 102,282 C88,282 86,270 74,272"/>
+<path style="fill:none;stroke:var(--accent);stroke-width:2.5;stroke-dasharray:6 4;stroke-linecap:round" d="M222,134 L78,266"/>
+<circle cx="180" cy="200" r="3.5" style="fill:var(--muted)"/>
+<text x="180" y="36" text-anchor="middle" class="tm">côlon transverse</text>
+<text x="180" y="132" text-anchor="middle" class="tm" style="font-size:12px">duodénum</text>
+<line class="lead" x1="226" y1="126" x2="238" y2="104"/><text x="240" y="92" class="tb" style="font-size:12px">angle</text><text x="240" y="106" class="tb" style="font-size:12px">duodéno-jéjunal</text>
+<text x="252" y="140" class="tb">jéjunum</text>
+<text x="128" y="306" text-anchor="middle" class="tb">iléon</text>
+<text x="190" y="196" class="tm" style="font-size:11px">ombilic</text>
+<text x="140" y="196" text-anchor="middle" class="tc" style="font-size:12px" transform="rotate(-42.5 140 196)">racine du mésentère</text>
+<line class="lead" x1="72" y1="276" x2="40" y2="318"/><text x="6" y="332" class="tm" style="font-size:12px">valvule iléo-cæcale</text>
+<text x="10" y="244" class="tm" style="font-size:12px">cæcum</text>
+<text x="94" y="316" class="tm" style="font-size:11px">appendice</text>
+</svg>
+<figcaption>Vue de face, schéma simplifié : la droite du patient est à gauche du dessin.</figcaption>
+</figure>
+<div>
+<ul>
+<li>L'intestin grêle comprend le <b>duodénum</b>, fixé contre la paroi postérieure, puis le <b>jéjuno-iléon</b>, mobile : de l'<b>angle duodéno-jéjunal</b> (angle de Treitz, à gauche de L2) à la <b>valvule iléo-cæcale</b>, dans la fosse iliaque droite.</li>
+<li>Environ <b>6 m</b> (moins sur le vivant, grâce au tonus des muscles) ; le calibre diminue d'environ 3 cm à 2 cm.</li>
+<li><b>Jéjunum</b> : les 2/5 proximaux, en haut et à gauche, anses plutôt horizontales. <b>Iléon</b> : les 3/5 distaux, en bas et à droite et dans le pelvis, anses plutôt verticales.</li>
+<li><b>Intrapéritonéal</b> : entièrement entouré de péritoine, suspendu par le mésentère, d'où sa grande mobilité.</li>
+</ul>
+<div class="tdefil"><table class="stack"><thead><tr><th></th><th>Jéjunum</th><th>Iléon</th></tr></thead><tbody>
+<tr><td data-l="Trait"><b>Calibre, paroi</b></td><td data-l="Jéjunum">plus large, paroi plus épaisse, plus rouge</td><td data-l="Iléon">plus étroit, paroi plus fine</td></tr>
+<tr><td data-l="Trait"><b>Plis circulaires</b></td><td data-l="Jéjunum">nombreux et hauts</td><td data-l="Iléon">rares, absents à la fin</td></tr>
+<tr><td data-l="Trait"><b>Arcades, vasa recta</b></td><td data-l="Jéjunum">1 à 2 rangées, vasa recta longs</td><td data-l="Iléon">3 à 5 rangées, vasa recta courts</td></tr>
+<tr><td data-l="Trait"><b>Particularités</b></td><td data-l="Jéjunum">mésentère peu graisseux</td><td data-l="Iléon">plaques de Peyer, mésentère plus graisseux</td></tr>
+</tbody></table></div>
+<p class="tip"><b>Diverticule de Meckel, la règle des 2</b> : reste du canal vitellin sur l'iléon, chez environ 2 % de la population, à environ 2 pieds (60 cm) de la valvule iléo-cæcale, long d'environ 2 pouces (5 cm), avec parfois 2 types de muqueuse ectopique (gastrique, pancréatique).</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="anatomie" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="mesentere" data-ch="anatomie">
+<h3>Le mésentère : une racine de 15 cm pour 6 m d'intestin</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 300" role="img" aria-label="Paroi postérieure vue de face, intestin retiré : la racine du mésentère descend en oblique de l'angle duodéno-jéjunal à la fosse iliaque droite ; elle croise successivement D3, l'aorte, la veine cave inférieure, l'uretère droit et le muscle psoas droit. L'artère et la veine mésentériques supérieures passent devant D3 et entrent dans la racine.">
+<path style="fill:var(--rein-c);opacity:.55;stroke:var(--rein-f);stroke-width:1" d="M128,150 C120,190 110,240 96,296 L72,296 C88,240 104,190 116,150 Z"/>
+<path style="fill:var(--rein-c);opacity:.55;stroke:var(--rein-f);stroke-width:1" d="M234,150 C242,190 252,240 266,296 L290,296 C274,240 258,190 246,150 Z"/>
+<rect class="vci" x="150" y="20" width="16" height="276" rx="6"/>
+<rect class="aorte" x="172" y="20" width="14" height="276" rx="6"/>
+<path style="fill:none;stroke:var(--rein-f);stroke-width:3;stroke-linecap:round" d="M122,40 C120,120 124,200 118,296"/>
+<path class="duo-corps" style="stroke-width:18" d="M100,160 L232,160 Q250,160 250,142 L250,124"/>
+<path class="vx-a" style="stroke-width:4" d="M180,96 C196,108 206,126 206,152 C206,176 196,196 172,222"/>
+<path class="vx-v" style="stroke-width:5" d="M194,96 C200,120 200,140 198,156 C196,178 186,198 162,224"/>
+<path style="fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:7 5;stroke-linecap:round" d="M246,122 L92,278"/>
+<text x="158" y="14" text-anchor="middle" class="tm" style="font-size:12px">VCI</text>
+<text x="190" y="14" class="tm" style="font-size:12px">aorte</text>
+<text x="90" y="34" text-anchor="end" class="tm" style="font-size:12px">uretère droit</text><line class="lead" x1="92" y1="30" x2="118" y2="40"/>
+<text x="66" y="276" text-anchor="end" class="tm" style="font-size:12px">psoas</text><text x="66" y="290" text-anchor="end" class="tm" style="font-size:12px">droit</text>
+<text x="96" y="152" text-anchor="end" class="tb" style="font-size:12px">D3</text>
+<line class="lead" x1="254" y1="122" x2="276" y2="104"/><text x="278" y="94" class="tb" style="font-size:12px">angle</text><text x="278" y="108" class="tb" style="font-size:12px">duodéno-</text><text x="278" y="122" class="tb" style="font-size:12px">jéjunal (L2)</text>
+<line class="lead" x1="214" y1="138" x2="292" y2="168"/><text x="294" y="168" class="tm" style="font-size:11px">a. et v.</text><text x="294" y="181" class="tm" style="font-size:11px">mésentériques</text><text x="294" y="194" class="tm" style="font-size:11px">supérieures</text>
+<text x="124" y="240" text-anchor="middle" class="tc" style="font-size:12px" transform="rotate(-45.4 124 240)">racine du mésentère</text>
+<text x="100" y="292" class="tm" style="font-size:11px">fosse iliaque droite</text>
+</svg>
+<figcaption>Paroi postérieure vue de face, intestin retiré (schéma simplifié).</figcaption>
+</figure>
+<div>
+<ul>
+<li>Le <b>mésentère</b> est le repli de péritoine qui relie le jéjuno-iléon à la paroi postérieure.</li>
+<li>Sa <b>racine</b>, longue d'environ <b>15 cm</b>, descend en oblique, <b>en bas et à droite</b> : de l'angle duodéno-jéjunal (à gauche de L2) à l'angle iléo-cæcal (fosse iliaque droite). Son bord intestinal, lui, mesure environ 6 m : il s'étale en éventail.</li>
+<li>De haut en bas, la racine croise <b>D3, l'aorte, la veine cave inférieure, l'uretère droit</b>, les vaisseaux gonadiques droits et le <b>muscle psoas droit</b>.</li>
+<li>Il contient les <b>vaisseaux mésentériques supérieurs</b> et leurs branches, des vaisseaux et nœuds lymphatiques, des nerfs et de la graisse.</li>
+</ul>
+<p class="tip"><b>Repère</b> : une racine courte qui porte un intestin très long, comme le manche d'un éventail.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="mesentere" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="vaisseaux" data-ch="vaisseaux">
+<h3>Vaisseaux et nerfs : tout passe par le mésentère</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 230" role="img" aria-label="Comparaison des arcades : dans le jéjunum, une seule rangée d'arcades et de longs vasa recta ; dans l'iléon, trois rangées d'arcades, de courts vasa recta et un mésentère plus graisseux.">
+<rect x="192" y="24" width="152" height="152" rx="10" style="fill:url(#p-graisse);opacity:.55"/>
+<path class="vx-a" style="stroke-width:4" d="M24,20 L166,20 M198,20 L340,20"/>
+<path class="vx-a" style="stroke-width:3" d="M50,20 L50,58 M95,20 L95,58 M140,20 L140,58"/>
+<path class="vx-a" style="stroke-width:2.5" d="M28,64 Q39,52 50,58 Q72,84 95,58 Q118,84 140,58 Q152,52 164,64"/>
+<path class="vx-a" style="stroke-width:1.6" d="M34,70 L34,176 M44,72 L44,176 M56,72 L56,176 M66,76 L66,176 M76,78 L76,176 M86,74 L86,176 M104,74 L104,176 M114,78 L114,176 M124,76 L124,176 M134,72 L134,176 M146,70 L146,176 M156,70 L156,176"/>
+<path class="vx-a" style="stroke-width:3" d="M222,20 L222,44 M268,20 L268,44 M314,20 L314,44"/>
+<path class="vx-a" style="stroke-width:2.4" d="M200,52 Q211,40 222,44 Q245,64 268,44 Q291,64 314,44 Q326,40 338,52"/>
+<path class="vx-a" style="stroke-width:2.2" d="M210,58 L210,80 M245,56 L245,80 M291,56 L291,80 M328,58 L328,80 M200,90 Q210,74 228,88 Q245,100 262,88 Q276,76 291,88 Q310,100 328,88 Q334,82 340,90"/>
+<path class="vx-a" style="stroke-width:2" d="M228,90 L228,112 M262,92 L262,112 M291,90 L291,112 M318,94 L318,112 M200,120 Q214,108 228,120 Q245,132 262,120 Q276,108 291,120 Q304,130 318,120 Q330,110 340,122"/>
+<path class="vx-a" style="stroke-width:1.6" d="M206,128 L206,176 M216,126 L216,176 M236,128 L236,176 M246,130 L246,176 M256,128 L256,176 M270,126 L270,176 M282,126 L282,176 M298,128 L298,176 M308,128 L308,176 M326,126 L326,176 M336,128 L336,176"/>
+<rect x="20" y="176" width="150" height="20" rx="10" style="fill:var(--muq);stroke:var(--muq-o);stroke-width:1.2"/>
+<rect x="194" y="176" width="150" height="15" rx="7.5" style="fill:var(--muq);stroke:var(--muq-o);stroke-width:1.2"/>
+<text x="95" y="220" text-anchor="middle" class="tb">Jéjunum</text>
+<text x="268" y="220" text-anchor="middle" class="tb">Iléon</text>
+<text x="180" y="14" text-anchor="middle" class="tm" style="font-size:11px">branches de l'a. mésentérique sup.</text>
+<text x="95" y="128" text-anchor="middle" class="tc" style="font-size:12px">vasa recta longs</text>
+<text x="268" y="160" text-anchor="middle" class="tc" style="font-size:12px">vasa recta courts</text>
+</svg>
+<figcaption>Arcades et vasa recta : une rangée dans le jéjunum, plusieurs dans l'iléon.</figcaption>
+</figure>
+<div>
+<ul>
+<li><b>Artère mésentérique supérieure</b> : naît de la face antérieure de l'aorte en <b>L1</b>, juste sous le tronc cœliaque ; passe derrière le col du pancréas, puis <b>devant D3</b>, et descend dans le mésentère. Elle irrigue l'intestin moyen : du duodénum après la papille aux 2/3 droits du côlon transverse.</li>
+<li>Ses <b>artères jéjunales et iléales</b> s'unissent en <b>arcades</b>, d'où partent les <b>vasa recta</b> vers la paroi.</li>
+<li><b>Veines</b> : veine mésentérique supérieure → <b>veine porte</b> → foie. <b>Lymphe</b> : chylifères → nœuds mésentériques → citerne du chyle → canal thoracique.</li>
+<li><b>Nerfs</b> : parasympathique (nerf vague), qui stimule la motricité et les sécrétions ; sympathique (nerfs splanchniques, ganglion mésentérique supérieur), qui les freine. Dans la paroi, le système nerveux entérique : plexus <b>myentérique</b> (Auerbach, motricité) et <b>sous-muqueux</b> (Meissner, sécrétions).</li>
+</ul>
+<p class="tip"><b>Douleur</b> : le grêle dérive de l'intestin moyen ; sa douleur viscérale est ressentie <b>autour de l'ombilic</b> (T10).</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="vaisseaux" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="paroi" data-ch="paroi">
+<h3>Une surface multipliée par 600</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 210" role="img" aria-label="Trois niveaux de reliefs : les plis circulaires de la muqueuse multiplient la surface par 3, les villosités par 10, avec leurs capillaires et leur chylifère central, et les microvillosités de l'entérocyte (bordure en brosse) par 20.">
+<path style="fill:var(--muq);stroke:var(--muq-o);stroke-width:1.2" d="M8,150 L8,128 C14,128 16,70 26,70 C36,70 38,128 44,128 C50,128 52,70 62,70 C72,70 74,128 80,128 C86,128 88,70 98,70 C108,70 110,128 112,128 L112,150 Z"/>
+<rect x="8" y="150" width="104" height="14" style="fill:var(--muq-o);opacity:.55"/>
+<g>
+<path style="fill:var(--muq);stroke:var(--muq-o);stroke-width:1.2" d="M128,150 L128,136 L134,136 L134,58 Q134,46 146,46 Q158,46 158,58 L158,136 L172,136 L172,58 Q172,46 184,46 Q196,46 196,58 L196,136 L210,136 L210,58 Q210,46 222,46 Q234,46 234,58 L234,136 L240,136 L240,150 Z"/>
+<path class="vx-a" style="stroke-width:1.6" d="M140,136 L140,60 Q146,52 152,60 L152,136"/>
+<path class="ig-lym" d="M184,136 L184,58"/>
+<path class="vx-a" style="stroke-width:1.6" d="M216,136 L216,60 Q222,52 228,60 L228,136"/>
+<rect x="128" y="150" width="112" height="14" style="fill:var(--muq-o);opacity:.55"/>
+</g>
+<g>
+<rect x="262" y="76" width="80" height="74" rx="6" style="fill:var(--muq);stroke:var(--muq-o);stroke-width:1.2"/>
+<path style="fill:none;stroke:var(--muq-o);stroke-width:3;stroke-linecap:round" d="M268,74 L268,52 M276,74 L276,52 M284,74 L284,52 M292,74 L292,52 M300,74 L300,52 M308,74 L308,52 M316,74 L316,52 M324,74 L324,52 M332,74 L332,52"/>
+<ellipse cx="302" cy="122" rx="14" ry="10" style="fill:var(--muq-o);opacity:.6"/>
+</g>
+<text x="60" y="186" text-anchor="middle" class="tb" style="font-size:12px">plis</text><text x="60" y="202" text-anchor="middle" class="tc" style="font-size:12px">× 3</text>
+<text x="184" y="186" text-anchor="middle" class="tb" style="font-size:12px">villosités</text><text x="184" y="202" text-anchor="middle" class="tc" style="font-size:12px">× 10</text>
+<text x="302" y="186" text-anchor="middle" class="tb" style="font-size:12px">microvillosités</text><text x="302" y="202" text-anchor="middle" class="tc" style="font-size:12px">× 20</text>
+<text x="60" y="40" text-anchor="middle" class="tm" style="font-size:11px">muqueuse</text>
+<text x="184" y="34" text-anchor="middle" class="tm" style="font-size:11px">chylifère au centre</text>
+<text x="302" y="40" text-anchor="middle" class="tm" style="font-size:11px">bordure en brosse</text>
+<text x="302" y="143" text-anchor="middle" class="tm" style="font-size:10px">entérocyte</text>
+</svg>
+<figcaption>Du plus grand au plus petit relief (schéma, échelles différentes).</figcaption>
+</figure>
+<div>
+<ul>
+<li><b>Plis circulaires</b> (valvules conniventes) : × 3. Nombreux dans le jéjunum, rares dans l'iléon, absents à sa fin.</li>
+<li><b>Villosités</b> : × 10. Chacune contient des capillaires sanguins (sucres, acides aminés → veine porte) et un <b>chylifère</b> central (chylomicrons → lymphe).</li>
+<li><b>Microvillosités</b> de l'entérocyte, ou <b>bordure en brosse</b> : × 20. Elles portent les enzymes de finition (lactase, peptidases).</li>
+<li>Entre les villosités, les <b>cryptes de Lieberkühn</b> abritent les cellules souches : l'épithélium se renouvelle en <b>3 à 5 jours</b>.</li>
+<li>Paroi : muqueuse, sous-muqueuse, musculeuse (circulaire en dedans, longitudinale en dehors), séreuse (péritoine).</li>
+</ul>
+<p class="tip"><b>Moyen mnémotechnique</b> : 3 × 10 × 20 = 600.</p>
+<p class="ecart"><b>À vérifier</b> : les manuels classiques donnent environ 200 m² de surface ; une mesure plus récente (Helander et Fändriks, 2014) donne plutôt 30 m² pour tout le tube digestif.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="paroi" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="defenses" data-ch="paroi">
+<h3>Les défenses : mucus, cellules de Paneth, plaques de Peyer</h3>
+<div class="tdefil"><table class="stack"><thead><tr><th>Cellule ou structure</th><th>Où</th><th>Rôle</th></tr></thead><tbody>
+<tr><td data-l="Cellule"><b>Entérocyte</b></td><td data-l="Où">surface des villosités</td><td data-l="Rôle">absorption ; jonctions serrées qui ferment la barrière</td></tr>
+<tr><td data-l="Cellule"><b>Cellule caliciforme</b></td><td data-l="Où">entre les entérocytes, plus nombreuses vers l'iléon</td><td data-l="Rôle">mucus</td></tr>
+<tr><td data-l="Cellule"><b>Cellule de Paneth</b></td><td data-l="Où">fond des cryptes</td><td data-l="Rôle">lysozyme et défensines, contre les bactéries</td></tr>
+<tr><td data-l="Cellule"><b>Cellule entéro-endocrine</b></td><td data-l="Où">tout le grêle</td><td data-l="Rôle">hormones : CCK, sécrétine en haut ; GLP-1, PYY dans l'iléon</td></tr>
+<tr><td data-l="Cellule"><b>Plaques de Peyer</b></td><td data-l="Où">iléon, bord opposé au mésentère</td><td data-l="Rôle">tissu lymphoïde ; les cellules M leur présentent les antigènes</td></tr>
+<tr><td data-l="Cellule"><b>IgA sécrétoires</b></td><td data-l="Où">lumière de l'intestin</td><td data-l="Rôle">neutralisent microbes et toxines sans inflammation</td></tr>
+</tbody></table></div>
+<ul>
+<li><b>Microbiote</b> : peu de bactéries dans le jéjunum, davantage dans l'iléon distal, beaucoup plus dans le côlon.</li>
+<li>Ce qui limite les bactéries dans le grêle : l'acidité de l'estomac, le complexe moteur migrant, la valvule iléo-cæcale, le mucus, les IgA et les défensines.</li>
+</ul>
+<p class="tip"><b>Repère</b> : Peyer dans l'iléon, Paneth au fond des cryptes.</p>
+<button class="btn compris" type="button" data-b="defenses" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="absorption" data-ch="fonction">
+<h3>Absorption : chaque segment a sa spécialité</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 200" role="img" aria-label="Lieux d'absorption le long du grêle : duodénum, fer et calcium ; jéjunum, la plupart des sucres, acides aminés et lipides, et les folates ; iléon terminal, vitamine B12 et sels biliaires ; eau tout du long, puis dans le côlon.">
+<rect x="10" y="96" width="54" height="26" rx="13" style="fill:var(--muq-o);opacity:.8"/>
+<rect x="66" y="96" width="122" height="26" rx="6" style="fill:var(--muq)"/>
+<rect x="190" y="98" width="118" height="22" rx="6" style="fill:var(--muq);opacity:.75"/>
+<rect x="262" y="98" width="46" height="22" rx="6" style="fill:var(--accent);opacity:.35"/>
+<rect x="312" y="92" width="40" height="34" rx="10" style="fill:var(--colon)"/>
+<text x="37" y="144" text-anchor="middle" class="tb" style="font-size:12px">duodénum</text>
+<text x="127" y="144" text-anchor="middle" class="tb" style="font-size:12px">jéjunum</text>
+<text x="226" y="144" text-anchor="middle" class="tb" style="font-size:12px">iléon</text>
+<text x="285" y="144" text-anchor="middle" class="tc" style="font-size:11px">terminal</text>
+<text x="332" y="144" text-anchor="middle" class="tb" style="font-size:12px">côlon</text>
+<text x="37" y="60" text-anchor="middle" class="tm" style="font-size:12px">fer</text><text x="37" y="76" text-anchor="middle" class="tm" style="font-size:12px">calcium</text>
+<text x="127" y="28" text-anchor="middle" class="tm" style="font-size:12px">sucres</text><text x="127" y="44" text-anchor="middle" class="tm" style="font-size:12px">acides aminés</text><text x="127" y="60" text-anchor="middle" class="tm" style="font-size:12px">lipides</text><text x="127" y="76" text-anchor="middle" class="tm" style="font-size:12px">folates (B9)</text>
+<text x="285" y="60" text-anchor="middle" class="tc" style="font-size:12px">B12</text><text x="285" y="76" text-anchor="middle" class="tc" style="font-size:11px">sels biliaires</text>
+<path style="fill:none;stroke:var(--vein);stroke-width:2;stroke-dasharray:4 4" d="M14,170 L308,170"/><text x="160" y="190" text-anchor="middle" class="tm" style="font-size:11px">eau : environ 7,5 L</text>
+<path style="fill:none;stroke:var(--vein);stroke-width:2;stroke-dasharray:4 4" d="M314,170 L350,170"/><text x="332" y="190" text-anchor="middle" class="tm" style="font-size:11px">1,5 L</text>
+</svg>
+<figcaption>Les nutriments s'absorbent surtout dans le haut du grêle ; B12 et sels biliaires attendent l'iléon terminal.</figcaption>
+</figure>
+<div>
+<ul>
+<li><b>Duodénum</b> : fer et calcium.</li>
+<li><b>Jéjunum</b> : la plupart des sucres, acides aminés et lipides (déjà commencés dans le duodénum) ; folates (B9).</li>
+<li><b>Iléon terminal</b> : <b>vitamine B12</b>, liée au facteur intrinsèque de l'estomac, et <b>sels biliaires</b>, qui retournent au foie (cycle entéro-hépatique).</li>
+<li><b>Sucres</b> : glucose et galactose avec le sodium (SGLT1), fructose par GLUT5, sortie vers le sang par GLUT2. <b>Lipides</b> : micelles, puis chylomicrons vers la lymphe.</li>
+<li><b>Eau</b> : environ 9 L par jour (2 L de boissons et d'aliments, 7 L de sécrétions). Le grêle en absorbe environ <b>7,5 L</b>, par osmose, en suivant le sodium et les nutriments ; le côlon reçoit environ 1,5 L et les selles en gardent 100 à 200 mL.</li>
+</ul>
+<p class="tip"><b>Conséquence</b> : une atteinte de l'iléon terminal (maladie de Crohn, chirurgie) donne une carence en B12 et une diarrhée par sels biliaires.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="absorption" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+
+<article class="dbloc" id="motricite" data-ch="fonction">
+<h3>Motricité : mélanger, avancer, nettoyer</h3>
+<div class="bgrid">
+<figure class="fig">
+<svg viewBox="0 0 360 210" role="img" aria-label="En haut, la segmentation : des contractions circulaires sur place, à plusieurs endroits, mélangent le chyme. En bas, le péristaltisme : une contraction en amont du bol et un relâchement en aval le font avancer vers le côlon.">
+<defs><marker id="mk-ig" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path class="mk-c" d="M0,0 L10,5 L0,10 z"/></marker></defs>
+<path style="fill:var(--muq);stroke:var(--muq-o);stroke-width:1.2" d="M20,30 L70,30 Q80,46 90,30 L150,30 Q160,46 170,30 L230,30 Q240,46 250,30 L340,30 L340,72 L250,72 Q240,56 230,72 L170,72 Q160,56 150,72 L90,72 Q80,56 70,72 L20,72 Z"/>
+<g style="fill:var(--muq-o)"><circle cx="40" cy="51" r="4"/><circle cx="118" cy="46" r="4"/><circle cx="128" cy="57" r="3.5"/><circle cx="196" cy="50" r="4"/><circle cx="208" cy="58" r="3"/><circle cx="290" cy="50" r="4"/><circle cx="306" cy="56" r="3"/></g>
+<text x="20" y="20" class="tb" style="font-size:12px">Segmentation : mélanger</text>
+<path style="fill:var(--muq);stroke:var(--muq-o);stroke-width:1.2" d="M20,124 L96,124 Q118,146 140,124 L150,118 Q190,110 232,118 L340,124 L340,164 L232,170 Q190,178 150,170 L140,164 Q118,142 96,164 L20,164 Z"/>
+<ellipse cx="186" cy="144" rx="30" ry="16" style="fill:var(--muq-o);opacity:.6"/>
+<path class="arc-c" style="fill:none;stroke-width:2.5" d="M240,144 L300,144" marker-end="url(#mk-ig)"/>
+<text x="20" y="112" class="tb" style="font-size:12px">Péristaltisme : avancer</text>
+<text x="118" y="192" text-anchor="middle" class="tm" style="font-size:11px">contraction en amont</text>
+<text x="252" y="192" text-anchor="middle" class="tm" style="font-size:11px">relâchement en aval</text>
+</svg>
+<figcaption>Le contenu avance vers la droite du dessin, c'est-à-dire vers le côlon.</figcaption>
+</figure>
+<div>
+<ul>
+<li><b>Segmentation</b> : contractions circulaires sur place qui mélangent le chyme et l'amènent au contact de la muqueuse.</li>
+<li><b>Péristaltisme</b> : contraction en amont du bol, relâchement en aval ; le chyme avance. Passage dans le grêle : quelques heures (environ 2 à 6 h).</li>
+<li><b>Complexe moteur migrant</b> : entre les repas, une onde de contractions parcourt l'estomac et le grêle environ toutes les 90 à 120 min (motiline). Il nettoie le grêle de ses débris et de ses bactéries.</li>
+<li><b>Frein iléal</b> : des nutriments, surtout des graisses, qui atteignent l'iléon libèrent GLP-1 et PYY ; la vidange de l'estomac et le transit ralentissent.</li>
+<li><b>Valvule iléo-cæcale</b> (de Bauhin) : limite le reflux du côlon vers l'iléon ; s'ouvre après un repas (réflexe gastro-iléal), se ferme quand le cæcum est distendu.</li>
+</ul>
+<p class="tip"><b>Image</b> : la segmentation pétrit, le péristaltisme pousse, le complexe moteur migrant fait le ménage.</p>
+</div>
+</div>
+<button class="btn compris" type="button" data-b="motricite" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4,10.5 l4,4 l8,-9" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg><span>J'ai compris</span></button>
+</article>
+<div class="fin" id="fin"><p>Fiche terminée ? Les cartes servent à la retenir.</p><a class="btn btn-primary" href="#cartes">Passer aux cartes</a></div>
+</section>
+
+
+<!-- ======================= CLINIQUE ======================= -->
+<section class="dview" id="v-clinique" hidden data-ch="clinique">
+<div class="pband">
+<p class="sur">Complément · clinique</p>
+<h2>Du symptôme à la piste</h2>
+<p class="sub">Sélectionner une zone de l'abdomen et des signes : seules les pathologies compatibles restent affichées, avec leur mécanisme.</p>
+<div class="cgrid">
+<figure class="fig corps">
+<svg id="bmap" viewBox="0 0 360 392" aria-label="Les 9 régions de l'abdomen, vue de face, à sélectionner pour filtrer">
+<defs><clipPath id="tclip"><path d="M58,20 C120,4 240,4 302,20 C318,90 322,160 312,232 C320,292 332,342 340,386 L20,386 C28,342 40,292 48,232 C38,160 42,90 58,20 Z"/></clipPath></defs>
+<path class="torso" d="M58,20 C120,4 240,4 302,20 C318,90 322,160 312,232 C320,292 332,342 340,386 L20,386 C28,342 40,292 48,232 C38,160 42,90 58,20 Z"/>
+<g class="gline" clip-path="url(#tclip)"><line x1="132" y1="44" x2="132" y2="390"/><line x1="228" y1="44" x2="228" y2="390"/><line x1="10" y1="44" x2="350" y2="44"/><line x1="10" y1="152" x2="350" y2="152"/><line x1="10" y1="262" x2="350" y2="262"/></g>
+<g class="anat-abdo" clip-path="url(#tclip)">
+<path class="foie" style="opacity:.42" d="M24,46 C100,34 220,52 272,86 C284,98 266,116 224,126 C170,138 92,158 40,170 C22,150 18,90 24,46 Z"/>
+<path class="sto-g" style="opacity:.5" transform="translate(150,56) scale(0.5)" d="M197,62 C204,100 212,150 204,178 C196,196 160,198 124,196 L114,197 L114,222 L122,222 C150,244 200,262 248,250 C300,236 318,180 312,128 C308,80 290,40 258,34 C232,30 214,44 210,60 Z"/>
+<path class="vb" style="opacity:.55" d="M114,140 C114,156 128,162 134,152 C138,144 134,134 126,132 Z"/>
+<path class="anses" d="M120,248 C150,232 170,262 200,246 C226,232 244,258 232,274 C216,292 180,276 160,292 C136,310 112,290 124,272 C134,258 112,262 120,248 Z M150,316 C176,306 200,330 226,316"/>
+<path class="colon-o" style="opacity:.45;stroke-width:22" d="M84,336 L74,226 Q72,200 98,198 Q180,230 262,198 Q290,192 290,222 L292,316 Q290,346 254,350 Q224,352 208,372"/><path class="colon-i" style="opacity:.45;stroke-width:18" d="M84,336 L74,226 Q72,200 98,198 Q180,230 262,198 Q290,192 290,222 L292,316 Q290,346 254,350 Q224,352 208,372"/><path class="haustre" style="opacity:.35;stroke-width:18" d="M84,336 L74,226 Q72,200 98,198 Q180,230 262,198 Q290,192 290,222 L292,316 Q290,346 254,350 Q224,352 208,372"/>
+<path class="vessie" d="M150,380 C150,356 210,356 210,380 Z"/>
+<path class="cote-f" d="M180,36 Q122,92 62,152 M180,36 Q238,92 298,152 M174,14 L180,40 L186,14 M22,300 Q68,248 118,282 M338,300 Q292,248 242,282 M58,322 L160,384 M302,322 L200,384"/>
+</g>
+<circle class="navel" cx="180" cy="198" r="4"/>
+<g id="zones"></g>
+</svg>
+<figcaption>Vue de face : la droite du patient est à gauche. Le chiffre indique le nombre de pistes.</figcaption>
+</figure>
+<div>
+<h3 class="sxh">En dehors de l'abdomen</h3>
+<div class="sx" id="zx" role="group" aria-label="Autres zones"></div>
+<h3 class="sxh">Signes</h3>
+<div class="sx" id="sx" role="group" aria-label="Signes"></div>
+<p class="clr"><span id="cl-n" aria-live="polite"></span><button class="lienbtn" id="cl-reset" type="button">Tout effacer</button></p>
+</div>
+</div>
+</div>
+<div class="pats" id="pats"></div>
+<p class="vide-d" id="pats-e" hidden>Aucune pathologie de cette page ne correspond à tous les critères. Retirer un signe ou changer de zone.</p>
+
+<article class="dbloc" id="raisonner">
+<h3>Raisonner devant une douleur du grêle</h3>
+<div class="bgrid">
+<div>
+<h4>1. Où ? La douleur viscérale suit l'origine embryonnaire</h4>
+<ul>
+<li>Le grêle, l'appendice et le côlon droit dérivent de l'<b>intestin moyen</b> : douleur viscérale <b>autour de l'ombilic</b>.</li>
+<li>Douleur viscérale : sourde, mal localisée, sur la ligne médiane, souvent par crises (coliques). Douleur <b>pariétale</b>, quand le péritoine est irrité : vive, précise, aggravée par les mouvements.</li>
+</ul>
+</div>
+<div>
+<h4>2. Quand ? Comment ?</h4>
+<ul>
+<li>Crises, vomissements, arrêt des matières et des gaz → occlusion.</li>
+<li>Douleur brutale disproportionnée par rapport à un ventre souple → ischémie mésentérique aiguë.</li>
+<li>Douleur 15 à 30 min après chaque repas, avec amaigrissement → ischémie chronique.</li>
+<li>Douleur de la fosse iliaque droite, diarrhée chronique, amaigrissement → maladie de Crohn.</li>
+<li>Après des produits laitiers → intolérance au lactose.</li>
+</ul>
+</div>
+</div>
+</article>
+
+<article class="dbloc" id="carences">
+<h3>Carences : le segment atteint dit ce qui manque</h3>
+<div class="tdefil"><table class="stack"><thead><tr><th>Segment atteint</th><th>Exemple</th><th>Ce qui manque</th><th>Conséquence</th></tr></thead><tbody>
+<tr><td data-l="Segment"><b>Duodénum, jéjunum</b></td><td data-l="Exemple">maladie cœliaque</td><td data-l="Manque">fer, folates, calcium</td><td data-l="Conséquence">anémie, fragilité osseuse</td></tr>
+<tr><td data-l="Segment"><b>Iléon terminal</b></td><td data-l="Exemple">maladie de Crohn, résection</td><td data-l="Manque">vitamine B12, sels biliaires</td><td data-l="Conséquence">anémie, troubles neurologiques ; diarrhée</td></tr>
+<tr><td data-l="Segment"><b>Grande longueur de grêle</b></td><td data-l="Exemple">résection étendue</td><td data-l="Manque">eau, graisses, vitamines A, D, E, K</td><td data-l="Conséquence">diarrhée, amaigrissement (grêle court)</td></tr>
+<tr><td data-l="Segment"><b>Bordure en brosse</b></td><td data-l="Exemple">déficit en lactase</td><td data-l="Manque">digestion du lactose</td><td data-l="Conséquence">gaz, diarrhée après les produits laitiers</td></tr>
+</tbody></table></div>
+</article>
+
+<article class="dbloc" id="drapeaux">
+<h3>Signes d'alerte : orientation médicale ou urgences, pas de séance</h3>
+<ul class="flags">
+<li>Douleur brutale et très intense, surtout chez une personne âgée ou cardiaque.</li>
+<li>Vomissements répétés avec arrêt des matières et des gaz, ventre distendu.</li>
+<li>Fièvre associée à la douleur.</li>
+<li>Sang dans les selles, ou selles noires.</li>
+<li>Nourrisson qui pleure par crises, pâle, qui refuse le biberon.</li>
+<li>Amaigrissement inexpliqué, anémie, diarrhée chronique.</li>
+</ul>
+<p class="sub petit">Cette page sert à apprendre à raisonner, pas à poser un diagnostic : au moindre doute, orienter vers un médecin.</p>
+</article>
+</section>
+
+
+<!-- ======================= CARTES ======================= -->
+<section class="dview etroit" id="v-cartes" hidden>
+<div class="deckbar">
+<div class="seg" role="group" aria-label="Paquet">
+<button id="dk-all" type="button" aria-pressed="true">Toutes <span id="n-all"></span></button>
+<button id="dk-rev" type="button" aria-pressed="false">À revoir <span id="n-rev"></span></button>
+</div>
+<p class="prog" aria-live="polite"><span id="c-pos"></span>/<span id="c-tot"></span></p>
+</div>
+<div class="meter"><i id="cbar"></i></div>
+<button class="carte-d" id="card" type="button">
+<span class="ctag" id="c-tag" hidden></span>
+<span class="cq" id="c-q"></span>
+<span class="ca" id="c-a" hidden></span>
+<span class="chint" id="c-hint">Appuyer pour afficher la réponse</span>
+</button>
+<div class="judge" id="judge" hidden>
+<button class="btn rev" id="b-rev" type="button">À revoir</button>
+<button class="btn kn" id="b-ok" type="button">Je savais</button>
+</div>
+<div class="cdone" id="cdone" hidden tabindex="-1">
+<h3 id="cd-t">Paquet terminé</h3>
+<p id="cd-p"></p>
+<div class="btns"><button class="btn btn-primary" id="cd-rev" type="button"></button><button class="btn" id="cd-all" type="button">Recommencer dans l'ordre</button><button class="btn" id="cd-shuf" type="button">Recommencer dans le désordre</button></div>
+</div>
+<p class="sub petit kbd">Au clavier : Espace pour retourner la carte, flèche gauche = à revoir, flèche droite = je savais.</p>
+</section>
+
+<!-- ======================= QUIZ ======================= -->
+<section class="dview etroit" id="v-quiz" hidden>
+<div class="deckbar"><p class="prog">Question <span id="q-pos"></span>/<span id="q-tot"></span></p><p class="prog">Score : <span id="q-score">0</span></p></div>
+<div class="meter"><i id="qbar"></i></div>
+<div id="qbox">
+<p class="ctag" id="q-tag" hidden></p>
+<h3 id="q-text"></h3>
+<div class="opts" id="q-opts"></div>
+<p class="fb" id="q-fb" hidden></p>
+<button class="btn btn-primary btn-plein" id="q-next" type="button" hidden>Question suivante</button>
+</div>
+<div class="qend" id="q-end" hidden tabindex="-1">
+<p class="big" id="qe-score"></p>
+<p id="qe-msg"></p>
+<div class="btns"><button class="btn btn-primary" id="qe-redo" type="button"></button><button class="btn" id="qe-all" type="button">Refaire tout le quiz</button></div>
+<p class="sub petit">Les questions manquées reviennent aussi dans « Mes erreurs » et « À revoir », depuis l'accueil.</p>
+<h4 id="qe-wh">La bonne réponse aux questions manquées</h4>
+<ul class="qlist" id="qe-list"></ul>
+</div>
+</section>
+
+<footer class="foot">
+<details class="src-det"><summary>Sources</summary>
+<ul class="src">
+<li>Manuels d'anatomie (Kamina, Gray's Anatomy) et de physiologie (Guyton et Hall) : jéjuno-iléon, mésentère, vascularisation, absorption, motricité.</li>
+<li>Helander et Fändriks, « Surface area of the digestive tract – revisited », Scandinavian Journal of Gastroenterology, 2014.</li>
+<li><a href="https://www.larousse.fr/encyclopedie/medical/absorption_intestinale/10867">Absorption intestinale (Larousse médical)</a> et <a href="https://step1.medbullets.com/gastrointestinal/110029/vitamin-and-mineral-absorption">sites d'absorption des vitamines</a></li>
+<li><a href="https://www.msdmanuals.com/fr/professional/troubles-gastro-intestinaux/syndromes-de-malabsorption/maladie-c%C5%93liaque">Maladie cœliaque (Manuel MSD)</a></li>
+<li><a href="https://www.msdmanuals.com/fr/professional/troubles-gastro-intestinaux/abdomen-aigu-et-chirurgie-digestive/douleurs-abdominales-aiguës">Douleurs abdominales aiguës (Manuel MSD)</a></li>
+</ul>
+</details>
+</footer>
+</main>
+</div>
+<div class="mtoast" id="toast" role="status" aria-live="polite"></div>
+<script src="intestin-grele/donnees.js?v=1"></script>
+<script>window.MODULE = window.GRELE;</script>
+<script src="viscere/moteur.js?v=8"></script>
+<script type="module">
+// Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
+import * as Compte from "../compte.js?v=76";
+window.Compte = Compte;
+// Catégories masquées par l'admin (Admin ▸ Organisation)
+Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
+// Progression synchronisée : un état plus récent venant du compte est repris par le module
+Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
+</script>
+</body>
+</html>

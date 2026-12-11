@@ -658,3 +658,5 @@ dl.pos dd{margin:0}
 @media(prefers-reduced-motion:reduce){#trajet .tj-canal.on,#trajet .tj-sortie.on{animation:none}}
 :root[data-anim="off"] #trajet :is(.tj-canal,.tj-sortie).on{animation:none}
 @media(max-width:600px){.tj-choix button{font-size:.78rem;padding:6px 4px;gap:4px}.tj-pastille{width:8px;height:8px}}
+/* ---------- Intestin grêle ---------- */
+.ig-lym{fill:none;stroke:#7a8fa6;stroke-width:3;stroke-linecap:round}
