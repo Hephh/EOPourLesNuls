@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
 <link rel="stylesheet" href="../style.css?v=62">
-<link rel="stylesheet" href="viscere/style.css?v=16">
+<link rel="stylesheet" href="viscere/style.css?v=17">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -506,7 +506,7 @@
 <g data-org="foie"><path class="tj-foie" d="M12,72 C26,48 104,44 140,58 C134,82 122,100 104,110 C78,124 36,122 20,108 C8,96 6,84 12,72 Z"/><text x="58" y="86" class="tj-lab">foie</text></g>
 <g data-org="vb"><ellipse class="tj-vb" cx="106" cy="124" rx="7" ry="11" transform="rotate(-20 106 124)"/></g>
 <path data-org="bile" class="tj-canal tj-bile" d="M104,135 C102,152 100,168 100,184"/>
-<g data-org="saliv"><ellipse class="tj-saliv" cx="124" cy="24" rx="11" ry="6.5"/><path class="tj-canal" d="M135,24 L143,24"/><text x="110" y="24" class="tj-lab" text-anchor="end">glandes</text><text x="110" y="33" class="tj-lab" text-anchor="end">salivaires</text></g>
+<g data-org="saliv"><ellipse class="tj-saliv" cx="176" cy="30" rx="11" ry="6.5"/><path class="tj-canal" d="M165,29 L157,27"/><text x="190" y="27" class="tj-lab">glandes</text><text x="190" y="39" class="tj-lab">salivaires</text></g>
 <g data-org="panc"><path class="tj-panc" d="M112,178 C122,168 160,172 200,172 C226,172 246,168 262,172 L262,186 C240,190 200,192 160,196 C150,206 140,210 124,208 C112,204 106,188 112,178 Z"/><text x="222" y="200" class="tj-lab">pancréas</text></g>
 <path data-org="wirsung" class="tj-canal tj-wir" d="M230,180 C190,182 140,184 102,186"/>
 <!-- côlon (cadre) -->
@@ -522,9 +522,12 @@
 <path id="tj-porte" data-sortie="porte" data-org="porte" class="tj-sortie tj-veine" d="M118,268 C70,250 44,190 52,122" marker-end="url(#tj-fl)"/>
 <path id="tj-lymphe" data-sortie="lymphe" data-org="lymphe" class="tj-sortie tj-lym" d="M118,268 C80,276 40,290 14,300" marker-end="url(#tj-fl)"/>
 <path id="tj-sang" data-sortie="sang" data-org="sang" class="tj-sortie tj-sg" d="M248,300 L288,300" marker-end="url(#tj-fl)"/>
-<path id="tj-general" data-sortie="general" class="tj-sortie tj-gen" d="M46,104 C30,94 14,78 6,58" marker-end="url(#tj-fl)"/>
-<path id="tj-retour" data-sortie="retour" class="tj-sortie tj-ret" d="M14,296 C0,240 0,160 22,112" marker-end="url(#tj-fl)"/>
-<g class="tj-sorties-lab"><text x="60" y="140" class="tj-lab tj-l-porte" data-sortie="porte">veine porte</text><text x="4" y="318" class="tj-lab tj-l-lym" data-sortie="lymphe">lymphe</text><text x="292" y="290" class="tj-lab tj-l-sang" data-sortie="sang" text-anchor="end">sang</text><text x="4" y="48" class="tj-lab tj-l-gen" data-sortie="general">circulation générale</text></g>
+<g data-org="coeur"><path class="tj-coeur" d="M22,40 C8,30 5,18 13,14 C18,11 22,14 22,19 C22,14 26,11 31,14 C39,18 36,30 22,40 Z"/><text x="40" y="31" class="tj-lab">cœur</text></g>
+<path id="tj-general" data-sortie="general" class="tj-sortie tj-gen" d="M44,104 C30,94 18,72 20,44" marker-end="url(#tj-fl)"/>
+<path id="tj-thoracique" data-sortie="thoracique" class="tj-sortie tj-lym" d="M14,300 C-2,220 -4,100 16,44" marker-end="url(#tj-fl)"/>
+<path id="tj-arteres" data-sortie="arteres" data-org="arteres" class="tj-sortie tj-art" d="M24,14 C60,-2 220,-4 292,14" marker-end="url(#tj-fl)"/>
+<path id="tj-retour" data-sortie="retour" class="tj-sortie tj-ret" d="M28,40 C34,56 40,66 46,76" marker-end="url(#tj-fl)"/>
+<g class="tj-sorties-lab"><text x="60" y="140" class="tj-lab tj-l-porte" data-sortie="porte">veine porte</text><text x="4" y="318" class="tj-lab tj-l-lym" data-sortie="lymphe">lymphe</text><text x="292" y="290" class="tj-lab tj-l-sang" data-sortie="sang" text-anchor="end">sang</text><text x="294" y="64" class="tj-lab tj-l-art" data-sortie="arteres" text-anchor="end">aorte → organes</text></g>
 <!-- tracé suivi par la bille (invisible) et stations -->
 <path id="tj-voie" fill="none" stroke="none" d="M150,24 L150,60 C150,78 168,84 180,92 C205,108 225,120 212,140 C200,156 160,154 128,150 L104,150 Q98,150 98,158 L98,206 Q98,216 108,216 L168,216 Q180,216 180,206 C200,230 205,238 190,244 L100,252 Q90,254 100,260 L205,268 Q215,270 205,276 L100,284 Q90,286 100,292 L205,300 Q215,302 205,308 L90,318 Q70,320 66,330 L58,330 L58,236 Q58,228 66,228 L236,228 Q246,228 246,236 L246,350 Q246,368 214,376 L156,386 L152,402"/>
 <circle class="tj-stn" data-k="bouche" cx="150" cy="24" r="7"/><circle class="tj-stn" data-k="estomac" cx="212" cy="132" r="7"/><circle class="tj-stn" data-k="duodenum" cx="98" cy="186" r="7"/><circle class="tj-stn" data-k="jejunum" cx="180" cy="247" r="7"/><circle class="tj-stn" data-k="grele" cx="130" cy="275" r="7"/><circle class="tj-stn" data-k="ileon" cx="92" cy="318" r="7"/><circle class="tj-stn" data-k="colon" cx="246" cy="300" r="7"/>
@@ -822,7 +825,7 @@
 <script src="duodenum/donnees.js?v=3"></script>
 <script>window.MODULE = window.DUODENUM;</script>
 <script src="viscere/moteur.js?v=8"></script>
-<script src="duodenum/trajet.js?v=3" defer></script>
+<script src="duodenum/trajet.js?v=4" defer></script>
 <script type="module">
 // Comptes du site : répétition espacée (« À revoir », « Mes erreurs »), score du quiz, activité du jour.
 import * as Compte from "../compte.js?v=75";

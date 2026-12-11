@@ -613,9 +613,12 @@ dl.pos dd{margin:0}
 .tj-bile{stroke:var(--bile)}
 .tj-wir{stroke:var(--panc-o)}
 .tj-sortie{fill:none;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:4 4;opacity:.18}
-.tj-veine{stroke:var(--vein)}.tj-lym{stroke:#7a8fa6}.tj-sg,.tj-gen{stroke:var(--art)}.tj-ret{stroke:var(--foie-f)}
+.tj-veine{stroke:var(--vein)}.tj-lym{stroke:#7a8fa6}.tj-sg{stroke:var(--art)}.tj-gen{stroke:var(--vein)}.tj-ret{stroke:var(--foie-f)}
 .tj-sorties-lab text{opacity:.3}
-.tj-l-gen{opacity:0!important}#trajet:has(.tj-sortie.on[data-sortie="general"]) .tj-l-gen{opacity:1!important}
+.tj-l-art{opacity:0!important}#trajet:has(.tj-sortie.on[data-sortie="arteres"]) .tj-l-art{opacity:1!important;fill:var(--text)}
+.tj-coeur{fill:var(--art);opacity:.45;stroke:var(--art);stroke-width:1}
+#trajet [data-org="coeur"].on .tj-coeur{opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--art) 70%,transparent))}
+.tj-art{stroke:var(--art)}
 /* organes allumés à l'étape en cours */
 [data-org]{transition:opacity .35s,filter .35s}
 #trajet [data-org].on :is(.tj-foie,.tj-vb,.tj-saliv,.tj-panc){opacity:1;filter:drop-shadow(0 0 5px color-mix(in srgb,var(--nut) 70%,transparent))}

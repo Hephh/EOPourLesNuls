@@ -13,7 +13,7 @@
   /* stations le long du tracé (x, y) : la fraction du chemin est retrouvée par l'échantillonnage du tracé */
   const STATIONS = { bouche: [150, 24], estomac: [212, 132], duodenum: [99, 186], jejunum: [180, 247], grele: [130, 275], ileon: [92, 318], colon: [246, 300] };
   /* sorties : tracés propres, la bille les suit pour la dernière étape */
-  const SORTIES = { porte: "tj-porte", lymphe: "tj-lymphe", sang: "tj-sang", general: "tj-general", retour: "tj-retour" };
+  const SORTIES = { porte: "tj-porte", lymphe: "tj-lymphe", sang: "tj-sang", general: "tj-general", arteres: "tj-arteres", thoracique: "tj-thoracique", retour: "tj-retour" };
 
   /* niveaux (0 à 3) = cases de la carte ci-dessus, pour colorer les stations */
   const NIV = {
@@ -33,7 +33,8 @@
       { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : maltase, saccharase, lactase", x: "Maltose → glucose + glucose · saccharose → glucose + fructose · lactose → glucose + galactose.", on: ["grele"], n: 8 },
       { s: "porte", lieu: "Vers le sang", t: "Veine porte → foie", x: "Glucose et galactose entrent avec le sodium (SGLT1), le fructose par GLUT5 ; tous ressortent par GLUT2, puis rejoignent le foie par la veine porte.", on: ["porte", "foie"], n: 8 },
       { s: "porte", reste: 1, lieu: "Foie", t: "Stockage et transformation", x: "Le foie retient une grande partie du glucose : stocké en glycogène (glycogenèse, favorisée par l'insuline), dégradé par la glycolyse, ou transformé en acides gras quand il est en excès. Fructose et galactose y sont convertis en dérivés du glucose.", on: ["foie"], n: 8 },
-      { s: "general", lieu: "Circulation générale", t: "Veines hépatiques → veine cave inférieure → cœur → organes", x: "Le glucose non retenu par le foie gagne tous les organes : muscles et tissu adipeux le font entrer sous l'effet de l'insuline (GLUT4), le cerveau l'utilise en continu. Entre les repas, le foie libère du glucose à partir de son glycogène (glycogénolyse).", on: ["foie"], n: 8 },
+      { s: "general", lieu: "Retour au cœur", t: "Veines hépatiques → veine cave inférieure → cœur droit", x: "Le sang qui sort du foie rejoint le cœur droit, passe par les poumons (circulation pulmonaire, où il se charge en oxygène), puis revient au cœur gauche.", on: ["coeur"], n: 8 },
+      { s: "arteres", lieu: "Circulation artérielle", t: "Cœur gauche → aorte → artères → capillaires", x: "Le ventricule gauche éjecte le sang dans l'aorte ; les artères le distribuent à tous les organes. Dans les capillaires, le glucose passe aux cellules : muscles et tissu adipeux sous l'effet de l'insuline (GLUT4), cerveau en continu. Entre les repas, le foie libère du glucose à partir de son glycogène (glycogénolyse).", on: ["coeur", "arteres"], n: 8 },
     ],
     lipides: [
       { a: "bouche", lieu: "Bouche", t: "Lipase linguale", x: "Rôle minime chez l'adulte.", on: [], n: 1 },
@@ -42,8 +43,9 @@
       { a: "jejunum", lieu: "Jéjunum", t: "Micelles, puis chylomicrons", x: "Les sels biliaires transportent les produits de digestion jusqu'à l'entérocyte, où les TG sont reconstruits puis intégrés aux chylomicrons.", on: ["grele"], n: 8 },
       { a: "ileon", lieu: "Iléon", t: "Retour des sels biliaires", x: "Les sels biliaires sont réabsorbés et retournent au foie (cycle entéro-hépatique).", on: ["grele", "foie"], n: 8 },
       { s: "lymphe", lieu: "Vers le sang", t: "Lymphe, sans passer par le foie", x: "Chylomicrons → lymphe (chylifère) → canal thoracique → sang. Les acides gras à chaîne courte, eux, rejoignent directement la veine porte.", on: ["lymphe"], n: 8 },
-      { s: "lymphe", reste: 1, lieu: "Sang", t: "Canal thoracique → veine sous-clavière gauche", x: "Les chylomicrons entrent dans le sang veineux près du cœur, puis circulent dans tout l'organisme.", on: ["lymphe"], n: 8 },
-      { s: "lymphe", reste: 1, lieu: "Tissu adipeux et muscles", t: "Lipoprotéine lipase", x: "Dans les capillaires, la lipoprotéine lipase coupe les triglycérides des chylomicrons : les acides gras entrent dans les cellules, mis en réserve (tissu adipeux) ou utilisés pour l'énergie (muscles, cœur).", on: ["lymphe"], n: 8 },
+      { s: "thoracique", lieu: "Retour au cœur", t: "Canal thoracique → veine sous-clavière gauche → cœur", x: "Les chylomicrons entrent dans le sang veineux près du cœur, sans être passés par le foie, puis traversent le cœur droit et les poumons avant le cœur gauche.", on: ["lymphe", "coeur"], n: 8 },
+      { s: "arteres", lieu: "Circulation artérielle", t: "Cœur gauche → aorte → artères → capillaires", x: "L'aorte et les artères conduisent les chylomicrons jusqu'aux capillaires de tous les tissus, en particulier du tissu adipeux et des muscles.", on: ["coeur", "arteres"], n: 8 },
+      { s: "arteres", reste: 1, lieu: "Tissu adipeux et muscles", t: "Lipoprotéine lipase", x: "Dans les capillaires, la lipoprotéine lipase coupe les triglycérides des chylomicrons : les acides gras entrent dans les cellules, mis en réserve (tissu adipeux) ou utilisés pour l'énergie (muscles, cœur).", on: ["lymphe"], n: 8 },
       { s: "retour", lieu: "Foie", t: "Restes de chylomicrons", x: "Les chylomicrons appauvris (remnants) sont captés par le foie, qui renvoie ensuite des lipides vers les tissus sous forme de VLDL.", on: ["foie"], n: 8 },
     ],
     proteines: [
@@ -53,7 +55,8 @@
       { a: "grele", lieu: "Intestin grêle", t: "Bordure en brosse : aminopeptidases, dipeptidases", x: "→ acides aminés, di- et tripeptides.", on: ["grele"], n: 8 },
       { s: "porte", lieu: "Vers le sang", t: "Veine porte → foie", x: "Acides aminés (transporteurs couplés au sodium) et di/tripeptides (PepT1) → veine porte → foie.", on: ["porte", "foie"], n: 8 },
       { s: "porte", reste: 1, lieu: "Foie", t: "Tri des acides aminés", x: "Le foie fabrique les protéines du plasma (albumine, facteurs de la coagulation). L'excès d'acides aminés est désaminé : l'ammoniac devient de l'urée, éliminée par les reins ; le reste de la molécule sert à la néoglucogenèse ou est mis en réserve.", on: ["foie"], n: 8 },
-      { s: "general", lieu: "Circulation générale", t: "Vers les muscles et tous les tissus", x: "Les acides aminés restants servent à fabriquer les protéines des cellules (muscles, enzymes, hormones, anticorps). L'organisme ne les stocke pas : le surplus est dégradé.", on: ["foie"], n: 8 },
+      { s: "general", lieu: "Retour au cœur", t: "Veines hépatiques → veine cave inférieure → cœur droit", x: "Le sang qui sort du foie rejoint le cœur droit, passe par les poumons (circulation pulmonaire, où il se charge en oxygène), puis revient au cœur gauche.", on: ["coeur"], n: 8 },
+      { s: "arteres", lieu: "Circulation artérielle", t: "Cœur gauche → aorte → artères → capillaires", x: "Les artères distribuent les acides aminés à tous les organes ; dans les capillaires, ils passent aux cellules, qui en fabriquent leurs protéines (muscles, enzymes, hormones, anticorps). L'organisme ne les stocke pas : le surplus est dégradé.", on: ["coeur", "arteres"], n: 8 },
     ],
     fibres: [
       { a: "bouche", lieu: "Bouche", t: "Seulement mâchées", x: "Aucune enzyme humaine ne sait couper les fibres.", on: [], n: 1 },
