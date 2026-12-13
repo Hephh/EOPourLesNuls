@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=43";
-import * as C from "./compte.js?v=75";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=44";
+import * as C from "./compte.js?v=76";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -381,6 +381,13 @@ function chargerLexiqueSnc() {
   if (LEXIQUE_SNC) return Promise.resolve(LEXIQUE_SNC);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
   return script("outils/anat-snc/donnees.js?v=2").then(() => script("outils/anat-snc/lexique.js?v=2")).then(() => (LEXIQUE_SNC = (window.ANATSNC && window.ANATSNC.lexique) || []));
+}
+/* Lexique d'anatomie du SNC de P2 (voies, vascularisation), pour la recherche rapide (seulement si l'outil est visible) */
+let LEXIQUE_SNC2 = null;
+function chargerLexiqueSnc2() {
+  if (LEXIQUE_SNC2) return Promise.resolve(LEXIQUE_SNC2);
+  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
+  return script("outils/anat-snc-p2/donnees.js?v=1").then(() => script("outils/anat-snc-p2/lexique.js?v=1")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
 }
 /* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE_DUO = null;
@@ -1291,6 +1298,7 @@ function ouvrirPalette() {
       ...(LEXIQUE_HEM || []).filter((t) => !(CAT.masques.hematologie || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique hématologie · " + String(t.d || "").slice(0, 70), href: "outils/hematologie.html#lexique/" + t.id, ico: "Aa", outil: "hematologie" })),
       ...(LEXIQUE_SN || []).filter((t) => !(CAT.masques["physio-sn"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique physiologie du SN · " + String(t.d || "").slice(0, 70), href: "outils/physio-sn.html#lexique/" + t.id, ico: "Aa", outil: "physio-sn" })),
       ...(LEXIQUE_SNC || []).filter((t) => !(CAT.masques["anat-snc"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc" })),
+      ...(LEXIQUE_SNC2 || []).filter((t) => !(CAT.masques["anat-snc-p2"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC (P2) · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc-p2.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc-p2" })),
       { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
@@ -1352,7 +1360,7 @@ document.addEventListener("keydown", (ev) => {
     if (p) { ev.preventDefault(); location.hash = "#" + p[1]; }
   } else if (ev.key.toLowerCase() === "g") attenteG = Date.now() + 1500;
 });
-/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC) sont chargés à la première ouverture, puis la recherche s'ouvre. */
+/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC de P1 et de P2) sont chargés à la première ouverture, puis la recherche s'ouvre. */
 function ouvrirPaletteAvecLexique() {
   const vis = (id) => outilsVisibles().some((o) => o.id === id);
   const attentes = [];
@@ -1361,6 +1369,7 @@ function ouvrirPaletteAvecLexique() {
   if (!LEXIQUE_HEM && vis("hematologie")) attentes.push(chargerLexiqueHem());
   if (!LEXIQUE_SN && vis("physio-sn")) attentes.push(chargerLexiqueSn());
   if (!LEXIQUE_SNC && vis("anat-snc")) attentes.push(chargerLexiqueSnc());
+  if (!LEXIQUE_SNC2 && vis("anat-snc-p2")) attentes.push(chargerLexiqueSnc2());
   if (!attentes.length) return ouvrirPalette();
   Promise.all(attentes).then(ouvrirPalette);
 }
@@ -2281,6 +2290,7 @@ function vueAPropos() {
         <p>Planches du Duodénum (appareil digestif, villosités intestinales) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a> ; numéros et légendes françaises ajoutés pour le site.</p>
         <p>Illustrations de la Physiologie du SN (neurone, synapse, nerf, moelle, encéphale, méninges) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; légendes françaises ajoutées pour le site. Les autres schémas sont des dessins originaux.</p>
         <p>Illustrations de l'Anatomie du SNC (planches à légender) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; <a href="https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg" target="_blank" rel="noopener">Patrick J. Lynch</a>, sous licence <a href="https://creativecommons.org/licenses/by/2.5/deed.fr" target="_blank" rel="noopener">CC BY 2.5</a> ; <a href="https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png" target="_blank" rel="noopener">Blausen Medical</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a> (Wikimedia Commons). Légendes d'origine retirées, traits et numéros ajoutés pour le site. Schémas du cours et des sujets de M. Tibessart reproduits avec l'accord de l'enseignant, lettres remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
+        <p>Schémas de l'Anatomie du SNC de P2 (métamère, faisceaux de la moelle, capsule interne, voies motrices, artères, polygone de Willis, sinus veineux) : schémas du cours de M. Tibessart reproduits avec l'accord de l'enseignant, légendes remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">

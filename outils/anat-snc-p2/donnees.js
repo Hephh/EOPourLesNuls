@@ -8,7 +8,7 @@
    « À vérifier » ou « Corrigé » dans les fiches, jamais corrigés en silence. */
 window.ANATSNC2 = {
 id: "anat-snc-p2",
-titre: "Anatomie du SNC",
+titre: "Anatomie du SNC (P2)",
 nomCas: "annale",
 chapitres: {
   moelle: "Moelle épinière : métamère et faisceaux",

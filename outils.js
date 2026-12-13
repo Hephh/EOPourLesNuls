@@ -86,6 +86,19 @@ export const OUTILS = [
     lienCategorie: "#resume/"
   },
   {
+    id: "anat-snc-p2",
+    titre: "Anatomie du SNC",
+    annee: "P2",
+    matiere: "Anatomie",
+    type: "CC blanc, schémas, dix jeux, 213 questions",
+    description: "Préparation du CC : voies motrices et sensitives, vascularisation de l'encéphale ; sujet d'entraînement corrigé et sujets inédits en 15 minutes, dix schémas du cours à légender (trois niveaux), dix jeux, fiches, QCM au format CC, cartes et lexique.",
+    fichier: "outils/anat-snc-p2.html",
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["jeux", "Jeux"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
+    emoji: "🧠",
+    categories: [["moelle", "Moelle épinière : métamère et faisceaux"], ["motricite", "Motricité et voie pyramidale"], ["extrapyr", "Voies extra-pyramidales"], ["sensibilite", "Voies de la sensibilité"], ["arteres", "Artères de l'encéphale"], ["territoires", "Territoires artériels"], ["veines", "Veines et sinus de la dure-mère"], ["rappels", "Rappels : tronc cérébral et nerfs crâniens"]],
+    lienCategorie: "#fiches/"
+  },
+  {
     id: "duodenum",
     titre: "Duodénum",
     annee: "P2",

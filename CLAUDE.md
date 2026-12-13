@@ -10,7 +10,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC).
+  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC de P1 et de P2).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ onglet (`majBarreLaterale`, état gardé sur l'appareil) ;
   sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
   de outils.js, `ongletsDe` (demande du 09/12/2026 : « affiche plutôt les onglets que les thèmes » ; plus de liste des catégories ni de carte « Catégories »). Pages d'outils : `data-fil` et `data-retour` suivent la place
@@ -157,6 +157,36 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   barème du sujet 1) ; 20 dernières copies dans `S.cc`, note par `enregistrerScore(id, note, 20)`.
   Progression : localStorage `anat-snc` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc`, réglage `anat-snc-aide` ; `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC` d'index.html). Écarts entre cours, notes et
   manuels : « À vérifier » ou « Corrigé », jamais corrigés en silence. Textes au style nominal, sans tutoiement.
+- **Anatomie du SNC de P2** (P2, matière Anatomie, M. Tibessart ; créé le 13/12/2026 à partir des cours de motricité, de sensibilité et de
+  vascularisation cérébrale, des schémas à légender et de leur corrigé, et du sujet d'entraînement de 15 min ; demande : « un truc ultra propre avec
+  plusieurs jeux différents pour réviser les annales. Attention aux erreurs et l'esthétique », puis « 10 mini jeux au total efficace pour l'apprentissage
+  et simple à comprendre ») : `outils/anat-snc-p2.html` + dossier `outils/anat-snc-p2/`, même disposition et même moteur que l'anatomie du SNC de P1
+  (`app.js` adapté, `window.ANATSNC2`, `nomCas: "annale"`). `donnees.js` (8 chapitres : moelle, motricite, extrapyr, sensibilite, arteres, territoires,
+  veines, rappels ; 158 QCM : 4 propositions et une seule exacte = choix unique, 5 propositions = format CC, une ou plusieurs exactes, tout ou rien),
+  `annales.js` (`H.sujets` : sujet d'entraînement s1, 15 min, `regle: "tout"` ; `H.cas` : s1q1 à s1q7 (schéma du métamère `plc`, quatre QCM du sujet
+  corrigés, deux questions courtes ; `qs[].tout` = question notée entièrement bonne ou fausse au CC blanc) et 15 questions types qt1 à qt15 rédigées
+  d'après le cours ; `H.questions()` = 213 questions, champ `cc` = format CC), `fiches.js` (41 blocs, `H.essentiel`, `H.chiffres`, `H.marques` :
+  passages demandés au sujet d'entraînement), `lexique.js` (168 termes, `H.aides`), `schemas.js` (10 planches à légender tirées des schémas du cours,
+  publiés avec l'accord de l'enseignant (13/12/2026), légendes remplacées par des cases ; crédit `COURS` ; notes `v` de planche : corrigé du polygone de
+  Willis, corne latérale à vérifier), `jeux.js`, `style.css` (celle du P1 + section 13). Aucun dessin anatomique fait pour le site ; toute retouche d'une
+  cible : vérifier le point visé sur l'image agrandie et refaire la mesure (cases dans le cadre, sans chevauchement).
+  **Dix jeux** (`jeux.js`, données `H.jeux` reprises des fiches : toute retouche se vérifie contre elles) : 1. Légender (Facile, Moyen, Difficile, niveau
+  gardé dans `anat-snc-p2-niveau`), 2. Repérer, 3. Construire la voie (pyramidale, géniculée, lemniscale, spino-thalamique : neurones, relais, croisements
+  dans l'ordre), 4. Fiche d'identité d'un faisceau (origine, relais, croisement, cordon, capsule, terminaison, rôle ; pièges pris dans le même champ des
+  autres faisceaux, sauf valeurs trop proches `PROCHES`), 5. Côté du déficit (une lésion, prévoir le côté), 6. Territoires (ACA, ACM, ACP, vertébro-basilaire),
+  7. Trajet du sang (artères et sinus dans l'ordre), 8. Classer, 9. Associer, 10. Chasse à l'erreur (toucher le passage faux ou « Tout est juste »).
+  Chaque jeu : consigne d'une ligne, correction immédiate, erreurs listées « À reprendre » en fin de partie et bouton « Reprendre les erreurs » (une reprise
+  ne compte pas dans le meilleur résultat `S.j`). Les explications des jeux sont soulignées par le lexique (`lier` passé à `creerJeux`).
+  **CC blanc** de 15 min : sujet d'entraînement (barème du sujet, sur 20) ou sujet inédit (`sujetInedit` : une planche, huit cases au hasard, 4 points ;
+  quatre QCM au format CC, 2 points ; deux questions à réponse courte, 4 points). QCM : filtre « Format CC » ou « Choix unique » ; en format CC, cases à
+  cocher et bouton Valider même avec une seule réponse exacte. Cartes : définitions, chiffres, annales (pas de paquet nerfs crâniens).
+  Progression : localStorage `anat-snc-p2` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc-p2`, réglage `anat-snc-p2-aide` ;
+  `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC2` d'index.html) ; crédit dans À propos ▸ Contenus.
+  Écarts du cours signalés, jamais corrigés en silence : « Corrigé » (homocinétique pour holocinétique, première liste de la voie géniculée sans le V ni le VII,
+  thermo-allergique, bras antérieur de la capsule pour les axones du VPL, deux communicantes antérieures, artère « cervicale » postérieure, sinus droit
+  confondu avec la veine de Galien, corrigé du schéma de Willis) ; « À vérifier » (lésions « préfrontales » de l'aire 6, vestibulo-spinal croisé, limite T6
+  du cordon postérieur, répartition des voies spino-thalamiques, spino-cérébelleux tronc / membres, ophtalmique née dans le sinus caverneux, TDA avant le
+  rocher, hexagone de Willis, corne latérale du schéma). Textes au style nominal, sans tutoiement.
 - **Biophysique** (P2, matière Biophysique ; créé le 09/12/2026 : « les questions qui vont tomber au partiel de 2e année mais le sujet de P1 tombe aussi,
   réviser les 2 d'un coup ») : `outils/biophysique.html` + dossier `outils/biophysique/` : `donnees.js` (`window.BIOPHY` : 7 chapitres, `H.annee` P1 ou P2 par
   chapitre ; 163 QCM `p2-1`…`p2-125` (document P2 de novembre, cours 5 à 7, sans corrigé : réponses établies d'après ses tableaux et le calcul) et
