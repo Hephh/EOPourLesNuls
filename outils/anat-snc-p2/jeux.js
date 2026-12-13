@@ -189,6 +189,40 @@ const SINUS = [
   { n: "Veine basilaire", ch: "veines", c: [["Réseau", "Profond"], ["Se jette dans", "L'ampoule de Galien"], ["Situation", "Autour des pédoncules cérébraux"], ["Autre nom", "Veine de Rosenthal"]] }
 ];
 
+/* Schémas des fiches tirés des mêmes données : chaque voie et chaque trajet du sang sur la carte des étages, stations numérotées
+   et légende en liste ; schéma de principe (étages, ligne médiane), pas un dessin anatomique. Enregistrés dans H.schemas avant l'affichage. */
+(function () {
+  if (!H.schemas) return;
+  const e = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  /* Échelle verticale plus grande pour les voies numérotées : deux stations proches (ganglion, cordon) restent lisibles. */
+  let KY = 0.74, HT = 0;
+  const DY = 16, W = 340;
+  const Y = (y) => Math.round((y * KY + DY) * 10) / 10;
+  const X = (v, m) => { const x = typeof v === "number" ? v : XC[v]; return m ? 2 * XC.m - x : x; };
+  const bandes = (niv) => niv.map(([t, y], i) => {
+    const y0 = i ? (niv[i - 1][1] + y) / 2 : 0, y1 = i < niv.length - 1 ? (y + niv[i + 1][1]) / 2 : 330;
+    return `<rect class="cb${i % 2 ? " imp" : ""}" x="0" y="${Y(y0)}" width="${W}" height="${Math.round((y1 - y0) * KY * 10) / 10}"/><text class="cn" x="8" y="${Y(y) + 4}">${e(t)}</text>`;
+  }).join("");
+  /* traces : [{ n: stations, cl, m: miroir, num: stations numérotées }] */
+  function svg(niv, cotes, traces, label, ky) {
+    KY = ky || 0.74; HT = Math.round(330 * KY + DY + 6);
+    const t = traces.map((tr) => {
+      const p = tr.n.map((x) => [X(x[1], tr.m), Y(x[2])]);
+      return `<polyline class="tr tr-${tr.cl}" points="${p.map((q) => q.join(",")).join(" ")}"/>` + p.map((q, i) => tr.num
+        ? `<g class="nn nn-${tr.cl}"><circle cx="${q[0]}" cy="${q[1]}" r="7.5"/><text x="${q[0]}" y="${q[1] + 3.6}">${i + 1}</text></g>`
+        : `<circle class="nd nd-${tr.cl}" cx="${q[0]}" cy="${q[1]}" r="4"/>`).join("");
+    }).join("");
+    const c = cotes ? `<line class="cm" x1="${XC.m}" y1="${DY}" x2="${XC.m}" y2="${HT}"/><text class="cc" x="${XC.g}" y="11">Côté gauche</text><text class="cc" x="${XC.d}" y="11">Côté droit</text>` : "";
+    return `<svg class="jx-carte-svg" viewBox="0 0 ${W} ${HT}" role="img" aria-label="${e(label)}">${bandes(niv)}${c}${t}</svg>`;
+  }
+  const legende = (n, cl) => `<ol class="fc-leg fc-${cl}">${n.map((x) => `<li>${e(x[0])}</li>`).join("")}</ol>`;
+  for (const v of VOIES) H.schemas["voie-" + v.id] = { l: v.t + " : " + v.sens.toLowerCase() + ". Schéma de principe des étages, ligne médiane en pointillés.", svg: `<div class="jx-carte fc">${svg(NIV_SN, true, [{ n: v.n, cl: v.cl, num: 1 }], v.t, 1.06)}</div>${legende(v.n, v.cl)}` };
+  for (const v of SANG) H.schemas["sang-" + v.id] = { l: v.t + " : " + v.sens.toLowerCase() + ". Schéma de principe.", svg: `<div class="jx-carte fc">${svg(v.niv, false, [{ n: v.n, cl: v.cl, num: 1 }], v.t)}</div>${legende(v.n, v.cl)}` };
+  const V = Object.fromEntries(VOIES.map((v) => [v.id, v]));
+  H.schemas["voies-croisements"] = { l: "Où croise chaque voie : pyramidale au bas du bulbe, lemniscale juste au-dessus, spino-thalamique dès l'entrée dans la moelle. Schéma de principe.",
+    svg: `<div class="jx-carte fc">${svg(NIV_SN, true, [{ n: V.pyr.n, cl: "mot" }, { n: V.lemn.n, cl: "sen", m: 1 }, { n: V.st.n, cl: "inf" }], "Croisements des trois grandes voies")}</div><p class="jx-lv"><span class="lv lv-mot">Voie pyramidale</span><span class="lv lv-sen">Voie lemniscale</span><span class="lv lv-inf">Voie spino-thalamique</span></p>` };
+})();
+
 /* Données reprises de la première version des jeux : faisceaux (Qui suis-je), classements (Tri express), paires (Memory), phrases (Vrai ou faux). */
 const CHAMPS = { o: "Origine", r: "Relais", x: "Croisement", c: "Cordon de la moelle", k: "Capsule interne", t: "Terminaison", f: "Rôle" };
 const TRACTS = [

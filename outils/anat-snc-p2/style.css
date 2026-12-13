@@ -925,3 +925,58 @@ button.jx-g:focus-visible,.jx-chip:focus-visible,.jx-mc:focus-visible,.jx-bin:fo
 /* frises des trajets (fiches) : un chevron entre deux étapes */
 .fluxh li:not(:last-child)::after{content:"";position:absolute;right:-7px;top:50%;z-index:1;width:7px;height:7px;border-top:2px solid var(--accent);border-right:2px solid var(--accent);transform:translate(0,-50%) rotate(45deg)}
 .dbloc h4{margin:14px 0 2px;font-size:.95rem}
+
+/* =====================================================================
+   14. Lecture des fiches (13/12/2026 : « rends les fiches plus agréables à lire […] schémas, couleurs, illustrations ») :
+       couleur du chapitre, blocs numérotés, tableaux, encadrés des notes, schémas de voies avec légende numérotée
+   ===================================================================== */
+#v-fiches{--ch:var(--accent);--ch-doux:color-mix(in srgb,var(--ch) 11%,var(--surface))}
+#v-fiches[data-ch="moelle"]{--ch:var(--at-nt)}
+#v-fiches[data-ch="motricite"],#v-fiches[data-ch="arteres"]{--ch:var(--at-mot)}
+#v-fiches[data-ch="extrapyr"]{--ch:var(--at-k)}
+#v-fiches[data-ch="sensibilite"],#v-fiches[data-ch="veines"]{--ch:var(--at-sen)}
+#v-fiches[data-ch="territoires"]{--ch:var(--at-ca)}
+#v-fiches[data-ch="rappels"]{--ch:var(--at-an)}
+#v-fiches .fich-tete h2{display:flex;align-items:center;gap:10px}
+#v-fiches[data-ch]:not([data-ch=""]) .fich-tete h2::before{content:"";flex:none;width:12px;height:12px;border-radius:50%;background:var(--ch);box-shadow:0 0 0 4px var(--ch-doux)}
+#v-fiches>.sub{padding:12px 14px;border-radius:14px;background:var(--ch-doux);color:var(--text);line-height:1.5}
+#v-fiches .chips a[aria-current=true]{border-color:var(--ch);background:var(--ch-doux);color:var(--text)}
+/* blocs : numéro en pastille de la couleur du chapitre */
+#v-fiches{counter-reset:bloc}
+#v-fiches .dbloc{counter-increment:bloc}
+#v-fiches .dbloc>h3{display:flex;align-items:flex-start;gap:10px}
+#v-fiches .dbloc>h3::before{content:counter(bloc);flex:none;display:grid;place-items:center;width:28px;height:28px;margin-top:-1px;border-radius:9px;background:var(--ch);color:var(--surface);font:700 .86rem/1 Inter,system-ui,sans-serif}
+#v-fiches .dbloc b{color:color-mix(in srgb,var(--ch) 30%,var(--text))}
+/* tableaux : en-tête teinté, lignes alternées, bords arrondis */
+#v-fiches table.stack{border-collapse:separate;border-spacing:0;width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#v-fiches table.stack thead th{background:var(--ch-doux);color:var(--text);font-size:.84rem;text-align:left;padding:9px 12px}
+#v-fiches table.stack td{padding:9px 12px;border-top:1px solid var(--line);vertical-align:top}
+#v-fiches table.stack tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--bg-2) 55%,transparent)}
+@media(max-width:640px){#v-fiches table.stack tbody tr:nth-child(even) td{background:none}#v-fiches table.stack tr{border-top:1px solid var(--line)}}
+#v-fiches .etapes li::before{border-color:var(--ch);color:var(--text);background:var(--ch-doux)}
+/* notes en encadrés teintés */
+#v-fiches .notes{display:grid;gap:8px;margin-top:12px}
+#v-fiches .nt{grid-template-columns:1fr;gap:2px;padding:10px 12px;border:0;border-radius:12px;background:var(--bg-2)}
+#v-fiches .nt>b{padding-top:0;font-size:.74rem}
+#v-fiches .nt.memo{background:var(--accent-soft)}
+#v-fiches .nt.piege,#v-fiches .nt.verif{background:var(--ko-soft)}
+#v-fiches .nt.corr{background:var(--ok-soft)}
+/* schémas de voies et de trajets : carte et légende numérotée */
+.fig .jx-carte.fc{padding:6px;margin-bottom:8px}
+.fig .jx-carte.fc svg{max-width:420px;max-height:none}
+.jx-carte .nn circle{stroke:var(--surface);stroke-width:1.5}
+.jx-carte .nn text{fill:#fff;font:700 9.5px Inter,system-ui,sans-serif;text-anchor:middle}
+/* dans les fiches, la règle générale « #duo svg text » (14 px, halo) ne doit pas toucher la carte */
+#duo .jx-carte.fc text{stroke:none;paint-order:normal}
+#duo .jx-carte.fc .cn{fill:var(--muted);font:600 11.5px Inter,system-ui,sans-serif}
+#duo .jx-carte.fc .cc{fill:var(--muted);font:600 10.5px Inter,system-ui,sans-serif;text-anchor:middle}
+#duo .jx-carte.fc .nn text{fill:#fff;font:700 9.5px Inter,system-ui,sans-serif;text-anchor:middle}
+.jx-carte .nn-mot circle,.jx-carte .nn-art circle{fill:var(--at-mot)}
+.jx-carte .nn-sen circle,.jx-carte .nn-vei circle{fill:var(--at-sen)}
+.jx-carte .nn-inf circle{fill:var(--at-inf)}
+.fc-leg{display:grid;gap:4px;margin:0;padding:0;list-style:none;counter-reset:fc;text-align:left;font-size:.88rem}
+.fc-leg li{counter-increment:fc;display:flex;gap:8px;align-items:baseline;margin:0}
+.fc-leg li::before{content:counter(fc);flex:none;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#fff;font:700 .72rem/1 Inter,system-ui,sans-serif;background:var(--at-sen)}
+.fc-mot li::before,.fc-art li::before{background:var(--at-mot)}
+.fc-inf li::before{background:var(--at-inf)}
+.fig+.fig{margin-top:22px}

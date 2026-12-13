@@ -183,6 +183,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   arrêté à chaque réponse et quand on quitte l'onglet), écran de règle avant un jeu minuté, étoiles, « Nouveau record », erreurs « À reprendre » et
   « Reprendre les erreurs » (diagnostic, qui suis-je, tri ; une reprise ne compte pas). Résultats : `S.j[clé] = { b: %, p: record de points, n, d }`
   (`p` gardé par `lireEtat` d'app.js). Classes du conteneur : `jeu-<type>` (les classes `.jx-vf`, `.jx-bac`, `.jx-sec` du P1 restent réservées).
+  **Fiches** (13/12/2026 : « plus agréables à lire sur pc et mobile [...] des schémas [...] des couleurs ») : couleur par chapitre (`h.dataset.ch` posé
+  par `vueFiches` d'app.js → `--ch` dans la section 14 de style.css : pastille du titre, blocs numérotés, gras, tableaux teintés, notes en encadrés) ;
+  schémas des voies et du sang tirés des données des jeux (IIFE de jeux.js : `voie-pyr|gen|lemn|st`, `sang-ci|va|vp|sls|cc|orb`, `voies-croisements` ;
+  carte des étages, stations numérotées, légende `ol.fc-leg`) : toute retouche de `VOIES` ou `SANG` change aussi les fiches.
   **CC blanc** de 15 min : sujet d'entraînement (barème du sujet, sur 20) ou sujet inédit (`sujetInedit` : une planche, huit cases au hasard, 4 points ;
   quatre QCM au format CC, 2 points ; deux questions à réponse courte, 4 points). QCM : filtre « Format CC » ou « Choix unique » ; en format CC, cases à
   cocher et bouton Valider même avec une seule réponse exacte. Cartes : définitions, chiffres, annales (pas de paquet nerfs crâniens).

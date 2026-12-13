@@ -289,8 +289,9 @@ function vueFiches() {
   const h = $("v-fiches"), page = PAGES[arg[0]] ? arg[0] : null;
   const ch = page ? null : CHS.includes(arg[0]) && vu(arg[0]) ? arg[0] : chsVus()[0];
   const chips = `<nav class="chips" aria-label="Chapitres">${chsVus().map((c) => { const a = avancement(c); return `<a href="#fiches/${c}"${c === ch ? ' aria-current="true"' : ""}${a.blocs === a.nb ? ' class="fait"' : ""}>${esc(COURTS[c])}<small>${a.blocs}/${a.nb}</small></a>`; }).join("")}${Object.entries(PAGES).map(([k, [n]]) => `<a href="#fiches/${k}"${k === page ? ' aria-current="true"' : ""}>${n}</a>`).join("")}</nav>`;
-  if (page) { h.innerHTML = `<div class="fich-tete"><h2>${PAGES[page][0]}</h2></div>${chips}${pageTransverse(page)}`; lierTout(h); return; }
+  if (page) { h.dataset.ch = ""; h.innerHTML = `<div class="fich-tete"><h2>${PAGES[page][0]}</h2></div>${chips}${pageTransverse(page)}`; lierTout(h); return; }
   const f = H.fiches[ch], cas = H.cas.filter((c) => c.ch === ch).length, iCh = chsVus().indexOf(ch), suiv = chsVus()[iCh + 1];
+  h.dataset.ch = ch;
   h.innerHTML = `<div class="fich-tete"><h2>${esc(NOMS[ch])}</h2><p>${f.blocs.filter((b) => S.b.includes(b.id)).length} / ${pl(f.blocs.length, "bloc acquis", "blocs acquis")}</p></div>${chips}<p class="sub">${esc(f.resume)}</p>`
     + f.blocs.map((b) => {
       const fait = S.b.includes(b.id), figs = (b.s || []).map((id) => figure(id)).join("");

@@ -73,7 +73,7 @@ motricite: { resume: "Trois types de motricité, trois phases du mouvement volon
       "Origine plus large de la voie cortico-spinale : <b>cortex prémoteur (aire 6)</b>, en avant du gyrus précentral sur F1, F2 et F3 (afférences du cervelet par le noyau ventral latéral du thalamus) ; <b>aire motrice supplémentaire</b> (active quand l'action est imaginée ; afférences du thalamus, noyau ventral antérieur, relais des noyaux gris centraux, et du cortex préfrontal ; lésion : troubles de la coordination bimanuelle) ; <b>gyrus cingulaire</b>."]),
     n: [["verif", "Le cours rattache au cortex prémoteur des « lésions préfrontales » qui altèrent les mouvements complexes alternés : il s'agit vraisemblablement de lésions prémotrices."],
       ["memo", "Homonculus : la jambe pend dans la fente interhémisphérique (lobule paracentral, ACA), la face est près du sillon latéral (ACM)."]] },
-  { id: "mo-pyr-trajet", t: "Trajet de la voie cortico-spinale", s: ["decussation"], an: ["s1q6"],
+  { id: "mo-pyr-trajet", t: "Trajet de la voie cortico-spinale", s: ["voie-pyr", "decussation"], an: ["s1q6"],
     h: ol(["Cortex moteur, puis <b>corona radiata</b>.",
       "<b>Bras postérieur de la capsule interne</b> : thalamus et noyau caudé en dedans, noyau lenticulaire en dehors ; somatotopie d'avant en arrière : membre supérieur, tronc, membre inférieur.",
       "<b>Mésencéphale</b> : partie antérieure, <b>en dehors</b> de la voie géniculée, <b>en avant du locus niger</b>.",
@@ -92,7 +92,7 @@ motricite: { resume: "Trois types de motricité, trois phases du mouvement volon
         ["<b>Bras postérieur</b>", "Faisceau <b>pyramidal</b> (cortico-spinal) : membre supérieur, tronc, membre inférieur, d'avant en arrière ; fibres sensitives thalamo-corticales ; en arrière, faisceau temporo-pontin"]])
       + `<p>En coupe horizontale, capsule interne en V ouvert en dehors : bras antérieur entre noyau caudé et noyau lenticulaire, bras postérieur entre thalamus et noyau lenticulaire, genou entre les deux.</p>`,
     n: [["memo", "Géniculé = genou."]] },
-  { id: "mo-geniculee", t: "Voie géniculée (cortico-nucléaire)", an: ["qt1"],
+  { id: "mo-geniculee", t: "Voie géniculée (cortico-nucléaire)", s: ["voie-gen"], an: ["qt1"],
     h: ul(["<b>Origine</b> : partie inférieure du gyrus précentral, face externe du lobe frontal (somatotopie de la face).",
       "<b>Trajet</b> : celui de la voie cortico-spinale, mais par le <b>genou</b> de la capsule interne, puis <b>en dedans</b> de la voie cortico-spinale dans le tronc cérébral.",
       "<b>Terminaison</b> : à chaque étage du tronc cérébral, sur les <b>noyaux moteurs des nerfs crâniens</b> ; les fibres croisent au niveau de chaque noyau."])
@@ -156,7 +156,7 @@ sensibilite: { resume: "Sensibilité somatique et végétative, fibres et modali
         ["<b>Extra-lemniscale</b>", "<b>Tact protopathique</b> (grossier, non discriminatif), <b>sensibilité thermo-algique</b> (température et douleur), <b>proprioception inconsciente</b>."]]),
     n: [["corr", "Le cours écrit « sensibilité thermo-allergique » : il s'agit de la sensibilité <b>thermo-algique</b> (température et douleur)."],
       ["memo", "Épi = au-dessus : fin et précis. Proto = premier : grossier."]] },
-  { id: "se-lemn", t: "Voie lemniscale : trois neurones", an: ["qt4"],
+  { id: "se-lemn", t: "Voie lemniscale : trois neurones", s: ["voie-lemn"], an: ["qt4"],
     h: ol(["<b>1er neurone</b> : corps cellulaire dans le <b>ganglion spinal</b> ; dendrites par les nerfs périphériques et la racine postérieure ; l'axone entre dans le <b>cordon postérieur du même côté</b> et monte jusqu'au <b>bas du bulbe</b>. Fibres myélinisées de gros calibre : conduction saltatoire rapide.",
       "<b>1er relais</b> : <b>noyaux gracile et cunéiforme</b>, du même côté, partie postérieure du bas du bulbe ; la somatotopie y est conservée.",
       "<b>2e neurone</b> (bulbo-thalamique) : croise aussitôt la ligne médiane, d'arrière en avant, <b>au-dessus de la décussation des pyramides</b> ; reste paramédian = <b>lemnisque médian</b> ; traverse les trois étages du tronc cérébral ; refoulé latéralement par le <b>noyau rouge</b> dans le mésencéphale.",
@@ -176,7 +176,7 @@ sensibilite: { resume: "Sensibilité somatique et végétative, fibres et modali
       "Étendue de chaque projection selon la richesse en récepteurs ; elle se modifie avec l'usage.",
       "Voie lemniscale : <b>rapide, discriminative, croisée</b>, fortement organisée ; information précise, sans diffusion."]),
     n: [["memo", "Même carte que l'homonculus moteur, juste en arrière du sillon central."]] },
-  { id: "se-st", t: "Voie spino-thalamique", an: ["qt5"],
+  { id: "se-st", t: "Voie spino-thalamique", s: ["voie-st"], an: ["qt5"],
     h: `<p>Sensibilité <b>extra-lemniscale</b>, dite aussi antéro-latérale : fibres peu ou pas myélinisées, de petit calibre, conduction plus lente. Deux faisceaux : <b>spino-thalamique antérieur</b> (ventral) et <b>spino-thalamique latéral</b>.</p>`
       + ol(["<b>1er neurone</b> : corps cellulaire dans le <b>ganglion spinal</b> ; terminaisons libres = récepteurs ; l'axone entre par la <b>corne postérieure</b>.",
         "<b>2e neurone</b> : naît dans la corne postérieure (<b>substance gélatineuse</b>) ; <b>croise immédiatement</b> dans la commissure antérieure ; monte dans la <b>partie antérieure du cordon latéral</b>, avec une somatotopie moins nette ; traverse le tronc cérébral <b>en dehors du lemnisque médian</b>.",
@@ -200,7 +200,7 @@ sensibilite: { resume: "Sensibilité somatique et végétative, fibres et modali
         "À distinguer de la <b>proprioception consciente</b> (voie lemniscale, cortex somesthésique primaire) : conscience de la position du corps dans l'espace."]),
     n: [["verif", "Répartition tronc / membres donnée par le cours ; les manuels décrivent le spino-cérébelleux dorsal pour le membre inférieur et le tronc, et le faisceau cunéo-cérébelleux pour le membre supérieur."],
       ["memo", "Direct, dorsal, en dessous (pédoncule inférieur) ; croisé, ventral, en haut (pédoncule supérieur)."]] },
-  { id: "se-synthese", t: "Synthèse : où croise chaque voie",
+  { id: "se-synthese", t: "Synthèse : où croise chaque voie", s: ["voies-croisements"],
     h: tab(["Voie", "Neurone qui croise", "Niveau du croisement"], [
         ["Lemniscale", "2e neurone", "Bas du bulbe, au-dessus de la décussation des pyramides"],
         ["Spino-thalamique", "2e neurone", "Moelle, dès l'entrée : commissure blanche antérieure"],
@@ -217,7 +217,7 @@ arteres: { resume: "Deux voies d'apport, carotidienne et vertébro-basilaire, r�
       "Les carotides communes (primitives) se divisent à hauteur du processus transverse de <b>C4</b> : <b>carotide interne</b> (trajet superficiel, aucune collatérale au cou) et <b>carotide externe</b> (face ; collatérales précoces).",
       "Les <b>artères vertébrales</b> naissent des subclavières, à la base du cou."]),
     n: [["hors", "La subclavière gauche, troisième branche de la crosse, naît directement de l'aorte ; le cours ne la détaille pas."]] },
-  { id: "ar-carotide", t: "Artère carotide interne", s: ["carotide"], an: ["qt7"],
+  { id: "ar-carotide", t: "Artère carotide interne", s: ["carotide", "sang-ci"], an: ["qt7"],
     h: ol(["Entre dans l'étage moyen de la base du crâne par le <b>foramen carotidien</b>.",
       "Traverse le <b>rocher</b> (pyramide pétreuse) de l'os temporal.",
       "Entre dans le <b>sinus caverneux</b> par sa face inférieure et y décrit un <b>siphon</b>.",
@@ -227,7 +227,7 @@ arteres: { resume: "Deux voies d'apport, carotidienne et vertébro-basilaire, r�
     n: [["verif", "Le cours fait naître l'artère ophtalmique « dans son trajet sinusal » ; les manuels la font naître juste à la sortie du sinus caverneux, sous le processus clinoïde antérieur."],
       ["verif", "Le cours place le « TDA » (trou déchiré antérieur, foramen lacerum) avant le rocher : la carotide interne parcourt le canal carotidien du rocher, puis passe au-dessus du foramen lacerum avant d'entrer dans le sinus caverneux."],
       ["memo", "Interne : rien au cou, tout pour le cerveau et l'œil."]] },
-  { id: "ar-vertebro", t: "Système vertébro-basilaire", s: ["vertebro"], an: ["qt8"],
+  { id: "ar-vertebro", t: "Système vertébro-basilaire", s: ["vertebro", "sang-va"], an: ["qt8"],
     h: ol(["Naît de la <b>subclavière</b> ; passe en avant du processus transverse de <b>C7</b>.",
       "À partir de <b>C6</b>, monte dans le <b>canal transversaire</b> des vertèbres cervicales.",
       "Après le foramen transversaire de <b>C1</b>, perfore la membrane atlanto-occipitale postérieure et la dure-mère, entre dans le crâne par le <b>foramen magnum</b>.",
@@ -316,7 +316,7 @@ veines: { resume: "Veines cérébrales sans valvules, trois réseaux de drainage
     n: [["corr", "Le cours écrit « sinus droit = SD ou veine de Galien » : le sinus droit <b>naît</b> de la réunion du SLI et de l'ampoule de Galien ; ce sont deux structures distinctes."],
       ["memo", "Occlusion du SLS : défaut de résorption du LCR, donc hypertension intracrânienne."],
       ["piege", "Le SLS se jette dans le torcular, pas dans l'ampoule de Galien ; c'est le SLI qui rejoint Galien."]] },
-  { id: "ve-trajets", t: "Trajets du sang veineux",
+  { id: "ve-trajets", t: "Trajets du sang veineux", s: ["sang-vp", "sang-sls", "sang-orb"],
     h: `<h4>Drainage profond</h4>` + flux([["Veines cérébrales internes", "Thalamus, V3"], ["Ampoule de Galien", "Avec les veines basilaires"], ["Sinus droit", "Reçoit le SLI"], ["Torcular", ""], ["Sinus latéral", "Transverse puis sigmoïde"], ["Veine jugulaire interne", ""]])
       + `<h4>Drainage supérieur</h4>` + flux([["Veines corticales supérieures", ""], ["Sinus longitudinal supérieur", ""], ["Torcular", ""], ["Sinus latéral", ""], ["Veine jugulaire interne", ""]])
       + `<h4>Orbite et base</h4>` + flux([["Veines ophtalmiques", ""], ["Sinus caverneux", ""], ["Sinus pétreux", ""], ["Veine jugulaire interne", ""]]),
