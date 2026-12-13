@@ -187,6 +187,16 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   par `vueFiches` d'app.js → `--ch` dans la section 14 de style.css : pastille du titre, blocs numérotés, gras, tableaux teintés, notes en encadrés) ;
   schémas des voies et du sang tirés des données des jeux (IIFE de jeux.js : `voie-pyr|gen|lemn|st`, `sang-ci|va|vp|sls|cc|orb`, `voies-croisements` ;
   carte des étages, stations numérotées, légende `ol.fc-leg`) : toute retouche de `VOIES` ou `SANG` change aussi les fiches.
+  **Ergonomie** (13/12/2026 : « le scroll infini sur tel je trouve pas ça top […] propre aligné comme sur une appli pro ») : Fiches = sommaire (`#fiches` :
+  reprise de la lecture, localStorage `anat-snc-p2-lu` ; chapitres avec avancement ; pages de révision), puis lecture d'**un bloc à la fois**
+  (`#fiches/<ch>/<bloc>`, `/fin` = bilan du chapitre ; `lecture`, `montrer`, `majLecture` d'app.js : plan déroulant, barre de progression par bloc,
+  barre Précédent / Acquis / Suivant collée en bas, flèches du clavier, balayage sur téléphone, adresse remplacée par replaceState) ; sur ordinateur,
+  plan des chapitres et des blocs dans la barre latérale (`majPlanLateral`, `.mt-plan`) et maîtrise du module (`.mt-prog`). Résumé en deux parties
+  (`#resume`, `#resume/annales`) ; résumé, tableau des annales et lexique en accordéons (`accordeon`, état `ouverts`, « Tout déplier ») ; filtres en
+  liste déroulante (`.choix-l`, attribut `data-chg` traité par l'écouteur `change`) et interrupteurs (`.inter`) ; réglages du QCM, des cartes et du
+  CC blanc en panneaux (`.panneau`, `.reglage`) ; en-tête de vue `.fhead` = titre puis une ligne d'état ; schémas des jeux en cartes avec Repérer
+  intégré, variantes en grille. Classes `.sel`, `.pn`, `.pt`, `.ct`, `.bascule` déjà prises ailleurs : ne pas les réutiliser. « Mes erreurs » du QCM
+  (`data-act="erreurs"`) lance les questions manquées.
   **CC blanc** de 15 min : sujet d'entraînement (barème du sujet, sur 20) ou sujet inédit (`sujetInedit` : une planche, huit cases au hasard, 4 points ;
   quatre QCM au format CC, 2 points ; deux questions à réponse courte, 4 points). QCM : filtre « Format CC » ou « Choix unique » ; en format CC, cases à
   cocher et bouton Valider même avec une seule réponse exacte. Cartes : définitions, chiffres, annales (pas de paquet nerfs crâniens).
