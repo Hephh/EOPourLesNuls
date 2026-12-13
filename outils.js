@@ -8,7 +8,10 @@
    - categories (facultatif) : [id, nom] des catégories internes de l'outil,
      que l'admin peut masquer depuis Admin ▸ Organisation
    - lienCategorie (facultatif) : fin d'adresse qui ouvre une catégorie (suivie de son id)
-   - chapitresTog (facultatif) : année des chapitres de T.O.G. listés sous l'outil (CHAPITRES_TOG) */
+   - chapitresTog (facultatif) : année des chapitres de T.O.G. listés sous l'outil (CHAPITRES_TOG)
+   - beta (facultatif) : outil en validation, visible seulement sur la version bêta
+   - prive (facultatif) : outil privé, visible seulement par l'administrateur (site et bêta) ;
+     « Pas encore ouvert » pour les autres comptes, absent de l'accueil, de la recherche et des révisions */
 export const OUTILS = [
   {
     id: "qcm-hemato-exemple",
@@ -87,6 +90,7 @@ export const OUTILS = [
   },
   {
     id: "anat-snc-p2",
+    prive: true, // 13/12/2026 : « mets le en privé » (publié, visible seulement par l'administrateur)
     titre: "Anatomie du SNC",
     annee: "P2",
     matiere: "Anatomie",

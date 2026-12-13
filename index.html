@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=44";
-import * as C from "./compte.js?v=76";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=45";
+import * as C from "./compte.js?v=77";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -232,7 +232,8 @@ function place(o) {
   let m = matiereDe(p.matiere);
   if (p.matiere !== null && (!m || m.annee !== annee)) m = CAT.matieres.find((x) => x.annee === annee && x.nom === o.matiere) || null;
   if (m && m.annee !== annee) m = null;
-  return { annee, matiere: m, cache: !!p.cache || !!p.supprime, enBeta: !!o.beta && !C.BETA, nouveau: !!p.nouveau, supprime: !!p.supprime };
+  // enBeta : absent partout (outil en validation hors bêta, ou outil privé pour un autre compte que l'administrateur)
+  return { annee, matiere: m, cache: !!p.cache || !!p.supprime, enBeta: (!!o.beta && !C.BETA) || (!!o.prive && !jeSuisAdmin), nouveau: !!p.nouveau, supprime: !!p.supprime };
 }
 /* ---------- Accès : années, matières, outils, catégories ----------
    Réglé dans Admin ▸ Organisation ▸ Accès (CAT.verrous : ouvert, restreint, en maintenance ou masqué pour tout le monde) et par personne
@@ -1456,7 +1457,7 @@ function ligneOutil(o, cats = false, gerer = false) {
   return `<div class="ligne-outil" data-id="${esc(o.id)}">
     <a class="lo-lien" href="${esc(o.fichier)}">
       <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${o.beta ? ` <span class="badge-nouveau">Bêta</span>` : ""}${badgeAcces("o:" + o.id)}${C.estValide(o.id) ? ` <span class="badge-valide">Validé</span>` : ""}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
+      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${o.beta ? ` <span class="badge-nouveau">Bêta</span>` : ""}${o.prive ? ` <span class="badge-nouveau">Privé</span>` : ""}${badgeAcces("o:" + o.id)}${C.estValide(o.id) ? ` <span class="badge-valide">Validé</span>` : ""}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
         <span class="lo-desc">${esc(o.description)}</span>
         ${mm != null ? `<span class="jauge"><i style="width:${mm}%"></i></span>` : s ? `<span class="jauge"><i style="width:${Math.round((s.best / s.total) * 100)}%"></i></span>` : ""}</span>
     </a>
@@ -3263,11 +3264,11 @@ function sectionContenus(z) {
 /** Une ligne d'outil : en-tête (place, état) toujours visible ; réglages seulement quand elle est dépliée. */
 function ligneOutilAdm(o) {
   const p = place(o), an = anneeDe(p.annee), ouvert = outilDeplie === o.id, verrou = C.verrouDe(CAT, "o:" + o.id);
-  const ou = p.enBeta ? "En validation : visible seulement sur la version bêta" : p.cache ? "Caché : n'apparaît nulle part"
+  const ou = (p.enBeta ? "En validation : visible seulement sur la version bêta" : p.cache ? "Caché : n'apparaît nulle part"
     : p.annee === "-" ? "Hors accueil : seulement dans la recherche"
     : an?.verrou ? `${an.nom} est verrouillée : visible par personne`
-    : `${an ? an.nom : "?"} › ${p.matiere ? p.matiere.nom : "Autres"}`;
-  const etats = [p.cache && ["suspendu", "Caché"], p.enBeta && ["temporaire", "Bêta"], verrou && ["temporaire", resumeVerrou("o:" + o.id)], p.nouveau && ["permanent", "Nouveau"]].filter(Boolean);
+    : `${an ? an.nom : "?"} › ${p.matiere ? p.matiere.nom : "Autres"}`) + (o.prive && !p.enBeta ? " · privé : visible seulement par l'administrateur" : "");
+  const etats = [p.cache && ["suspendu", "Caché"], p.enBeta && ["temporaire", "Bêta"], o.prive && ["temporaire", "Privé"], verrou && ["temporaire", resumeVerrou("o:" + o.id)], p.nouveau && ["permanent", "Nouveau"]].filter(Boolean);
   const imgs = (CAT.images || {})[o.id] || {};
   return `<div class="adm-o${ouvert ? " ouvert" : ""}${p.cache ? " adm-cache" : ""}">
     <button class="adm-o-tete" type="button" data-deplier="${esc(o.id)}" aria-expanded="${ouvert}" aria-controls="o-${esc(o.id)}">

@@ -202,6 +202,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   cocher et bouton Valider même avec une seule réponse exacte. Cartes : définitions, chiffres, annales (pas de paquet nerfs crâniens).
   Progression : localStorage `anat-snc-p2` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc-p2`, réglage `anat-snc-p2-aide` ;
   `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC2` d'index.html) ; crédit dans À propos ▸ Contenus.
+  **Privé** depuis sa publication (13/12/2026, `prive: true` dans outils.js) : visible seulement par l'administrateur (voir « Outil privé »).
   Écarts du cours signalés, jamais corrigés en silence : « Corrigé » (homocinétique pour holocinétique, première liste de la voie géniculée sans le V ni le VII,
   thermo-allergique, bras antérieur de la capsule pour les axones du VPL, deux communicantes antérieures, artère « cervicale » postérieure, sinus droit
   confondu avec la veine de Galien, corrigé du schéma de Willis) ; « À vérifier » (lésions « préfrontales » de l'aire 6, vestibulo-spinal croisé, limite T6
@@ -591,6 +592,11 @@ dans `main`** : fusionner la branche dans `main` avant ou avec le push suivant s
 une entrée de `OUTILS` = visible seulement sur l'adresse bêta (badge « Bêta ») ; sur le site principal il est caché partout (`place()` d'index.html)
 et sa page affiche « Pas encore ouvert » (`verrousFermes` de compte.js → cible `b:<id>`, aussi écartée par `revision.html`). Ainsi `main` peut
 recevoir toute la branche sans mettre l'outil en ligne ; pour l'ouvrir : retirer `beta: true` (et monter `outils.js?v=`, donc aussi `compte.js?v=` qui l'importe). Actuellement : aucun (`physio-sn` ouvert le 06/12/2026).
+**Outil privé** (13/12/2026, réponse à « Publier sur le site ? » : « Oui mais mets le en privé ») : `prive: true` sur une entrée de `OUTILS` = publié mais visible
+seulement par l'administrateur, sur le site comme sur la bêta (badge « Privé », mention dans Admin ▸ Contenus) ; pour les autres comptes il est absent de
+l'accueil, de la barre latérale, de la recherche et des révisions (`place()` d'index.html : `enBeta` si `!jeSuisAdmin`), et sa page affiche « Pas encore
+ouvert » (`verrousFermes` de compte.js, cible `b:<id>`, d'après `droitsActuels().admin` ; en observation d'un compte, vu comme ce compte). Pour l'ouvrir à
+tous : retirer `prive: true` (et monter `outils.js?v=` et `compte.js?v=`). Actuellement : `anat-snc-p2`.
 Ancienne adresse https://hephh.github.io/EOPourLesNuls/ (GitHub Pages) : à désactiver sur sa demande.
 Cache : `reglages.js`, `style.css`, `outils.js`, `compte.js` et `firebase-config.js` sont chargés avec `?v=N`.
 Dès qu'un commit modifie l'un d'eux, remplacer `?v=N` par `?v=N+1` **dans tous les fichiers** (y compris `404.html` ;
