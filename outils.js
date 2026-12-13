@@ -90,7 +90,6 @@ export const OUTILS = [
   },
   {
     id: "anat-snc-p2",
-    prive: true, // 13/12/2026 : « mets le en privé » (publié, visible seulement par l'administrateur)
     titre: "Anatomie du SNC",
     annee: "P2",
     matiere: "Anatomie",
