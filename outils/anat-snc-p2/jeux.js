@@ -1,56 +1,196 @@
 /* Anatomie du SNC (P2) : onglet « Jeux ». Script classique chargé avant app.js : window.creerJeux(o) → { vueJeux, correspond, caseProche, enCours }.
-   Dix jeux, chacun avec une consigne d'une ligne, une correction immédiate et, en fin de partie, les erreurs à reprendre :
-   1. Légender une planche (Facile : étiquettes à placer ; Moyen : toucher une case affiche son nom, puis Su ou Pas su ; Difficile : écrire
-      le nom, accents, articles et petites fautes de frappe tolérés). 2. Repérer (un nom est donné : toucher sa case).
-   3. Construire la voie (neurones, relais et croisements dans l'ordre). 4. Fiche d'identité d'un faisceau. 5. Côté du déficit.
-   6. Territoires artériels. 7. Trajet du sang. 8. Classer. 9. Associer. 10. Chasse à l'erreur.
-   Données reprises des fiches du module (fiches.js) : toute retouche se vérifie contre les fiches. Meilleur résultat de chaque jeu dans
-   l'état du module (S.j = { clé: { b: %, n: parties, d: date } }), synchronisé avec le compte ; une reprise des erreurs ne compte pas.
-   Compte.noterActivite() à la fin de chaque partie. Rien ne dépend du survol ; sur un schéma, la case touchée est la plus proche du doigt
-   (zone d'environ 50 px), et chaque case se commande aussi au clavier. */
+   Dix jeux (refonte du 13/12/2026 : « dans les jeux les schémas c'est top mais le reste ça ne fait pas vraiment jeux ») :
+   Schémas d'examen : 1. Légender une planche (Facile : étiquettes à placer ; Moyen : Su ou Pas su ; Difficile : écrire le nom, accents et
+   petites fautes tolérés), 2. Repérer. Parcours : 3. Trajet de l'influx (choisir la station suivante ; l'influx avance sur une carte des
+   étages et son croisement se voit), 4. Trajet du sang (même principe, une goutte de sang). Raisonnement : 5. Diagnostic express (une
+   lésion sur la carte, 15 s pour prévoir le déficit, la voie se trace ensuite), 6. Qui suis-je ? (indices un à un ; plus tôt = plus de
+   points). Défis rapides : 7. Tri express (ranger la carte avant qu'elle ne tombe, de plus en plus vite), 8. Memory (paires),
+   9. Vrai ou faux chrono (60 s, glisser la carte), 10. Mot mystère (retrouver un terme du lexique lettre par lettre).
+   Vies (cœurs), points, chrono, étoiles et record par jeu ; erreurs reprises en fin de partie (« Reprendre les erreurs » : diagnostic,
+   qui suis-je, tri). Données reprises des fiches (fiches.js) : toute retouche se vérifie contre elles. Résultats dans l'état du module
+   (S.j = { clé: { b: meilleur %, p: record de points, n: parties, d: date } }), synchronisé avec le compte ; une reprise ne compte pas.
+   Rien ne dépend du survol ; animations coupées si mouvement réduit ou data-anim="off" ; quitter l'onglet arrête une partie minutée. */
 (function () {
 "use strict";
 const H = window.ANATSNC2;
 if (!H) return;
 
 /* ---------- données ---------- */
-/* Construire la voie et trajet du sang : { id, ch, t, sens, l: [étapes dans l'ordre], e: rappel affiché à la fin, sang: 1 = vascularisation } */
-const ORDRES = [
-  { id: "pyr", ch: "motricite", t: "Voie pyramidale", sens: "Du cortex au muscle",
-    l: ["Gyrus précentral (aire 4)", "Corona radiata", "Bras postérieur de la capsule interne", "Pédoncule cérébral (mésencéphale)", "Pont", "Pyramide bulbaire", "Décussation des pyramides (90 % des fibres)", "Cordon latéral de la moelle", "Motoneurone alpha de la corne antérieure", "Racine ventrale et nerf : neurone périphérique"],
-    e: "Un seul neurone du cortex au motoneurone. Les 10 % qui ne croisent pas au bulbe descendent dans le cordon antérieur et croisent au segment de destination." },
-  { id: "gen", ch: "motricite", t: "Voie géniculée", sens: "Du cortex aux nerfs crâniens",
-    l: ["Partie inférieure du gyrus précentral", "Genou de la capsule interne", "Pédoncule cérébral, en dedans de la voie cortico-spinale", "Croisement au niveau du noyau", "Noyau moteur du nerf crânien", "Nerf crânien moteur"],
-    e: "Noyaux : III et IV (mésencéphale) ; V, VI et VII (pont) ; IX, X, XI et XII (bulbe)." },
-  { id: "lemn", ch: "sensibilite", t: "Voie lemniscale", sens: "Du récepteur au cortex",
-    l: ["Mécanorécepteur encapsulé", "1er neurone : ganglion spinal", "Cordon postérieur, du même côté", "Noyaux gracile et cunéiforme (bas du bulbe)", "2e neurone : croisement au bas du bulbe", "Lemnisque médian", "Thalamus : VPL", "3e neurone : bras postérieur de la capsule interne", "Gyrus post-central"],
-    e: "Trois neurones, deux relais ; croisement au-dessus de la décussation des pyramides." },
-  { id: "st", ch: "sensibilite", t: "Voie spino-thalamique", sens: "Du récepteur au cortex",
-    l: ["Terminaison libre", "1er neurone : ganglion spinal", "Corne postérieure (substance gélatineuse)", "2e neurone : croisement immédiat, commissure blanche antérieure", "Partie antérieure du cordon latéral", "Tronc cérébral, en dehors du lemnisque médian", "Thalamus : VPL, VPM", "3e neurone : S1, S2, insula, cingulaire antérieur"],
-    e: "Croisement dès l'entrée dans la moelle : une lésion médullaire abolit la sensibilité thermo-algique du côté opposé." },
-  { id: "ci", ch: "arteres", sang: 1, t: "Artère carotide interne", sens: "De l'aorte au cerveau",
-    l: ["Crosse de l'aorte", "Carotide commune", "Division en C4", "Carotide interne, sans collatérale au cou", "Foramen carotidien et rocher", "Sinus caverneux : siphon", "Toit du sinus, processus clinoïde antérieur", "Branches terminales : ACA, ACM, choroïdienne antérieure, communicante postérieure"],
-    e: "À droite, la carotide commune naît du TABC ; à gauche, directement de la crosse." },
-  { id: "va", ch: "arteres", sang: 1, t: "Artère vertébrale", sens: "De la subclavière aux cérébrales postérieures",
-    l: ["Artère subclavière", "En avant du processus transverse de C7", "Canal transversaire, de C6 à C1", "Membrane atlanto-occipitale et dure-mère", "Foramen magnum", "Faces latérale puis antérieure du bulbe", "Sillon bulbo-pontique : tronc basilaire", "Face antérieure du pont", "Sillon ponto-pédonculaire : deux cérébrales postérieures"],
-    e: "Les deux vertébrales s'unissent pour former le tronc basilaire." },
-  { id: "vp", ch: "veines", sang: 1, t: "Drainage profond", sens: "Des veines profondes au cou",
-    l: ["Veines cérébrales internes", "Ampoule de Galien", "Sinus droit", "Torcular", "Sinus transverse", "Sinus sigmoïde", "Veine jugulaire interne"],
-    e: "L'ampoule de Galien reçoit aussi les veines basilaires ; le sinus droit reçoit le sinus longitudinal inférieur." },
-  { id: "sls", ch: "veines", sang: 1, t: "Veines corticales supérieures", sens: "Du cortex au cou",
-    l: ["Veines corticales supérieures", "Sinus longitudinal supérieur", "Torcular", "Sinus transverse", "Sinus sigmoïde", "Veine jugulaire interne"],
-    e: "Le sinus longitudinal supérieur se jette dans le torcular, pas dans l'ampoule de Galien." },
-  { id: "cc", ch: "veines", sang: 1, t: "Corps calleux", sens: "Du corps calleux au cou",
-    l: ["Veines du corps calleux", "Sinus longitudinal inférieur", "Ampoule de Galien", "Sinus droit", "Torcular", "Sinus latéral", "Veine jugulaire interne"],
-    e: "Sinus longitudinal inférieur + ampoule de Galien = naissance du sinus droit." },
-  { id: "orb", ch: "veines", sang: 1, t: "Orbite", sens: "De l'orbite au cou",
-    l: ["Veines ophtalmiques", "Sinus caverneux", "Sinus pétreux", "Veine jugulaire interne"],
-    e: "Le sinus caverneux reçoit aussi les sinus sphéno-pariétaux et les veines cérébrales moyennes." }
+/* Cartes des étages (Trajet de l'influx, Diagnostic express) : [nom de l'étage, ordonnée du centre] ; couloirs gauche, droit, ligne médiane. */
+const NIV_SN = [["Cortex", 26], ["Capsule interne", 70], ["Thalamus", 108], ["Mésencéphale", 146], ["Pont", 182], ["Bulbe", 220], ["Moelle", 264], ["Périphérie", 306]];
+const XC = { g: 132, d: 252, m: 192 }; /* axe médian : x = 192 (miroir : 384 − x) */
+/* Trajet de l'influx : { id, ch, t, cl: couleur (mot, sen, inf), sens, e: rappel de fin, n: [[station, couloir ou abscisse, ordonnée, pièges]] }.
+   La première station est donnée ; les pièges sont des stations plausibles mais fausses à cette étape. */
+const VOIES = [
+  { id: "pyr", ch: "motricite", t: "Voie pyramidale", cl: "mot", sens: "Du cortex au muscle",
+    e: "Un seul neurone du cortex au motoneurone ; 90 % des fibres croisent au bas du bulbe. Les 10 % du faisceau antérieur croisent au segment de destination.",
+    n: [["Gyrus précentral (aire 4)", "g", 26],
+      ["Corona radiata", "g", 48, ["Corps calleux", "Thalamus"]],
+      ["Bras postérieur de la capsule interne", "g", 70, ["Genou de la capsule interne", "Bras antérieur de la capsule interne"]],
+      ["Pédoncule cérébral, en avant du locus niger", "g", 146, ["Lemnisque médian", "Pédoncule cérébelleux supérieur"]],
+      ["Pont", "g", 182, ["Cervelet", "Thalamus"]],
+      ["Pyramide bulbaire", "g", 208, ["Olive bulbaire", "Noyaux gracile et cunéiforme"]],
+      ["Décussation des pyramides (90 % des fibres)", "m", 228, ["Commissure blanche antérieure", "Pas de croisement"]],
+      ["Cordon latéral de la moelle", "d", 252, ["Cordon postérieur", "Cordon antérieur"]],
+      ["Motoneurone alpha de la corne antérieure", "d", 276, ["Corne postérieure", "Ganglion spinal"]],
+      ["Racine ventrale, nerf, muscle", "d", 306, ["Racine dorsale", "Corne latérale"]]] },
+  { id: "gen", ch: "motricite", t: "Voie géniculée", cl: "mot", sens: "Du cortex aux nerfs crâniens",
+    e: "Noyaux moteurs : III et IV dans le mésencéphale ; V, VI et VII dans le pont ; IX, X, XI et XII dans le bulbe.",
+    n: [["Partie inférieure du gyrus précentral", "g", 26],
+      ["Genou de la capsule interne", "g", 70, ["Bras postérieur de la capsule interne", "Bras antérieur de la capsule interne"]],
+      ["Pédoncule cérébral, en dedans de la voie cortico-spinale", "g", 146, ["Pédoncule cérébral, en dehors de la voie cortico-spinale", "Lemnisque médian"]],
+      ["Croisement au niveau du noyau", "m", 168, ["Décussation des pyramides", "Pas de croisement"]],
+      ["Noyau moteur du nerf crânien, côté opposé", "d", 178, ["Noyau sensitif du nerf crânien", "Corne antérieure de la moelle"]],
+      ["Nerf crânien moteur", "d", 200, ["Racine ventrale", "Nerf spinal"]]] },
+  { id: "lemn", ch: "sensibilite", t: "Voie lemniscale", cl: "sen", sens: "Du récepteur au cortex",
+    e: "Trois neurones, deux relais ; croisement au bas du bulbe, au-dessus de la décussation des pyramides.",
+    n: [["Mécanorécepteur encapsulé", "d", 306],
+      ["1er neurone : ganglion spinal", "d", 290, ["Corne antérieure", "Corne postérieure"]],
+      ["Cordon postérieur, du même côté", "d", 262, ["Cordon latéral, côté opposé", "Cordon antérieur"]],
+      ["Noyaux gracile et cunéiforme (bas du bulbe)", "d", 232, ["Thalamus : VPL", "Olive bulbaire"]],
+      ["2e neurone : croisement au-dessus de la décussation des pyramides", "m", 214, ["Croisement dans la moelle", "Pas de croisement"]],
+      ["Lemnisque médian", "g", 182, ["Pédoncule cérébelleux inférieur", "Faisceau spino-thalamique"]],
+      ["Thalamus : VPL", "g", 108, ["Noyaux intralaminaires du thalamus", "Noyau rouge"]],
+      ["3e neurone : bras postérieur de la capsule interne", "g", 70, ["Bras antérieur de la capsule interne", "Genou de la capsule interne"]],
+      ["Gyrus post-central (aire somesthésique primaire)", "g", 26, ["Gyrus précentral (aire 4)", "Cervelet"]]] },
+  { id: "st", ch: "sensibilite", t: "Voie spino-thalamique", cl: "inf", sens: "Du récepteur au cortex",
+    e: "Croisement dès l'entrée dans la moelle : une lésion d'une moitié de moelle abolit la sensibilité thermo-algique du côté opposé.",
+    n: [["Terminaison libre", "d", 306],
+      ["1er neurone : ganglion spinal", "d", 290, ["Noyau gracile", "Corne antérieure"]],
+      ["2e neurone : corne postérieure (substance gélatineuse)", "d", 274, ["Noyaux gracile et cunéiforme", "Cordon postérieur"]],
+      ["Croisement immédiat : commissure blanche antérieure", "m", 262, ["Croisement au bas du bulbe", "Pas de croisement"]],
+      ["Partie antérieure du cordon latéral", "g", 250, ["Cordon postérieur", "Pédoncule cérébelleux inférieur"]],
+      ["Tronc cérébral, en dehors du lemnisque médian", "g", 182, ["Dans le lemnisque médian", "Pyramide bulbaire"]],
+      ["Thalamus : VPL, VPM", "g", 108, ["Noyau rouge", "Cervelet"]],
+      ["3e neurone : S1, S2, insula, cingulaire antérieur", "g", 26, ["Gyrus précentral seulement", "Cervelet"]]] }
 ];
 
-/* Fiche d'identité : un faisceau, un champ, trois propositions prises dans le même champ des autres faisceaux */
+/* Trajet du sang : { id, ch, t, cl: art (artère) ou vei (veine), sens, niv: étages, e, n: [[station, abscisse, ordonnée, pièges]] } */
+const NIV_ART = [["Encéphale", 40], ["Base du crâne", 128], ["Cou", 222], ["Thorax", 306]];
+const NIV_VEI = [["Encéphale", 40], ["Sinus", 140], ["Base du crâne", 228], ["Cou", 306]];
+const SANG = [
+  { id: "ci", ch: "arteres", t: "Artère carotide interne", cl: "art", niv: NIV_ART, sens: "De l'aorte au cerveau",
+    e: "À droite, la carotide commune naît du TABC ; à gauche, directement de la crosse. Collatérale : l'artère ophtalmique, par le canal optique.",
+    n: [["Crosse de l'aorte", 212, 306],
+      ["Carotide commune", 232, 256, ["Artère subclavière", "Artère vertébrale"]],
+      ["Division en regard de C4", 212, 228, ["Division en regard de C1", "Division dans le thorax"]],
+      ["Carotide interne, sans collatérale au cou", 232, 196, ["Carotide externe", "Artère faciale"]],
+      ["Foramen carotidien, puis rocher", 212, 162, ["Foramen magnum", "Canal transversaire"]],
+      ["Sinus caverneux : siphon", 232, 128, ["Sinus sigmoïde", "Sinus longitudinal supérieur"]],
+      ["Toit du sinus, processus clinoïde antérieur", 212, 96, ["Foramen jugulaire", "Tente du cervelet"]],
+      ["Branches terminales : cérébrales antérieure et moyenne, choroïdienne antérieure, communicante postérieure", 222, 44, ["Tronc basilaire", "Deux artères cérébrales postérieures"]]] },
+  { id: "va", ch: "arteres", t: "Artère vertébrale", cl: "art", niv: NIV_ART, sens: "De la subclavière aux cérébrales postérieures",
+    e: "Les deux vertébrales s'unissent au sillon bulbo-pontique ; le tronc basilaire se termine au sillon ponto-pédonculaire.",
+    n: [["Artère subclavière", 212, 306],
+      ["En avant du processus transverse de C7", 232, 264, ["Dans le foramen transversaire de C7", "Le long de la carotide commune"]],
+      ["Canal transversaire, de C6 à C1", 212, 226, ["Canal carotidien", "Canal vertébral, avec la moelle"]],
+      ["Membrane atlanto-occipitale et dure-mère", 232, 186, ["Sinus caverneux", "Foramen jugulaire"]],
+      ["Foramen magnum", 212, 160, ["Foramen carotidien", "Canal optique"]],
+      ["Faces latérale puis antérieure du bulbe", 232, 132, ["Face postérieure du cervelet", "Face antérieure du mésencéphale"]],
+      ["Sillon bulbo-pontique : union en tronc basilaire", 212, 104, ["Sillon ponto-pédonculaire : union en tronc basilaire", "Foramen magnum : union en tronc basilaire"]],
+      ["Face antérieure du pont", 232, 74, ["Face postérieure du pont", "Quatrième ventricule"]],
+      ["Sillon ponto-pédonculaire : deux artères cérébrales postérieures", 222, 40, ["Deux artères cérébrales moyennes", "Deux artères cérébrales antérieures"]]] },
+  { id: "vp", ch: "veines", t: "Drainage profond", cl: "vei", niv: NIV_VEI, sens: "Des veines profondes au cou",
+    e: "L'ampoule de Galien reçoit aussi les veines basilaires ; le sinus droit reçoit le sinus longitudinal inférieur.",
+    n: [["Veines cérébrales internes", 222, 36],
+      ["Ampoule de Galien", 212, 76, ["Sinus caverneux", "Sinus longitudinal supérieur"]],
+      ["Sinus droit", 232, 112, ["Sinus longitudinal inférieur", "Sinus pétreux"]],
+      ["Torcular (confluent des sinus)", 212, 146, ["Sinus caverneux", "Veine jugulaire externe"]],
+      ["Sinus transverse", 232, 176, ["Sinus longitudinal supérieur", "Sinus sphéno-pariétal"]],
+      ["Sinus sigmoïde", 212, 216, ["Sinus pétreux supérieur", "Sinus occipital"]],
+      ["Veine jugulaire interne", 222, 300, ["Veine jugulaire externe", "Veine cave supérieure"]]] },
+  { id: "sls", ch: "veines", t: "Veines corticales supérieures", cl: "vei", niv: NIV_VEI, sens: "Du cortex au cou",
+    e: "Le sinus longitudinal supérieur se jette dans le torcular, pas dans l'ampoule de Galien ; il reçoit les granulations de Pacchioni.",
+    n: [["Veines corticales supérieures", 222, 36],
+      ["Sinus longitudinal supérieur", 212, 110, ["Sinus longitudinal inférieur", "Sinus caverneux"]],
+      ["Torcular (confluent des sinus)", 232, 146, ["Ampoule de Galien", "Sinus droit"]],
+      ["Sinus transverse", 212, 176, ["Sinus pétreux inférieur", "Sinus sphéno-pariétal"]],
+      ["Sinus sigmoïde", 232, 216, ["Sinus caverneux", "Sinus occipital"]],
+      ["Veine jugulaire interne", 222, 300, ["Veine jugulaire externe", "Veine faciale"]]] },
+  { id: "cc", ch: "veines", t: "Corps calleux", cl: "vei", niv: NIV_VEI, sens: "Du corps calleux au cou",
+    e: "Le sinus droit naît de la réunion du sinus longitudinal inférieur et de l'ampoule de Galien.",
+    n: [["Veines du corps calleux", 222, 36],
+      ["Sinus longitudinal inférieur", 212, 104, ["Sinus longitudinal supérieur", "Sinus caverneux"]],
+      ["Réunion avec l'ampoule de Galien : sinus droit", 232, 132, ["Torcular", "Sinus pétreux"]],
+      ["Torcular (confluent des sinus)", 212, 160, ["Sinus caverneux", "Sinus sphéno-pariétal"]],
+      ["Sinus latéral : transverse puis sigmoïde", 232, 204, ["Sinus pétreux", "Sinus longitudinal supérieur"]],
+      ["Veine jugulaire interne", 222, 300, ["Veine jugulaire externe", "Veine cave supérieure"]]] },
+  { id: "orb", ch: "veines", t: "Orbite", cl: "vei", niv: NIV_VEI, sens: "De l'orbite au cou",
+    e: "Le sinus caverneux reçoit aussi les sinus sphéno-pariétaux et les veines cérébrales moyennes ; il est traversé par la carotide interne.",
+    n: [["Veines ophtalmiques", 222, 50],
+      ["Sinus caverneux", 212, 140, ["Sinus longitudinal supérieur", "Sinus droit"]],
+      ["Sinus pétreux", 232, 210, ["Torcular", "Ampoule de Galien"]],
+      ["Veine jugulaire interne", 222, 300, ["Veine jugulaire externe", "Veine faciale"]]] }
+];
+
+/* Diagnostic express : { ch, q, o: [bonne réponse en premier, …], e, l: lésion [couloir ou abscisse, ordonnée] sur la carte des étages,
+   v: voies tracées après la réponse [id de VOIES, miroir] (miroir : la voie part de l'autre côté). Cortex moteur et récepteurs : côté du départ. */
+const DIAG = [
+  { ch: "motricite", q: "Lésion du bras postérieur de la capsule interne droite.", o: ["Hémiplégie gauche", "Hémiplégie droite"], l: ["d", 70], v: [["pyr", 1]],
+    e: "La voie pyramidale croise plus bas, au bulbe : au-dessus de la décussation, le déficit est du côté opposé." },
+  { ch: "motricite", q: "Lésion du cordon latéral gauche en C6 (faisceau cortico-spinal latéral).", o: ["Déficit moteur à gauche, sous la lésion", "Déficit moteur à droite, sous la lésion"], l: ["g", 252], v: [["pyr", 1]],
+    e: "Sous le bulbe, le faisceau cortico-spinal latéral a déjà croisé : il commande le côté où il descend." },
+  { ch: "sensibilite", q: "Lésion du cordon postérieur droit en T8.", o: ["Perte du tact épicritique à droite, sous la lésion", "Perte du tact épicritique à gauche, sous la lésion"], l: ["d", 262], v: [["lemn", 0]],
+    e: "Le 1er neurone lemniscal monte du même côté et ne croise qu'au bas du bulbe." },
+  { ch: "sensibilite", q: "Lésion de la partie antérieure du cordon latéral droit en T8.", o: ["Perte de la sensibilité thermo-algique à gauche, sous la lésion", "Perte de la sensibilité thermo-algique à droite, sous la lésion"], l: ["d", 250], v: [["st", 1]],
+    e: "Le 2e neurone spino-thalamique croise dès son entrée dans la moelle : le cordon latéral droit porte les fibres du côté gauche." },
+  { ch: "motricite", q: "Lésion de la face externe du gyrus précentral gauche.", o: ["Face et membre supérieur droits", "Face et membre supérieur gauches", "Membre inférieur droit"], l: ["g", 26], v: [["pyr", 0], ["gen", 0]],
+    e: "Face externe du gyrus précentral : face, main, membre supérieur ; commande croisée." },
+  { ch: "territoires", q: "Occlusion de l'artère cérébrale antérieure droite.", o: ["Membre inférieur gauche", "Membre inférieur droit", "Face et membre supérieur gauches"], l: ["d", 26], v: [["pyr", 1]],
+    e: "Lobule paracentral, face interne : membre inférieur ; commande croisée." },
+  { ch: "territoires", q: "Occlusion de l'artère cérébrale moyenne gauche.", o: ["Hémicorps droit, surtout face et membre supérieur", "Hémicorps gauche, surtout face et membre supérieur", "Membre inférieur droit seulement"], l: ["g", 26], v: [["pyr", 0], ["gen", 0]],
+    e: "Face externe de l'hémisphère gauche (aires de la face et du membre supérieur) : déficit brachio-facial droit." },
+  { ch: "motricite", q: "Paralysie de toute l'hémiface droite, front compris. Siège de la lésion ?", o: ["Nerf facial (VII) droit", "Capsule interne gauche", "Capsule interne droite"], l: ["d", 200], v: [["gen", 0]],
+    e: "Toute l'hémiface, front compris : paralysie périphérique, du côté du nerf atteint." },
+  { ch: "motricite", q: "Paralysie du bas de l'hémiface gauche, front épargné, avec hémiplégie gauche. Siège de la lésion ?", o: ["Hémisphère droit (lésion centrale)", "Nerf facial gauche", "Hémisphère gauche (lésion centrale)"], l: ["d", 70], v: [["pyr", 1], ["gen", 1]],
+    e: "Front épargné : paralysie centrale (projection bilatérale sur le noyau supérieur du VII) ; déficit gauche, donc lésion droite." },
+  { ch: "motricite", q: "Lésion du genou de la capsule interne droite.", o: ["Moitié inférieure de l'hémiface gauche", "Toute l'hémiface gauche", "Moitié inférieure de l'hémiface droite"], l: ["d", 70], v: [["gen", 1]],
+    e: "Voie géniculée : paralysie faciale centrale, controlatérale, limitée au bas de l'hémiface." },
+  { ch: "sensibilite", q: "Lésion du lemnisque médian droit dans le pont.", o: ["Perte du tact épicritique à gauche", "Perte du tact épicritique à droite"], l: ["d", 182], v: [["lemn", 1]],
+    e: "Le lemnisque médian porte des fibres déjà croisées au bas du bulbe : elles viennent du côté opposé." },
+  { ch: "motricite", q: "Lésion de la pyramide bulbaire droite, au-dessus de la décussation.", o: ["Hémiplégie gauche", "Hémiplégie droite"], l: ["d", 208], v: [["pyr", 1]],
+    e: "Au-dessus de la décussation des pyramides, les fibres n'ont pas encore croisé : déficit du côté opposé." },
+  { ch: "sensibilite", q: "Lésion de la moitié droite de la moelle en T10.", o: ["Paralysie et perte du tact épicritique à droite ; thermo-algique à gauche", "Paralysie et perte du tact épicritique à gauche ; thermo-algique à droite", "Tous les déficits à droite"], l: ["d", 264], v: [["pyr", 0], ["lemn", 0], ["st", 1]],
+    e: "Voies pyramidale et lemniscale : croisement au bulbe, déficit du même côté. Voie spino-thalamique : croisement dans la moelle, déficit de l'autre côté." },
+  { ch: "sensibilite", q: "Lésion du lobule paracentral droit, en arrière du sillon central.", o: ["Perte de sensibilité du membre inférieur gauche", "Paralysie du membre inférieur gauche", "Perte de sensibilité du membre inférieur droit"], l: ["d", 26], v: [["lemn", 1]],
+    e: "En arrière du sillon central : cortex sensitif ; lobule paracentral : membre inférieur ; côté opposé." },
+  { ch: "sensibilite", q: "Lésion du VPL du thalamus droit.", o: ["Perte de sensibilité de l'hémicorps gauche", "Perte de sensibilité de l'hémicorps droit", "Paralysie de l'hémicorps gauche"], l: ["d", 108], v: [["lemn", 1], ["st", 1]],
+    e: "Le VPL relaie les voies lemniscale et spino-thalamique, déjà croisées : hémicorps opposé (la face passe par le VPM)." }
+];
+
+/* Qui suis-je ? : paquets d'éléments mystère { n: nom, ch, c: [[indice, texte]] } ; les indices vont du plus vague au plus révélateur.
+   Faisceaux : indices tirés de TRACTS (ordre ORDRE_FAISCEAU). */
+const ARTERES = [
+  { n: "Artère cérébrale antérieure", ch: "territoires", c: [["Origine", "Face antéro-interne de la carotide interne"], ["Particularité", "Reliée à l'opposée par la communicante antérieure"], ["Trajet", "Contourne le corps calleux"], ["Territoire", "Face interne des lobes frontal et pariétal, lobule paracentral"]] },
+  { n: "Artère cérébrale moyenne", ch: "territoires", c: [["Origine", "Branche terminale de la carotide interne"], ["Trajet", "Horizontale jusqu'à l'insula, puis dans le sillon latéral"], ["Territoire", "Toute la face externe de l'hémisphère"], ["Autre nom", "Artère sylvienne"]] },
+  { n: "Artère cérébrale postérieure", ch: "territoires", c: [["Origine", "Branche terminale du tronc basilaire"], ["Trajet", "Contourne la face latérale du mésencéphale"], ["Territoire", "Thalamus, hippocampe, face interne du lobe occipital"], ["Terminaison", "Scissure calcarine (aire visuelle primaire)"]] },
+  { n: "Artère communicante antérieure", ch: "arteres", c: [["Particularité", "Unique dans le polygone de Willis"], ["Situation", "Dans la scissure interhémisphérique"], ["Relie", "Les deux artères cérébrales antérieures"]] },
+  { n: "Artère communicante postérieure", ch: "arteres", c: [["Origine", "Face postérieure de la carotide interne"], ["Trajet", "Sous la bandelette optique"], ["Relie", "La carotide interne à l'artère cérébrale postérieure"]] },
+  { n: "Artère ophtalmique", ch: "arteres", c: [["Origine", "Collatérale de la carotide interne"], ["Trajet", "Canal optique, avec le nerf optique"], ["Territoire", "Orbite"]] },
+  { n: "Artère vertébrale", ch: "arteres", c: [["Origine", "Artère subclavière"], ["Trajet", "Canal transversaire, de C6 à C1"], ["Particularité", "Entre dans le crâne par le foramen magnum"], ["Terminaison", "S'unit à l'opposée au sillon bulbo-pontique"]] },
+  { n: "Tronc basilaire", ch: "arteres", c: [["Trajet", "Face antérieure du pont"], ["Origine", "Union des deux artères vertébrales"], ["Terminaison", "Deux artères cérébrales postérieures, au sillon ponto-pédonculaire"]] },
+  { n: "Artère cérébelleuse postéro-inférieure", ch: "territoires", c: [["Type", "Circonférentielle longue"], ["Origine", "Artère vertébrale"], ["Territoire", "Face inférieure du cervelet"]] },
+  { n: "Artère cérébelleuse antéro-inférieure", ch: "territoires", c: [["Type", "Circonférentielle longue"], ["Origine", "Partie moyenne du tronc basilaire"], ["Territoire", "Face antérieure du cervelet"]] },
+  { n: "Artère cérébelleuse supérieure", ch: "territoires", c: [["Type", "Circonférentielle longue"], ["Origine", "Tronc basilaire, juste avant sa terminaison"], ["Territoire", "Face supérieure du cervelet, pédoncules cérébelleux supérieurs"]] },
+  { n: "Artère labyrinthique", ch: "territoires", c: [["Type", "Circonférentielle courte"], ["Origine", "Tronc basilaire"], ["Territoire", "Oreille interne"], ["Autre nom", "Artère auditive interne"]] },
+  { n: "Artère carotide interne", ch: "arteres", c: [["Origine", "Carotide commune, en regard de C4"], ["Particularité", "Aucune collatérale au cou"], ["Trajet", "Rocher, puis sinus caverneux, où elle décrit un siphon"], ["Collatérale", "Artère ophtalmique"]] },
+  { n: "Artère carotide externe", ch: "arteres", c: [["Origine", "Carotide commune, en regard de C4"], ["Particularité", "Collatérales précoces"], ["Territoire", "Face et cou"]] }
+];
+const SINUS = [
+  { n: "Sinus longitudinal supérieur", ch: "veines", c: [["Reçoit", "Veines corticales supérieures, veines émissaires"], ["Se jette dans", "Le torcular"], ["Situation", "Bord supérieur de la faux du cerveau"], ["Particularité", "Granulations de Pacchioni : résorption du LCR"]] },
+  { n: "Sinus longitudinal inférieur", ch: "veines", c: [["Reçoit", "Veines du corps calleux et de la face interne de l'hémisphère"], ["Se jette dans", "L'ampoule de Galien"], ["Situation", "Au-dessus du corps calleux"]] },
+  { n: "Sinus droit", ch: "veines", c: [["Direction", "Oblique en bas et en arrière"], ["Se jette dans", "Le torcular"], ["Origine", "Réunion du sinus longitudinal inférieur et de l'ampoule de Galien"]] },
+  { n: "Torcular (confluent des sinus)", ch: "veines", c: [["Reçoit", "Sinus longitudinal supérieur et sinus droit"], ["Donne", "Les sinus latéraux"], ["Situation", "Protubérance occipitale interne"], ["Autre nom", "Pressoir d'Hérophile"]] },
+  { n: "Sinus latéral", ch: "veines", c: [["Draine", "Cervelet, tronc cérébral, partie postérieure des hémisphères"], ["Origine", "Le torcular"], ["Situation", "Portion transverse dans la tente du cervelet"], ["Se jette dans", "La veine jugulaire interne, par la portion sigmoïde"]] },
+  { n: "Sinus caverneux", ch: "veines", c: [["Reçoit", "Veines ophtalmiques, sinus sphéno-pariétaux, veines cérébrales moyennes"], ["Drainé par", "Les sinus pétreux"], ["Situation", "De chaque côté du sphénoïde"], ["Contenu", "Traversé par l'artère carotide interne"]] },
+  { n: "Sinus pétreux", ch: "veines", c: [["Reçoit", "Le sang du sinus caverneux"], ["Se jette dans", "La veine jugulaire interne"], ["Situation", "Le long du rocher"]] },
+  { n: "Ampoule de Galien", ch: "veines", c: [["Reçoit", "Veines cérébrales internes et veines basilaires"], ["Se jette dans", "Le sinus droit, avec le sinus longitudinal inférieur"], ["Situation", "Sous le corps calleux, sur la ligne médiane"], ["Autre nom", "Grande veine cérébrale"]] },
+  { n: "Veines cérébrales internes", ch: "veines", c: [["Réseau", "Profond, constant"], ["Situation", "Face supérieure du thalamus, au niveau du V3"], ["Se jettent dans", "L'ampoule de Galien"]] },
+  { n: "Veine basilaire", ch: "veines", c: [["Réseau", "Profond"], ["Se jette dans", "L'ampoule de Galien"], ["Situation", "Autour des pédoncules cérébraux"], ["Autre nom", "Veine de Rosenthal"]] }
+];
+
+/* Données reprises de la première version des jeux : faisceaux (Qui suis-je), classements (Tri express), paires (Memory), phrases (Vrai ou faux). */
 const CHAMPS = { o: "Origine", r: "Relais", x: "Croisement", c: "Cordon de la moelle", k: "Capsule interne", t: "Terminaison", f: "Rôle" };
-const CORDONS = ["Cordon postérieur", "Cordon latéral", "Cordon antérieur"], CAPSULE = ["Bras antérieur", "Genou", "Bras postérieur"];
 const TRACTS = [
   { id: "csl", ch: "motricite", n: "Faisceau cortico-spinal latéral", o: "Cortex moteur : gyrus précentral (aire 4), aire 6, aire motrice supplémentaire", r: "Aucun : un seul neurone jusqu'au motoneurone", x: "Bas du bulbe : décussation des pyramides (90 % des fibres)", c: "Cordon latéral", k: "Bras postérieur", t: "Motoneurones alpha de la corne antérieure", f: "Motricité volontaire, surtout distale et fine (système latéral)", note: "À la base de la corne postérieure, dans le cordon latéral." },
   { id: "csa", ch: "motricite", n: "Faisceau cortico-spinal antérieur", o: "Cortex moteur : gyrus précentral (aire 4), aire 6, aire motrice supplémentaire", x: "Au segment de destination, par la commissure blanche antérieure", c: "Cordon antérieur", k: "Bras postérieur", t: "Motoneurones alpha de la corne antérieure", note: "10 % des fibres pyramidales : direct dans le bulbe, croisé dans la moelle." },
@@ -66,29 +206,6 @@ const TRACTS = [
   { id: "vest", ch: "extrapyr", n: "Faisceau vestibulo-spinal", o: "Noyaux vestibulaires du bulbe", c: "Cordon antérieur", f: "Équilibre (informations de l'oreille interne)", note: "Archéo-moteur." },
   { id: "olivo", ch: "extrapyr", n: "Faisceau olivo-spinal", o: "Olive bulbaire", c: "Cordon antérieur", f: "Muscles synergiques des mouvements complexes du membre supérieur", note: "Néo-moteur ; renflement cervical seulement." }
 ];
-/* valeurs trop proches pour servir de piège l'une à l'autre (même origine corticale, aires en partie communes) */
-const PROCHES = { o: [["csl", "csa", "gen"]], t: [["lemn", "st"]] };
-
-/* Côté du déficit : la première proposition est la bonne (mélangées à l'affichage) */
-const COTE = [
-  { ch: "motricite", q: "Lésion du bras postérieur de la capsule interne droite.", o: ["Hémiplégie gauche", "Hémiplégie droite"], e: "La voie pyramidale croise plus bas, au bulbe : au-dessus de la décussation, le déficit est du côté opposé." },
-  { ch: "motricite", q: "Lésion du cordon latéral gauche en C6 (faisceau cortico-spinal latéral).", o: ["Déficit moteur à gauche, sous la lésion", "Déficit moteur à droite, sous la lésion"], e: "Sous le bulbe, le faisceau cortico-spinal latéral a déjà croisé : il commande le côté où il descend." },
-  { ch: "sensibilite", q: "Lésion du cordon postérieur droit en T8.", o: ["Perte du tact épicritique à droite, sous la lésion", "Perte du tact épicritique à gauche, sous la lésion"], e: "Le 1er neurone lemniscal monte du même côté et ne croise qu'au bas du bulbe." },
-  { ch: "sensibilite", q: "Lésion de la partie antérieure du cordon latéral droit en T8.", o: ["Perte de la sensibilité thermo-algique à gauche, sous la lésion", "Perte de la sensibilité thermo-algique à droite, sous la lésion"], e: "Le 2e neurone spino-thalamique croise dès son entrée dans la moelle : le cordon latéral droit porte les fibres du côté gauche." },
-  { ch: "motricite", q: "Lésion de la face externe du gyrus précentral gauche.", o: ["Face et membre supérieur droits", "Face et membre supérieur gauches", "Membre inférieur droit"], e: "Face externe du gyrus précentral : face, main, membre supérieur ; commande croisée." },
-  { ch: "territoires", q: "Occlusion de l'artère cérébrale antérieure droite.", o: ["Membre inférieur gauche", "Membre inférieur droit", "Face et membre supérieur gauches"], e: "Lobule paracentral, face interne : membre inférieur ; commande croisée." },
-  { ch: "territoires", q: "Occlusion de l'artère cérébrale moyenne gauche.", o: ["Hémicorps droit, surtout face et membre supérieur", "Hémicorps gauche, surtout face et membre supérieur", "Membre inférieur droit seulement"], e: "Face externe de l'hémisphère gauche (aires de la face et du membre supérieur) : déficit brachio-facial droit." },
-  { ch: "motricite", q: "Paralysie de toute l'hémiface droite, front compris.", o: ["Lésion du nerf facial (VII) droit", "Lésion de la capsule interne gauche", "Lésion de la capsule interne droite"], e: "Toute l'hémiface, front compris : paralysie périphérique, du côté du nerf atteint." },
-  { ch: "motricite", q: "Paralysie du bas de l'hémiface gauche, front épargné, avec hémiplégie gauche.", o: ["Lésion centrale de l'hémisphère droit", "Lésion du nerf facial gauche", "Lésion centrale de l'hémisphère gauche"], e: "Front épargné : paralysie centrale (projection bilatérale sur le noyau supérieur du VII) ; déficit gauche, donc lésion droite." },
-  { ch: "motricite", q: "Lésion du genou de la capsule interne droite.", o: ["Moitié inférieure de l'hémiface gauche", "Toute l'hémiface gauche", "Moitié inférieure de l'hémiface droite"], e: "Voie géniculée : paralysie faciale centrale, controlatérale, limitée au bas de l'hémiface." },
-  { ch: "sensibilite", q: "Lésion du lemnisque médian droit dans le pont.", o: ["Perte du tact épicritique à gauche", "Perte du tact épicritique à droite"], e: "Le lemnisque médian porte des fibres déjà croisées au bas du bulbe : elles viennent du côté opposé." },
-  { ch: "motricite", q: "Lésion de la pyramide bulbaire droite, au-dessus de la décussation.", o: ["Hémiplégie gauche", "Hémiplégie droite"], e: "Au-dessus de la décussation des pyramides, les fibres n'ont pas encore croisé : déficit du côté opposé." },
-  { ch: "sensibilite", q: "Lésion de la moitié droite de la moelle en T10.", o: ["Paralysie et perte du tact épicritique à droite ; thermo-algique à gauche", "Paralysie et perte du tact épicritique à gauche ; thermo-algique à droite", "Tous les déficits à droite"], e: "Voies pyramidale et lemniscale : croisement au bulbe, déficit du même côté. Voie spino-thalamique : croisement dans la moelle, déficit de l'autre côté." },
-  { ch: "sensibilite", q: "Lésion du lobule paracentral droit, en arrière du sillon central.", o: ["Perte de sensibilité du membre inférieur gauche", "Paralysie du membre inférieur gauche", "Perte de sensibilité du membre inférieur droit"], e: "En arrière du sillon central : cortex sensitif ; lobule paracentral : membre inférieur ; côté opposé." },
-  { ch: "sensibilite", q: "Lésion du VPL du thalamus droit.", o: ["Perte de sensibilité de l'hémicorps gauche", "Perte de sensibilité de l'hémicorps droit", "Paralysie de l'hémicorps gauche"], e: "Le VPL relaie les voies lemniscale et spino-thalamique, déjà croisées : hémicorps opposé (la face passe par le VPM)." }
-];
-
-/* Classer : { id, ch, t, sous, cats, l: [[élément, n° de catégorie, précision?]], n: éléments par partie, terr: 1 = jeu « Territoires » } */
 const CLASSES = [
   { id: "terr", terr: 1, ch: "territoires", t: "Territoires", sous: "ACA, ACM, ACP ou autres branches vertébro-basilaires", n: 10,
     cats: ["ACA", "ACM", "ACP", "Vertébro-basilaire"], l: [
@@ -120,18 +237,14 @@ const CLASSES = [
       ["Sinus longitudinal supérieur", 0], ["Sinus longitudinal inférieur", 0], ["Sinus droit", 0], ["Torcular", 0, "Confluent des sinus."], ["Sinus caverneux", 0], ["Sinus pétreux", 0], ["Sinus sphéno-pariétal", 0],
       ["Ampoule de Galien", 1, "Grande veine cérébrale."], ["Veine basilaire", 1], ["Veine cérébrale interne", 1], ["Veine jugulaire interne", 1], ["Veine ophtalmique", 1]] }
 ];
-
-/* Associer : { id, ch, t, sous, l: [[gauche, droite]] } ; une partie prend 6 paires au hasard */
 const PAIRES = [
-  { id: "origine", ch: "extrapyr", t: "Faisceau et origine", sous: "Six paires", l: [["Cortico-spinal latéral", "Cortex moteur (aire 4)"], ["Rubro-spinal", "Noyau rouge"], ["Tecto-spinal", "Tubercules quadrijumeaux"], ["Vestibulo-spinal", "Noyaux vestibulaires"], ["Olivo-spinal", "Olive bulbaire"], ["Réticulo-spinal", "Substance réticulée"]] },
-  { id: "role", ch: "extrapyr", t: "Faisceau et rôle", sous: "Six paires parmi dix", l: [["Rubro-spinal", "Grands muscles des membres"], ["Tecto-spinal", "Mouvements de la tête (vue, ouïe)"], ["Vestibulo-spinal", "Équilibre"], ["Olivo-spinal", "Muscles synergiques du membre supérieur"], ["Réticulo-spinal médian", "Facilitateur du tonus"], ["Réticulo-spinal latéral", "Inhibiteur du tonus"], ["Voie lemniscale", "Tact épicritique"], ["Voie spino-thalamique", "Sensibilité thermo-algique"], ["Faisceaux spino-cérébelleux", "Proprioception inconsciente"], ["Voie géniculée", "Motricité de la face"]] },
-  { id: "relais", ch: "sensibilite", t: "Relais", sous: "Six paires parmi neuf", l: [["Voie lemniscale : 1er relais", "Noyaux gracile et cunéiforme"], ["Voie lemniscale : relais thalamique", "VPL"], ["Sensibilité de la face", "VPM"], ["Voie spino-thalamique : 1er relais", "Substance gélatineuse"], ["Voie paléo-spino-thalamique : thalamus", "Noyaux intralaminaires"], ["Spino-cérébelleux direct", "Pédoncule cérébelleux inférieur"], ["Spino-cérébelleux croisé", "Pédoncule cérébelleux supérieur"], ["Aire 6 : afférences du cervelet", "Noyau ventral latéral du thalamus"], ["Aire motrice supplémentaire", "Noyau ventral antérieur du thalamus"]] },
-  { id: "terr", ch: "territoires", t: "Artère et territoire", sous: "Six paires parmi neuf", l: [["Artère cérébrale antérieure", "Lobule paracentral"], ["Artère cérébrale moyenne", "Insula"], ["Artère cérébrale postérieure", "Scissure calcarine"], ["Cérébelleuse supérieure", "Face supérieure du cervelet"], ["Cérébelleuse antéro-inférieure", "Face antérieure du cervelet"], ["Artère labyrinthique", "Oreille interne"], ["Choroïdienne postérieure", "Plexus choroïdes du V3"], ["Thalamique perforante", "Thalamus"], ["Artères spinales", "Moelle cervicale"]] },
-  { id: "sinus", ch: "veines", t: "Sinus et situation", sous: "Six paires parmi huit", l: [["Sinus longitudinal supérieur", "Bord supérieur de la faux du cerveau"], ["Sinus longitudinal inférieur", "Au-dessus du corps calleux"], ["Sinus transverse", "Dans la tente du cervelet"], ["Sinus caverneux", "De chaque côté du sphénoïde"], ["Sinus sigmoïde", "Jusqu'à la veine jugulaire interne"], ["Sinus droit", "Du SLI et de Galien au torcular"], ["Torcular", "Protubérance occipitale interne"], ["Sinus pétreux", "Le long du rocher"]] },
-  { id: "aires", ch: "motricite", t: "Aires corticales", sous: "Six paires parmi sept", l: [["Aire 4", "Gyrus précentral"], ["Aire 6", "En avant du gyrus précentral"], ["Aire motrice supplémentaire", "Face médiale du lobe frontal"], ["Aire somesthésique primaire", "Gyrus post-central"], ["Aire somesthésique secondaire", "Opercule pariétal"], ["Aire visuelle primaire", "Scissure calcarine"], ["Membre inférieur", "Lobule paracentral"]] }
+  { id: "origine", cols: ["Faisceau", "Origine"], ch: "extrapyr", t: "Faisceau et origine", sous: "Six paires", l: [["Cortico-spinal latéral", "Cortex moteur (aire 4)"], ["Rubro-spinal", "Noyau rouge"], ["Tecto-spinal", "Tubercules quadrijumeaux"], ["Vestibulo-spinal", "Noyaux vestibulaires"], ["Olivo-spinal", "Olive bulbaire"], ["Réticulo-spinal", "Substance réticulée"]] },
+  { id: "role", cols: ["Voie", "Rôle"], ch: "extrapyr", t: "Faisceau et rôle", sous: "Six paires parmi dix", l: [["Rubro-spinal", "Grands muscles des membres"], ["Tecto-spinal", "Mouvements de la tête (vue, ouïe)"], ["Vestibulo-spinal", "Équilibre"], ["Olivo-spinal", "Muscles synergiques du membre supérieur"], ["Réticulo-spinal médian", "Facilitateur du tonus"], ["Réticulo-spinal latéral", "Inhibiteur du tonus"], ["Voie lemniscale", "Tact épicritique"], ["Voie spino-thalamique", "Sensibilité thermo-algique"], ["Faisceaux spino-cérébelleux", "Proprioception inconsciente"], ["Voie géniculée", "Motricité de la face"]] },
+  { id: "relais", cols: ["Voie", "Relais"], ch: "sensibilite", t: "Relais", sous: "Six paires parmi neuf", l: [["Voie lemniscale : 1er relais", "Noyaux gracile et cunéiforme"], ["Voie lemniscale : relais thalamique", "VPL"], ["Sensibilité de la face", "VPM"], ["Voie spino-thalamique : 1er relais", "Substance gélatineuse"], ["Voie paléo-spino-thalamique : thalamus", "Noyaux intralaminaires"], ["Spino-cérébelleux direct", "Pédoncule cérébelleux inférieur"], ["Spino-cérébelleux croisé", "Pédoncule cérébelleux supérieur"], ["Aire 6 : afférences du cervelet", "Noyau ventral latéral du thalamus"], ["Aire motrice supplémentaire", "Noyau ventral antérieur du thalamus"]] },
+  { id: "terr", cols: ["Artère", "Territoire"], ch: "territoires", t: "Artère et territoire", sous: "Six paires parmi neuf", l: [["Artère cérébrale antérieure", "Lobule paracentral"], ["Artère cérébrale moyenne", "Insula"], ["Artère cérébrale postérieure", "Scissure calcarine"], ["Cérébelleuse supérieure", "Face supérieure du cervelet"], ["Cérébelleuse antéro-inférieure", "Face antérieure du cervelet"], ["Artère labyrinthique", "Oreille interne"], ["Choroïdienne postérieure", "Plexus choroïdes du V3"], ["Thalamique perforante", "Thalamus"], ["Artères spinales", "Moelle cervicale"]] },
+  { id: "sinus", cols: ["Sinus", "Situation"], ch: "veines", t: "Sinus et situation", sous: "Six paires parmi huit", l: [["Sinus longitudinal supérieur", "Bord supérieur de la faux du cerveau"], ["Sinus longitudinal inférieur", "Au-dessus du corps calleux"], ["Sinus transverse", "Dans la tente du cervelet"], ["Sinus caverneux", "De chaque côté du sphénoïde"], ["Sinus sigmoïde", "Jusqu'à la veine jugulaire interne"], ["Sinus droit", "Du SLI et de Galien au torcular"], ["Torcular", "Protubérance occipitale interne"], ["Sinus pétreux", "Le long du rocher"]] },
+  { id: "aires", cols: ["Aire", "Situation"], ch: "motricite", t: "Aires corticales", sous: "Six paires parmi sept", l: [["Aire 4", "Gyrus précentral"], ["Aire 6", "En avant du gyrus précentral"], ["Aire motrice supplémentaire", "Face médiale du lobe frontal"], ["Aire somesthésique primaire", "Gyrus post-central"], ["Aire somesthésique secondaire", "Opercule pariétal"], ["Aire visuelle primaire", "Scissure calcarine"], ["Membre inférieur", "Lobule paracentral"]] }
 ];
-
-/* Chasse à l'erreur : { ch, s: [passages], f: n° du passage faux (-1 : tout est juste), c: correction, e: explication } */
 const CHASSE = [
   { ch: "motricite", s: ["La voie pyramidale", "naît du gyrus précentral,", "passe par le bras antérieur de la capsule interne", "et croise au bas du bulbe."], f: 2, c: "Bras postérieur de la capsule interne.", e: "Le bras antérieur porte le faisceau fronto-pontin." },
   { ch: "motricite", s: ["Le faisceau cortico-spinal antérieur", "représente 10 % des fibres pyramidales", "et descend dans le cordon latéral."], f: 2, c: "Cordon antérieur.", e: "C'est le cortico-spinal latéral qui descend dans le cordon latéral." },
@@ -223,17 +336,36 @@ function caseProche(svg, e, p, ok) {
   return dmin <= 26 ? best : -1;
 }
 
-/* résultats */
-function noter(k, pct) {
+
+/* résultats : b = meilleur pourcentage, p = record de points (jeux à points) */
+function noter(k, pct, pts) {
   const e = S.j[k] || { b: 0, n: 0, d: "" };
   e.b = Math.max(e.b, Math.round(pct)); e.n++; e.d = new Date().toLocaleDateString("sv-SE");
+  if (pts != null) e.p = Math.max(e.p || 0, Math.round(pts));
   S.j[k] = e;
   save();
   try { if (window.Compte) window.Compte.noterActivite(); } catch (x) {}
-  return e.b;
+  return e;
 }
 const meilleur = (k) => (S.j[k] ? S.j[k].b : null);
-const badge = (k) => (meilleur(k) != null ? `<span class="jx-best" title="Meilleur résultat">${meilleur(k)} %</span>` : "");
+const recordDe = (k) => (S.j[k] && S.j[k].p ? S.j[k].p : null);
+const resultat = (k) => (recordDe(k) != null ? recordDe(k) + " pts" : meilleur(k) != null ? meilleur(k) + " %" : "");
+const badge = (k) => (resultat(k) ? `<span class="jx-best" title="Meilleur résultat">${resultat(k)}</span>` : "");
+
+/* icônes au trait des jeux */
+const ICO = {
+  route: '<circle cx="6" cy="5" r="2"/><circle cx="18" cy="19" r="2"/><path d="M8 5h6.5a3 3 0 0 1 0 6h-5a3 3 0 0 0 0 6H16"/>',
+  goutte: '<path d="M12 3.2s6 6.3 6 10.8a6 6 0 0 1-12 0c0-4.5 6-10.8 6-10.8z"/>',
+  cible: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/>',
+  question: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1.1.9-1.1 1.6v.6"/><path d="M12 17.2v.1"/>',
+  tri: '<path d="M4 13l2.4-8h11.2L20 13"/><path d="M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5h-5l-1 2h-4l-1-2z"/>',
+  cartes: '<rect x="3" y="7" width="11" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
+  chrono: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.6 2.4M9.5 2.5h5M18.5 6.5l1.5-1.5"/>',
+  lettres: '<rect x="2.5" y="6" width="5.6" height="8" rx="1.2"/><rect x="9.2" y="6" width="5.6" height="8" rx="1.2"/><path d="M16.4 16.5h5.1M2.5 18.5h12.3"/>',
+  coeur: '<path d="M12 20.3s-7.6-4.5-7.6-10.2A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 7.6 2.7c0 5.7-7.6 10.2-7.6 10.2z"/>',
+  etoile: '<path d="M12 3.3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.7l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>'
+};
+const icone = (k, cl) => `<svg class="${cl || "jx-ico"}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[k]}</svg>`;
 
 /* ---------- menu ---------- */
 function vueJeux(arg) {
@@ -246,52 +378,108 @@ function vueJeux(arg) {
   if (G) { rendre(); return; }
   h.innerHTML = menu();
 }
-const carte = (act, data, titre, sous, k) => `<button type="button" class="jx-c" data-act="${act}"${data}><span><b>${titre}</b><small>${sous}</small></span>${k ? badge(k) : ""}</button>`;
-const puce = (act, v, t, k) => `<button type="button" class="jx-chip" data-act="${act}" data-v="${v}">${esc(t)}${meilleur(k) != null ? `<small>${meilleur(k)} %</small>` : ""}</button>`;
-const cartePuces = (titre, sous, puces) => (puces ? `<div class="jx-cm"><div class="jx-cm-t"><b>${titre}</b><small>${sous}</small></div><div class="jx-chips">${puces}</div></div>` : "");
-const section = (id, titre, sous, corps) => (corps ? `<section class="jx-sec" aria-labelledby="${id}"><h3 id="${id}">${titre}</h3>${sous ? `<p class="sub">${sous}</p>` : ""}${corps}</section>` : "");
+const puce = (act, v, t, k) => `<button type="button" class="jx-chip" data-act="${act}" data-v="${v}">${esc(t)}${resultat(k) ? `<small>${resultat(k)}</small>` : ""}</button>`;
+/* carte d'un jeu : icône, titre, règle en une ligne ; un seul paquet = toute la carte se touche, plusieurs = une puce par paquet */
+function carteJeu(ic, titre, regle, o) {
+  const tete = `<span class="jx-g-ic" aria-hidden="true">${icone(ic)}</span><span class="jx-g-t"><b>${titre}</b><small>${regle}</small></span>`;
+  if (o.paquets) return o.paquets.length ? `<div class="jx-g jx-g-p"><div class="jx-g-h">${tete}</div><div class="jx-chips">${o.paquets.map(([v, t, k]) => puce(o.act, v, t, k)).join("")}</div></div>` : "";
+  return `<button type="button" class="jx-g" data-act="${o.act}"${o.v ? ` data-v="${o.v}"` : ""}><span class="jx-g-h">${tete}</span>${badge(o.k)}</button>`;
+}
+const section = (id, titre, sous, corps) => (corps ? `<section class="jx-sec" aria-labelledby="${id}"><h3 id="${id}">${titre}</h3>${sous ? `<p class="sub">${sous}</p>` : ""}<div class="jx-gs">${corps}</div></section>` : "");
 function menu() {
   const pls = Object.values(P).filter((p) => vu(p.ch));
   const n = Object.values(S.j).reduce((s, e) => s + (e.n || 0), 0);
-  const voies = ORDRES.filter((x) => !x.sang && vu(x.ch)), sang = ORDRES.filter((x) => x.sang && vu(x.ch));
-  const cl = CLASSES.filter((c) => !c.terr && vu(c.ch)), pa = PAIRES.filter((c) => vu(c.ch));
-  const fiche = TRACTS.some((t) => vu(t.ch)), cote = COTE.filter((x) => vu(x.ch)).length >= 6, terr = vu("territoires"), chasse = CHASSE.filter((x) => vu(x.ch)).length >= 6;
+  const voies = VOIES.filter((x) => vu(x.ch)), sang = SANG.filter((x) => vu(x.ch));
+  const tris = CLASSES.filter((c) => vu(c.ch)), mems = PAIRES.filter((c) => vu(c.ch));
+  const quis = [["faisceaux", "Faisceaux", TRACTS], ["arteres", "Artères", ARTERES], ["sinus", "Sinus et veines", SINUS]].filter(([, , l]) => l.filter((x) => vu(x.ch)).length >= 6);
   const cr = (H.credits || {}).COURS;
-  return `<div class="fhead"><h2>Jeux</h2><p>${n ? pl(n, "partie jouée", "parties jouées") : "Meilleur résultat gardé pour chaque jeu"}</p></div>
+  return `<div class="fhead"><h2>Jeux</h2><p>${n ? pl(n, "partie jouée", "parties jouées") : "Record gardé pour chaque jeu"}</p></div>
   ${pls.length ? `<section class="jx-sec" id="jx-schemas" aria-labelledby="jx-t1"><div class="jx-sec-t"><h3 id="jx-t1">Schémas d'examen</h3>
     <div class="seg" role="group" aria-label="Niveau">${Object.entries(NIV).map(([k, t]) => `<button type="button" data-act="j-niv" data-v="${k}" aria-pressed="${niveau === k}">${t}</button>`).join("")}</div></div>
     <p class="sub">${AIDE_NIV[niveau]}</p>
     <ul class="jx-pls">${pls.map((p) => `<li id="jx-pl-${p.id}"><button type="button" class="jx-pl" data-act="j-leg" data-id="${p.id}"><span class="jx-mini" aria-hidden="true"><img src="${p.img[0]}" alt="" loading="lazy" decoding="async"></span><span class="jx-pl-t"><b>${esc(p.t)}</b><small>${pl(p.cibles.length, "repère")}${(p.an || []).length ? " · sujet d'entraînement" : ""}</small></span>${badge("leg-" + niveau + ":" + p.id)}</button><button type="button" class="btn btn-sm jx-rep" data-act="j-rep" data-id="${p.id}" aria-label="Repérer : ${esc(p.t)}">Repérer${meilleur("rep:" + p.id) != null ? `<small>${meilleur("rep:" + p.id)} %</small>` : ""}</button></li>`).join("")}</ul>
     <div class="btns"><button class="btn" type="button" data-act="j-rep-tout">Repérer sur tous les schémas : 12 questions${meilleur("rep:tout") != null ? " · " + meilleur("rep:tout") + " %" : ""}</button></div>
     ${cr ? `<p class="fig-cr jx-credits">Schémas : ${esc(cr.n)}, ${esc(cr.m)}.</p>` : ""}</section>` : ""}
-  ${section("jx-t2", "Voies motrices et sensitives", "", (voies.length || fiche || cote) ? `<div class="jx-cs jx-cs-l">${cartePuces("Construire la voie", "Neurones, relais et croisements, dans l'ordre", voies.map((x) => puce("j-ord", x.id, x.t.replace(/^Voie (.)/, (m, c) => c.toUpperCase()), "ord:" + x.id)).join(""))}${fiche ? carte("j-qz", ' data-v="fi"', "Fiche d'identité", "Origine, croisement, cordon, terminaison, rôle : 10 questions", "fi") : ""}${cote ? carte("j-qz", ' data-v="cote"', "Côté du déficit", "Une lésion : prévoir le côté atteint, 10 situations", "cote") : ""}</div>` : "")}
-  ${section("jx-t3", "Vascularisation", "", (terr || sang.length) ? `<div class="jx-cs jx-cs-l">${terr ? carte("j-cl", ' data-v="terr"', "Territoires", "ACA, ACM, ACP ou vertébro-basilaire : 10 régions", "cl:terr") : ""}${cartePuces("Trajet du sang", "Remettre le trajet dans l'ordre", sang.map((x) => puce("j-ord", x.id, x.t, "ord:" + x.id)).join(""))}</div>` : "")}
-  ${section("jx-t4", "Quiz variés", "", (cl.length || pa.length || chasse) ? `<div class="jx-cs jx-cs-l">${cartePuces("Classer", "Ranger chaque élément dans sa catégorie", cl.map((x) => puce("j-cl", x.id, x.t, "cl:" + x.id)).join(""))}${cartePuces("Associer", "Relier les éléments deux à deux", pa.map((x) => puce("j-as", x.id, x.t, "as:" + x.id)).join(""))}${chasse ? carte("j-ch", "", "Chasse à l'erreur", "Une phrase, au plus une erreur : la toucher. 10 phrases", "chasse") : ""}</div>` : "")}`;
+  ${section("jx-t2", "Parcours", "", carteJeu("route", "Trajet de l'influx", "Choisir la station suivante : l'influx avance, le croisement se voit sur la carte", { act: "j-inf", paquets: voies.map((x) => [x.id, x.t.replace(/^Voie (.)/, (m, c) => c.toUpperCase()), "inf:" + x.id]) })
+    + carteJeu("goutte", "Trajet du sang", "Suivre la goutte, des artères aux sinus, station par station", { act: "j-sang", paquets: sang.map((x) => [x.id, x.t, "sang:" + x.id]) }))}
+  ${section("jx-t3", "Raisonnement", "", (DIAG.filter((x) => vu(x.ch)).length >= 6 ? carteJeu("cible", "Diagnostic express", "Une lésion sur la carte, 15 secondes pour prévoir le déficit", { act: "j-diag", k: "diag" }) : "")
+    + carteJeu("question", "Qui suis-je ?", "Des indices un à un : trouver le plus tôt possible", { act: "j-qui", paquets: quis.map(([v, t]) => [v, t, "qui:" + v]) }))}
+  ${section("jx-t4", "Défis rapides", "", carteJeu("tri", "Tri express", "Ranger chaque carte avant qu'elle ne tombe", { act: "j-tri", paquets: tris.map((x) => [x.id, x.t, "tri:" + x.id]) })
+    + carteJeu("cartes", "Memory", "Retourner les cartes deux par deux et retrouver les paires", { act: "j-mem", paquets: mems.map((x) => [x.id, x.t, "mem:" + x.id]) })
+    + carteJeu("chrono", "Vrai ou faux chrono", "Soixante secondes pour un maximum de bonnes réponses", { act: "j-vf", k: "vf" })
+    + carteJeu("lettres", "Mot mystère", "Retrouver le terme du lexique, lettre par lettre", { act: "j-mot", k: "mot" }))}`;
 }
 
-/* ---------- partie : en-tête, fin ---------- */
+/* ---------- partie : en-tête, vies, points, chrono, fin ---------- */
 function tete(titre, sous, prog) {
   return `<div class="jx-tete"><button class="ib" type="button" data-act="j-quitter" aria-label="Retour aux jeux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="jx-tt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</div><span class="jx-prog" id="jx-prog">${prog || ""}</span></div>`;
 }
 const consigne = (t) => `<p class="sub jx-consigne">${t}</p>`;
+const ludique = () => document.documentElement.dataset.fun !== "off";
+/* bandeau de jeu : vies (cœurs), série en mode ludique, points ; chrono en barre si la partie est minutée */
+function hud() {
+  const vies = G.max ? `<span class="jx-vies" role="img" aria-label="${pl(G.vies, "vie")} sur ${G.max}">${Array.from({ length: G.max }, (_, i) => icone("coeur", i < G.vies ? "on" : "")).join("")}</span>` : "<span></span>";
+  return `<div class="jx-hud" id="jx-hud">${vies}<span class="jx-hud-d">${ludique() && G.serie >= 3 ? `<span class="jx-serie">Série ${G.serie}</span>` : ""}${G.minute ? `<span class="jx-chr" id="jx-sec" aria-hidden="true"></span>` : ""}<span class="jx-pts" id="jx-pts"><b>${G.pts}</b> pts</span></span></div>${G.minute ? `<div class="jx-temps" id="jx-temps" role="timer" aria-label="Temps restant"><i></i></div>` : ""}`;
+}
+/* état seulement : l'affichage suit (rendre ou majHud), puis l'effet (plus, choc) */
+function gagner(n) { G.pts += n; G.serie = (G.serie || 0) + 1; }
+function perdre() { G.serie = 0; if (G.max) G.vies = Math.max(0, G.vies - 1); }
+function majHud() { const h = $("jx-hud"); if (h) h.outerHTML = hud().replace(/<div class="jx-temps"[\s\S]*$/, ""); }
+function plus(n) { if (!n || !animOk()) return; const p = $("jx-pts"); if (p) p.insertAdjacentHTML("beforeend", `<span class="jx-plus" aria-hidden="true">+${n}</span>`); }
+function choc() { const v = document.querySelector("#v-jeux .jx-vies"); if (v && animOk()) { v.classList.remove("choc"); void v.offsetWidth; v.classList.add("choc"); } }
+/* chrono d'une partie : barre qui se vide (et secondes) ; arrêté à chaque réponse, au départ du jeu ou à la fin */
+let tFin = 0, tTic = 0;
+const reste = () => (G && G.tFin ? Math.max(0, G.tFin - Date.now()) : 0);
+function lancerChrono(ms, fini) {
+  arreterChrono();
+  G.tTotal = ms; G.tFin = Date.now() + ms;
+  const g = G;
+  tFin = setTimeout(() => { if (G === g && G.tFin) { G.tFin = 0; clearInterval(tTic); fini(); } }, ms);
+  tTic = setInterval(() => majChrono(false), 250);
+  majChrono(true);
+}
+function arreterChrono() {
+  clearTimeout(tFin); clearInterval(tTic);
+  if (!G) return;
+  const b = document.querySelector("#jx-temps i");
+  if (b && G.tTotal) { b.style.transition = "none"; b.style.transform = `scaleX(${reste() / G.tTotal})`; }
+  G.tFin = 0;
+}
+function majChrono(depart) {
+  if (!G || !G.tFin) return;
+  const r = reste(), s = $("jx-sec"), b = document.querySelector("#jx-temps i");
+  if (s) s.textContent = Math.ceil(r / 1000) + " s";
+  if (b && (depart || !b.dataset.on)) {
+    b.style.transition = "none"; b.style.transform = `scaleX(${r / G.tTotal})`; void b.offsetWidth;
+    b.style.transition = `transform ${r}ms linear`; b.style.transform = "scaleX(0)"; b.dataset.on = "1";
+  }
+  if (b) b.parentElement.classList.toggle("fin", r < G.tTotal * 0.25);
+}
+/* écran d'accueil d'un jeu minuté : la règle d'abord, le chrono ne part qu'au bouton */
+const intro = (regles) => `<div class="jx-intro"><ul>${regles.map(([ic, t]) => `<li>${icone(ic)}<span>${t}</span></li>`).join("")}</ul><button class="btn btn-primary jx-go" type="button" data-act="j-go">Commencer</button></div>`;
+const etoiles = (pct) => { const n = pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 40 ? 1 : 0; return `<p class="jx-etoiles" role="img" aria-label="${n} étoile${n > 1 ? "s" : ""} sur 3">${[0, 1, 2].map((i) => icone("etoile", i < n ? "on" : "")).join("")}</p>`; };
 /* fin de partie : résultat noté une seule fois (la fin peut être redessinée), sauf pour une reprise des erreurs ;
-   o = { titre, big, note, autres } ; G.faux = erreurs [{ q, r }] listées à reprendre */
+   o = { titre, big, note, autres, pts (jeux à points), pct } ; G.faux = erreurs [{ q, r }] listées à reprendre */
 function fin(bons, total, k, o) {
   if (G.finHtml) return G.finHtml;
   o = o || {};
-  const pct = total ? (100 * bons) / total : 0, b = G.reprise ? null : noter(k, pct);
+  arreterChrono();
+  const pct = o.pct != null ? o.pct : total ? (100 * bons) / total : 0;
+  const avant = recordDe(k), e = G.reprise ? null : noter(k, pct, o.pts);
   if (G.reprise) try { if (window.Compte) window.Compte.noterActivite(); } catch (x) {}
   G.fini = true;
-  const faux = G.faux || [];
+  const faux = G.faux || [], record = e && o.pts != null && o.pts > 0 && (avant == null || o.pts > avant);
   const liste = faux.length ? `<div class="jx-arep"><h4>À reprendre</h4><ul>${faux.map((x) => `<li><span>${esc(x.q)}</span><b>${esc(x.r)}</b></li>`).join("")}</ul></div>` : "";
-  G.finHtml = `<div class="jx-fin" role="status"><h3>${o.titre || (G.reprise ? "Reprise terminée" : "Partie terminée")}</h3><p class="big">${o.big || `${bons}<small> / ${total}</small>`}</p><p class="sub">${o.note ? o.note + " " : ""}${Math.round(pct)} %${b != null ? ` · meilleur résultat : ${b} %` : " · reprise non comptée"}</p>${liste}<div class="btns">${faux.length ? `<button class="btn btn-primary" type="button" data-act="j-reprendre">Reprendre les erreurs</button>` : ""}<button class="btn${faux.length ? "" : " btn-primary"}" type="button" data-act="j-rejouer">${G.reprise ? "Partie complète" : "Rejouer"}</button>${o.autres || ""}<button class="btn" type="button" data-act="j-quitter">Autres jeux</button></div></div>`;
+  const repr = faux.length && G.reprenable ? `<button class="btn btn-primary" type="button" data-act="j-reprendre">Reprendre les erreurs</button>` : "";
+  G.finHtml = `<div class="jx-fin" role="status"><h3>${o.titre || (G.reprise ? "Reprise terminée" : "Partie terminée")}</h3>${o.pts != null || o.etoiles ? etoiles(pct) : ""}<p class="big">${o.big || (o.pts != null ? `${o.pts}<small> pts</small>` : `${bons}<small> / ${total}</small>`)}</p>${record ? `<p class="jx-record">Nouveau record</p>` : ""}<p class="sub">${o.note ? o.note + " " : ""}${Math.round(pct)} %${e ? (o.pts != null ? ` · record : ${e.p} pts` : ` · meilleur résultat : ${e.b} %`) : " · reprise non comptée"}</p>${liste}<div class="btns">${repr}<button class="btn${repr ? "" : " btn-primary"}" type="button" data-act="j-rejouer">${G.reprise ? "Partie complète" : "Rejouer"}</button>${o.autres || ""}<button class="btn" type="button" data-act="j-quitter">Autres jeux</button></div></div>`;
   return G.finHtml;
 }
 function rendre() {
   const h = $("v-jeux");
   if (!G) { h.innerHTML = menu(); return; }
-  h.innerHTML = `<div class="jx-jeu">${({ leg: corpsLeg, rep: corpsRep, qz: corpsQz, ord: corpsOrd, cl: corpsCl, as: corpsAs, ch: corpsCh })[G.k]()}</div>`;
+  h.innerHTML = `<div class="jx-jeu jeu-${G.k}">${({ leg: corpsLeg, rep: corpsRep, traj: corpsTraj, diag: corpsDiag, qui: corpsQui, tri: corpsTri, mem: corpsMem, vf: corpsVf, mot: corpsMot })[G.k]()}</div>`;
   apresRendu();
+  if (G && G.tFin) majChrono(true);
   if (lier) lier(h);
 }
 function apresRendu() {
@@ -504,163 +692,380 @@ function suivantRep() {
   } else { rendre(); if (G.n >= G.items.length) scrollTo({ top: 0 }); }
 }
 
-/* ---------- 4. fiche d'identité et 5. côté du déficit (questions à propositions) ---------- */
-const ficheHtml = (tr, champ) => `<div class="jx-fi"><p class="jx-fi-t">${esc(tr.n)}</p><dl>${Object.entries(CHAMPS).filter(([k]) => tr[k]).map(([k, t]) => `<div${k === champ ? ' class="on"' : ""}><dt>${t}</dt><dd data-lex>${esc(tr[k])}</dd></div>`).join("")}</dl>${tr.note ? `<p class="jx-fi-n" data-lex>${esc(tr.note)}</p>` : ""}</div>`;
-function itemsFiche() {
-  const tracts = TRACTS.filter((t) => vu(t.ch)), parT = {}, l = [];
-  for (const [tr, c] of shuf(tracts.flatMap((tr) => Object.keys(CHAMPS).filter((c) => tr[c]).map((c) => [tr, c])))) {
-    if ((parT[tr.id] || 0) >= 2) continue;
-    parT[tr.id] = (parT[tr.id] || 0) + 1;
-    l.push([tr, c]);
-    if (l.length >= 10) break;
-  }
-  return l.map(([tr, c]) => {
-    let opts;
-    if (c === "c") opts = CORDONS;
-    else if (c === "k") opts = CAPSULE;
-    else {
-      const proches = (PROCHES[c] || []).find((g) => g.includes(tr.id)) || [];
-      const autres = shuf([...new Set(TRACTS.filter((x) => x[c] && x[c] !== tr[c] && !proches.includes(x.id)).map((x) => x[c]))]).slice(0, 2);
-      opts = shuf([tr[c], ...autres]);
-    }
-    return { ctx: "Fiche d'identité", q: tr.n + " : " + CHAMPS[c].toLowerCase(), o: opts, b: opts.indexOf(tr[c]), e: "", html: ficheHtml(tr, c), rq: tr.n + " · " + CHAMPS[c].toLowerCase(), rr: tr[c] };
-  });
+
+/* ---------- carte des étages (trajets, diagnostic) ----------
+   Schéma de principe, pas un dessin anatomique : bandes des étages, ligne médiane, couloirs gauche et droit ; la voie se trace
+   de station en station et son croisement se voit. */
+const W = 340, KY = 0.74, DY = 16, HT = Math.round(330 * KY + DY + 6);
+const Y = (y) => Math.round((y * KY + DY) * 10) / 10;
+const xDe = (v, miroir) => { const x = typeof v === "number" ? v : XC[v]; return miroir ? 2 * XC.m - x : x; };
+const VOIE = Object.fromEntries(VOIES.map((v) => [v.id, v]));
+function bandes(niv) {
+  return niv.map(([t, y], i) => {
+    const y0 = i ? (niv[i - 1][1] + y) / 2 : 0, y1 = i < niv.length - 1 ? (y + niv[i + 1][1]) / 2 : 330;
+    return `<rect class="cb${i % 2 ? " imp" : ""}" x="0" y="${Y(y0)}" width="${W}" height="${Math.round((y1 - y0) * KY * 10) / 10}"/><text class="cn" x="8" y="${Y(y) + 4}">${esc(t)}</text>`;
+  }).join("");
 }
-function itemsCote() {
-  return shuf(COTE.filter((x) => vu(x.ch))).slice(0, 10).map((s) => {
-    const m = shuf(s.o.map((x, i) => [x, i]));
-    return { ctx: "Situation", q: s.q, o: m.map((x) => x[0]), b: m.findIndex((x) => x[1] === 0), e: s.e, rq: s.q, rr: s.o[0] };
-  });
-}
-const QZ = {
-  fi: ["Fiche d'identité", "Choisir la bonne valeur pour ce faisceau ; la fiche complète s'affiche après la réponse.", itemsFiche],
-  cote: ["Côté du déficit", "Prévoir le côté atteint : chercher où la voie croise par rapport à la lésion.", itemsCote]
-};
-function quiz(id, items) {
-  const [t, c, f] = QZ[id];
-  G = { k: "qz", id, t, c, items: items || f(), n: 0, ok: 0, rep: null, faux: [], reprise: !!items };
-  if (!G.items.length) { G = null; toast("Aucune question disponible"); rendre(); return; }
-  rendre();
-}
-function corpsQz() {
-  const N = G.items.length;
-  if (G.n >= N) return tete(G.t, "", N + " / " + N) + fin(G.ok, N, G.id);
-  const it = G.items[G.n], r = G.rep;
-  const opts = it.o.map((x, k) => `<button class="opt${r == null ? "" : k === it.b ? " juste" : k === r ? " fausse" : " terne"}" type="button" data-act="j-opt" data-k="${k}"${r == null ? "" : " disabled"}><span class="k">${"ABCD"[k]}</span><span>${esc(x)}</span></button>`).join("");
-  return tete(G.t, G.reprise ? "Reprise des erreurs" : "", (G.n + 1) + " / " + N) + `<div class="jx-qz">${G.n ? "" : consigne(G.c)}<p class="etiq"><b>${esc(it.ctx)}</b></p><h3 class="qtxt">${esc(it.q)}</h3><div class="opts">${opts}</div>
-    ${r == null ? "" : `<div class="fb ${r === it.b ? "bien" : "mal"}" aria-live="polite"><b>${r === it.b ? "Juste" : "Faux"}</b>${it.e ? `<p data-lex>${esc(it.e)}</p>` : ""}${it.html || ""}</div><div class="pied-s"><button class="btn btn-primary" type="button" data-act="j-suivant">${G.n + 1 < N ? "Suivante" : "Voir le résultat"}</button></div>`}</div>`;
+const jeton = ([x, y], cl, goutte) => (goutte
+  ? `<path class="jt jt-${cl}" d="M${x} ${y - 11}c4.2 5.2 6.8 8.4 6.8 11.6a6.8 6.8 0 0 1-13.6 0c0-3.2 2.6-6.4 6.8-11.6z"/>`
+  : `<circle class="jt-h jt-${cl}" cx="${x}" cy="${y}" r="12.5"/><circle class="jt jt-${cl}" cx="${x}" cy="${y}" r="7"/>`);
+const lesion = ([x, y]) => `<g class="les"><circle cx="${x}" cy="${Y(y)}" r="11"/><path d="M${x - 5} ${Y(y) - 5}l10 10M${x + 5} ${Y(y) - 5}l-10 10"/></g>`;
+/* c = { niv, cotes, goutte, label, lesion: [x, y], traces: [{ pts: [[x, y]], cl, anim: dernier segment tracé, dessin: toute la voie tracée, jeton }] } */
+function carte(c) {
+  const traces = c.traces.map((t) => {
+    const p = t.pts.map(([x, y]) => [x, Y(y)]), pts = (l) => l.map((q) => q.join(",")).join(" ");
+    const fixe = t.anim ? p.slice(0, -1) : p;
+    const ligne = t.dessin ? `<polyline class="tr tr-${t.cl} dessin" points="${pts(p)}" pathLength="1"/>`
+      : (fixe.length > 1 ? `<polyline class="tr tr-${t.cl}" points="${pts(fixe)}"/>` : "")
+        + (t.anim && p.length > 1 ? `<line class="tr tr-${t.cl} neuf" x1="${p[p.length - 2][0]}" y1="${p[p.length - 2][1]}" x2="${p[p.length - 1][0]}" y2="${p[p.length - 1][1]}" pathLength="1"/>` : "");
+    return ligne + p.map((q) => `<circle class="nd nd-${t.cl}" cx="${q[0]}" cy="${q[1]}" r="4"/>`).join("") + (t.jeton && p.length ? jeton(p[p.length - 1], t.cl, c.goutte) : "");
+  }).join("");
+  const cotes = c.cotes ? `<line class="cm" x1="${XC.m}" y1="${DY}" x2="${XC.m}" y2="${HT}"/><text class="cc" x="${XC.g}" y="11">Côté gauche</text><text class="cc" x="${XC.d}" y="11">Côté droit</text>` : "";
+  return `<svg class="jx-carte-svg" viewBox="0 0 ${W} ${HT}" role="img" aria-label="${esc(c.label || "Carte des étages")}">${bandes(c.niv)}${cotes}${traces}${c.lesion ? lesion(c.lesion) : ""}</svg>`;
 }
 
-/* ---------- 3. construire la voie et 7. trajet du sang (remettre dans l'ordre) ---------- */
-function ordre(id) {
-  const set = ORDRES.find((x) => x.id === id);
-  G = { k: "ord", set, reste: shuf(set.l.map((_, i) => i)), fait: [], err: 0 };
-  if (set.l.length > 2) while (G.reste.every((v, i) => v === i)) G.reste = shuf(G.reste);
+/* ---------- 3 et 4. trajet de l'influx, trajet du sang ---------- */
+function trajet(fam, id) {
+  const set = (fam === "inf" ? VOIES : SANG).find((x) => x.id === id);
+  if (!set) return;
+  G = { k: "traj", fam, set, fait: 1, vies: 3, max: 3, pts: 0, serie: 0, ok1: 0, faux: [], perdu: false, neuf: false };
+  optsTraj();
   rendre();
 }
-function corpsOrd() {
-  const s = G.set, n = s.l.length, f = G.fait.length >= n;
-  return tete(esc(s.t), esc(s.sens), G.fait.length + " / " + n) + consigne(`Toucher les étapes dans l'ordre : ${esc(s.sens.replace(/^./, (c) => c.toLowerCase()))}.`)
-    + `<ol class="jx-ord" id="jx-ord">${s.l.map((x, i) => `<li class="${i < G.fait.length ? "oui" : ""}">${i < G.fait.length ? esc(x) : `<span class="jx-voile" aria-label="À trouver"></span>`}</li>`).join("")}</ol>
-    <p class="jx-msg" id="jx-msg" aria-live="polite"></p>
-    ${f ? (s.e ? `<p class="jx-rappel" data-lex>${esc(s.e)}</p>` : "") + fin(n, n + G.err, "ord:" + s.id, { titre: "Trajet complet", big: G.err ? pl(G.err, "erreur") : "Sans erreur" }) : `<div class="jx-pool" role="group" aria-label="Étapes à placer">${G.reste.filter((i) => !G.fait.includes(i)).map((i) => `<button type="button" class="jx-et" data-act="j-ord-et" data-i="${i}">${esc(s.l[i])}</button>`).join("")}</div>`}`;
+function optsTraj() {
+  const n = G.set.n[G.fait];
+  G.rate = [];
+  G.opts = n ? shuf([n[0], ...(n[3] || []).slice(0, 2)]) : [];
 }
-function placerOrd(i, b) {
-  if (i === G.fait.length) {
-    G.fait.push(i); vibrer(true);
-    rendre();
-    msg(G.fait.length < G.set.l.length ? "Juste." : "");
+function corpsTraj() {
+  const s = G.set, N = s.n.length - 1, fait = Math.min(G.fait, s.n.length), fini = G.fait >= s.n.length || G.perdu, inf = G.fam === "inf";
+  const pts = s.n.slice(0, fait).map((x) => [xDe(x[1]), x[2]]);
+  const manque = G.perdu ? s.n.slice(fait - 1).map((x) => [xDe(x[1]), x[2]]) : [];
+  const svg = carte({ niv: inf ? NIV_SN : s.niv, cotes: inf, goutte: !inf, label: s.t + " : " + pl(fait, "station atteinte", "stations atteintes"),
+    traces: [...(manque.length > 1 ? [{ pts: manque, cl: "manque" }] : []), { pts, cl: s.cl, anim: G.neuf, jeton: !G.perdu }] });
+  const choix = fini ? "" : `${G.fait === 1 ? consigne("Choisir la station suivante ; une erreur coûte une vie.") : ""}<p class="jx-station"><span>${inf ? "Influx" : "Goutte"}</span><b>${esc(s.n[fait - 1][0])}</b></p><p class="jx-q">Station suivante ?</p>
+    <div class="opts jx-choix">${G.opts.map((t, k) => `<button class="opt${G.rate.includes(t) ? " fausse" : ""}" type="button" data-act="j-tr" data-k="${k}"${G.rate.includes(t) ? " disabled" : ""}><span class="k">${"ABC"[k]}</span><span>${esc(t)}</span></button>`).join("")}</div>`;
+  const bilan = fini ? `<p class="jx-rappel" data-lex>${esc(s.e)}</p>` + fin(G.ok1, N, (inf ? "inf:" : "sang:") + s.id, { titre: G.perdu ? "Plus de vies" : "Trajet complet", pts: G.pts, note: "Stations trouvées du premier coup." }) : "";
+  return tete(inf ? "Trajet de l'influx" : "Trajet du sang", esc(s.t) + " · " + esc(s.sens), Math.min(G.fait - 1, N) + " / " + N) + hud()
+    + `<div class="jx-traj"><figure class="jx-carte">${svg}</figure><div class="jx-traj-p">${choix}${bilan}
+    <ol class="jx-etapes" aria-label="Stations">${s.n.map((x, i) => (i < fait ? `<li class="${i === fait - 1 && !fini ? "cour" : "oui"}">${esc(x[0])}</li>` : G.perdu ? `<li class="manque">${esc(x[0])}</li>` : "")).join("")}</ol></div></div>`;
+}
+function choisirTraj(k) {
+  if (G.perdu || G.fait >= G.set.n.length) return;
+  const t = G.opts[k], n = G.set.n[G.fait];
+  if (t == null || G.rate.includes(t)) return;
+  if (t === n[0]) {
+    const premier = !G.rate.length, gain = premier ? 10 : 3;
+    if (premier) { G.ok1++; gagner(gain); } else { G.pts += gain; G.serie = 0; }
+    G.fait++; G.neuf = true;
+    vibrer(true);
+    optsTraj();
+    rendre(); plus(gain);
   } else {
-    G.err++; vibrer(false);
-    b.classList.remove("faux"); void b.offsetWidth; b.classList.add("faux");
-    msg(`Pas encore : étape ${G.fait.length + 1} à trouver.`);
+    G.rate.push(t);
+    vibrer(false);
+    const q = "Après « " + G.set.n[G.fait - 1][0] + " »";
+    if (!G.faux.some((x) => x.q === q)) G.faux.push({ q, r: n[0] });
+    perdre();
+    if (G.vies <= 0) G.perdu = true;
+    G.neuf = false;
+    rendre(); choc();
   }
 }
 
-/* ---------- 6. territoires et 8. classer ---------- */
-function classer(id, items) {
-  const set = CLASSES.find((x) => x.id === id);
-  const l = items || shuf(set.l).slice(0, set.n || 10);
-  G = { k: "cl", set, items: l, n: 0, ok: 0, rep: null, bacs: set.cats.map(() => []), faux: [], reprise: !!items };
+/* ---------- 5. diagnostic express ---------- */
+const DUREE_DIAG = 15000;
+function diagnostic(items) {
+  const l = items || shuf(DIAG.filter((x) => vu(x.ch))).slice(0, 10).map((s) => { const m = shuf(s.o.map((x, i) => [x, i])); return { s, o: m.map((x) => x[0]), b: m.findIndex((x) => x[1] === 0) }; });
+  G = { k: "diag", items: l, n: 0, vies: 3, max: 3, pts: 0, serie: 0, ok: 0, rep: null, faux: [], reprise: !!items, reprenable: true, intro: true, minute: true };
   rendre();
 }
-function corpsCl() {
-  const s = G.set, N = G.items.length;
-  if (G.n >= N) return tete(esc(s.t), "", N + " / " + N) + fin(G.ok, N, "cl:" + s.id) + bacs();
-  const [t, c, pr] = G.items[G.n], r = G.rep;
-  return tete(esc(s.t), G.reprise ? "Reprise des erreurs" : esc(s.sous), (G.n + 1) + " / " + N) + `<div class="jx-cl">${G.n ? "" : consigne("Toucher la catégorie de l'élément affiché.")}<p class="jx-item">${esc(t)}</p>
-    <div class="jx-cats${s.cats.length > 3 ? " n" + s.cats.length : ""}" role="group" aria-label="Catégories">${s.cats.map((x, k) => `<button type="button" class="btn jx-cat${r == null ? "" : k === c ? " juste" : k === r ? " fausse" : ""}" data-act="j-cat" data-k="${k}"${r == null ? "" : " disabled"}>${esc(x)}</button>`).join("")}</div>
-    ${r == null ? `<p class="jx-msg" id="jx-msg" aria-live="polite"></p>` : `<div class="fb ${r === c ? "bien" : "mal"}" aria-live="polite"><b>${r === c ? "Juste" : "Faux"}</b><p data-lex>${esc(t)} : ${esc(s.cats[c])}.${pr ? " " + esc(pr) : ""}</p></div><div class="pied-s"><button class="btn btn-primary" type="button" data-act="j-suivant">${G.n + 1 < N ? "Suivant" : "Voir le résultat"}</button></div>`}</div>${bacs()}`;
+const nomVoie = (id) => VOIE[id].t.replace(/^Voie /, "voie ");
+function corpsDiag() {
+  const N = G.items.length, t = "Diagnostic express";
+  if (G.intro) return tete(t, G.reprise ? "Reprise des erreurs" : "", "") + intro([["cible", "Une lésion apparaît sur la carte des étages : prévoir le déficit."], ["chrono", "15 secondes par situation, points en plus pour la rapidité."], ["coeur", "Trois vies : une erreur ou un temps écoulé en coûte une."]]);
+  if (G.n >= N) return tete(t, "", N + " / " + N) + fin(G.ok, N, "diag", { titre: G.vies <= 0 ? "Plus de vies" : "Diagnostics terminés", pts: G.pts, note: "Justes." });
+  const it = G.items[G.n], s = it.s, r = G.rep, ok = r === it.b;
+  const traces = r == null ? [] : s.v.map(([id, m]) => ({ pts: VOIE[id].n.map((x) => [xDe(x[1], m), x[2]]), cl: VOIE[id].cl, dessin: animOk() }));
+  const legende = r == null ? "" : `<figcaption class="jx-lv">${s.v.map(([id]) => `<span class="lv lv-${VOIE[id].cl}">${esc(nomVoie(id))}</span>`).join("")}<span class="lv lv-les">Lésion</span></figcaption>`;
+  return tete(t, G.reprise ? "Reprise des erreurs" : "", (G.n + 1) + " / " + N) + hud()
+    + `<div class="jx-diag"><figure class="jx-carte">${carte({ niv: NIV_SN, cotes: true, label: "Siège de la lésion sur la carte des étages", lesion: [xDe(s.l[0]), s.l[1]], traces })}${legende}</figure>
+    <div class="jx-diag-p"><p class="jx-q">${esc(s.q)}</p><div class="opts">${it.o.map((x, k) => `<button class="opt${r == null ? "" : k === it.b ? " juste" : k === r ? " fausse" : " terne"}" type="button" data-act="j-dg" data-k="${k}"${r == null ? "" : " disabled"}><span class="k">${"ABC"[k]}</span><span>${esc(x)}</span></button>`).join("")}</div>
+    ${r == null ? "" : `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" + (G.gain ? " · +" + G.gain + " pts" : "") : r < 0 ? "Temps écoulé" : "Faux"}</b><p data-lex>${esc(s.e)}</p></div><div class="pied-s"><button class="btn btn-primary" type="button" data-act="j-suivant">${G.n + 1 < N && G.vies > 0 ? "Situation suivante" : "Voir le résultat"}</button></div>`}</div></div>`;
 }
-const bacs = () => (G.bacs.some((b) => b.length) ? `<div class="jx-bacs">${G.set.cats.map((x, k) => `<div class="jx-bac"><b>${esc(x)}</b><p>${G.bacs[k].map((t) => esc(t)).join(", ") || "…"}</p></div>`).join("")}</div>` : "");
+function repondreDiag(k) {
+  if (!G || G.k !== "diag" || G.rep != null || G.intro || G.n >= G.items.length) return;
+  const it = G.items[G.n], ms = reste();
+  arreterChrono();
+  G.rep = k; G.gain = 0;
+  const ok = k === it.b;
+  if (ok) { G.gain = 10 + Math.round(ms / 1000); gagner(G.gain); G.ok++; }
+  else { perdre(); G.faux.push({ it, q: it.s.q, r: it.s.o[0] }); }
+  vibrer(ok);
+  rendre(); if (ok) plus(G.gain); else choc();
+  montrerFb();
+}
 
-/* ---------- 9. associer ---------- */
-function associer(id) {
-  const set = PAIRES.find((x) => x.id === id), l = shuf(set.l).slice(0, 6);
-  G = { k: "as", set, l, g: shuf(l.map((_, i) => i)), d: shuf(l.map((_, i) => i)), sg: null, sd: null, fait: [], err: 0 };
+/* ---------- 6. qui suis-je ? ---------- */
+const ORDRE_F = ["c", "k", "x", "r", "t", "f", "o"];
+const QUI = {
+  faisceaux: { t: "Faisceaux", l: () => TRACTS.map((x) => ({ n: x.n, ch: x.ch, c: ORDRE_F.filter((k) => x[k]).map((k) => [CHAMPS[k], x[k]]) })) },
+  arteres: { t: "Artères", l: () => ARTERES },
+  sinus: { t: "Sinus et veines", l: () => SINUS }
+};
+function quiSuisJe(p, items) {
+  if (!QUI[p]) return;
+  const tous = QUI[p].l().filter((x) => vu(x.ch));
+  G = { k: "qui", p, tous, items: items || shuf(tous).slice(0, 8), n: 0, pts: 0, serie: 0, ok: 0, faux: [], reprise: !!items, reprenable: true };
+  manche();
   rendre();
 }
-function corpsAs() {
-  const s = G.set, n = G.l.length, f = G.fait.length >= n;
-  const col = (cote, ordre) => `<div class="jx-col" role="group" aria-label="${cote === "g" ? "Colonne de gauche" : "Colonne de droite"}">${ordre.map((i) => { const ok = G.fait.includes(i), sel = (cote === "g" ? G.sg : G.sd) === i; return `<button type="button" class="jx-as${ok ? " juste" : ""}" data-act="j-as-${cote}" data-i="${i}" aria-pressed="${sel}"${ok ? " disabled" : ""}>${esc(G.l[i][cote === "g" ? 0 : 1])}</button>`; }).join("")}</div>`;
-  return tete(esc(s.t), esc(s.sous), G.fait.length + " / " + n) + (f ? fin(n, n + G.err, "as:" + s.id, { titre: "Associations terminées", big: G.err ? pl(G.err, "erreur") : "Sans erreur" }) : consigne("Toucher un élément de chaque colonne pour les associer."))
-    + `<div class="jx-2col">${col("g", G.g)}${col("d", G.d)}</div><p class="jx-msg" id="jx-msg" aria-live="polite"></p>`;
+function manche() {
+  const it = G.items[G.n];
+  if (!it) return;
+  G.vus = 1; G.rate = []; G.etat = ""; G.pot = 5; G.gain = 0;
+  G.opts = shuf([it, ...shuf(G.tous.filter((x) => x.n !== it.n)).slice(0, 3)]);
 }
-function choisirAs(cote, i) {
-  if (cote === "g") G.sg = G.sg === i ? null : i; else G.sd = G.sd === i ? null : i;
-  if (G.sg != null && G.sd != null) {
-    const a = G.sg, b = G.sd;
-    G.sg = G.sd = null;
-    if (a === b) { G.fait.push(a); vibrer(true); rendre(); msg(G.fait.length < G.l.length ? `Juste : ${esc(G.l[a][0])}, ${esc(G.l[a][1])}.` : ""); return; }
-    G.err++; vibrer(false);
+function corpsQui() {
+  const N = G.items.length, t = "Qui suis-je ?", sous = esc(QUI[G.p].t) + (G.reprise ? " · reprise des erreurs" : "");
+  if (G.n >= N) return tete(t, sous, N + " / " + N) + fin(G.ok, N, "qui:" + G.p, { pts: G.pts, pct: (100 * G.pts) / (5 * N), note: pl(G.ok, "élément trouvé", "éléments trouvés") + "." });
+  const it = G.items[G.n], fini = !!G.etat, vus = fini ? it.c.length : G.vus;
+  const pot = fini ? (G.etat === "trouve" ? "+" + G.gain + " pts" : "0 pt") : pl(G.pot, "point") + " en jeu";
+  return tete(t, sous, (G.n + 1) + " / " + N) + hud()
+    + (G.n === 0 && !fini && G.vus === 1 && !G.rate.length ? consigne("Deviner dès que possible : chaque indice en plus coûte un point, chaque erreur deux.") : "")
+    + `<div class="jx-myst${fini ? " ouverte " + G.etat : ""}"><div class="jx-myst-t">${fini ? `<b>${esc(it.n)}</b>` : `${icone("question", "jx-myst-ic")}<b>Élément mystère</b>`}<span class="jx-pot">${pot}</span></div>
+    <ol class="jx-indices">${it.c.slice(0, vus).map(([l, x], i) => `<li class="${i === vus - 1 && !fini && i ? "neuf" : ""}"><span>${esc(l)}</span><b>${esc(x)}</b></li>`).join("")}</ol></div>
+    <div class="opts jx-qui-o">${G.opts.map((x, k) => `<button class="opt${fini ? (x.n === it.n ? " juste" : G.rate.includes(k) ? " fausse" : " terne") : G.rate.includes(k) ? " fausse" : ""}" type="button" data-act="j-qui-r" data-k="${k}"${fini || G.rate.includes(k) ? " disabled" : ""}><span class="k">${"ABCD"[k]}</span><span>${esc(x.n)}</span></button>`).join("")}</div>
+    <div class="pied-s">${fini ? `<button class="btn btn-primary" type="button" data-act="j-suivant">${G.n + 1 < N ? "Élément suivant" : "Voir le résultat"}</button>` : G.vus < it.c.length ? `<button class="btn" type="button" data-act="j-indice">Indice suivant : −1 point</button>` : ""}</div>`;
+}
+function devinerQui(k) {
+  if (G.etat) return;
+  const it = G.items[G.n], x = G.opts[k];
+  if (!x || G.rate.includes(k)) return;
+  if (x.n === it.n) { G.etat = "trouve"; G.gain = G.pot; gagner(G.pot); G.ok++; vibrer(true); rendre(); plus(G.gain); return; }
+  G.rate.push(k); G.pot -= 2; G.serie = 0; vibrer(false);
+  if (G.pot <= 0) { G.pot = 0; G.etat = "perdu"; G.faux.push({ it, q: it.c.slice(0, 2).map((c) => c[1]).join(" · "), r: it.n }); }
+  else if (G.vus < it.c.length) G.vus++;
+  rendre();
+}
+function indiceQui() { const it = G.items[G.n]; if (G.etat || G.vus >= it.c.length) return; G.vus++; G.pot = Math.max(1, G.pot - 1); rendre(); }
+
+/* ---------- 7. tri express ---------- */
+function triExpress(id, items) {
+  const set = CLASSES.find((x) => x.id === id);
+  if (!set) return;
+  G = { k: "tri", set, items: items || shuf(set.l).slice(0, set.n || 12), n: 0, vies: 3, max: 3, pts: 0, serie: 0, ok: 0, faux: [], bacs: set.cats.map(() => []), reprise: !!items, reprenable: true, intro: true, minute: true, duree: 8000, rep: null };
+  rendre();
+}
+const bacsTri = (fini) => `<div class="jx-bins n${G.set.cats.length}" role="group" aria-label="Catégories">${G.set.cats.map((c, k) => `<button type="button" class="jx-bin${G.rep && G.rep.bon === k ? " bon" : ""}${G.rep && G.rep.choisi === k && G.rep.choisi !== G.rep.bon ? " mauvais" : ""}" data-act="j-bac" data-k="${k}"${fini || G.rep ? " disabled" : ""}><b>${esc(c)}</b><small>${G.bacs[k].length}</small></button>`).join("")}</div>`
+  + (fini && G.bacs.some((b) => b.length) ? `<div class="jx-bacs">${G.set.cats.map((x, k) => `<div class="jx-bac-l"><b>${esc(x)}</b><p>${G.bacs[k].map(esc).join(", ") || "…"}</p></div>`).join("")}</div>` : "");
+function corpsTri() {
+  const s = G.set, N = G.items.length, t = "Tri express", sous = esc(s.t) + (G.reprise ? " · reprise des erreurs" : "");
+  if (G.intro) return tete(t, sous, "") + intro([["tri", "Une carte descend : toucher sa catégorie avant qu'elle n'arrive en bas."], ["chrono", "Les cartes accélèrent à chaque bonne réponse ; points en plus pour la rapidité."], ["coeur", "Trois vies : une erreur ou une carte tombée en coûte une."]]);
+  if ((G.n >= N || G.vies <= 0) && !G.rep) return tete(t, sous, Math.min(G.n, N) + " / " + N) + fin(G.ok, N, "tri:" + s.id, { titre: G.vies <= 0 ? "Plus de vies" : "Tout est rangé", pts: G.pts, note: "Bien rangées." }) + bacsTri(true);
+  const r = G.rep;
+  return tete(t, sous, (G.n + 1) + " / " + N) + hud()
+    + `<div class="jx-chute${r ? " " + r.cl : ""}" id="jx-chute"><p class="jx-tombe" style="--duree:${G.duree}ms">${esc(G.items[G.n][0])}</p>${r ? `<p class="jx-tri-fb ${r.cl}" role="status">${r.txt}</p>` : ""}</div>` + bacsTri(false);
+}
+function trier(k) {
+  if (!G || G.k !== "tri" || G.rep || G.intro || G.n >= G.items.length) return;
+  const it = G.items[G.n], [t, c, pr] = it, ms = reste(), ok = k === c;
+  arreterChrono();
+  const quoi = esc(G.set.cats[c]) + (pr ? ". " + esc(pr) : "");
+  G.bacs[c].push(t);
+  if (ok) { G.gain = 10 + Math.ceil((5 * ms) / G.duree); gagner(G.gain); G.ok++; G.duree = Math.max(3500, G.duree - 350); G.rep = { cl: "ok", bon: c, choisi: k, txt: "Juste : " + quoi }; }
+  else { perdre(); G.faux.push({ it, q: t, r: G.set.cats[c] + (pr ? " · " + pr : "") }); G.rep = { cl: "ko", bon: c, choisi: k, txt: (k < 0 ? "Carte tombée" : "Faux") + " : " + quoi }; }
+  vibrer(ok);
+  rendre(); if (ok) plus(G.gain); else choc();
+  const g = G;
+  setTimeout(() => {
+    if (G !== g) return;
+    G.n++; G.rep = null;
     rendre();
-    document.querySelectorAll(`#v-jeux .jx-as[data-act="j-as-g"][data-i="${a}"], #v-jeux .jx-as[data-act="j-as-d"][data-i="${b}"]`).forEach((x) => { x.classList.add("faux"); setTimeout(() => x.classList.remove("faux"), 700); });
-    msg("Ces deux éléments ne vont pas ensemble.");
+    if (G.n < G.items.length && G.vies > 0) lancerChrono(G.duree, () => trier(-1));
+  }, ok ? 700 : 1600);
+}
+
+/* ---------- 8. memory ---------- */
+function memory(id) {
+  const set = PAIRES.find((x) => x.id === id);
+  if (!set) return;
+  const l = shuf(set.l).slice(0, 6);
+  G = { k: "mem", set, l, cartes: shuf(l.flatMap((p, i) => [{ i, c: 0, t: p[0] }, { i, c: 1, t: p[1] }])), ouv: [], trouve: [], coups: 0, debut: 0, fin: 0, verrou: false, pts: 0 };
+  rendre();
+}
+const tempsMem = () => (G.debut ? Math.round(((G.fin || Date.now()) - G.debut) / 1000) : 0);
+function corpsMem() {
+  const s = G.set, n = G.l.length, fini = G.trouve.length >= n;
+  let bilan = "";
+  if (fini) {
+    const sec = tempsMem(), pts = Math.max(10, 100 - (G.coups - n) * 6 - Math.floor(sec / 10));
+    bilan = fin(n, G.coups, "mem:" + s.id, { titre: "Toutes les paires", pts, pct: (100 * n) / G.coups, note: pl(G.coups, "coup") + " en " + sec + " s." });
+  }
+  return tete("Memory", esc(s.t), G.trouve.length + " / " + n)
+    + `<div class="jx-hud"><span class="jx-mem-c" id="jx-coups">${pl(G.coups, "coup")}</span><span class="jx-hud-d"><span class="jx-chr" id="jx-mem-t">${tempsMem()} s</span></span></div>`
+    + (fini ? bilan : consigne(`Retourner deux cartes : ${esc(s.cols[0].toLowerCase())} et ${esc(s.cols[1].toLowerCase())} qui vont ensemble.`))
+    + `<div class="jx-mem" role="group" aria-label="Cartes">${G.cartes.map((x, k) => { const tr = G.trouve.includes(x.i), ou = tr || G.ouv.includes(k); return `<button type="button" class="jx-mc c${x.c}${ou ? " ouverte" : ""}${tr ? " trouvee" : ""}" data-act="j-mc" data-k="${k}" aria-label="${ou ? esc(s.cols[x.c] + " : " + x.t) : "Carte " + (k + 1) + ", face cachée"}"${tr ? " disabled" : ""}><span class="dos" aria-hidden="true">${icone("cartes")}</span><span class="face"><small>${esc(s.cols[x.c])}</small><span>${esc(x.t)}</span></span></button>`; }).join("")}</div>`;
+}
+function retourner(k) {
+  const x = G.cartes[k];
+  if (!x || G.verrou || G.ouv.includes(k) || G.trouve.includes(x.i)) return;
+  const el = (j) => document.querySelector(`#v-jeux .jx-mc[data-k="${j}"]`);
+  const ouvrir = (j) => { const e = el(j); if (e) { e.classList.add("ouverte"); e.setAttribute("aria-label", G.set.cols[G.cartes[j].c] + " : " + G.cartes[j].t); } };
+  if (!G.debut) { G.debut = Date.now(); const g = G; G.tMem = setInterval(() => { if (G !== g) return; const t = $("jx-mem-t"); if (t) t.textContent = tempsMem() + " s"; }, 1000); }
+  G.ouv.push(k); ouvrir(k);
+  if (G.ouv.length < 2) return;
+  G.coups++;
+  const c = $("jx-coups"); if (c) c.textContent = pl(G.coups, "coup");
+  const [a, b] = G.ouv;
+  if (G.cartes[a].i === G.cartes[b].i) {
+    G.trouve.push(x.i); G.ouv = [];
+    [a, b].forEach((j) => { const e = el(j); if (e) { e.classList.add("trouvee"); e.disabled = true; } });
+    vibrer(true);
+    if (G.trouve.length >= G.l.length) { G.fin = Date.now(); clearInterval(G.tMem); rendre(); }
     return;
   }
-  document.querySelectorAll("#v-jeux .jx-as").forEach((x) => x.setAttribute("aria-pressed", String((x.dataset.act === "j-as-g" ? G.sg : G.sd) === +x.dataset.i)));
+  G.verrou = true; vibrer(false);
+  [a, b].forEach((j) => { const e = el(j); if (e) e.classList.add("rate"); });
+  const g = G;
+  setTimeout(() => {
+    if (G !== g) return;
+    [a, b].forEach((j) => { const e = el(j); if (e) { e.classList.remove("ouverte", "rate"); e.setAttribute("aria-label", "Carte " + (j + 1) + ", face cachée"); } });
+    G.ouv = []; G.verrou = false;
+  }, 950);
 }
 
-/* ---------- 10. chasse à l'erreur ---------- */
-function chasse(items) {
-  const l = CHASSE.filter((x) => vu(x.ch));
-  const justes = shuf(l.filter((x) => x.f < 0)).slice(0, 4), fausses = shuf(l.filter((x) => x.f >= 0)).slice(0, 10 - Math.min(4, justes.length));
-  G = { k: "ch", items: items || shuf([...justes, ...fausses]), n: 0, ok: 0, rep: null, faux: [], reprise: !!items };
+/* ---------- 9. vrai ou faux chrono ---------- */
+function cartesVF() {
+  const l = [];
+  for (const q of H.qcm) if (vu(q.ch) && /:\s*$/.test(q.q)) for (const o of q.o) if (!/^(aucune|toutes|tous|les deux)\b/i.test(o[0]) && o[0].length < 120) l.push({ ctx: q.q, q: o[0], v: !!o[1], e: o[2] || "" });
+  for (const c of CHASSE) if (vu(c.ch)) l.push({ ctx: "", q: c.s.join(" "), v: c.f < 0, e: c.f < 0 ? c.e || "" : c.c + (c.e ? " " + c.e : "") });
+  const v = shuf(l.filter((x) => x.v)), f = shuf(l.filter((x) => !x.v)), out = [];
+  for (let i = 0; i < 48 && (v.length || f.length); i++) out.push((i % 2 ? f : v).pop() || (i % 2 ? v : f).pop());
+  return shuf(out.filter(Boolean));
+}
+function vraiFaux() {
+  G = { k: "vf", items: cartesVF(), n: 0, nb: 0, pts: 0, serie: 0, ok: 0, faux: [], intro: true, minute: true, rep: null, termine: false };
   rendre();
 }
-const phrase = (it) => it.s.join(" ");
-function corpsCh() {
-  const N = G.items.length;
-  if (G.n >= N) return tete("Chasse à l'erreur", "", N + " / " + N) + fin(G.ok, N, "chasse");
-  const it = G.items[G.n], r = G.rep, ok = r === it.f;
-  const seg = it.s.map((x, k) => `<button type="button" class="jx-seg${r == null ? "" : k === it.f ? " erreur" : k === r ? " choisi" : ""}" data-act="j-seg" data-k="${k}"${r == null ? "" : " disabled"}>${esc(x)}</button>`).join(" ");
-  const corr = it.f < 0 ? "Phrase exacte : aucun passage faux." : `Passage faux : « ${esc(it.s[it.f])} ». ${esc(it.c)}`;
-  return tete("Chasse à l'erreur", G.reprise ? "Reprise des erreurs" : "", (G.n + 1) + " / " + N) + `<div class="jx-qz">${G.n ? "" : consigne("Toucher le passage faux, ou « Tout est juste » si la phrase est exacte.")}<p class="jx-phrase">${seg}</p>
-    ${r == null ? `<div class="btns"><button class="btn" type="button" data-act="j-seg" data-k="-1">Tout est juste</button></div>` : `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" : "Faux"}</b><p data-lex>${corr}${it.e ? " " + esc(it.e) : ""}</p></div><div class="pied-s"><button class="btn btn-primary" type="button" data-act="j-suivant">${G.n + 1 < N ? "Suivante" : "Voir le résultat"}</button></div>`}</div>`;
+function corpsVf() {
+  const t = "Vrai ou faux chrono";
+  if (G.intro) return tete(t, "", "") + intro([["chrono", "Soixante secondes pour juger un maximum d'affirmations."], ["cartes", "Glisser la carte à droite pour vrai, à gauche pour faux, ou toucher les boutons."], ["etoile", "10 points par bonne réponse ; les erreurs sont reprises à la fin."]]);
+  if (G.termine || G.n >= G.items.length) return tete(t, "", pl(G.nb, "réponse")) + fin(G.ok, G.nb, "vf", { titre: G.n >= G.items.length ? "Paquet terminé" : "Temps écoulé", pts: G.pts, note: G.ok + " justes sur " + G.nb + "." });
+  const it = G.items[G.n];
+  return tete(t, "", pl(G.nb, "réponse")) + hud()
+    + `<div class="jx-vfz"><div class="jx-vf-c" id="jx-vfc">${it.ctx ? `<p class="jx-vf-ctx">${esc(it.ctx)}</p>` : ""}<p class="jx-vf-t">${esc(it.q)}</p><span class="jx-vf-s g" aria-hidden="true">Faux</span><span class="jx-vf-s d" aria-hidden="true">Vrai</span></div>
+    <div class="jx-vf-b"><button class="btn jx-faux" type="button" data-act="j-vf-r" data-v="0">Faux</button><button class="btn jx-vrai" type="button" data-act="j-vf-r" data-v="1">Vrai</button></div></div>`;
+}
+function jugerVf(v) {
+  if (!G || G.k !== "vf" || G.rep || G.intro || G.termine || G.n >= G.items.length) return;
+  const it = G.items[G.n], ok = (v === 1) === it.v;
+  G.nb++; G.rep = ok ? "ok" : "ko";
+  if (ok) { gagner(10); G.ok++; } else { perdre(); G.faux.push({ q: (it.ctx ? it.ctx + " " : "") + it.q, r: (it.v ? "Vrai" : "Faux") + (it.e ? " : " + it.e : "") }); }
+  vibrer(ok);
+  const c = $("jx-vfc");
+  if (c) { c.classList.add(G.rep); if (animOk()) { c.style.transition = "transform .24s ease-in, opacity .24s ease-in"; c.style.transform = `translateX(${v ? 120 : -120}%) rotate(${v ? 10 : -10}deg)`; c.style.opacity = "0"; } }
+  majHud(); if (ok) plus(10);
+  const p = $("jx-prog"); if (p) p.textContent = pl(G.nb, "réponse");
+  const g = G;
+  setTimeout(() => { if (G !== g || G.termine) return; G.n++; G.rep = null; if (G.n >= G.items.length) arreterChrono(); rendre(); }, animOk() ? 250 : 120);
+}
+
+/* ---------- 10. mot mystère ---------- */
+const MAX_RATES = 6;
+const lettreDe = (ch) => ch.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
+function motsMystere() {
+  return H.lexique.filter((x) => vu(x.ch)).map((x) => {
+    const nom = x.t.replace(/\s*\([^)]*\)/g, "").trim(), lettres = new Set([...lettreDe(nom)].filter((c) => /[A-Z]/.test(c)));
+    let def = x.d;
+    for (const w of nom.split(/[\s'’-]+/).filter((m) => m.length >= 4)) def = def.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "…");
+    return { nom, ch: x.ch, def, lettres, n: [...lettreDe(nom)].filter((c) => /[A-Z]/.test(c)).length };
+  }).filter((x) => /^[\p{L}' -]+$/u.test(x.nom) && x.n >= 5 && x.n <= 24 && x.nom.split(" ").length <= 3 && !/[A-Z].*[A-Z]/.test(x.nom.replace(/^./, "")));
+}
+function motMystere() {
+  G = { k: "mot", items: shuf(motsMystere()).slice(0, 8), n: 0, pts: 0, serie: 0, ok: 0, faux: [] };
+  nouveauMot();
+  rendre();
+}
+function nouveauMot() { G.lettres = new Set(); G.rates = 0; G.etat = ""; G.gain = 0; }
+function corpsMot() {
+  const N = G.items.length, t = "Mot mystère";
+  if (G.n >= N) return tete(t, "", N + " / " + N) + fin(G.ok, N, "mot", { pts: G.pts, pct: (100 * G.ok) / N, note: pl(G.ok, "mot trouvé", "mots trouvés") + "." });
+  const it = G.items[G.n], fini = G.etat;
+  const cases = it.nom.split(" ").map((m) => `<span class="jx-m">${[...m].map((ch) => { const l = lettreDe(ch); if (!/[A-Z]/.test(l)) return `<span class="sep">${esc(ch)}</span>`; const ok = G.lettres.has(l); return `<span class="lt${ok ? " vu" + (l === G.der && !fini ? " neuf" : "") : fini ? " manque" : ""}">${ok || fini ? esc(ch.toUpperCase()) : ""}</span>`; }).join("")}</span>`).join("");
+  const essais = `<p class="jx-essais"><span class="jx-fus" role="img" aria-label="${pl(MAX_RATES - G.rates, "erreur permise", "erreurs permises")}">${Array.from({ length: MAX_RATES }, (_, i) => `<i class="${i < MAX_RATES - G.rates ? "on" : ""}"></i>`).join("")}</span><span>${pl(MAX_RATES - G.rates, "erreur permise", "erreurs permises")}</span></p>`;
+  const clavier = `<div class="jx-clavier" role="group" aria-label="Lettres">${"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").map((l) => { const u = G.lettres.has(l); return `<button type="button" class="${u ? (it.lettres.has(l) ? "bon" : "mauvais") : ""}" data-act="j-lettre" data-v="${l}"${u ? " disabled" : ""}>${l}</button>`; }).join("")}</div>`;
+  const suite = fini ? `<div class="fb ${fini === "trouve" ? "bien" : "mal"}" aria-live="polite"><b>${fini === "trouve" ? "Trouvé · +" + G.gain + " pts" : "Mot manqué"}</b><p>${esc(it.nom)}.</p></div><div class="pied-s"><button class="btn btn-primary" type="button" data-act="j-suivant">${G.n + 1 < N ? "Mot suivant" : "Voir le résultat"}</button></div>` : clavier;
+  return tete(t, esc(H.courts[it.ch] || ""), (G.n + 1) + " / " + N) + hud()
+    + `<div class="jx-mot">${G.n === 0 && !fini && !G.lettres.size ? consigne("Retrouver le terme défini, lettre par lettre ; six erreurs permises.") : ""}<p class="jx-def">${esc(it.def)}</p><div class="jx-cases" aria-live="polite">${cases}</div>${essais}${suite}</div>`;
+}
+function lettre(l) {
+  if (!G || G.k !== "mot" || G.etat || G.n >= G.items.length || !/^[A-Z]$/.test(l) || G.lettres.has(l)) return;
+  const it = G.items[G.n];
+  G.lettres.add(l); G.der = l;
+  if (it.lettres.has(l)) {
+    vibrer(true);
+    if ([...it.lettres].every((x) => G.lettres.has(x))) { G.etat = "trouve"; G.gain = 10 + (MAX_RATES - G.rates); gagner(G.gain); G.ok++; rendre(); plus(G.gain); return; }
+  } else {
+    G.rates++; vibrer(false);
+    if (G.rates >= MAX_RATES) { G.etat = "perdu"; G.serie = 0; G.faux.push({ q: it.def.length > 110 ? it.def.slice(0, 108) + "…" : it.def, r: it.nom }); }
+  }
+  rendre();
 }
 
 /* ---------- actions ---------- */
+function stopTout() { arreterChrono(); if (G && G.tMem) clearInterval(G.tMem); }
 function relancer() {
   if (!G) return;
-  const k = G.k;
-  if (k === "leg") legender(G.id, G.niv);
-  else if (k === "rep") reperer(G.tout ? null : G.items[0][0]);
-  else if (k === "qz") quiz(G.id);
-  else if (k === "ord") ordre(G.set.id);
-  else if (k === "cl") classer(G.set.id);
-  else if (k === "as") associer(G.set.id);
-  else if (k === "ch") chasse();
+  const g = G;
+  stopTout();
+  if (g.k === "leg") legender(g.id, g.niv);
+  else if (g.k === "rep") reperer(g.tout ? null : g.items[0][0]);
+  else if (g.k === "traj") trajet(g.fam, g.set.id);
+  else if (g.k === "diag") diagnostic();
+  else if (g.k === "qui") quiSuisJe(g.p);
+  else if (g.k === "tri") triExpress(g.set.id);
+  else if (g.k === "mem") memory(g.set.id);
+  else if (g.k === "vf") vraiFaux();
+  else if (g.k === "mot") motMystere();
   scrollTo({ top: 0 });
 }
 function reprendre() {
-  if (!G || !G.faux || !G.faux.length) return;
-  const l = shuf(G.faux.map((x) => x.it));
-  if (G.k === "qz") quiz(G.id, l);
-  else if (G.k === "cl") classer(G.set.id, l);
-  else if (G.k === "ch") chasse(l);
+  if (!G || !G.faux) return;
+  const g = G, l = shuf(g.faux.map((x) => x.it).filter(Boolean));
+  if (!l.length) return;
+  stopTout();
+  if (g.k === "diag") diagnostic(l);
+  else if (g.k === "qui") quiSuisJe(g.p, l);
+  else if (g.k === "tri") triExpress(g.set.id, l);
   scrollTo({ top: 0 });
 }
-const suivantQ = () => { G.n++; G.rep = null; rendre(); scrollTo({ top: 0 }); };
+/* départ d'un jeu minuté, après l'écran de règle */
+function demarrer() {
+  if (!G || !G.intro) return;
+  G.intro = false;
+  rendre();
+  if (G.k === "diag") lancerChrono(DUREE_DIAG, () => repondreDiag(-1));
+  else if (G.k === "tri") lancerChrono(G.duree, () => trier(-1));
+  else if (G.k === "vf") lancerChrono(60000, () => { if (G && G.k === "vf") { G.termine = true; rendre(); } });
+  scrollTo({ top: 0 });
+}
+function suivant() {
+  if (G.k === "rep") { suivantRep(); return; }
+  if (G.k === "diag") {
+    if (G.rep == null) return;
+    G.n = G.vies > 0 ? G.n + 1 : G.items.length; G.rep = null;
+    rendre(); scrollTo({ top: 0 });
+    if (G.n < G.items.length) lancerChrono(DUREE_DIAG, () => repondreDiag(-1));
+  } else if (G.k === "qui") {
+    if (!G.etat) return;
+    G.n++; manche(); rendre(); scrollTo({ top: 0 });
+  } else if (G.k === "mot") {
+    if (!G.etat) return;
+    G.n++; nouveauMot(); rendre(); scrollTo({ top: 0 });
+  }
+}
+const OUVRIR = { "j-inf": (v) => trajet("inf", v), "j-sang": (v) => trajet("sang", v), "j-diag": () => diagnostic(), "j-qui": (v) => quiSuisJe(v), "j-tri": (v) => triExpress(v), "j-mem": (v) => memory(v), "j-vf": () => vraiFaux(), "j-mot": () => motMystere() };
 document.addEventListener("click", (e) => {
   if (!e.target.closest || !e.target.closest("#v-jeux")) return;
   const b = e.target.closest("[data-act]");
@@ -678,15 +1083,12 @@ document.addEventListener("click", (e) => {
   if (act === "j-leg") { legender(b.dataset.id, niveau); scrollTo({ top: 0 }); return; }
   if (act === "j-rep") { reperer(b.dataset.id); scrollTo({ top: 0 }); return; }
   if (act === "j-rep-tout") { reperer(null); scrollTo({ top: 0 }); return; }
-  if (act === "j-qz") { quiz(b.dataset.v); scrollTo({ top: 0 }); return; }
-  if (act === "j-ord") { ordre(b.dataset.v); scrollTo({ top: 0 }); return; }
-  if (act === "j-cl") { classer(b.dataset.v); scrollTo({ top: 0 }); return; }
-  if (act === "j-as") { associer(b.dataset.v); scrollTo({ top: 0 }); return; }
-  if (act === "j-ch") { chasse(); scrollTo({ top: 0 }); return; }
+  if (OUVRIR[act]) { stopTout(); OUVRIR[act](b.dataset.v); scrollTo({ top: 0 }); return; }
   if (!G) return;
-  if (act === "j-quitter") { G = null; rendre(); scrollTo({ top: 0 }); }
+  if (act === "j-quitter") { stopTout(); G = null; rendre(); scrollTo({ top: 0 }); }
   else if (act === "j-rejouer") relancer();
   else if (act === "j-reprendre") reprendre();
+  else if (act === "j-go") demarrer();
   else if (act === "j-niveau") { niveau = b.dataset.v; try { localStorage.setItem("anat-snc-p2-niveau", niveau); } catch (x) {} legender(G.id, niveau); scrollTo({ top: 0 }); }
   else if (act === "j-et") etiquette(+b.dataset.i);
   else if (act === "j-li") toucherLeg(+b.dataset.i);
@@ -694,41 +1096,54 @@ document.addEventListener("click", (e) => {
   else if (act === "j-tout-voir") { G.rang.forEach((i) => { if (!G.etat[i]) G.etat[i] = "r"; }); G.cour = null; majLeg(); msg("Toutes les légendes sont affichées. « Tout masquer » pour recommencer."); }
   else if (act === "j-passer") valider(true);
   else if (act === "j-accepter") accepter();
-  else if (act === "j-suivant") {
-    if (G.k === "rep") suivantRep();
-    else if (G.k === "qz" || G.k === "cl" || G.k === "ch") suivantQ();
-  }
-  else if (act === "j-opt" && G.k === "qz" && G.rep == null) {
-    const k = +b.dataset.k, it = G.items[G.n];
-    G.rep = k;
-    if (k === it.b) G.ok++; else G.faux.push({ it, q: it.rq, r: it.rr });
-    vibrer(k === it.b); rendre(); montrerFb();
-  }
-  else if (act === "j-ord-et" && G.k === "ord") placerOrd(+b.dataset.i, b);
-  else if (act === "j-cat" && G.k === "cl" && G.rep == null) {
-    const k = +b.dataset.k, it = G.items[G.n], [t, c] = it;
-    G.rep = k;
-    if (k === c) G.ok++; else G.faux.push({ it, q: t, r: G.set.cats[c] });
-    G.bacs[c].push(t); vibrer(k === c); rendre(); montrerFb();
-  }
-  else if (act === "j-seg" && G.k === "ch" && G.rep == null) {
-    const k = +b.dataset.k, it = G.items[G.n];
-    G.rep = k;
-    if (k === it.f) G.ok++; else G.faux.push({ it, q: phrase(it), r: it.f < 0 ? "Tout est juste" : it.c });
-    vibrer(k === it.f); rendre(); montrerFb();
-  }
-  else if (act === "j-as-g" || act === "j-as-d") choisirAs(act.slice(-1), +b.dataset.i);
+  else if (act === "j-suivant") suivant();
+  else if (act === "j-tr" && G.k === "traj") choisirTraj(+b.dataset.k);
+  else if (act === "j-dg" && G.k === "diag") repondreDiag(+b.dataset.k);
+  else if (act === "j-qui-r" && G.k === "qui") devinerQui(+b.dataset.k);
+  else if (act === "j-indice" && G.k === "qui") indiceQui();
+  else if (act === "j-bac" && G.k === "tri") trier(+b.dataset.k);
+  else if (act === "j-mc" && G.k === "mem") retourner(+b.dataset.k);
+  else if (act === "j-vf-r" && G.k === "vf") jugerVf(+b.dataset.v);
+  else if (act === "j-lettre" && G.k === "mot") lettre(b.dataset.v);
 });
 document.addEventListener("submit", (e) => { if (e.target.id === "jx-form") { e.preventDefault(); valider(false); } });
 document.addEventListener("keydown", (e) => {
+  if (!G || $("v-jeux").hidden) return;
   const g = e.target.closest && e.target.closest("#v-jeux .pl-c");
-  if (!g || (e.key !== "Enter" && e.key !== " ") || !G) return;
-  e.preventDefault();
-  if (G.k === "leg") toucherLeg(+g.dataset.i); else if (G.k === "rep") toucherRep(+g.dataset.i);
+  if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (G.k === "leg") toucherLeg(+g.dataset.i); else if (G.k === "rep") toucherRep(+g.dataset.i); return; }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (G.k === "vf" && (e.key === "ArrowLeft" || e.key === "ArrowRight")) { e.preventDefault(); jugerVf(e.key === "ArrowRight" ? 1 : 0); }
+  else if (G.k === "mot" && /^[a-zA-Z]$/.test(e.key)) { e.preventDefault(); lettre(e.key.toUpperCase()); }
 });
+/* vrai ou faux : glisser la carte (droite = vrai, gauche = faux) */
+let glisse = null;
+document.addEventListener("pointerdown", (e) => {
+  const c = e.target.closest && e.target.closest("#jx-vfc");
+  if (!c || !G || G.k !== "vf" || G.rep) return;
+  glisse = { x: e.clientX, id: e.pointerId, c, dx: 0 };
+  try { c.setPointerCapture(e.pointerId); } catch (x) {}
+});
+document.addEventListener("pointermove", (e) => {
+  if (!glisse || e.pointerId !== glisse.id) return;
+  const dx = e.clientX - glisse.x;
+  glisse.dx = dx;
+  glisse.c.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`;
+  glisse.c.classList.toggle("vers-d", dx > 40); glisse.c.classList.toggle("vers-g", dx < -40);
+});
+const lacher = (e) => {
+  if (!glisse || e.pointerId !== glisse.id) return;
+  const { dx, c } = glisse;
+  glisse = null;
+  if (e.type === "pointerup" && Math.abs(dx) > 70) jugerVf(dx > 0 ? 1 : 0);
+  else { c.style.transform = ""; c.classList.remove("vers-d", "vers-g"); }
+};
+document.addEventListener("pointerup", lacher);
+document.addEventListener("pointercancel", lacher);
+/* quitter l'onglet Jeux arrête une partie minutée (pas de chrono qui tourne en arrière-plan) */
+addEventListener("hashchange", () => { if (G && (G.tFin || G.tMem || G.minute) && !/^#jeux/.test(location.hash)) { stopTout(); G = null; } });
 
 return { vueJeux, correspond, caseProche, enCours: () => !!G };
 };
 /* données exposées pour le contrôle des données (tests) */
-H.jeux = { ORDRES, TRACTS, COTE, CLASSES, PAIRES, CHASSE };
+H.jeux = { NIV_SN, XC, VOIES, SANG, DIAG, TRACTS, ARTERES, SINUS, CLASSES, PAIRES, CHASSE };
 })();

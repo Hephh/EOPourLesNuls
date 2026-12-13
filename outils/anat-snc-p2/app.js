@@ -5,7 +5,7 @@
    fiches.js ; jeux.js (window.creerJeux : onglet Jeux, comparaison tolérante des légendes écrites). Aucun dessin anatomique propre au
    site : seulement des planches sous licence libre, créditées sous chaque figure.
    État sur l'appareil (localStorage « anat-snc-p2 », champ t), synchronisé avec le compte par Compte.enregistrerModule : b blocs acquis,
-   f cartes (répétition espacée), qbest/qn meilleure série, ex examens blancs QCM, cc copies de CC blanc { id, d, s, m }, j jeux.
+   f cartes (répétition espacée), qbest/qn meilleure série, ex examens blancs QCM, cc copies de CC blanc { id, d, s, m }, j jeux { b, p, n, d }.
    Chaque question corrigée passe par Compte.noterReponse : « À revoir », « Mes erreurs », maîtrise par chapitre. */
 (function () {
 "use strict";
@@ -56,7 +56,7 @@ function lireEtat() {
     S.ex = Array.isArray(r.ex) ? r.ex.filter((x) => x && Number.isFinite(x.s) && Number.isFinite(x.n)).slice(-12) : [];
     S.cc = Array.isArray(r.cc) ? r.cc.filter((x) => x && typeof x.id === "string" && Number.isFinite(x.s) && Number.isFinite(x.m) && x.m > 0).slice(-20) : [];
     S.j = {};
-    if (r.j && typeof r.j === "object") for (const [k, v] of Object.entries(r.j)) if (v && Number.isFinite(v.b)) S.j[k] = { b: Math.max(0, Math.min(100, Math.round(v.b))), n: Math.max(0, v.n | 0), d: typeof v.d === "string" ? v.d.slice(0, 10) : "" };
+    if (r.j && typeof r.j === "object") for (const [k, v] of Object.entries(r.j)) if (v && Number.isFinite(v.b)) { S.j[k] = { b: Math.max(0, Math.min(100, Math.round(v.b))), n: Math.max(0, v.n | 0), d: typeof v.d === "string" ? v.d.slice(0, 10) : "" }; if (Number.isFinite(v.p) && v.p > 0) S.j[k].p = Math.min(100000, Math.round(v.p)); }
   } catch (e) {}
 }
 lireEtat();

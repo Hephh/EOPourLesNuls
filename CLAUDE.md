@@ -170,13 +170,19 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   publiés avec l'accord de l'enseignant (13/12/2026), légendes remplacées par des cases ; crédit `COURS` ; notes `v` de planche : corrigé du polygone de
   Willis, corne latérale à vérifier), `jeux.js`, `style.css` (celle du P1 + section 13). Aucun dessin anatomique fait pour le site ; toute retouche d'une
   cible : vérifier le point visé sur l'image agrandie et refaire la mesure (cases dans le cadre, sans chevauchement).
-  **Dix jeux** (`jeux.js`, données `H.jeux` reprises des fiches : toute retouche se vérifie contre elles) : 1. Légender (Facile, Moyen, Difficile, niveau
-  gardé dans `anat-snc-p2-niveau`), 2. Repérer, 3. Construire la voie (pyramidale, géniculée, lemniscale, spino-thalamique : neurones, relais, croisements
-  dans l'ordre), 4. Fiche d'identité d'un faisceau (origine, relais, croisement, cordon, capsule, terminaison, rôle ; pièges pris dans le même champ des
-  autres faisceaux, sauf valeurs trop proches `PROCHES`), 5. Côté du déficit (une lésion, prévoir le côté), 6. Territoires (ACA, ACM, ACP, vertébro-basilaire),
-  7. Trajet du sang (artères et sinus dans l'ordre), 8. Classer, 9. Associer, 10. Chasse à l'erreur (toucher le passage faux ou « Tout est juste »).
-  Chaque jeu : consigne d'une ligne, correction immédiate, erreurs listées « À reprendre » en fin de partie et bouton « Reprendre les erreurs » (une reprise
-  ne compte pas dans le meilleur résultat `S.j`). Les explications des jeux sont soulignées par le lexique (`lier` passé à `creerJeux`).
+  **Dix jeux** (`jeux.js` ; refonte du 13/12/2026 : « dans les jeux les schémas c'est top mais le reste ça ne fait pas vraiment jeux » ; données `H.jeux`
+  reprises des fiches : toute retouche se vérifie contre elles). Schémas d'examen : 1. Légender (Facile, Moyen, Difficile, niveau gardé dans
+  `anat-snc-p2-niveau`), 2. Repérer. Parcours : 3. Trajet de l'influx (`VOIES` : choisir la station suivante parmi trois, pièges écrits station par
+  station ; l'influx avance sur la **carte des étages** `carte()` : bandes Cortex → Périphérie, ligne médiane, couloirs gauche et droit, le croisement se
+  voit ; schéma de principe, pas un dessin anatomique), 4. Trajet du sang (`SANG`, même principe, goutte rouge ou bleue). Raisonnement : 5. Diagnostic
+  express (`DIAG` : la lésion sur la carte, 15 s, puis la voie se trace et montre le côté atteint ; `v` = voies tracées, miroir), 6. Qui suis-je ?
+  (faisceaux, `ARTERES`, `SINUS` : indices du plus vague au plus révélateur, 5 points en jeu, −1 par indice, −2 par erreur). Défis rapides : 7. Tri
+  express (`CLASSES` : la carte descend, de plus en plus vite), 8. Memory (`PAIRES`, colonnes `cols`), 9. Vrai ou faux chrono (60 s, carte à glisser
+  ou boutons, flèches du clavier ; propositions des QCM et phrases `CHASSE`), 10. Mot mystère (termes du lexique, définition masquée, clavier de lettres
+  et clavier physique, six erreurs permises). Couche commune : vies en cœurs, points, série en mode ludique seulement, chrono en barre (`lancerChrono`,
+  arrêté à chaque réponse et quand on quitte l'onglet), écran de règle avant un jeu minuté, étoiles, « Nouveau record », erreurs « À reprendre » et
+  « Reprendre les erreurs » (diagnostic, qui suis-je, tri ; une reprise ne compte pas). Résultats : `S.j[clé] = { b: %, p: record de points, n, d }`
+  (`p` gardé par `lireEtat` d'app.js). Classes du conteneur : `jeu-<type>` (les classes `.jx-vf`, `.jx-bac`, `.jx-sec` du P1 restent réservées).
   **CC blanc** de 15 min : sujet d'entraînement (barème du sujet, sur 20) ou sujet inédit (`sujetInedit` : une planche, huit cases au hasard, 4 points ;
   quatre QCM au format CC, 2 points ; deux questions à réponse courte, 4 points). QCM : filtre « Format CC » ou « Choix unique » ; en format CC, cases à
   cocher et bouton Valider même avec une seule réponse exacte. Cartes : définitions, chiffres, annales (pas de paquet nerfs crâniens).
