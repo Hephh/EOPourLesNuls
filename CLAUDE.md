@@ -9,7 +9,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - `index.html` — l'appli, design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
-  `#cours`, `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
+  `#cours` (Mes cours, 13/12/2026 « range mieux » : « Reprendre » le dernier outil ouvert (localStorage `dernier-outil`, maîtrise `maitrise:<id>`),
+  une section par année ouverte avec toutes ses matières en lignes (pastille, nombre d'outils, enseignant), années verrouillées, protégées ou vides
+  en tuiles compactes ; `cartesAnnees`, `repriseCours`), `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
   `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC de P1 et de P2).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ onglet (`majBarreLaterale`, état gardé sur l'appareil) ;
   sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
@@ -301,6 +303,12 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   nouveauté ou retouche doit être soignée d'emblée, sans attendre qu'on le demande : composants et variables de `style.css`, hiérarchie claire
   (pastille ou icône, sur-titre, titre, texte), espacements réguliers, états vides et messages d'erreur prévus, animations discrètes (coupées si
   mouvement réduit), lisible et utilisable au doigt à 360 px comme sur ordinateur, rien d'inutile à charger ni à lire dans Firestore.
+- **Demande vague = version la plus aboutie** (demande du 13/12/2026 : « quand je te dis de faire un truc vague tu essaies toujours de faire le
+  plus beau et le meilleur et tu suis les retours utilisateurs des sites et apps [...] dans le domaine [...] et si besoin tu me poses des questions ») :
+  avant de concevoir, faire le **benchmark** des sites et applis de référence du domaine (apprendre une langue → Duolingo, Rosetta Stone, Babbel ;
+  réviser → Anki, Quizlet ; emploi du temps → Pronote, HyperPlanning) : ce que leurs utilisateurs aiment, réclament et reprochent (avis des stores,
+  forums, recherche web quand elle est disponible) ; appliquer les attentes les plus citées et dire dans la réponse lesquelles ont été retenues.
+  Doute réel sur l'intention, ou choix qui change le résultat : poser la question (`AskUserQuestion`) avant de construire.
 - Chemins **relatifs** uniquement (le site reste ainsi déplaçable), sauf `404.html`.
 - Rangées de puces (chapitres, filtres) : retour à la ligne, jamais de défilement horizontal qui sort de l'écran (demande du 08/12/2026).
 - Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone

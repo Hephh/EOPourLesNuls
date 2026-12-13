@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=63">
+<link rel="stylesheet" href="style.css?v=64">
 </head>
 <body class="app">
 
@@ -336,18 +336,47 @@ const ICONE_REVOIR = svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5
 const ICONE_ERREUR = svg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>');
 const ICONE_JOUER = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
-/** Les années en cartes (page « Mes cours »). */
+/** Page « Mes cours » (13/12/2026 : « range mieux » ; benchmark Coursera, Google Classroom, Moodle, Anki, Quizlet) : « Reprendre » le dernier
+    outil ouvert, puis chaque année ouverte en section avec la liste complète de ses matières (pastille, nombre d'outils, enseignant),
+    enfin les années fermées, protégées ou encore vides en tuiles compactes. Une colonne au téléphone, deux sur ordinateur. */
 function cartesAnnees() {
-  return `<div class="annees-cartes">${CAT.annees.filter((a) => !anneeMasquee(a)).map((a) => {
-    if (a.verrou) return `<div class="annee-carte verrou"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${ICONE_VERROU}</span><small>${esc(a.sous || "Bientôt")}</small></div>`;
-    if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-carte protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-carte-tete"><b>${esc(a.nom)}</b>${maint ? ICONE_MAINT : ICONE_VERROU}</span><small>${esc(a.sous ? a.sous + " · " : "")}${maint ? "En maintenance" : "Accès restreint"}</small></a>`; }
-    const mats = matieresAnnee(a).filter((m) => !matiereMasquee(m) && !matiereEnBeta(a, m)), nbO = outilsAnnee(a).length;
-    return `<div class="annee-carte" style="--c: ${couleurAnnee(a)};">
-      <a class="annee-carte-lien" href="#${esc(a.id)}"><span class="annee-carte-tete"><b>${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="${esc(a.nom)}">` : esc(a.nom)}</b><small>${esc(a.sous || "")}</small></span></a>
-      ${mats.length ? `<span class="puces-mat">${mats.slice(0, 6).map((m) => `<a href="#${esc(a.id)}/${esc(m.id)}">${matiereOuverte(m) ? "" : iconeEtat(etatDe("m:" + m.id))}${esc(m.nom)}</a>`).join("")}</span>` : ""}
-      <small class="annee-carte-pied">${mats.length ? `${pluriel(mats.length, "matière")} · ${pluriel(nbO, "outil")}` : "Pas encore de matière"}${jeSuisAdmin ? badgeAcces("a:" + a.id) : ""}</small>
-    </div>`;
-  }).join("")}</div>`;
+  const annees = CAT.annees.filter((a) => !anneeMasquee(a));
+  const pleine = (a) => !a.verrou && !fermeeParMdp(a) && matieresVisibles(a).length;
+  const section = (a) => {
+    const mats = matieresVisibles(a), nbO = outilsAnnee(a).length;
+    return `<section class="annee-sec" style="--c: ${couleurAnnee(a)};" aria-label="${esc(a.nom)}">
+      <a class="annee-sec-tete" href="#${esc(a.id)}">
+        <span class="annee-pastille">${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="">` : esc(a.nom)}</span>
+        <span class="annee-sec-t"><b>${esc(a.sous || a.nom)}${jeSuisAdmin ? badgeAcces("a:" + a.id) : ""}</b><small>${pluriel(mats.length, "matière")} · ${pluriel(nbO, "outil")}</small></span>
+        <span class="annee-fleche">${CHEVRON}</span>
+      </a>
+      <ul class="annee-mats">${mats.map((m) => {
+        const n = outilsMatiere(a, m).length, ouverte = matiereOuverte(m === AUTRES ? null : m);
+        return `<li><a href="#${esc(a.id)}/${esc(m.id)}"${m.complet ? ` title="${esc(m.complet)}"` : ""}><span class="mat-pastille">${visuel(m, "📚")}</span><span class="mat-t"><b>${esc(m.nom)}${jeSuisAdmin && m !== AUTRES ? badgeAcces("m:" + m.id) : ""}</b><small>${[n ? pluriel(n, "outil") : "Pas encore d'outil", m.prof].filter(Boolean).map(esc).join(" · ")}</small></span>${ouverte ? "" : `<span class="mat-etat" aria-label="Accès restreint">${iconeEtat(etatDe("m:" + m.id))}</span>`}<span class="annee-fleche">${CHEVRON}</span></a></li>`;
+      }).join("")}</ul>
+    </section>`;
+  };
+  const tuile = (a) => {
+    if (a.verrou) { const sous = a.sous || ""; return `<div class="annee-tuile verrou"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>${esc(/bient[oô]t/i.test(sous) ? sous : sous ? sous + " · bientôt" : "Bientôt")}</small></span>${ICONE_VERROU}</div>`; }
+    if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-tuile protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>${maint ? "En maintenance" : "Accès restreint"}</small></span>${maint ? ICONE_MAINT : ICONE_VERROU}</a>`; }
+    return `<a class="annee-tuile" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>Pas encore de matière</small></span>${jeSuisAdmin ? badgeAcces("a:" + a.id) : ""}</a>`;
+  };
+  const autres = annees.filter((a) => !pleine(a));
+  return `<div class="annees-secs">${annees.filter(pleine).map(section).join("")}</div>
+    ${autres.length ? `<section class="annees-autres" aria-labelledby="annees-t"><h2 class="annees-t" id="annees-t">${autres.every((a) => a.verrou) ? "Bientôt" : "Autres années"}</h2><div class="annees-tuiles">${autres.map(tuile).join("")}</div></section>` : ""}`;
+}
+/** « Reprendre » : le dernier outil ouvert (localStorage dernier-outil), s'il est toujours visible pour ce compte. */
+function repriseCours() {
+  let id = "";
+  try { id = localStorage.getItem("dernier-outil") || ""; } catch {}
+  const o = id && outilsVisibles().find((x) => x.id === id);
+  if (!o) return "";
+  const p = place(o), an = anneeDe(p.annee), mm = Number(localStorage.getItem("maitrise:" + o.id));
+  return `<a class="cours-reprise" href="${esc(o.fichier)}" data-outil="${esc(o.id)}">
+    <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
+    <span class="cours-reprise-t"><small>Reprendre</small><b>${esc(o.titre)}</b><span>${[an && an.nom, p.matiere ? p.matiere.nom : ""].filter(Boolean).map(esc).join(" · ")}${Number.isFinite(mm) && mm > 0 ? ` · maîtrise ${Math.round(mm)} %` : ""}</span>${Number.isFinite(mm) && mm > 0 ? `<span class="jauge"><i style="width:${Math.min(100, Math.round(mm))}%"></i></span>` : ""}</span>
+    <span class="annee-fleche">${CHEVRON}</span>
+  </a>`;
 }
 
 /* Lexique de M.E., pour la recherche rapide (chargé seulement si l'outil est visible) */
@@ -1163,10 +1192,14 @@ function supprimerEvenement(id) {
 
 /* ---------- Mes cours : toutes les années ---------- */
 function vueCours() {
+  const ouvertes = CAT.annees.filter((a) => !anneeMasquee(a) && !a.verrou && !fermeeParMdp(a));
+  const nbM = ouvertes.reduce((n, a) => n + matieresVisibles(a).length, 0), nbO = ouvertes.reduce((n, a) => n + outilsAnnee(a).length, 0);
   vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>Mes cours</h1><p class="sub">Choisissez une année pour accéder à ses matières et à leurs outils : fiches, cartes et QCM.</p></header>
+    <header class="page-tete"><h1>Mes cours</h1><p class="sub">${nbM ? `${pluriel(nbM, "matière")} · ${pluriel(nbO, "outil")} de révision` : "Les matières s'ajouteront ici au fil des cours."}</p></header>
+    ${repriseCours()}
     ${cartesAnnees()}
   </div></div>`;
+  brancherDernierOutil();
 }
 
 /* ---------- Une année : ses matières l'une sous l'autre, chacune avec ses outils ---------- */

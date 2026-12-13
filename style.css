@@ -1157,26 +1157,52 @@ html[data-observation] .topbar::after { background: var(--ko); opacity: 1; }
 .segments.n1 i:nth-child(-n+1), .segments.n2 i:nth-child(-n+2), .segments.n3 i:nth-child(-n+3), .segments.n4 i { background: var(--niv); }
 .maitrise-vide { grid-column: 1 / -1; margin: 2px 0 0; font-size: 13px; }
 
-/* Cartes des années */
-.annees-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); gap: 12px; }
-.annee-carte { display: flex; flex-direction: column; gap: 10px; min-height: 118px; padding: 16px; border: 1px solid var(--line); border-top: 4px solid var(--c, var(--line)); border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); color: var(--text); text-decoration: none; }
-.annee-carte { position: relative; }
-.annee-carte-lien { color: inherit; text-decoration: none; }
-.annee-carte-lien::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.annee-carte:focus-within { outline-offset: 2px; }
-a.annee-carte:hover, .annee-carte:has(.annee-carte-lien):hover { border-color: var(--accent); border-top-color: var(--c); }
-.annee-carte-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
-.annee-carte-tete b { font: 700 1.6rem/1 var(--titre); }
-.annee-carte-tete b img.visuel { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
-.annee-carte-tete small, .annee-carte-pied { color: var(--muted); font-size: 13px; }
-.annee-carte-pied { margin-top: auto; }
-.annee-carte.verrou { border-style: dashed; border-top-width: 1px; background: transparent; box-shadow: none; color: var(--muted); }
-.annee-carte.verrou svg { width: 18px; height: 18px; }
+/* Mes cours (13/12/2026 : « range mieux » ; benchmark Coursera, Google Classroom, Moodle, Anki, Quizlet) : « Reprendre » en tête,
+   une section par année ouverte avec la liste complète de ses matières, puis les années fermées, protégées ou vides en tuiles */
+.cours-reprise { display: flex; align-items: center; gap: 14px; margin: 0; padding: 12px 10px 12px 12px; border: 1px solid var(--line); border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); color: var(--text); text-decoration: none; }
+.cours-reprise .lo-emoji { width: 50px; height: 50px; border-radius: 13px; font-size: 1.55rem; }
+.cours-reprise-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cours-reprise-t small { font-size: 12.5px; font-weight: 700; color: var(--accent-ink); }
+.cours-reprise-t b { font-weight: 700; line-height: 1.25; }
+.cours-reprise-t > span:not(.jauge) { font-size: 13px; color: var(--muted); }
+.cours-reprise .jauge { display: block; flex: none; max-width: 240px; margin-top: 7px; }
+.annee-fleche { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--muted); }
+.annees-secs { display: grid; gap: 16px; align-items: start; }
+@media (min-width: 900px) { .annees-secs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.annee-sec { border: 1px solid var(--line); border-top: 4px solid var(--c, var(--line)); border-radius: var(--rayon); background: var(--surface); box-shadow: var(--ombre); overflow: hidden; }
+.annee-sec-tete { display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 12px 10px 12px 14px; border-bottom: 1px solid var(--line-2); color: var(--text); text-decoration: none; }
+.annee-pastille { flex: none; display: grid; place-items: center; min-width: 50px; height: 50px; padding: 0 8px; border-radius: 14px; background: color-mix(in srgb, var(--c) 15%, var(--surface)); color: color-mix(in srgb, var(--c) 72%, var(--text)); font: 700 1.2rem/1 var(--titre); letter-spacing: -.01em; }
+.annee-pastille img.visuel { width: 50px; height: 50px; margin: 0 -8px; border-radius: 14px; object-fit: cover; }
+.annee-sec-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.annee-sec-t b { font: 700 1.15rem/1.2 var(--titre); }
+.annee-sec-t small { font-size: 13px; color: var(--muted); }
+.annee-mats { display: grid; gap: 2px; margin: 0; padding: 6px; list-style: none; }
+@media (min-width: 560px) and (max-width: 899px) { .annee-mats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.annee-mats a { display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 8px 6px 8px 8px; border-radius: 12px; color: var(--text); text-decoration: none; }
+.mat-pastille { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: color-mix(in srgb, var(--c) 12%, var(--surface)); font-size: 1.3rem; }
+.mat-pastille img.visuel { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.mat-t { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.mat-t b { font-weight: 650; line-height: 1.25; }
+.mat-t small { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mat-etat { flex: none; display: grid; color: var(--muted); }
+.mat-etat svg { width: 16px; height: 16px; }
+.annees-t { margin: 2px 0 10px; font-size: 1rem; font-weight: 700; color: var(--muted); }
+.annees-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+@media (min-width: 900px) { .annees-tuiles { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); } }
+.annee-tuile { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; }
+.annee-tuile.verrou { border-style: dashed; background: transparent; }
+.annee-tuile-t { display: grid; gap: 1px; min-width: 0; }
+.annee-tuile-t b { display: flex; align-items: center; gap: 8px; font: 700 1.05rem/1.2 var(--titre); }
+a.annee-tuile .annee-tuile-t b::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.annee-tuile.verrou .annee-tuile-t b { color: var(--muted); }
+.annee-tuile-t small { font-size: 12.5px; color: var(--muted); }
+.annee-tuile svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.annee-sec-tete, .annee-mats a, .cours-reprise, a.annee-tuile { transition: background-color .15s, border-color .15s; }
+@media (hover: hover) {
+  .annee-sec-tete:hover, .annee-mats a:hover, a.annee-tuile:hover { background: var(--bg-2); }
+  .cours-reprise:hover { border-color: var(--accent); }
+}
 .puces-mat { display: flex; flex-wrap: wrap; gap: 6px; }
-.puces-mat a { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 5px; min-height: 36px; padding: 4px 12px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font-size: 13px; font-weight: 600; text-decoration: none; }
-.puces-mat a:hover { background: var(--accent); color: var(--accent-text); }
-.puces-mat a svg { width: 13px; height: 13px; }
-@media (pointer: coarse) { .puces-mat a { min-height: 44px; } }
 .puces-mat span { padding: 4px 10px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; font-weight: 600; }
 
 /* Colonne de droite */
@@ -1300,9 +1326,9 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 @media (prefers-reduced-motion: reduce) { .vue.entree { animation: none; } }
 
 /* Survols discrets (souris seulement : rien ne dépend du survol) */
-.ligne-outil, .annee-carte, .groupe-revision, .ap-point { transition: border-color .15s, box-shadow .15s, transform .15s; }
+.ligne-outil, .groupe-revision, .ap-point { transition: border-color .15s, box-shadow .15s, transform .15s; }
 @media (hover: hover) {
-  .ligne-outil:hover, a.annee-carte:hover, .annee-carte:has(.annee-carte-lien):hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(15, 20, 30, .08); }
+  .ligne-outil:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(15, 20, 30, .08); }
 }
 
 /* En-têtes de page */
@@ -1398,8 +1424,7 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 @keyframes toast-entree { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* Version 16 : années protégées par un mot de passe */
-.annee-carte.protegee svg, .arbre-annee.protegee svg { width: 16px; height: 16px; color: var(--muted); }
-.annee-carte.protegee small { color: var(--muted); }
+.arbre-annee.protegee svg { width: 16px; height: 16px; color: var(--muted); }
 .arbre-annee.protegee svg { width: 13px; height: 13px; margin-right: 6px; vertical-align: -1px; }
 .acces-mdp { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 24px auto; text-align: left; }
 .acces-mdp h2 { margin: 0; font-size: 1.2rem; }
