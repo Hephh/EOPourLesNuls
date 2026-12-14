@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=68">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=46";
-import * as C from "./compte.js?v=82";
+import * as C from "./compte.js?v=83";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -643,7 +643,7 @@ function annonceAffichee() {
 function bandeauAnnonce() {
   const a = annonceAffichee();
   if (!a) return "";
-  return `<div class="annonce-site" role="note" id="annonce-site" data-id="${esc(a.id)}"><span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${esc(C.momentAnnonce(a.le))}</span>${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p>${a.image ? `<img class="annonce-img" data-media="${esc(a.image)}" alt="">` : ""}${a.url ? `<a class="annonce-lien" href="${esc(a.url)}"${/^https:/.test(a.url) ? ' target="_blank" rel="noopener"' : ""}>${esc(a.bouton || "Ouvrir")}</a>` : ""}</div><button class="annonce-x" type="button" id="annonce-fermer" aria-label="Fermer l'annonce">${ICONE.fermer}</button></div>`;
+  return `<div class="annonce-site${a.image ? " avec-img" : ""}" role="note" id="annonce-site" data-id="${esc(a.id)}">${a.image ? `<img class="annonce-hero" data-media="${esc(a.image)}" alt="">` : ""}<span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${esc(C.momentAnnonce(a.le))}</span>${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p>${a.url ? `<a class="annonce-lien" href="${esc(a.url)}"${/^https:/.test(a.url) ? ' target="_blank" rel="noopener"' : ""}>${esc(a.bouton || "Ouvrir")}</a>` : ""}</div><button class="annonce-x" type="button" id="annonce-fermer" aria-label="Fermer l'annonce">${ICONE.fermer}</button></div>`;
 }
 function brancherBandeau() {
   $("#annonce-fermer")?.addEventListener("click", () => {
@@ -2722,7 +2722,7 @@ async function formAnnonce(predef = {}) {
       <small class="sub" id="fn-compte">0 / 300</small>
 
       <h4 class="env-t">Image</h4>
-      <div class="env-img"><img id="fn-img" alt="" hidden><div class="env-img-btns"><label class="btn btn-sm" for="fn-fichier">Ajouter une image</label><input id="fn-fichier" type="file" accept="image/*" hidden><button class="btn btn-sm" type="button" id="fn-img-x" hidden>Retirer</button></div><small class="sub">Réduite automatiquement ; affichée en grand dans la notification, le pop-up et le bandeau.</small></div>
+      <div class="env-img"><img id="fn-img" alt="" hidden><div class="env-img-btns"><label class="btn btn-sm" for="fn-fichier">Ajouter une image</label><input id="fn-fichier" type="file" accept="image/*" hidden><button class="btn btn-sm" type="button" id="fn-img-x" hidden>Retirer</button></div><small class="sub">Format 2:1 (par exemple 1200 × 600) : une autre forme est recadrée au centre, comme dans la notification, le pop-up et le bandeau.</small></div>
 
       <h4 class="env-t">Lien</h4>
       <select class="champ" id="fn-lien" aria-label="Page ouverte au clic"><option value="">Aucun lien</option>${LIENS_ANNONCE.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}<optgroup label="Outils">${outilsLien.map((o) => `<option value="${esc(o.fichier)}">${esc(o.titre)}</option>`).join("")}</optgroup><option value="__ext">Adresse externe…</option></select>
@@ -2761,7 +2761,7 @@ async function formAnnonce(predef = {}) {
       const t = titre.value.trim(), x = texteA.value.trim() || "Texte de l'annonce", u = lien(), bt = ($("#fn-bouton", m).value.trim() || "Ouvrir");
       const img = E.imageUrl ? `<img class="env-pimg" src="${esc(E.imageUrl)}" alt="">` : "";
       const notif = `<div class="env-notif"><div class="env-notif-t"><img src="icones/icone-192.png" alt="" width="16" height="16"><span>EOPour les nuls · ${E.prog && quandMs() ? esc(quandAnnonce(quandMs())) : "maintenant"}</span></div><b>${esc(t || "EOPour les nuls")}</b><p>${esc(x)}</p>${img}${u ? `<span class="env-notif-btn">${esc(bt)}</span>` : ""}</div>`;
-      const site = `<div class="annonce-site env-site"><span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · À l'instant</span>${t ? `<b>${esc(t)}</b>` : ""}<p>${esc(x)}</p>${img}${u ? `<span class="annonce-lien">${esc(bt)}</span>` : ""}</div></div>`;
+      const site = `<div class="annonce-site env-site${E.imageUrl ? " avec-img" : ""}">${E.imageUrl ? `<img class="annonce-hero" src="${esc(E.imageUrl)}" alt="">` : ""}<span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · À l'instant</span>${t ? `<b>${esc(t)}</b>` : ""}<p>${esc(x)}</p>${u ? `<span class="annonce-lien">${esc(bt)}</span>` : ""}</div></div>`;
       $("#fn-apercu", m).innerHTML = (E.notif ? `<small class="env-lib">Notification</small>${notif}` : "") + (E.popup || E.accueil ? `<small class="env-lib">${E.popup && E.accueil ? "Pop-up et bandeau" : E.popup ? "Pop-up" : "Bandeau"}</small>${site}` : "") || `<p class="sub">Aucun affichage choisi.</p>`;
     };
     const libelleOk = () => { $("#fn-ok", m).textContent = E.prog ? "Programmer" : E.notif ? "Envoyer" : "Publier"; };

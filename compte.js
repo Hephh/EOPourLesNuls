@@ -1014,9 +1014,9 @@ function fenetreAnnonce(a) {
   if (!document.body) return;
   document.querySelector(".annonce-pop")?.remove();
   const f = document.createElement("div");
-  f.className = "annonce-pop";
+  f.className = "annonce-pop" + (a.image ? " avec-img" : "");
   f.setAttribute("role", "status");
-  f.innerHTML = `<span class="annonce-pastille" aria-hidden="true">${ICO_ANNONCE}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${echapper(momentAnnonce(a.le))}</span>${a.titre ? `<b>${echapper(a.titre)}</b>` : ""}<p>${echapper(a.texte)}</p>${a.image ? `<img class="annonce-img" data-media="${echapper(a.image)}" alt="">` : ""}${a.url ? `<a class="annonce-lien" href="${echapper(a.url)}"${/^https:/.test(a.url) ? ' target="_blank" rel="noopener"' : ""}>${echapper(a.bouton || "Ouvrir")}</a>` : ""}</div><button class="annonce-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><i class="annonce-temps" aria-hidden="true"></i>`;
+  f.innerHTML = `${a.image ? `<img class="annonce-hero" data-media="${echapper(a.image)}" alt="">` : ""}<span class="annonce-pastille" aria-hidden="true">${ICO_ANNONCE}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${echapper(momentAnnonce(a.le))}</span>${a.titre ? `<b>${echapper(a.titre)}</b>` : ""}<p>${echapper(a.texte)}</p>${a.url ? `<a class="annonce-lien" href="${echapper(a.url)}"${/^https:/.test(a.url) ? ' target="_blank" rel="noopener"' : ""}>${echapper(a.bouton || "Ouvrir")}</a>` : ""}</div><button class="annonce-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><i class="annonce-temps" aria-hidden="true"></i>`;
   const fermer = () => { f.classList.add("sort"); setTimeout(() => f.remove(), 250); };
   f.querySelector(".annonce-x").onclick = fermer;
   let t = setTimeout(fermer, 10000), reste = 10000, debut = Date.now();
@@ -1056,7 +1056,21 @@ export function envoyerAnnonceMaintenant(id) {
   import(CDN + "firebase-functions.js").then((Fn) => Fn.httpsCallable(Fn.getFunctions(fb.App.getApp(), "europe-west1"), "envoyerAnnonce")({ id })).catch(() => {});
 }
 /** Admin : enregistre l'image d'une annonce (réduite à 1024 px au plus) dans la médiathèque ; renvoie son identifiant. */
-export function imagePourAnnonce(fichier) { return televerserMedia(fichier, { cote: 1024, nom: "Annonce" }); }
+/* Recadrée au centre en 2:1 (1024 x 512) : c'est le format des grandes images de notification Android et du pop-up, l'aperçu montre donc exactement le résultat. */
+export async function imagePourAnnonce(fichier) {
+  const url = URL.createObjectURL(fichier);
+  try {
+    const img = await new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = url; });
+    const L = 1024, H = 512, k = Math.max(L / img.naturalWidth, H / img.naturalHeight);
+    const cv = document.createElement("canvas"); cv.width = L; cv.height = H;
+    const g = cv.getContext("2d");
+    g.drawImage(img, (L - img.naturalWidth * k) / 2, (H - img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k);
+    const blob = await new Promise((ok) => cv.toBlob(ok, "image/webp", 0.82));
+    if (!blob) throw new Error("Image illisible");
+    return televerserMedia(new File([blob], "annonce.webp", { type: blob.type || "image/webp" }), { cote: 1024, nom: "Annonce" });
+  } catch (e) { throw e.code ? e : Object.assign(new Error("Image illisible"), { code: "app/image" }); }
+  finally { URL.revokeObjectURL(url); }
+}
 /** Adresse publique d'une image d'annonce (fonction imageNotif), pour l'aperçu des notifications. */
 export const adresseImageAnnonce = (id) => "https://europe-west1-eopourlesnuls.cloudfunctions.net/imageNotif?id=" + encodeURIComponent(id);
 /* Modèles d'annonce (admin seul) : site/modelesNotif = { liste: { <id>: { nom, titre, texte, notif, popup, accueil, url, bouton } } }. */

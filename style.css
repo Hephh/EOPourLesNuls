@@ -2140,8 +2140,14 @@ html[data-anim="off"] .annonce-pop { animation: none; }
 .com-like:disabled { opacity: .6; }
 
 /* ---------- Admin : envoi d'annonces et de notifications (image, lien, destinataires, aperçu) ---------- */
-.annonce-img { display: block; width: 100%; max-height: 180px; margin-top: 8px; border-radius: 12px; object-fit: cover; background: var(--bg-2); }
-.annonce-img.petite { max-height: 110px; max-width: 240px; }
+.annonce-img { display: block; width: 100%; aspect-ratio: 2 / 1; margin-top: 8px; border-radius: 12px; object-fit: cover; background: var(--bg-2); }
+.annonce-img.petite { max-width: 240px; }
+/* image d'annonce : bandeau 2:1 sur toute la largeur de la carte, au-dessus du texte */
+.annonce-site.avec-img, .annonce-pop.avec-img { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; }
+.annonce-hero { grid-column: 1 / -1; display: block; width: calc(100% + 68px); max-width: none; aspect-ratio: 2 / 1; margin: -16px -52px 6px -16px; object-fit: cover; background: var(--bg-2); }
+.annonce-hero.media-absente { display: none; }
+.avec-img > .annonce-x { top: 10px; right: 10px; width: 40px; height: 40px; background: rgba(0, 0, 0, .5); color: #fff; }
+.avec-img > .annonce-x:hover { background: rgba(0, 0, 0, .7); color: #fff; }
 .annonce-img.media-absente { display: none; }
 .annonce-lien { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 8px 18px; border-radius: 99px; background: var(--accent); color: #fff; font-size: .9rem; font-weight: 700; text-decoration: none; }
 .annonce-badge.doux { background: var(--bg-2); color: var(--muted); }
@@ -2152,7 +2158,7 @@ dialog.modal.modal-env { width: min(600px, calc(100vw - 32px)); }
 .env-ligne { display: flex; gap: 8px; align-items: center; }
 .env-ligne .champ { flex: 1; min-width: 0; }
 .env-img { display: grid; gap: 8px; justify-items: start; }
-.env-img img { max-width: 100%; max-height: 200px; border-radius: 12px; border: 1px solid var(--line); }
+.env-img img { width: 100%; max-width: 360px; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .env-img-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 .env-img-btns .btn { min-height: 44px; cursor: pointer; }
 .env-choix { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -2171,6 +2177,7 @@ dialog.modal.modal-env { width: min(600px, calc(100vw - 32px)); }
 .env-notif-t img { border-radius: 4px; }
 .env-notif b { font-size: .95rem; }
 .env-notif p { margin: 0; font-size: .88rem; white-space: pre-line; }
-.env-pimg { display: block; width: 100%; max-height: 160px; margin-top: 6px; border-radius: 10px; object-fit: cover; }
+.env-pimg { display: block; width: 100%; aspect-ratio: 2 / 1; margin-top: 6px; border-radius: 10px; object-fit: cover; }
 .env-notif-btn { justify-self: start; margin-top: 6px; padding: 6px 4px; color: var(--accent-ink); font-size: .84rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
 .env-site { padding-right: 16px; }
+.env-site.avec-img .annonce-hero { width: calc(100% + 32px); margin-right: -16px; }
