@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=64">
+<link rel="stylesheet" href="style.css?v=65">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=46";
-import * as C from "./compte.js?v=78";
+import * as C from "./compte.js?v=79";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -3045,29 +3045,128 @@ function changerMonMotDePasse() {
   });
 }
 
-/* ---------- Admin : historique d'un membre (connexions, pages, scores ; compte.js : journalMembre) ---------- */
+/* ---------- Admin : historique d'un membre (connexions, pages, scores ; compte.js : journalMembre) ----------
+   Entrées regroupées en visites (nouvelle visite après 30 min sans activité), par jour ; résumé en tête, filtres, recherche,
+   « Voir plus ancien » (pages de 100), export CSV, effacement. */
 const TYPES_JOURNAL = { connexion: ["Connexion", "ok"], visite: ["Ouverture du site", ""], page: ["Page", ""], score: ["Score", "info"], deconnexion: ["Déconnexion", "ko"] };
-async function historiqueMembre(m) {
-  ouvrirModal(`<h3>Historique · ${esc(m.nom)}</h3><p class="sub">Chargement…</p>`, (x) => x.classList.add("modal-cal"));
-  let l;
-  try { l = await C.journalMembre(m.uid); }
-  catch (e) { return ouvrirModal(`<h3>Historique · ${esc(m.nom)}</h3><p class="erreur">${esc(C.messageErreur(e) || "Lecture impossible.")}</p><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (x) => x.classList.add("modal-cal")); }
-  const derniere = l.find((e) => e.ip);
-  const jour = (t) => new Date(t).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
-  let j = "", h = "";
+const FILTRES_JOURNAL = [["", "Tout"], ["page", "Pages"], ["score", "Scores"], ["acces", "Accès"]];
+const dansFiltreJournal = (e, f) => !f || (f === "acces" ? e.type === "connexion" || e.type === "visite" || e.type === "deconnexion" : e.type === f);
+const ECART_VISITE = 30 * 60000;
+const dureeJournal = (ms) => (ms < 60000 ? "moins de 1 min" : ms < 3600000 ? Math.round(ms / 60000) + " min" : Math.floor(ms / 3600000) + " h " + String(Math.round((ms % 3600000) / 60000)).padStart(2, "0"));
+const ilYaJournal = (t) => {
+  const s = (Date.now() - t) / 1000;
+  return s < 90 ? "à l'instant" : s < 3600 ? `il y a ${Math.round(s / 60)} min` : s < 86400 ? `il y a ${Math.round(s / 3600)} h` : `il y a ${Math.round(s / 86400)} j`;
+};
+const heureJournal = (t) => new Date(t).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+const jourJournal = (t) => {
+  const d = new Date(t), auj = new Date(); auj.setHours(0, 0, 0, 0);
+  const ecart = Math.round((auj - new Date(d).setHours(0, 0, 0, 0)) / 864e5);
+  return ecart === 0 ? "Aujourd'hui" : ecart === 1 ? "Hier" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+};
+/** Regroupe les entrées (récentes d'abord) en visites : [{ debut, fin, entrees }]. */
+function visitesJournal(l) {
+  const v = [];
   for (const e of l) {
-    const d = jour(e.le);
-    if (d !== j) { j = d; h += `<li class="hist-jour">${esc(d)}</li>`; }
-    const [nom, ton] = TYPES_JOURNAL[e.type] || ["Action", ""];
-    const lieu = [e.ville, e.pays].filter(Boolean).join(", ");
-    h += `<li class="hist-e"><time>${new Date(e.le).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</time>
-      <div><b><span class="hist-type ${ton}">${esc(nom)}</span>${e.type === "page" || e.type === "score" ? " " + esc(e.quoi) : ""}${e.detail ? ` <span class="hist-det">· ${esc(e.detail)}</span>` : ""}</b>
-      <small>${esc([e.app, e.nav, e.os].filter(Boolean).join(" · "))}${e.ip ? ` · ${esc(e.ip)}` : ""}${lieu ? ` · ${esc(lieu)}` : ""}</small></div></li>`;
+    const d = v[v.length - 1];
+    if (d && d.debut - e.le <= ECART_VISITE) { d.entrees.push(e); d.debut = e.le; }
+    else v.push({ debut: e.le, fin: e.le, entrees: [e] });
   }
-  ouvrirModal(`<h3>Historique · ${esc(m.nom)}</h3>
-    <p class="sub">${l.length ? `${pluriel(l.length, "entrée")}, les plus récentes d'abord${derniere ? ` · dernière adresse : ${esc(derniere.ip)}${derniere.ville ? " (" + esc(derniere.ville) + ")" : ""}` : ""}. Conservation : 90 jours.` : "Aucune entrée pour l'instant : l'historique commence à la prochaine visite de ce compte."}</p>
-    ${l.length ? `<ul class="hist">${h}</ul>` : ""}
-    <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (x) => x.classList.add("modal-cal"));
+  return v;
+}
+const lieuJournal = (e) => [e.ville, e.pays].filter(Boolean).join(", ");
+const appareilJournal = (e) => [e.app, e.nav, e.os].filter(Boolean).join(" · ");
+
+async function historiqueMembre(m) {
+  const titre = `<h3>Historique · ${esc(m.nom)}</h3>`;
+  const fermer = `<div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`;
+  const classe = (x) => x.classList.add("modal-cal", "modal-hist");
+  ouvrirModal(`${titre}<div class="hist-chargement" role="status"><span class="hist-spin" aria-hidden="true"></span>Chargement…</div>`, classe);
+  let l = [], suite = false, filtre = "", mot = "";
+  const lire = async (avant) => { const r = await C.journalMembre(m.uid, { avant }); l = avant == null ? r.entrees : l.concat(r.entrees); suite = r.suite; };
+  try { await lire(null); }
+  catch (e) { return ouvrirModal(`${titre}<p class="erreur">${esc(C.messageErreur(e) || "Lecture impossible.")}</p>${fermer}`, classe); }
+
+  const texte = (e) => sansAccents([TYPES_JOURNAL[e.type]?.[0], e.quoi, e.detail, e.page, e.ip, lieuJournal(e), appareilJournal(e)].join(" ").toLowerCase());
+  const liste = () => {
+    const q = sansAccents(mot.trim().toLowerCase());
+    return l.filter((e) => dansFiltreJournal(e, filtre) && (!q || texte(e).includes(q)));
+  };
+  const ligne = (e) => {
+    const [nom, ton] = TYPES_JOURNAL[e.type] || ["Action", ""];
+    return `<li class="hist-e"><time>${heureJournal(e.le)}</time>
+      <div><b><span class="hist-type ${ton}">${esc(nom)}</span>${e.type === "page" || e.type === "score" ? " " + esc(e.quoi) : ""}${e.detail ? ` <span class="hist-det">· ${esc(e.detail)}</span>` : ""}</b></div></li>`;
+  };
+
+  const dessiner = (garderDefil) => {
+    const defil = garderDefil ? modal.querySelector(".hist")?.scrollTop || 0 : 0;
+    const filtrees = liste(), recherche = filtre || mot.trim();
+    const visites = visitesJournal(filtrees);
+    const toutes = visitesJournal(l);
+    const dern = l[0], derniereAdresse = l.find((e) => e.ip);
+    const pages = l.filter((e) => e.type === "page").length, scores = l.filter((e) => e.type === "score").length;
+    const appareils = new Set(l.map(appareilJournal).filter(Boolean)).size, adresses = new Set(l.map((e) => e.ip).filter(Boolean)).size;
+    const nb = (f) => l.filter((e) => dansFiltreJournal(e, f)).length;
+    let j = "", h = "";
+    visites.forEach((v, i) => {
+      const jour = jourJournal(v.fin);
+      if (jour !== j) { j = jour; h += `<li class="hist-jour">${esc(jour)}</li>`; }
+      const ref = v.entrees[v.entrees.length - 1], dur = v.fin - v.debut;
+      const np = v.entrees.filter((e) => e.type === "page").length, ns = v.entrees.filter((e) => e.type === "score").length;
+      const ou = [appareilJournal(ref), lieuJournal(ref), ref.ip].filter(Boolean).join(" · ");
+      h += `<li class="hist-visite"><details${recherche || i === 0 ? " open" : ""} data-debut="${v.debut}">
+        <summary><span class="hist-chev">${CHEVRON}</span>
+          <span class="hist-resume"><b>${heureJournal(v.debut)}${dur >= 60000 ? " – " + heureJournal(v.fin) : ""}</b>
+          <small>${[dur >= 60000 ? dureeJournal(dur) : "", np ? pluriel(np, "page") : "", ns ? pluriel(ns, "score") : ""].filter(Boolean).join(" · ") || pluriel(v.entrees.length, "entrée")}</small>
+          ${ou ? `<small class="hist-ou">${esc(ou)}</small>` : ""}</span></summary>
+        <ul class="hist-liste">${v.entrees.map(ligne).join("")}</ul></details></li>`;
+    });
+    ouvrirModal(`${titre}
+      ${l.length ? `<div class="hist-stats">
+        <div><b>${dern ? ilYaJournal(dern.le) : "—"}</b><span>dernière activité</span></div>
+        <div><b>${toutes.length}${suite ? "+" : ""}</b><span>visites</span></div>
+        <div><b>${pages}${suite ? "+" : ""}</b><span>pages vues</span></div>
+        <div><b>${scores}${suite ? "+" : ""}</b><span>scores</span></div>
+      </div>
+      <p class="sub hist-meta">${appareils ? pluriel(appareils, "appareil") + " · " : ""}${adresses ? pluriel(adresses, "adresse") + " · " : ""}${derniereAdresse ? `dernière : ${esc(derniereAdresse.ip)}${lieuJournal(derniereAdresse) ? " (" + esc(lieuJournal(derniereAdresse)) + ")" : ""} · ` : ""}conservation 90 jours</p>
+      <div class="hist-outils">
+        <input class="champ" type="search" placeholder="Rechercher (page, adresse, appareil…)" aria-label="Rechercher dans l'historique" value="${esc(mot)}" data-rech>
+        <div class="hist-filtres" role="group" aria-label="Filtrer par type">${FILTRES_JOURNAL.map(([f, nom]) => `<button class="puce" type="button" data-f="${f}" aria-pressed="${filtre === f}">${nom}<b>${nb(f)}</b></button>`).join("")}</div>
+      </div>
+      ${visites.length ? `<ul class="hist">${h}${suite ? `<li><button class="btn hist-plus" type="button" data-plus>Voir plus ancien</button></li>` : ""}</ul>` : `<p class="cal-rien">Aucune entrée ne correspond.${suite ? " Des entrées plus anciennes peuvent exister." : ""}</p>${suite ? `<button class="btn hist-plus" type="button" data-plus>Voir plus ancien</button>` : ""}`}`
+      : `<p class="cal-rien">Aucune entrée pour l'instant : l'historique commence à la prochaine visite de ce compte.</p>`}
+      <div class="modal-btns hist-pied">
+        ${l.length ? `<button class="btn" type="button" data-csv>Exporter (CSV)</button><button class="btn btn-danger" type="button" data-vider>Effacer l'historique</button>` : ""}
+        <button class="btn" type="button" data-fermer>Fermer</button>
+      </div>`, (x) => {
+      classe(x);
+      const zone = x.querySelector(".hist"); if (zone) zone.scrollTop = defil;
+      const rech = x.querySelector("[data-rech]");
+      if (rech) {
+        rech.oninput = () => { mot = rech.value; clearTimeout(dessiner.t); dessiner.t = setTimeout(() => { dessiner(); const r = modal.querySelector("[data-rech]"); r?.focus(); r?.setSelectionRange(mot.length, mot.length); }, 180); };
+      }
+      x.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { filtre = b.dataset.f; dessiner(); }));
+      x.querySelector("[data-plus]")?.addEventListener("click", async (ev) => {
+        const b = ev.currentTarget; b.disabled = true; b.textContent = "Chargement…";
+        try { await lire(l[l.length - 1].le); dessiner(true); } catch (e) { b.disabled = false; b.textContent = "Voir plus ancien"; toast(C.messageErreur(e) || "Lecture impossible"); }
+      });
+      x.querySelector("[data-csv]")?.addEventListener("click", () => {
+        const cel = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+        const lignes = [["Date", "Heure", "Type", "Quoi", "Détail", "Page", "Adresse IP", "Ville", "Pays", "Appareil", "Navigateur", "Système"].map(cel).join(";"),
+          ...liste().map((e) => { const d = new Date(e.le); return [d.toLocaleDateString("fr-FR"), d.toLocaleTimeString("fr-FR"), TYPES_JOURNAL[e.type]?.[0] || e.type, e.quoi, e.detail, e.page, e.ip, e.ville, e.pays, e.app, e.nav, e.os].map(cel).join(";"); })];
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(["﻿" + lignes.join("\r\n")], { type: "text/csv;charset=utf-8" }));
+        a.download = "historique-" + slug(m.nom) + "-" + new Date().toISOString().slice(0, 10) + ".csv";
+        document.body.append(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        toast(`${pluriel(liste().length, "entrée")} exportée${liste().length > 1 ? "s" : ""}`);
+      });
+      x.querySelector("[data-vider]")?.addEventListener("click", () => confirmer("Effacer l'historique ?", `Toutes les entrées de ${m.nom} (connexions, pages, scores) sont supprimées définitivement. L'historique repart à la prochaine visite.`, "Effacer", async () => {
+        try { const n = await C.effacerJournalMembre(m.uid); toast(`${pluriel(n, "entrée")} effacée${n > 1 ? "s" : ""}`); }
+        catch (e) { toast(C.messageErreur(e) || "Effacement impossible"); }
+      }));
+    });
+  };
+  dessiner();
 }
 
 /* ---------- Admin ▸ Organisation ▸ Versions du site (Firebase Hosting, compte.js : versionsSite, restaurerVersion) ---------- */

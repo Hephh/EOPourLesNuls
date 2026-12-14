@@ -1902,18 +1902,45 @@ html[data-observation] .beta-panneau { bottom: calc(var(--nav-h) + env(safe-area
 .version-txt span { font-size: .85rem; overflow-wrap: anywhere; }
 .version .btn-sm { min-height: 44px; }
 
-/* Admin : historique d'un membre */
-.hist { list-style: none; margin: 12px 0 0; padding: 0; max-height: 60vh; overflow-y: auto; display: grid; gap: 2px; }
-.hist-jour { position: sticky; top: 0; z-index: 1; padding: 10px 2px 6px; background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 700; text-transform: capitalize; }
-.hist-e { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding: 8px 4px; border-top: 1px solid var(--line-2); }
+/* Admin : historique d'un membre (visites regroupées, résumé, filtres) */
+dialog.modal.modal-hist { width: min(640px, calc(100vw - 32px)); }
+.hist-chargement { display: flex; align-items: center; gap: 10px; padding: 18px 2px; color: var(--muted); }
+.hist-spin { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: hist-tour .8s linear infinite; }
+@keyframes hist-tour { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hist-spin { animation: none; } }
+.hist-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.hist-stats div { display: grid; gap: 2px; padding: 10px 8px; border: 1px solid var(--line-2); border-radius: 12px; background: var(--bg-2); text-align: center; }
+.hist-stats b { font-size: 1.05rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.hist-stats span { color: var(--muted); font-size: .72rem; line-height: 1.25; }
+.hist-meta { margin: 8px 0 0; font-size: .8rem; overflow-wrap: anywhere; }
+.hist-outils { display: grid; gap: 8px; margin: 12px 0 0; }
+.hist-outils .champ { width: 100%; min-height: 44px; }
+.hist-filtres { display: flex; flex-wrap: wrap; gap: 6px; }
+.hist-filtres .puce { min-height: 44px; }
+.hist-filtres .puce b { color: var(--muted); font-size: .78rem; font-weight: 700; }
+.hist { list-style: none; margin: 12px 0 0; padding: 0; max-height: 52vh; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 6px; align-content: start; }
+.hist-jour { position: sticky; top: 0; z-index: 1; padding: 8px 2px 6px; background: var(--surface); color: var(--muted); font-size: .78rem; font-weight: 700; text-transform: capitalize; }
+.hist-visite { border: 1px solid var(--line-2); border-radius: 12px; background: var(--surface); }
+.hist-visite summary { display: flex; align-items: flex-start; gap: 8px; min-height: 44px; padding: 8px 10px; cursor: pointer; list-style: none; }
+.hist-visite summary::-webkit-details-marker { display: none; }
+.hist-chev { flex: none; margin-top: 2px; color: var(--muted); transition: transform .15s; }
+.hist-visite details[open] > summary .hist-chev { transform: rotate(90deg); }
+@media (prefers-reduced-motion: reduce) { .hist-chev { transition: none; } }
+.hist-resume { display: grid; gap: 1px; min-width: 0; }
+.hist-resume b { font-size: .92rem; font-variant-numeric: tabular-nums; }
+.hist-resume small { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.hist-liste { list-style: none; margin: 0; padding: 0 10px 6px; }
+.hist-e { display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 10px; padding: 7px 2px; border-top: 1px solid var(--line-2); }
 .hist-e time { color: var(--muted); font-size: .82rem; font-variant-numeric: tabular-nums; padding-top: 1px; }
 .hist-e b { display: block; font-weight: 600; font-size: .9rem; overflow-wrap: anywhere; }
-.hist-e small { display: block; margin-top: 2px; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
 .hist-type { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: 999px; background: var(--bg-2); font-size: .74rem; font-weight: 700; }
 .hist-type.ok { background: var(--ok-soft); color: var(--ok); }
 .hist-type.ko { background: var(--ko-soft); color: var(--ko); }
 .hist-type.info { background: var(--accent-soft); color: var(--accent-ink); }
 .hist-det { color: var(--muted); font-weight: 500; }
+.hist-plus { width: 100%; min-height: 48px; margin-top: 8px; }
+.hist-pied { margin-top: 12px; }
+@media (max-width: 420px) { .hist-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---------- Admin : quatre sections (Vue d'ensemble, Contenus, Personnes, Site) ---------- */
 .adm-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }

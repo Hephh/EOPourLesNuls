@@ -1078,16 +1078,36 @@ function journalOuverture() {
   noter();
   if (!journalOuverture.ecoute) { journalOuverture.ecoute = true; window.addEventListener("hashchange", () => { if (courant && !OBS) noter(); }); }
 }
-/** Admin : 50 dernières entrées du journal d'un membre (efface au passage celles de plus de 90 jours). */
-export async function journalMembre(uid) {
+/** Admin : entrées du journal d'un membre, les plus récentes d'abord, par pages de `n` (100). `avant` = date (ms) de la dernière entrée déjà lue.
+    La première page efface au passage les entrées de plus de 90 jours. Renvoie { entrees, suite } (suite = reste-t-il des entrées plus anciennes). */
+export async function journalMembre(uid, { avant = null, n = 100 } = {}) {
   exigerComptes();
   const { F, db } = fb, col = F.collection(db, "journal", uid, "entrees");
-  try {
-    const vieux = await F.getDocs(F.query(col, F.where("le", "<", F.Timestamp.fromMillis(Date.now() - GARDE_JOURNAL)), F.limit(200)));
-    await Promise.all(vieux.docs.map((d) => F.deleteDoc(d.ref).catch(() => {})));
-  } catch {}
-  const snap = await F.getDocs(F.query(col, F.orderBy("le", "desc"), F.limit(50)));
-  return snap.docs.map((d) => { const x = d.data(); return { ...x, le: x.le && x.le.toMillis ? x.le.toMillis() : Date.now() }; });
+  if (avant == null) {
+    try {
+      const vieux = await F.getDocs(F.query(col, F.where("le", "<", F.Timestamp.fromMillis(Date.now() - GARDE_JOURNAL)), F.limit(200)));
+      await Promise.all(vieux.docs.map((d) => F.deleteDoc(d.ref).catch(() => {})));
+    } catch {}
+  }
+  const filtre = avant == null ? [] : [F.where("le", "<", F.Timestamp.fromMillis(avant))];
+  const snap = await F.getDocs(F.query(col, ...filtre, F.orderBy("le", "desc"), F.limit(n + 1)));
+  const docs = snap.docs.slice(0, n);
+  return {
+    entrees: docs.map((d) => { const x = d.data(); return { ...x, le: x.le && x.le.toMillis ? x.le.toMillis() : Date.now() }; }),
+    suite: snap.docs.length > n,
+  };
+}
+/** Admin : efface tout le journal d'un membre (par lots de 200). Renvoie le nombre d'entrées effacées. */
+export async function effacerJournalMembre(uid) {
+  exigerComptes();
+  const { F, db } = fb, col = F.collection(db, "journal", uid, "entrees");
+  let total = 0;
+  for (;;) {
+    const lot = await F.getDocs(F.query(col, F.limit(200)));
+    if (!lot.docs.length) return total;
+    await Promise.all(lot.docs.map((d) => F.deleteDoc(d.ref)));
+    total += lot.docs.length;
+  }
 }
 
 /* ---------- Progression ---------- */
