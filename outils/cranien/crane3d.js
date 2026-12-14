@@ -382,7 +382,9 @@ export async function creerCrane(hote, opts = {}) {
       poser(s);
       majPhase(s, ds);
       if (opts.surPhase) opts.surPhase(s);
-      attente = requestAnimationFrame(image);
+      // image suivante par demander() seulement : une seule image en attente à la fois
+      // (poser() en demandait déjà une ; une seconde ici doublait le nombre d'images à chaque image et figeait la page)
+      demander();
     }
     rendu.render(scene, cam);
     placerEtiquettes(camBouge && !E.anim);
