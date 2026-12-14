@@ -199,7 +199,7 @@
   function legendeVg(t, k, long) {
     const c = VG.t[t.n] || {};
     if (k === "ax") return c.ax.map((a) => `<li><i class="ax-${a}"></i>${esc(AX_NOM[a][0])} ${esc(AX_NOM[a][long ? AX_NOM[a].length - 1 : 1])}</li>`).join("");
-    if (k === "su") return (VG.gen.leg[t.n] || []).map((nom, i) => `<li><i style="background:var(--sut-${i % 6 + 1})"></i>${esc(maj(nom))}</li>`).join("");
+    if (k === "su") return (VG.gen.leg[t.n] || []).map((nom, i) => `<li><i style="background:var(--sut-${i % 6 + 1})"></i>${esc(maj(nom))}</li>`).join("") + (ptsSu(t).length ? legendeVg(t, "pt", long) : "");
     return ptsCranio(t).map(([, nom, , , cache], i) => `<li class="${cache ? "cache" : ""}"><b>${i + 1}</b>${esc(nom)}${cache && long ? " (autre face)" : ""}</li>`).join("");
   }
   /* vignette des points : seulement les points craniométriques de la nomenclature (Lambda, Bregma, Ptérion, Astérion, Inion, Nasion, Basion, Opisthion) */
@@ -217,11 +217,18 @@
     if (!a.length) return `<p class="cr-vide">Aucun point craniométrique de la nomenclature sous les doigts ni dans le geste.</p>${b.length ? `<h4>Repères du cours</h4>${liste(b)}` : ""}`;
     return liste(a) + (b.length ? `<h4>Autres repères du cours</h4>${liste(b)}` : "");
   }
+  /* points craniométriques posés sur l'image des sutures, numérotés comme la vignette des points */
+  const ptsSu = (t) => { const l = (VG.gen.pt || {})[t.n] || [], ordre = ptsCranio(t).map((q) => q[0]); return l.filter(([k]) => ordre.includes(k)).map(([k, x, y, c]) => [ordre.indexOf(k) + 1, x, y, c]); };
   const TITRE_VG = { ax: "Axes", su: "Sutures", pt: "Points craniométriques" };
   function imageVg(t, k) {
     if (k !== "pt") {
       const d = VG.gen.dim[k + t.n];
-      return d ? `<img src="cranien/img/${k}-${t.n}.webp" width="${d[0]}" height="${d[1]}" alt="" loading="lazy" decoding="async">` : "";
+      if (!d) return "";
+      const pts = k === "su" ? ptsSu(t) : [];
+      if (!pts.length) return `<img src="cranien/img/${k}-${t.n}.webp" width="${d[0]}" height="${d[1]}" alt="" loading="lazy" decoding="async">`;
+      const r = Math.round(Math.max(d[0], d[1]) * 0.036);
+      return `<svg viewBox="0 0 ${d[0]} ${d[1]}" aria-hidden="true"><image href="cranien/img/su-${t.n}.webp" width="${d[0]}" height="${d[1]}"/>${pts.map(([i, x, y, cache]) =>
+        `<g class="vg-pt${cache ? " cache" : ""}"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y + r * 0.4}" text-anchor="middle" style="font-size:${Math.round(r * 1.15)}px">${i}</text></g>`).join("")}</svg>`;
     }
     const p = { p: ptsCranio(t) };
     if (!p.p.length) return "";
@@ -251,7 +258,7 @@
     const vue = k === "ax" ? "Base du crâne vue d'en haut" + (c.ax.includes("par") ? " ; voûte vue de dessus (pariétaux)" : "")
       : k === "su" ? (PL_VUE[c.su.vue] || "") : (NOMS_VUE_PL[(t.d3 || {}).vue || "lat-d"] || "");
     const note = k === "ax" && c.occRE ? `<p class="petit">Axes verticaux de RE/RI de l'occiput (centre des fosses occipitales) : non représentés.</p>`
-      : k === "ax" ? `<p class="petit">Axes tracés d'après le cours sur le modèle 3D.</p>` : k === "pt" ? `<p class="petit">Cercle pointillé : repère situé sur l'autre face ou en profondeur.</p>` : "";
+      : k === "ax" ? `<p class="petit">Axes tracés d'après le cours sur le modèle 3D.</p>` : k === "pt" || (k === "su" && ptsSu(t).some((q) => q[3])) ? `<p class="petit">Cercle pointillé : repère situé sur l'autre face ou en profondeur.</p>` : "";
     d.innerHTML = `<div class="cr-dlg-tete"><b>${TITRE_VG[k]} · technique ${n}</b><button type="button" class="ib" data-fermer aria-label="Fermer">${IC.fermer}</button></div>
       <div class="cr-vgd-img">${imageVg(t, k).replace(' loading="lazy"', "")}</div><div class="cr-vgd-pied"><p class="cr-vgd-vue">${esc(vue)}</p><ul class="cr-vg-leg">${legendeVg(t, k, true)}</ul>${note}</div>`;
     d.showModal();
