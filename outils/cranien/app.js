@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=8", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=9", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -191,10 +191,85 @@
   const mvDe = (x) => (MV_DE.find(([r]) => r.test(x)) || [])[1];
   const boutonMv = (id) => `<button type="button" class="cr-mv-b" data-act="mv" data-mv="${id}" aria-label="Animation : ${esc(MV_NOM[id])}" title="Voir le mouvement">${IC.tourne}</button>`;
   const ligneMv = (x) => { const id = mvDe(x); return id ? `<li class="cr-mvl" data-mv="${id}">${esc(x)} ${boutonMv(id)}</li>` : `<li>${esc(x)}</li>`; };
+  /* ---------- petits dessins des points clés (vignettes.js) : axes et sutures tirés du crâne 3D, coupes de principe des biseaux,
+     repères de la planche ; agrandis au toucher ---------- */
+  const VG = window.CRANIEN_VG || { t: {}, gen: { dim: {}, leg: {} } };
+  const AX_NOM = { occ: ["Occiput", "F/E", "flexion/extension"], sph: ["Sphénoïde", "F/E", "flexion/extension"], tmp: ["Temporal", "RE/RI"], ra: ["Temporal", "RA/RP"], par: ["Pariétal", "RE/RI"] };
+  const LOUPE = SVG('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 20 20M10.5 7.5v6M7.5 10.5h6"/>');
+  function legendeVg(t, k, long) {
+    const c = VG.t[t.n] || {};
+    if (k === "ax") return c.ax.map((a) => `<li><i class="ax-${a}"></i>${esc(AX_NOM[a][0])} ${esc(AX_NOM[a][long ? AX_NOM[a].length - 1 : 1])}</li>`).join("");
+    if (k === "su") return (VG.gen.leg[t.n] || []).map((nom, i) => `<li><i style="background:var(--sut-${i % 6 + 1})"></i>${esc(maj(nom))}</li>`).join("");
+    const p = PL && PL.t[t.n];
+    return p ? p.p.map(([, nom, , , cache], i) => `<li class="${cache ? "cache" : ""}"><b>${i + 1}</b>${esc(nom)}${cache && long ? " (autre face)" : ""}</li>`).join("") : "";
+  }
+  const TITRE_VG = { ax: "Axes", su: "Sutures", pt: "Points craniométriques" };
+  function imageVg(t, k) {
+    if (k !== "pt") {
+      const d = VG.gen.dim[k + t.n];
+      return d ? `<img src="cranien/img/${k}-${t.n}.webp" width="${d[0]}" height="${d[1]}" alt="" loading="lazy" decoding="async">` : "";
+    }
+    const p = PL && PL.t[t.n];
+    if (!p || !p.p.length) return "";
+    const r = 15;
+    return `<svg viewBox="0 0 ${PL.w} ${PL.h}" aria-hidden="true"><image href="cranien/img/t${t.n}.webp" width="${PL.w}" height="${PL.h}"/>${p.p.map(([, , x, y, cache], i) =>
+      `<g class="vg-pt${cache ? " cache" : ""}"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y + 6}" text-anchor="middle">${i + 1}</text></g>`).join("")}</svg>`;
+  }
+  function vignette(t, k) {
+    const c = VG.t[t.n] || {};
+    if ((k === "ax" && !c.ax) || (k === "su" && !c.su)) return "";
+    const img = imageVg(t, k);
+    if (!img) return "";
+    const d = VG.gen.dim[k + t.n], large = d && d[0] / d[1] > 1.5;
+    return `<figure class="cr-vg vg-${k}${large ? " large" : ""}"><button type="button" class="cr-vg-b" data-act="vg" data-k="${k}" data-n="${t.n}" aria-label="Agrandir le dessin : ${TITRE_VG[k]}">${img}<span class="cr-vg-z">${LOUPE}</span></button>
+      <figcaption><ul class="cr-vg-leg">${legendeVg(t, k)}</ul></figcaption></figure>`;
+  }
+  function ouvrirVg(k, n) {
+    const t = tech(n), c = VG.t[n] || {};
+    if (!t) return;
+    let d = $("#cr-vgd");
+    if (!d) {
+      d = document.createElement("dialog");
+      d.id = "cr-vgd"; d.className = "cr-dlg cr-vgd";
+      document.body.append(d);
+      d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-fermer]")) d.close(); });
+    }
+    const vue = k === "ax" ? "Base du crâne vue d'en haut" + (c.ax.includes("par") ? " ; voûte vue de dessus (pariétaux)" : "")
+      : k === "su" ? (PL_VUE[c.su.vue] || "") : (NOMS_VUE_PL[(t.d3 || {}).vue || "lat-d"] || "");
+    const note = k === "ax" && c.occRE ? `<p class="petit">Axes verticaux de RE/RI de l'occiput (centre des fosses occipitales) : non représentés.</p>`
+      : k === "ax" ? `<p class="petit">Axes tracés d'après le cours sur le modèle 3D.</p>` : k === "pt" ? `<p class="petit">Cercle pointillé : repère situé sur l'autre face ou en profondeur.</p>` : "";
+    d.innerHTML = `<div class="cr-dlg-tete"><b>${TITRE_VG[k]} · technique ${n}</b><button type="button" class="ib" data-fermer aria-label="Fermer">${IC.fermer}</button></div>
+      <div class="cr-vgd-img">${imageVg(t, k).replace(' loading="lazy"', "")}</div><div class="cr-vgd-pied"><p class="cr-vgd-vue">${esc(vue)}</p><ul class="cr-vg-leg">${legendeVg(t, k, true)}</ul>${note}</div>`;
+    d.showModal();
+  }
+  const PL_VUE = { "lat-d": "Vue latérale droite", dos: "Vue postérieure", bas: "Vue inférieure (exocrâne)", endo: "Base vue d'en haut (endocrâne)" };
+  /* coupes de principe des biseaux : l'os de gauche recouvre celui de droite (exocrâne en haut) */
+  const OS_BIS = { occiput: "occipital", "pariétal": "parietal", temporal: "temporal", "sphénoïde": "sphenoide", frontal: "frontal" };
+  const txtSvg = (x, y, s) => `<text x="${x}" y="${y}" text-anchor="middle">${esc(s)}</text>`;
+  function coupe(id) {
+    const b = H.biseaux.find((x) => x.id === id), plaque = (os) => `fill:var(--os-${os})`;
+    if (b) return [`<path d="M4 6H112L84 50H4Z" style="${plaque(OS_BIS[b.a])}"/><path d="M116 6H196V50H88Z" style="${plaque(OS_BIS[b.b])}"/><path d="M112 6 84 50M116 6 88 50" class="bord"/>`
+      + txtSvg(46, 34, maj(b.a)) + txtSvg(156, 34, maj(b.b)), `<b>${esc(b.s)}</b> ${esc(b.p)}`, `${maj(b.a)} sur ${b.b}`];
+    if (id === "lr") return [`<path d="M4 6H96V20H124V36H96V50H4Z" style="${plaque("occipital")}"/><path d="M100 6H196V50H100V40H128V16H100Z" style="${plaque("temporal")}"/>`
+      + txtSvg(48, 34, "Occiput") + txtSvg(164, 34, "Temporal"), "<b>Pétro-basilaire</b> languette et rainure", "Rail plein occipital, rail creux temporal"];
+    if (id === "boule") return [`<path d="M4 54V38H70C70 16 130 16 130 38H196V54Z" style="${plaque("occipital")}"/><path d="M4 2H196V32H136C136 10 64 10 64 32H4Z" style="${plaque("temporal")}"/>`
+      + txtSvg(36, 23, "Temporal") + txtSvg(36, 51, "Occiput"), "<b>Pétro-jugulaire</b> boule d'attelage", "Surface volumineuse sur l'occiput, creusée sur le temporal"];
+    if (id === "fpst") return [[["frontal", "Frontal"], ["parietal", "Pariétal"], ["sphenoide", "Sphénoïde"], ["temporal", "Temporal"]].map(([os, nom], i) =>
+      `<rect x="${4 + i * 24}" y="${42 - i * 11}" width="120" height="13" rx="3" style="${plaque(os)}"/>` + txtSvg(16 + i * 24, 53 - i * 11, nom[0])).join(""),
+      "<b>Ptérion</b> de la profondeur à la superficie", "Frontal, pariétal, sphénoïde, temporal : le temporal recouvre les trois autres"];
+    return null;
+  }
+  function blocBiseaux(t) {
+    const l = ((VG.t[t.n] || {}).bis || []).map(coupe).filter(Boolean);
+    if (!l.length) return "";
+    return `<figure class="cr-bis"><ul>${l.map(([svg, leg, sous]) => `<li><svg viewBox="0 0 200 56" role="img" aria-label="${esc(sous)}">${svg}</svg><p>${leg}<span>${esc(sous)}</span></p></li>`).join("")}</ul>
+      <figcaption>Schémas de principe en coupe, exocrâne en haut ; l'os de gauche recouvre celui de droite.</figcaption></figure>`;
+  }
   function cle(t, k, nom, j) {
-    const corps = k === "technique" ? corpsTechnique(t) : k === "points" ? liste(t.points) + (t.contenu ? `<h4>Contenu</h4>${liste(t.contenu)}` : "")
-      : k === "rotation" ? (t.rotation && t.rotation.length ? `<ul>${t.rotation.map(ligneMv).join("")}</ul>` : "") : liste(t[k]);
-    return `<li class="cr-cle"><h3><span class="cr-cle-n">${j + 1}</span>${esc(nom)}</h3><div class="cr-cle-c">${corps}</div><button type="button" class="btn btn-sm cr-voir" data-act="voir">Afficher la réponse</button></li>`;
+    const corps = k === "technique" ? corpsTechnique(t) : k === "points" ? vignette(t, "pt") + liste(t.points) + (t.contenu ? `<h4>Contenu</h4>${liste(t.contenu)}` : "")
+      : k === "rotation" ? (t.rotation && t.rotation.length ? `<ul>${t.rotation.map(ligneMv).join("")}</ul>` : "")
+      : k === "axes" ? vignette(t, "ax") + liste(t.axes) : k === "sutures" ? vignette(t, "su") + liste(t.sutures) : k === "biseau" ? liste(t.biseau) + blocBiseaux(t) : liste(t[k]);
+    return `<li class="cr-cle" id="cle-${k}"><h3><span class="cr-cle-n">${j + 1}</span>${esc(nom)}</h3><div class="cr-cle-c">${corps}</div><button type="button" class="btn btn-sm cr-voir" data-act="voir">Afficher la réponse</button></li>`;
   }
   function vueFiche(n) {
     const t = tech(n);
@@ -208,9 +283,10 @@
       <div class="cr-fiche-grille">
         <aside class="cr-fiche-cote" aria-label="Planche et vidéo">${figureTech(t, localStorage.getItem("cranien-planche"))}${blocVideo(t)}</aside>
         <div class="cr-fiche-corps">
-          <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Voir sur le crâne 3D</a>
-            <span class="cr-modes"><label class="cr-inter"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Mode rappel</label>
-            <label class="cr-inter"><input type="checkbox" data-chg="lexique"${lex ? " checked" : ""}>Mode lexique</label></span></div>
+          <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Crâne 3D</a>
+            <span class="cr-modes"><label class="cr-inter" title="Mode rappel : réponses masquées"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Rappel</label>
+            <label class="cr-inter" title="Mode lexique : définitions au toucher"><input type="checkbox" data-chg="lexique"${lex ? " checked" : ""}>Lexique</label></span></div>
+          <nav class="cr-som" aria-label="Points clés">${H.cles.map(([k], j) => `<button type="button" data-act="aller" data-k="${k}" aria-label="${j + 1}. ${esc(H.cles[j][1])}"><span>${j + 1}</span>${COURT[k] || esc(H.cles[j][1])}</button>`).join("")}</nav>
           <ol class="cr-cles">${H.cles.map(([k, nom], j) => cle(t, k, nom, j)).join("")}</ol>
           ${t.rem ? `<section class="cr-note"><h3>Remarques</h3>${liste(t.rem)}</section>` : ""}
           ${t.v ? `<section class="cr-note verif"><h3>À vérifier</h3>${liste(t.v)}</section>` : ""}
@@ -221,7 +297,35 @@
       </div>
     </article>`;
     if (lex) lierLexique($("#v-techniques .cr-fiche"));
+    majSommaire();
   }
+  /* sommaire des 7 points clés, collé en haut pendant la lecture : saut direct, point clé en cours surligné */
+  const COURT = { axes: "Axes", biseau: "Biseau", sutures: "Sutures", points: "Points", technique: "Technique", rotation: "Rotation", inspi: "Inspi" };
+  /* bas du sommaire une fois collé (au départ il est encore à sa place dans la page) */
+  const hautSom = () => { const n = $(".cr-som"); return n ? (parseFloat(getComputedStyle(n).top) || 0) + n.offsetHeight : 0; };
+  function allerCle(k) {
+    const el = $("#cle-" + k);
+    if (!el) return;
+    scrollTo({ top: scrollY + el.getBoundingClientRect().top - hautSom() - 8, behavior: reduit() ? "auto" : "smooth" });
+    el.querySelector("h3")?.setAttribute("tabindex", "-1");
+    el.querySelector("h3")?.focus({ preventScroll: true });
+  }
+  let rafSom = 0;
+  function majSommaire() {
+    const nav = $(".cr-som");
+    if (!nav || $("#v-techniques").hidden) return;
+    const lim = hautSom() + 40, cles = $$(".cr-cle");
+    let cur = cles[0];
+    for (const c of cles) if (c.getBoundingClientRect().top <= lim) cur = c;
+    // en bas de page : dernier point clé visible
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4 && cles.length) cur = cles.filter((c) => c.getBoundingClientRect().top < innerHeight).pop() || cur;
+    const k = cur && cur.id.slice(4);
+    for (const b of $$("button", nav)) {
+      b.classList.toggle("vu", !!$("#cle-" + b.dataset.k + ".vu"));
+      if (b.dataset.k === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+    }
+  }
+  addEventListener("scroll", () => { if (!rafSom) rafSom = requestAnimationFrame(() => { rafSom = 0; majSommaire(); }); }, { passive: true });
   /* =====================================================================
      Planches de la fiche (style des manuels : dessin au trait, noms reliés par des traits, explication)
      1. Rendu au trait du modèle 3D (img/t<n>.webp, repères projetés dans planches.js, script hors du site).
@@ -365,7 +469,7 @@
     const re = regLex();
     for (const bloc of $$(".cr-cle, .cr-note", racine)) {
       const vus = new Set(), noeuds = [];
-      const w = document.createTreeWalker(bloc, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("h3, button, a, .lx") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      const w = document.createTreeWalker(bloc, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("h3, button, a, .lx, .cr-vg, .cr-bis") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
       while (w.nextNode()) noeuds.push(w.currentNode);
       for (const n of noeuds) {
         const txt = n.nodeValue;
@@ -970,7 +1074,9 @@
   }
 
   const ACT = {
-    voir: (b) => b.closest(".cr-cle").classList.add("vu"),
+    voir: (b) => { b.closest(".cr-cle").classList.add("vu"); majSommaire(); },
+    vg: (b) => ouvrirVg(b.dataset.k, b.dataset.n),
+    aller: (b) => allerCle(b.dataset.k),
     lx: (b) => { fermerMv(); montrerDef(b); },
     mv: (b) => { fermerDef(); montrerMv(b.closest(".cr-mvl"), true); },
     pl: (b) => {

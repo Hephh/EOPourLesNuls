@@ -86,17 +86,17 @@
 .cr-inter input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* ---------- fiche d'une technique ---------- */
-.cr-fiche-tete{display:flex;align-items:center;gap:14px;margin:4px 0 12px}
+.cr-fiche-tete{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
 .cr-fiche-tete h2{font-size:clamp(1.3rem,4.6vw,1.7rem)}
-.cr-outils{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding:4px 0 14px;border-bottom:1px solid var(--line)}
+.cr-outils{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 8px;padding:2px 0 4px}
 .cr-cles{list-style:none;margin:0;padding:0}
-.cr-cle{padding:20px 0;border-bottom:1px solid var(--line)}
-.cr-cle h3{display:flex;align-items:center;gap:10px;margin:0 0 10px;font-size:1.08rem}
+.cr-cle{padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.cr-cle h3{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:1.02rem}
 .cr-cle-n{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:.85rem;font-variant-numeric:tabular-nums}
 .cr-cle-c ul,.cr-cle-c ol{margin:0;padding-left:1.2em}
-.cr-cle-c li{margin-bottom:6px}
+.cr-cle-c li{margin-bottom:4px}
 .cr-cle-c li:last-child{margin-bottom:0}
-.cr-cle-c h4{margin:16px 0 6px;font-size:.95rem}
+.cr-cle-c h4{margin:12px 0 4px;font-size:.92rem}
 .cr-cle-c h4:first-child{margin-top:0}
 .cr-cle-c p{margin:0}
 .cr-voir{display:none}
@@ -119,7 +119,57 @@
 .cr-pn svg{flex:none;width:18px;height:18px;color:var(--muted)}
 
 .cr-fiche{max-width:680px;margin-inline:auto}
-.cr-modes{display:flex;flex-wrap:wrap;gap:0 18px}
+/* fiche : sommaire collé en haut, petits dessins des points clés, lecture resserrée sur téléphone */
+.cr-som{position:sticky;top:calc(56px + env(safe-area-inset-top));z-index:5;display:flex;flex-wrap:wrap;margin:0;padding:4px 0;background:var(--bg);border-bottom:1px solid var(--line)}
+.cr-som button{flex:1 1 auto;min-width:44px;min-height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:3px 2px;border:0;border-radius:10px;background:none;color:var(--muted);font-family:inherit;font-size:.66rem;font-weight:600;line-height:1.1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:color .15s,background-color .15s}
+.cr-som button span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--bg-2);color:var(--text);font-size:.7rem;font-weight:700;font-variant-numeric:tabular-nums;transition:background-color .15s,color .15s}
+.cr-som button:hover{background:var(--bg-2);color:var(--text)}
+.cr-som button[aria-current]{color:var(--accent-ink)}
+.cr-som button[aria-current] span{background:var(--accent);color:var(--accent-text)}
+.cr-fiche.rappel .cr-som button.vu:not([aria-current]) span{background:var(--accent-soft);color:var(--accent-ink)}
+.cr-som button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cr-cle h3:focus{outline:none}
+.cr-cle-c{display:flow-root}
+.cr-vg{float:right;width:clamp(128px,41%,210px);margin:2px 0 10px 14px}
+.cr-vg.large{width:clamp(150px,52%,280px)}
+.cr-vg-b{position:relative;display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;background:#efe9dc;overflow:hidden;cursor:zoom-in}
+.cr-vg-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cr-vg-b img,.cr-vg-b svg{display:block;width:100%;height:auto}
+.cr-vg-z{position:absolute;right:5px;bottom:5px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgb(251 248 241 / .92);color:#2b2723;box-shadow:0 1px 3px rgb(0 0 0 / .18)}
+.cr-vg-z svg{width:15px;height:15px}
+.cr-cle-c .cr-vg-leg,.cr-vg-leg{list-style:none;margin:6px 0 0;padding:0;font-size:.74rem;line-height:1.25;color:var(--muted)}
+.cr-cle-c .cr-vg-leg li,.cr-vg-leg li{display:flex;align-items:center;gap:6px;margin:0 0 3px}
+.cr-vg-leg i{flex:none;width:14px;height:4px;border-radius:2px}
+.cr-vg-leg b{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#1f5fd1;color:#fff;font-size:.62rem;font-variant-numeric:tabular-nums}
+.cr-vg-leg .cache b{background:none;border:1.5px dashed var(--muted);color:var(--text)}
+.vg-pt circle{fill:#1f5fd1;stroke:#fbf8f1;stroke-width:3}
+.vg-pt text{font:700 18px Inter,system-ui,sans-serif;fill:#fff}
+.vg-pt.cache circle{fill:#fbf8f1;stroke:#6f675f;stroke-dasharray:5 4}
+.vg-pt.cache text{fill:#2b2723}
+.cr-vgd{width:min(94vw,760px)}
+.cr-vgd-img{background:#efe9dc}
+.cr-vgd-img img,.cr-vgd-img svg{display:block;width:100%;height:auto;max-height:66vh;object-fit:contain}
+.cr-vgd-pied{padding:12px 16px 16px}
+.cr-vgd-vue{margin:0 0 8px;font-weight:700;font-size:.9rem}
+.cr-vgd .cr-vg-leg{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 16px;font-size:.88rem;color:var(--text)}
+.cr-vgd .cr-vg-leg i{width:18px;height:5px}
+.cr-vgd .petit{margin:10px 0 0}
+.cr-bis{clear:both;margin:12px 0 0}
+.cr-cle-c .cr-bis ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.cr-cle-c .cr-bis li{margin:0;padding:8px 8px 9px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.cr-bis svg{display:block;width:100%;height:auto}
+.cr-bis path,.cr-bis rect{stroke:#2b2723;stroke-width:1;stroke-opacity:.5}
+.cr-bis .bord{fill:none;stroke:var(--os-sel);stroke-width:2.2;stroke-opacity:1}
+.cr-bis text{font:700 16px Inter,system-ui,sans-serif;fill:#1d1b19}
+.cr-cle-c .cr-bis p{margin:6px 0 0;font-size:.78rem;line-height:1.3}
+.cr-bis p span{display:block;margin-top:2px;color:var(--muted)}
+.cr-bis figcaption{margin-top:8px;font-size:.74rem;line-height:1.35;color:var(--muted)}
+
+.cr-modes{display:flex;flex-wrap:wrap;gap:0 12px}
+.cr-modes .cr-inter{gap:7px;font-size:.86rem}
+.cr-modes .cr-inter input{width:36px;height:22px}
+.cr-modes .cr-inter input::before{top:3px;left:3px;width:16px;height:16px}
+.cr-modes .cr-inter input:checked::before{transform:translateX(14px)}
 .cr-fiche-cote>:first-child{margin-top:0}
 
 /* planche de la fiche : dessin au trait (ou Servier), noms reliés par des traits ; toujours sur papier clair, même en thème sombre */
@@ -214,6 +264,9 @@
   .cr-fiche-cote{position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto;scrollbar-width:thin}
   .cr-fiche-corps .cr-outils{padding-top:0}
   .cr-fiche-corps .cr-cle:first-child{padding-top:16px}
+  .cr-vg{width:200px}
+  .cr-vg.large{width:250px}
+  .cr-vg.vg-pt{display:none}
   .cr-techs{max-width:none}
   .cr-techs .cr-tete{max-width:680px}
   .cr-techs .cr-liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;border:0;border-radius:0;background:none;overflow:visible}

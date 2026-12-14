@@ -337,6 +337,15 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `MV_DE` d'app.js (occiput en flexion, sphénoïde en flexion, temporal en RE, RA, pariétal en RE) → bulle `#cr-mvb` au survol de la souris ou au bouton
   (feuille en bas sur téléphone) avec une bande de 6 images `img/mv-<id>.webp` (dessin au trait, flèches vertes) jouée en aller-retour, fixe si mouvement
   réduit ; images générées hors du site d'après `MOUVEMENTS` de crane3d.js (script Playwright, mode gravure, 600 × 400) : à régénérer si un mouvement change.
+  **Sommaire et petits dessins** (14/12/2026 : « un petit dessin pour les axes et les biseaux et les sutures et les points craniométriques [...] rapidement naviguer
+  entre suture, points [...] peu importe à quel niveau ») : sommaire des 7 points clés collé sous l'en-tête (`.cr-som`, `allerCle`, `majSommaire` : point clé en cours
+  surligné, pastille teintée quand la réponse est affichée en mode rappel) ; chaque point clé a un id `cle-<clé>`. Vignettes flottantes à droite (`vignette`, agrandies
+  par `ouvrirVg` dans `#cr-vgd`) : axes (`img/ax-<n>.webp` : base vue d'en haut, plus la voûte vue de dessus quand l'axe des pariétaux est concerné ; axes verticaux de RE/RI
+  de l'occiput non représentés), sutures en couleur (`img/su-<n>.webp`, mêmes couleurs que la légende), repères numérotés sur la planche (cachés sur ordinateur, la planche
+  restant visible) ; coupes de principe des biseaux en SVG (`blocBiseaux`, `coupe` : entrées de `H.biseaux`, languette et rainure, boule d'attelage, ptérion F/P/S/T).
+  Réglages dans `cranien/vignettes.js` (`window.CRANIEN_VG` : `ax`, `occRE`, `bis`, `su` par technique ; ligne `gen` = tailles et légendes générées) ; images générées hors
+  du site par un script Playwright (mode gravure, options `coul` = sutures en couleur et `axeEp` = épaisseur des axes de `preset`) : toute retouche d'une entrée demande de
+  les régénérer. Sur téléphone, fiche resserrée (interrupteurs « Rappel » et « Lexique » sur la ligne du bouton « Crâne 3D »).
   Mode lexique (`cranien-lexique`) : termes de `H.lexique` soulignés une fois par point clé,
   bulle `#cr-def` (feuille en bas sur téléphone).
 - `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par

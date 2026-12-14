@@ -409,7 +409,7 @@ export async function creerCrane(hote, opts = {}) {
       const [a, v] = cle.split("|"), c = coul.get(cle), i = c ? ordre.indexOf(cle.split("|")[2]) % NB_COUL_SUT : -1;
       r.visible = visible(a) && visible(v) && !fantome(a) && (!!c || E.sutures);
       if (!r.visible) continue;
-      if (E.gravure) { r.material = c ? grav.rouge : grav.encre; r.geometry = c ? r.userData.r : r.userData.e; }
+      if (E.gravure && !(c && E.gravCoul)) { r.material = c ? grav.rouge : grav.encre; r.geometry = c ? r.userData.r : r.userData.e; }
       else { r.material = c ? matsSut.coul[i] : matsSut.fin; r.geometry = c ? r.userData.c : r.userData.e; }
     }
     demander();
@@ -524,7 +524,7 @@ export async function creerCrane(hote, opts = {}) {
       for (const [a, b] of AXES[k].seg) {
         const A = new T.Vector3(...a), B = new T.Vector3(...b), d = B.clone().sub(A);
         const cyl = new T.Mesh(geoCyl, new T.MeshBasicMaterial({ color: AXES[k].col, depthTest: false, transparent: true, opacity: 0.92 }));
-        cyl.scale.set(1, d.length(), 1);
+        cyl.scale.set(E.axeEp || 1, d.length(), E.axeEp || 1);
         cyl.position.copy(A).addScaledVector(d, 0.5);
         cyl.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
         cyl.renderOrder = 6;
@@ -917,7 +917,7 @@ export async function creerCrane(hote, opts = {}) {
     vue,
     preset(d = {}) {
       E.seul = d.seul || null; E.face = !!d.face; E.paires = d.sut || []; E.sutures = !!d.sutures; E.pts = d.pts || []; E.etiq = d.etiq !== false; E.axes = d.axes || []; E.sel = null;
-      E.coupeForcee = d.coupe ?? null;
+      E.coupeForcee = d.coupe ?? null; E.gravCoul = !!d.coul; E.axeEp = d.axeEp || 1;   // coul : sutures de la légende en couleur sur la planche (vignettes de la fiche)
       effacerMarques(); montrerInfo("", "");
       if (!d.anim) this.repos();   // sinon le crâne reste figé dans la phase de la vue précédente
       if (!!d.gravure !== !!E.gravure) gravure(d.gravure);
