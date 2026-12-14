@@ -287,11 +287,14 @@ service cloud.firestore {
     match /journal/{uid}/entrees/{id} {
       allow read, delete: if estAdmin();
       allow create: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['type', 'quoi', 'detail', 'page', 'le', 'ip', 'ville', 'pays', 'app', 'nav', 'os'])
-        && request.resource.data.type in ['connexion', 'visite', 'page', 'score', 'deconnexion']
+        && request.resource.data.keys().hasOnly(['type', 'quoi', 'detail', 'page', 'le', 'ip', 'ville', 'pays', 'app', 'nav', 'os', 'nb', 'ok', 'qs'])
+        && request.resource.data.type in ['connexion', 'visite', 'page', 'score', 'deconnexion', 'questions']
         && request.resource.data.le == request.time
         && request.resource.data.quoi is string && request.resource.data.quoi.size() <= 80
         && request.resource.data.detail is string && request.resource.data.detail.size() <= 160
+        && (!('nb' in request.resource.data) || (request.resource.data.nb is int && request.resource.data.nb >= 0 && request.resource.data.nb <= 1000))
+        && (!('ok' in request.resource.data) || (request.resource.data.ok is int && request.resource.data.ok >= 0 && request.resource.data.ok <= 1000))
+        && (!('qs' in request.resource.data) || (request.resource.data.qs is list && request.resource.data.qs.size() <= 10))
         && request.resource.data.page is string && request.resource.data.page.size() <= 80
         && request.resource.data.ip is string && request.resource.data.ip.size() <= 45
         && request.resource.data.ville is string && request.resource.data.ville.size() <= 80

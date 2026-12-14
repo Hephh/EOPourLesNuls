@@ -1938,6 +1938,10 @@ dialog.modal.modal-hist { width: min(640px, calc(100vw - 32px)); }
 .hist-type.ko { background: var(--ko-soft); color: var(--ko); }
 .hist-type.info { background: var(--accent-soft); color: var(--accent-ink); }
 .hist-det { color: var(--muted); font-weight: 500; }
+.hist-qs { margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--ko); border-radius: 0 8px 8px 0; background: var(--ko-soft); }
+.hist-qs small { display: block; color: var(--ko); font-size: .72rem; font-weight: 700; }
+.hist-qs ul { margin: 2px 0 0; padding-left: 16px; font-size: .82rem; }
+.hist-qs li { padding: 1px 0; overflow-wrap: anywhere; }
 .hist-plus { width: 100%; min-height: 48px; margin-top: 8px; }
 .hist-pied { margin-top: 12px; }
 @media (max-width: 420px) { .hist-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=65">
+<link rel="stylesheet" href="style.css?v=66">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=46";
-import * as C from "./compte.js?v=79";
+import * as C from "./compte.js?v=80";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -3048,8 +3048,8 @@ function changerMonMotDePasse() {
 /* ---------- Admin : historique d'un membre (connexions, pages, scores ; compte.js : journalMembre) ----------
    Entrées regroupées en visites (nouvelle visite après 30 min sans activité), par jour ; résumé en tête, filtres, recherche,
    « Voir plus ancien » (pages de 100), export CSV, effacement. */
-const TYPES_JOURNAL = { connexion: ["Connexion", "ok"], visite: ["Ouverture du site", ""], page: ["Page", ""], score: ["Score", "info"], deconnexion: ["Déconnexion", "ko"] };
-const FILTRES_JOURNAL = [["", "Tout"], ["page", "Pages"], ["score", "Scores"], ["acces", "Accès"]];
+const TYPES_JOURNAL = { connexion: ["Connexion", "ok"], visite: ["Ouverture du site", ""], page: ["Page", ""], score: ["Score", "info"], questions: ["Questions", "info"], deconnexion: ["Déconnexion", "ko"] };
+const FILTRES_JOURNAL = [["", "Tout"], ["questions", "Questions"], ["page", "Pages"], ["score", "Scores"], ["acces", "Accès"]];
 const dansFiltreJournal = (e, f) => !f || (f === "acces" ? e.type === "connexion" || e.type === "visite" || e.type === "deconnexion" : e.type === f);
 const ECART_VISITE = 30 * 60000;
 const dureeJournal = (ms) => (ms < 60000 ? "moins de 1 min" : ms < 3600000 ? Math.round(ms / 60000) + " min" : Math.floor(ms / 3600000) + " h " + String(Math.round((ms % 3600000) / 60000)).padStart(2, "0"));
@@ -3086,15 +3086,17 @@ async function historiqueMembre(m) {
   try { await lire(null); }
   catch (e) { return ouvrirModal(`${titre}<p class="erreur">${esc(C.messageErreur(e) || "Lecture impossible.")}</p>${fermer}`, classe); }
 
-  const texte = (e) => sansAccents([TYPES_JOURNAL[e.type]?.[0], e.quoi, e.detail, e.page, e.ip, lieuJournal(e), appareilJournal(e)].join(" ").toLowerCase());
+  const texte = (e) => sansAccents([TYPES_JOURNAL[e.type]?.[0], e.quoi, e.detail, e.page, e.ip, lieuJournal(e), appareilJournal(e), ...(Array.isArray(e.qs) ? e.qs : [])].join(" ").toLowerCase());
   const liste = () => {
     const q = sansAccents(mot.trim().toLowerCase());
     return l.filter((e) => dansFiltreJournal(e, filtre) && (!q || texte(e).includes(q)));
   };
   const ligne = (e) => {
     const [nom, ton] = TYPES_JOURNAL[e.type] || ["Action", ""];
+    const manquees = Array.isArray(e.qs) ? e.qs.filter((x) => typeof x === "string") : [];
     return `<li class="hist-e"><time>${heureJournal(e.le)}</time>
-      <div><b><span class="hist-type ${ton}">${esc(nom)}</span>${e.type === "page" || e.type === "score" ? " " + esc(e.quoi) : ""}${e.detail ? ` <span class="hist-det">· ${esc(e.detail)}</span>` : ""}</b></div></li>`;
+      <div><b><span class="hist-type ${ton}">${esc(nom)}</span>${e.type === "page" || e.type === "score" || e.type === "questions" ? " " + esc(e.quoi) : ""}${e.detail ? ` <span class="hist-det">· ${esc(e.detail)}</span>` : ""}</b>
+      ${manquees.length ? `<div class="hist-qs"><small>Manquées</small><ul>${manquees.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}</div></li>`;
   };
 
   const dessiner = (garderDefil) => {
@@ -3103,7 +3105,8 @@ async function historiqueMembre(m) {
     const visites = visitesJournal(filtrees);
     const toutes = visitesJournal(l);
     const dern = l[0], derniereAdresse = l.find((e) => e.ip);
-    const pages = l.filter((e) => e.type === "page").length, scores = l.filter((e) => e.type === "score").length;
+    const pages = l.filter((e) => e.type === "page").length;
+    const Q = l.filter((e) => e.type === "questions"), nbQ = Q.reduce((n, e) => n + (e.nb || 0), 0), okQ = Q.reduce((n, e) => n + (e.ok || 0), 0);
     const appareils = new Set(l.map(appareilJournal).filter(Boolean)).size, adresses = new Set(l.map((e) => e.ip).filter(Boolean)).size;
     const nb = (f) => l.filter((e) => dansFiltreJournal(e, f)).length;
     let j = "", h = "";
@@ -3111,12 +3114,13 @@ async function historiqueMembre(m) {
       const jour = jourJournal(v.fin);
       if (jour !== j) { j = jour; h += `<li class="hist-jour">${esc(jour)}</li>`; }
       const ref = v.entrees[v.entrees.length - 1], dur = v.fin - v.debut;
-      const np = v.entrees.filter((e) => e.type === "page").length, ns = v.entrees.filter((e) => e.type === "score").length;
+      const np = v.entrees.filter((e) => e.type === "page").length, vq = v.entrees.filter((e) => e.type === "questions");
+      const nq = vq.reduce((n, e) => n + (e.nb || 0), 0), oq = vq.reduce((n, e) => n + (e.ok || 0), 0);
       const ou = [appareilJournal(ref), lieuJournal(ref), ref.ip].filter(Boolean).join(" · ");
       h += `<li class="hist-visite"><details${recherche || i === 0 ? " open" : ""} data-debut="${v.debut}">
         <summary><span class="hist-chev">${CHEVRON}</span>
           <span class="hist-resume"><b>${heureJournal(v.debut)}${dur >= 60000 ? " – " + heureJournal(v.fin) : ""}</b>
-          <small>${[dur >= 60000 ? dureeJournal(dur) : "", np ? pluriel(np, "page") : "", ns ? pluriel(ns, "score") : ""].filter(Boolean).join(" · ") || pluriel(v.entrees.length, "entrée")}</small>
+          <small>${[dur >= 60000 ? dureeJournal(dur) : "", np ? pluriel(np, "page") : "", nq ? `${pluriel(nq, "question")} (${oq} juste${oq > 1 ? "s" : ""})` : ""].filter(Boolean).join(" · ") || pluriel(v.entrees.length, "entrée")}</small>
           ${ou ? `<small class="hist-ou">${esc(ou)}</small>` : ""}</span></summary>
         <ul class="hist-liste">${v.entrees.map(ligne).join("")}</ul></details></li>`;
     });
@@ -3125,7 +3129,7 @@ async function historiqueMembre(m) {
         <div><b>${dern ? ilYaJournal(dern.le) : "—"}</b><span>dernière activité</span></div>
         <div><b>${toutes.length}${suite ? "+" : ""}</b><span>visites</span></div>
         <div><b>${pages}${suite ? "+" : ""}</b><span>pages vues</span></div>
-        <div><b>${scores}${suite ? "+" : ""}</b><span>scores</span></div>
+        <div><b>${nbQ}${suite ? "+" : ""}</b><span>${nbQ ? `questions · ${Math.round((okQ / nbQ) * 100)} % justes` : "questions"}</span></div>
       </div>
       <p class="sub hist-meta">${appareils ? pluriel(appareils, "appareil") + " · " : ""}${adresses ? pluriel(adresses, "adresse") + " · " : ""}${derniereAdresse ? `dernière : ${esc(derniereAdresse.ip)}${lieuJournal(derniereAdresse) ? " (" + esc(lieuJournal(derniereAdresse)) + ")" : ""} · ` : ""}conservation 90 jours</p>
       <div class="hist-outils">
@@ -3151,8 +3155,8 @@ async function historiqueMembre(m) {
       });
       x.querySelector("[data-csv]")?.addEventListener("click", () => {
         const cel = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
-        const lignes = [["Date", "Heure", "Type", "Quoi", "Détail", "Page", "Adresse IP", "Ville", "Pays", "Appareil", "Navigateur", "Système"].map(cel).join(";"),
-          ...liste().map((e) => { const d = new Date(e.le); return [d.toLocaleDateString("fr-FR"), d.toLocaleTimeString("fr-FR"), TYPES_JOURNAL[e.type]?.[0] || e.type, e.quoi, e.detail, e.page, e.ip, e.ville, e.pays, e.app, e.nav, e.os].map(cel).join(";"); })];
+        const lignes = [["Date", "Heure", "Type", "Quoi", "Détail", "Questions manquées", "Page", "Adresse IP", "Ville", "Pays", "Appareil", "Navigateur", "Système"].map(cel).join(";"),
+          ...liste().map((e) => { const d = new Date(e.le); return [d.toLocaleDateString("fr-FR"), d.toLocaleTimeString("fr-FR"), TYPES_JOURNAL[e.type]?.[0] || e.type, e.quoi, e.detail, Array.isArray(e.qs) ? e.qs.join(" | ") : "", e.page, e.ip, e.ville, e.pays, e.app, e.nav, e.os].map(cel).join(";"); })];
         const a = document.createElement("a");
         a.href = URL.createObjectURL(new Blob(["﻿" + lignes.join("\r\n")], { type: "text/csv;charset=utf-8" }));
         a.download = "historique-" + slug(m.nom) + "-" + new Date().toISOString().slice(0, 10) + ".csv";

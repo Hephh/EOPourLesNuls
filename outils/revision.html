@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=65">
+<link rel="stylesheet" href="../style.css?v=66">
 <style>
   /* Révision : « À revoir » (répétition espacée) et « Mes erreurs », toutes sources mélangées */
   .rv-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -82,7 +82,7 @@
 <div id="rv-page"><p class="rv-etat-page">Chargement…</p></div>
 
 <script type="module">
-import * as C from "../compte.js?v=79";
+import * as C from "../compte.js?v=80";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -205,7 +205,7 @@ function valider() {
   corrige = true;
   const juste = it.opts.every((o, k) => o.bonne === choisis.has(k));
   resultats[i] = juste;
-  C.noterReponse(it.outil, it.qid, juste, { ch: it.ch });
+  C.noterReponse(it.outil, it.qid, juste, { ch: it.ch, t: it.q });
   const bil = $("#rv-bilan");
   if (bil) bil.textContent = texteBilan();
   if (VIBRER) navigator.vibrate(juste ? 35 : [70, 50, 70]);

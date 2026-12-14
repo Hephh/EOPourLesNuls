@@ -668,7 +668,7 @@ function terminerCC(temps) {
   s.sj.parts.forEach((pa, n) => {
     if (pa.k !== "qcm") return;
     const sel = s.rep[n + ":o"] || [];
-    try { if (window.Compte && sel.length) window.Compte.noterReponse(ID, pa.q.id, pa.q.o.every((o, k) => !!o[1] === sel.includes(k)), { ch: pa.q.ch }); } catch (e) {}
+    try { if (window.Compte && sel.length) window.Compte.noterReponse(ID, pa.q.id, pa.q.o.every((o, k) => !!o[1] === sel.includes(k)), { ch: pa.q.ch, t: pa.q.q }); } catch (e) {}
   });
   S.cc.push({ id: s.sj.id, d: new Date().toLocaleDateString("fr-FR"), s: Math.round(r.s * 100) / 100, m: r.m });
   S.cc = S.cc.slice(-20);
@@ -843,7 +843,7 @@ function validerQ(it) {
   it.fini = true;
   const ok = juste(it), s = SER[vue];
   s.res[s.i] = ok;
-  try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, ok, { ch: it.q.ch }); } catch (e) {}
+  try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, ok, { ch: it.q.ch, t: it.q.q }); } catch (e) {}
   // sans compte chargé (hors ligne au premier affichage) : le résultat reste dans la série
   vibrer(ok);
   rendreSerie(hote());
@@ -890,7 +890,7 @@ function terminerExam() {
   const s = SER.qcm;
   if (!s || s.bilan) return;
   clearInterval(tExam);
-  s.items.forEach((it, i) => { it.fini = true; s.res[i] = juste(it); try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, s.res[i], { ch: it.q.ch }); } catch (e) {} });
+  s.items.forEach((it, i) => { it.fini = true; s.res[i] = juste(it); try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, s.res[i], { ch: it.q.ch, t: it.q.q }); } catch (e) {} });
   const ok = s.res.filter(Boolean).length;
   S.ex.push({ d: new Date().toLocaleDateString("fr-FR"), s: ok, n: s.items.length });
   S.ex = S.ex.slice(-12);

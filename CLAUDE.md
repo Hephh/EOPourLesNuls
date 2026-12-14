@@ -485,6 +485,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `match /journal/{uid}/entrees/{id}`). compte.js : `journaliser` (connexion Google ou e-mail, ouverture du site une fois par onglet, chaque page
   et vue de l'accueil, chaque score, déconnexion ; rien en mode observation), `lieu()` (IP et ville via ipapi.co, sinon ipwho.is, une fois par
   onglet, sessionStorage `journal-lieu`), `journalMembre(uid)` (50 dernières entrées ; efface celles de plus de 90 jours). Ne jamais retirer la mention.
+  **Historique refait le 14/12/2026** : entrées regroupées en visites (30 min d'écart), résumé, filtres, recherche, pages de 100 (`journalMembre(uid, { avant })` → `{ entrees, suite }`), export CSV, `effacerJournalMembre`.
+  **Questions** (demande : « savoir sur quelles questions ils sont ») : `noterReponse(outil, id, juste, { ch, t })`, `t` = énoncé (champ `q` de la question ; tout nouvel appel doit le passer) ; compte.js `suivreQuestion` met « <page> › <énoncé> » dans `users/{uid}.ou`
+  (affiché dans « En ligne maintenant » : dernière question corrigée) et écrit 45 s après la dernière réponse (ou à la fermeture de la page) une entrée `questions` = `{ quoi: page, nb, ok, qs: énoncés manqués (≤ 10) }` (règles : champs `nb`, `ok`, `qs`, **à republier**).
 - Organisation (Admin ▸ Organisation) : années (ajouter, renommer, monter, verrouiller, supprimer), matières d'une
   année (nom, emoji, nom complet, enseignant), place et visibilité de chaque outil, catégories internes masquées
   (champ `categories` d'un outil dans `outils.js`). Tout est publié dans le document public `site/catalogue`

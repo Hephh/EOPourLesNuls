@@ -366,7 +366,7 @@ function validerQ(it) {
   it.fini = true;
   const ok = juste(it), s = SER[vue];
   s.res[s.i] = ok;
-  try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, ok, { ch: it.q.ch }); } catch (e) {}
+  try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, ok, { ch: it.q.ch, t: it.q.q }); } catch (e) {}
   vibrer(ok);
   rendreSerie(hote());
   try { localStorage.setItem("maitrise:" + ID, String(maitrisePct())); } catch (e) {}
@@ -413,7 +413,7 @@ function terminerExam() {
   const s = SER.qcm;
   if (!s || s.bilan) return;
   clearInterval(tExam);
-  s.items.forEach((it, i) => { it.fini = true; s.res[i] = juste(it); try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, s.res[i], { ch: it.q.ch }); } catch (e) {} });
+  s.items.forEach((it, i) => { it.fini = true; s.res[i] = juste(it); try { if (window.Compte) window.Compte.noterReponse(ID, it.q.id, s.res[i], { ch: it.q.ch, t: it.q.q }); } catch (e) {} });
   const ok = s.res.filter(Boolean).length;
   S.ex.push({ d: new Date().toLocaleDateString("fr-FR"), s: ok, n: s.items.length, a: ANNEE });
   S.ex = S.ex.slice(-12);

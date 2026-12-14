@@ -714,13 +714,13 @@ function lieu() { // adresse IP et ville approximative, une fois par onglet (ser
   })();
   return lieuEnCours;
 }
-async function journaliser(type, quoi, detail) {
+async function journaliser(type, quoi, detail, plus = {}) {
   if (OBS || !fb || !courant) return;
   try {
     const { F, db } = fb, uid = courant.uid, l = await lieu();
     await F.addDoc(F.collection(db, "journal", uid, "entrees"), {
       type, quoi: coupe(quoi, 80), detail: coupe(detail, 160), page: coupe(decodeURIComponent(location.pathname.split("/").pop() || "index.html") + location.hash, 80),
-      le: F.serverTimestamp(), ...l, ...appareil(),
+      le: F.serverTimestamp(), ...l, ...appareil(), ...plus,
     });
   } catch (e) { /* journal facultatif : jamais bloquant */ }
 }
@@ -1305,10 +1305,34 @@ function majRevision(cle, f) {
   pousserRevision(cle, e);
   return e;
 }
-/** À appeler quand une question est corrigée (juste = toutes les bonnes cases, aucune fausse). */
+/* Questions répondues, vues par l'admin (demande du 14/12/2026 : « savoir sur quelles questions ils sont ») : à chaque question corrigée,
+   la page affiche « <page> › <énoncé> » dans « En ligne maintenant » (users/{uid}.ou) ; le décompte est écrit au journal en une entrée
+   « questions » { quoi = page, nb, ok, qs = énoncés manqués } 45 s après la dernière réponse, ou quand la page se ferme. */
+let tallyQ = null, minuteurQ = null, derniereQ = "", derniereQAt = 0;
+function suivreQuestion(juste, texte) {
+  if (OBS || !fb || !courant) return;
+  const t = coupe(String(texte || "").replace(/\s+/g, " ").trim(), 100);
+  if (!tallyQ) tallyQ = { quoi: titrePage(), nb: 0, ok: 0, qs: [] };
+  tallyQ.nb++;
+  if (juste) tallyQ.ok++; else if (t && tallyQ.qs.length < 10 && !tallyQ.qs.includes(t)) tallyQ.qs.push(t);
+  if (t) { derniereQ = ouEnCours().slice(0, 28) + " › " + t; derniereQAt = Date.now(); setTimeout(signalPresence, 800); }
+  clearTimeout(minuteurQ); minuteurQ = setTimeout(viderQuestions, 45000);
+}
+function viderQuestions() {
+  clearTimeout(minuteurQ);
+  const t = tallyQ; tallyQ = null;
+  if (!t || !t.nb) return;
+  journaliser("questions", t.quoi, `${t.nb} question${t.nb > 1 ? "s" : ""} · ${t.ok} juste${t.ok > 1 ? "s" : ""}`, { nb: t.nb, ok: t.ok, qs: t.qs });
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") viderQuestions(); });
+  addEventListener("pagehide", viderQuestions);
+}
+/** À appeler quand une question est corrigée (juste = toutes les bonnes cases, aucune fausse). info.t = énoncé (pour l'admin). */
 export function noterReponse(outil, question, juste, info = {}) {
   outil = String(outil);
   question = String(question);
+  suivreQuestion(juste, info.t);
   return majRevision(outil + "|" + question, (e) => {
     const b = juste ? Math.min(5, (e ? e.b : 0) + 1) : 0;
     return { o: outil, q: question, ch: info.ch || e?.ch || null, b, d: plusJours(juste ? INTERVALLES[b] : 1),
@@ -2414,7 +2438,7 @@ let dernierSignal = 0, dernierOu = "";
 const ouEnCours = () => String(document.title || "").replace(/\s*·\s*EOPour les nuls\s*$/i, "").replace(/^EOPour les nuls$/i, "Accueil").trim().slice(0, 80);
 async function signalPresence() {
   if (!fb || !courant || OBS || document.visibilityState !== "visible") return;
-  const ou = ouEnCours(), depuis = Date.now() - dernierSignal;
+  const page = ouEnCours(), ou = (derniereQ && Date.now() - derniereQAt < 600000 && derniereQ.startsWith(page.slice(0, 28) + " ›") ? derniereQ : page).slice(0, 80), depuis = Date.now() - dernierSignal;
   if (depuis < (ou !== dernierOu ? 20000 : 150000)) return;
   dernierSignal = Date.now(); dernierOu = ou;
   try { await fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { vuLe: fb.F.serverTimestamp(), ou }, { merge: true }); } catch {}

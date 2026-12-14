@@ -197,7 +197,7 @@ function repondre(btn) {
   $('q-score').textContent = sc;
   vibrer(ok);
   /* répétition espacée du site (« À revoir », « Mes erreurs », maîtrise par catégorie) */
-  try { if (window.Compte) window.Compte.noterReponse(ID, id, ok, { ch: q.ch }); } catch (e) {}
+  try { if (window.Compte) window.Compte.noterReponse(ID, id, ok, { ch: q.ch, t: q.q }); } catch (e) {}
   const nx = $('q-next'); nx.textContent = qi + 1 < qs.length ? 'Question suivante' : 'Voir le résultat'; nx.hidden = false;
   nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest', behavior: doux() });
 }
@@ -736,7 +736,7 @@ if (AP) {
       if (e.t !== 'pre') {
         const bon = ok && SE.conf !== 'hasard';
         noter(ok);
-        try { if (window.Compte) window.Compte.noterReponse(ID, q.id, bon, { ch: q.ch }); } catch (x) {}
+        try { if (window.Compte) window.Compte.noterReponse(ID, q.id, bon, { ch: q.ch, t: q.q }); } catch (x) {}
         if (bon) { if (e.b && (e.t === 'rappel' || e.retry || e.diag)) marquerAppris(e.b); if (e.matin) { retirer(S.ap.faibles, e.b); save(); } } else apresErreur(e);
       }
       apEtape(); return;
@@ -744,7 +744,7 @@ if (AP) {
     if (a === 'vf') {
       SE.vfRep = +btn.dataset.v; const q = QUEST[e.q], ok = (SE.vfRep === 1) === e.vrai;
       noter(ok);
-      try { if (window.Compte) window.Compte.noterReponse(ID, q.id, ok, { ch: q.ch }); } catch (x) {}
+      try { if (window.Compte) window.Compte.noterReponse(ID, q.id, ok, { ch: q.ch, t: q.q }); } catch (x) {}
       if (!ok) apresErreur(e); else if (e.matin) { retirer(S.ap.faibles, e.b); save(); }
       apEtape(); return;
     }
@@ -755,7 +755,7 @@ if (AP) {
       e.items.forEach((it) => {
         noter(it.props.every((p, j) => p.vrai === it.sel.includes(j)));
         // chaque proposition jugée compte pour la répétition espacée de sa question
-        it.props.forEach((p, j) => { const juste = p.vrai === it.sel.includes(j), qq = QUEST[p.q]; try { if (window.Compte) window.Compte.noterReponse(ID, qq.id, juste, { ch: qq.ch }); } catch (x) {} if (!juste && qq.b && !S.ap.faibles.includes(qq.b)) S.ap.faibles.push(qq.b); });
+        it.props.forEach((p, j) => { const juste = p.vrai === it.sel.includes(j), qq = QUEST[p.q]; try { if (window.Compte) window.Compte.noterReponse(ID, qq.id, juste, { ch: qq.ch, t: qq.q }); } catch (x) {} if (!juste && qq.b && !S.ap.faibles.includes(qq.b)) S.ap.faibles.push(qq.b); });
       });
       save(); apEtape(); window.scrollTo(0, 0); return;
     }
