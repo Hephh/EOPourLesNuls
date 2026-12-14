@@ -292,7 +292,14 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `crane3d.js` (module ES : Three.js 0.170 depuis jsDelivr, message sans WebGL ; `crane.bin` = 22 os de BodyParts3D simplifiés, CC BY-SA 2.1 Japon ;
   repères `REPERES` en mm, x = gauche du patient ; orbite au doigt, pincement, molette, clavier ; animation du MRP (inspir = flexion) : sphénoïde +8°,
   occiput −4°, temporaux ±6° autour de l'axe jugulaire-apex du rocher, pariétaux ±3° ; limite du modèle rigide : la pointe de la mastoïde descend, contraire
-  au cours, ne jamais l'affirmer à l'écran). `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
+  au cours, ne jamais l'affirmer à l'écran). **Sutures** (14/12/2026 : « comment différencier [les sutures de la légende], passer la souris dessus ne me dit
+  pas le nom », « les os ont l'air gonflés ») : une couleur par suture de la technique, dans l'ordre de la légende (`--sut-1…6` de cranien/style.css,
+  `ordreSutures`, `nomSuture`), os ramenés vers l'ivoire tant que des sutures sont colorées ; entrées `d3.sut` = `[os, os, portion?]`, portion = id de
+  `SUTURES` (om, pj, pb, sp, ssq, pm, psq…) calculée par `classer` (occiput-temporal : pj à moins de 9 mm du processus jugulaire, sinon pb vers l'apex ou om
+  vers l'astérion ; sphénoïde-temporal : sp si |x| < 30 mm, sinon ssq ; pariétal-temporal : pm sous l'astérion + 15 mm, sinon psq) ; rubans de suture
+  construits au chargement. Nom du point, de la suture ou de l'os au survol de la souris (`.c3-survol`) et au toucher. Relief : lumières attachées à la
+  caméra avec leur cible, bords assombris (`onBeforeCompile`), creux ombrés (`o.cav`) ; éclairage plus doux en mode planche. Vues endo et dessus : front
+  en haut de l'écran (convention des atlas). `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
   Tirage (cartes à balayer : droite = Su, gauche = À revoir, toucher = retourner, flèches et espace ; filtre par os ; recto Numéro ou Intitulé
   `cranien-recto` ; reprise des À revoir), 3D, Théorie (chapitres, biseaux, points, orifices, lexique ; `#theorie/lexique/<terme>` filtre le lexique),
   Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; `revision.html`
@@ -307,7 +314,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   « Servier » = illustration Servier Medical Art (CC BY 4.0, `img/servier-profil.webp`, `servier-dessus.webp`, repères `SERVIER` / `SV_T` d'app.js vérifiés
   sur l'image agrandie). Noms reliés par des traits (`svgLegende`) ; planche étroite (< 700 px) : numéros sur l'image et liste dessous. `planches.js`
   (`window.CRANIEN_PL` : repères projetés et place des os) et les images sont générés hors du site par un script Playwright (preset de chaque technique
-  en mode `gravure`, 760 × 500, `projeter`) : toute retouche d'un préréglage `d3` ou d'un repère demande de les régénérer et de refaire le contrôle
+  en mode `gravure`, 760 × 500, `projeter`, zoom forcé à 1 pour les vues endo) : toute retouche d'un préréglage `d3` ou d'un repère demande de les régénérer et de refaire le contrôle
   (aucun nom hors du cadre ni superposé, à 360 et 1280 px). Mode lexique (`cranien-lexique`) : termes de `H.lexique` soulignés une fois par point clé,
   bulle `#cr-def` (feuille en bas sur téléphone).
 - `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par

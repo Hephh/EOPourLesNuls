@@ -66,6 +66,44 @@ export const AXES = {
   par: { nom: "Pariétal : RE/RI", seg: [prolonger(R["pop-d"], R["pfp-d"], 0.12), prolonger(R["pop-g"], R["pfp-g"], 0.12)], c: "--ax-par" },
 };
 
+/* sutures : nom selon la paire d'os, et, pour trois paires, selon la portion (position du sommet sur le crâne).
+   Occiput / temporal : autour de l'apophyse jugulaire = pétro-jugulaire ; vers l'apex du rocher = pétro-basilaire ; vers l'astérion = occipito-mastoïdienne.
+   Sphénoïde / temporal : partie médiale (rocher, |x| < 30 mm) = sphéno-pétreuse ; partie latérale = sphéno-squameuse.
+   Pariétal / temporal : en arrière de l'incisure pariétale (z < astérion + 15 mm) = pariéto-mastoïdienne ; devant = pariéto-squameuse. */
+export const SUTURES = { ssb: "SSB", lambdoide: "Suture lambdoïde", om: "Suture occipito-mastoïdienne", pj: "Suture pétro-jugulaire", pb: "Suture pétro-basilaire",
+  ssq: "Suture sphéno-squameuse", sp: "Suture sphéno-pétreuse", psq: "Suture pariéto-squameuse", pm: "Suture pariéto-mastoïdienne", cor: "Suture coronale",
+  sag: "Suture sagittale", fs: "Suture fronto-sphénoïdale", spa: "Suture sphéno-pariétale", fe: "Suture fronto-ethmoïdale", se: "Suture sphéno-ethmoïdale",
+  fz: "Suture fronto-zygomatique", sz: "Suture sphéno-zygomatique", tz: "Suture temporo-zygomatique", fn: "Suture fronto-nasale", fm: "Suture fronto-maxillaire" };
+const ID_SUT = Object.keys(SUTURES);
+const PAIRE_SUT = { "occipital|sphenoide": ["ssb"], "occipital|parietal": ["lambdoide"], "occipital|temporal": ["om", "pj", "pb"], "sphenoide|temporal": ["ssq", "sp"],
+  "parietal|temporal": ["psq", "pm"], "frontal|parietal": ["cor"], "parietal|parietal": ["sag"], "frontal|sphenoide": ["fs"], "parietal|sphenoide": ["spa"],
+  "ethmoide|frontal": ["fe"], "ethmoide|sphenoide": ["se"], "frontal|zygomatique": ["fz"], "sphenoide|zygomatique": ["sz"], "temporal|zygomatique": ["tz"],
+  "frontal|nasal": ["fn"], "frontal|maxillaire": ["fm"] };
+const baseOs = (k) => k.replace(/-(d|g)$/, "");
+const clePaire = (a, b) => [baseOs(a), baseOs(b)].sort().join("|");
+export const sousSutures = (a, b) => PAIRE_SUT[clePaire(a, b)] || [];
+function classer(a, b, x, y, z) {
+  const l = sousSutures(a, b);
+  if (l.length < 2) return l[0] || null;
+  const c = x < 0 ? "d" : "g", d3 = (p) => [x - p[0], y - p[1], z - p[2]], pr = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+  if (l[0] === "om") {
+    const J = REPERES["jugulaire-" + c], v = d3(J);
+    if (Math.hypot(...v) < 9) return "pj";
+    const A = REPERES["apex-" + c], S = REPERES["asterion-" + c], ua = d3(J).map((_, i) => A[i] - J[i]), us = ua.map((_, i) => S[i] - J[i]);
+    return pr(v, ua) / Math.hypot(...ua) > pr(v, us) / Math.hypot(...us) ? "pb" : "om";
+  }
+  if (l[0] === "ssq") return Math.abs(x) < 30 ? "sp" : "ssq";
+  return z < REPERES["asterion-" + c][2] + 15 ? "pm" : "psq";
+}
+export const nomSuture = (id) => SUTURES[id] || "";
+export const NB_COUL_SUT = 6;
+/* portions de suture d'une liste [os, os, portion?], dans l'ordre de la légende (couleur i = --sut-(i+1)) */
+export function ordreSutures(l) {
+  const o = [];
+  for (const [a, b, id] of l || []) for (const x of id ? [id] : sousSutures(a, b)) if (!o.includes(x)) o.push(x);
+  return o;
+}
+
 /* mouvement de chaque os en inspir MRP (s = +1) : pivot, axe, angle en degrés (amplifié) */
 const sous = (a, b) => a.map((v, i) => v - b[i]);
 const MRP = {
@@ -77,8 +115,9 @@ const MRP = {
   "parietal-g": { p: R["pop-g"], u: sous(R["pfp-g"], R["pop-g"]), a: 3 },
 };
 
-const VUES = { face: [0, 0, 1], "lat-d": [-1, 0.08, 0.02], "lat-g": [1, 0.08, 0.02], dos: [0, 0.05, -1], haut: [0, 1, 0.02], bas: [0, -1, 0.02],
-  "34": [-0.78, 0.4, 0.6], endo: [0, 1, 0.12] };
+/* vues de dessus et endocrâne : caméra un peu en arrière, pour avoir le front en haut de l'écran (comme dans les atlas) */
+const VUES = { face: [0, 0, 1], "lat-d": [-1, 0.08, 0.02], "lat-g": [1, 0.08, 0.02], dos: [0, 0.05, -1], haut: [0, 1, -0.03], bas: [0, -1, 0.02],
+  "34": [-0.78, 0.4, 0.6], endo: [0, 1, -0.12] };
 export const NOMS_VUES = [["face", "Face"], ["lat-d", "Profil droit"], ["lat-g", "Profil gauche"], ["dos", "Arrière"], ["haut", "Dessus"], ["bas", "Dessous"], ["endo", "Endocrâne"]];
 
 let promesseThree = null;
@@ -98,9 +137,9 @@ export async function creerCrane(hote, opts = {}) {
   /* ----- DOM ----- */
   const el = document.createElement("div");
   el.className = "c3";
-  el.innerHTML = `<canvas aria-label="Crâne en 3D : faire glisser pour tourner, pincer ou molette pour zoomer, toucher un os ou un point pour son nom" role="img"></canvas><div class="c3-labs" aria-hidden="true"></div><p class="c3-aide">Glisser pour tourner · pincer pour zoomer · toucher un os</p><div class="c3-phase" hidden></div><p class="c3-info" aria-live="polite" hidden></p>`;
+  el.innerHTML = `<canvas aria-label="Crâne en 3D : faire glisser pour tourner, pincer ou molette pour zoomer, toucher un os ou un point pour son nom" role="img"></canvas><div class="c3-labs" aria-hidden="true"></div><p class="c3-aide">Glisser pour tourner · pincer pour zoomer · toucher un os</p><div class="c3-phase" hidden></div><p class="c3-info" aria-live="polite" hidden></p><div class="c3-survol" hidden></div>`;
   hote.append(el);
-  const cv = el.querySelector("canvas"), labs = el.querySelector(".c3-labs"), info = el.querySelector(".c3-info"), aide = el.querySelector(".c3-aide"), phaseEl = el.querySelector(".c3-phase");
+  const cv = el.querySelector("canvas"), labs = el.querySelector(".c3-labs"), info = el.querySelector(".c3-info"), aide = el.querySelector(".c3-aide"), phaseEl = el.querySelector(".c3-phase"), survol = el.querySelector(".c3-survol");
 
   const rendu = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "low-power" });
   rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -108,10 +147,22 @@ export async function creerCrane(hote, opts = {}) {
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(30, 1, 5, 3000);
   scene.add(cam);
-  const hemi = new T.HemisphereLight(0xffffff, 0x8a7f70, 1.5); scene.add(hemi);
-  const lum = new T.DirectionalLight(0xffffff, 1.7); lum.position.set(0.4, 0.8, 1); cam.add(lum);
+  // lumière d'ambiance faible, lumière principale venue d'en haut à gauche, contre-jour doux : le relief de l'os se lit (sinon aspect « gonflé »)
+  const hemi = new T.HemisphereLight(0xfffaf0, 0x4a4038, 0.6); scene.add(hemi);
+  // lumières attachées à la caméra, cible comprise (sinon elles éclairent dans l'axe de la vue et aplatissent tout)
+  const lum = new T.DirectionalLight(0xffffff, 2.8); lum.position.set(-0.7, 0.9, 0.3); cam.add(lum, lum.target); lum.target.position.set(0, 0, -1);
+  const lum2 = new T.DirectionalLight(0xdfe8ff, 0.6); lum2.position.set(0.9, -0.3, 0.2); cam.add(lum2, lum2.target); lum2.target.position.set(0, 0, -1);
 
   /* ----- maillages ----- */
+  // matériau de l'os : bords assombris selon l'angle de vue, pour lire les volumes et les creux
+  const matOs = () => {
+    const mt = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0, side: T.DoubleSide });
+    mt.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader.replace("#include <dithering_fragment>",
+        "#include <dithering_fragment>\n  float bordOs = abs(dot(normalize(normal), normalize(vViewPosition)));\n  gl_FragColor.rgb *= mix(0.5, 1.0, smoothstep(0.0, 0.55, bordOs));");
+    };
+    return mt;
+  };
   const dv = new DataView(donnees), lj = dv.getUint32(4, true);
   const H = JSON.parse(new TextDecoder().decode(new Uint8Array(donnees, 8, lj))), base = 8 + lj, mn = H.min, mx = H.max;
   const os = {}, groupe = new T.Group(); scene.add(groupe);
@@ -123,12 +174,46 @@ export async function creerCrane(hote, opts = {}) {
     g.setIndex(new T.BufferAttribute(new Uint16Array(donnees, base + o.i, o.nt * 3).slice(), 1));
     g.computeVertexNormals(); g.computeBoundingSphere();
     g.setAttribute("color", new T.BufferAttribute(new Float32Array(o.nv * 3), 3));
-    const m = new T.Mesh(g, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, side: T.DoubleSide }));
+    const m = new T.Mesh(g, matOs());
     m.name = o.k; m.matrixAutoUpdate = false;
     groupe.add(m);
     os[o.k] = { m, idx, at: new Uint8Array(donnees, base + o.a, o.nv * 2), nv: o.nv };
   });
   const parIdx = Object.fromEntries(Object.entries(os).map(([k, v]) => [v.idx, k]));
+  for (const [k, o] of Object.entries(os)) {
+    const P = o.m.geometry.attributes.position.array;
+    o.su = new Uint8Array(o.nv).fill(255);
+    for (let v = 0; v < o.nv; v++) {
+      const vo = o.at[v * 2];
+      if (vo === 255 || !parIdx[vo]) continue;
+      const id = classer(k, parIdx[vo], P[v * 3], P[v * 3 + 1], P[v * 3 + 2]);
+      if (id) o.su[v] = ID_SUT.indexOf(id);
+    }
+  }
+
+  /* creux et reliefs : ombrage des creux calculé sur le maillage (sommets voisins au-dessus du plan tangent = creux), pour lire le relief */
+  for (const o of Object.values(os)) {
+    const g = o.m.geometry, P = g.attributes.position.array, Nm = g.attributes.normal.array, ix = g.index.array;
+    const som = new Float32Array(o.nv * 3), nb = new Uint16Array(o.nv), lg = new Float32Array(o.nv);
+    for (let i = 0; i < ix.length; i += 3) for (const [u, v] of [[ix[i], ix[i + 1]], [ix[i + 1], ix[i + 2]], [ix[i + 2], ix[i]]]) for (const [a, b] of [[u, v], [v, u]]) {
+      som[a * 3] += P[b * 3]; som[a * 3 + 1] += P[b * 3 + 1]; som[a * 3 + 2] += P[b * 3 + 2]; nb[a]++;
+      lg[a] += Math.hypot(P[b * 3] - P[a * 3], P[b * 3 + 1] - P[a * 3 + 1], P[b * 3 + 2] - P[a * 3 + 2]);
+    }
+    const cav = new Float32Array(o.nv);
+    for (let v = 0; v < o.nv; v++) {
+      if (!nb[v]) continue;
+      const dx = som[v * 3] / nb[v] - P[v * 3], dy = som[v * 3 + 1] / nb[v] - P[v * 3 + 1], dz = som[v * 3 + 2] / nb[v] - P[v * 3 + 2];
+      cav[v] = (dx * Nm[v * 3] + dy * Nm[v * 3 + 1] + dz * Nm[v * 3 + 2]) / (lg[v] / nb[v] || 1);
+    }
+    // lissage (une passe), puis facteur de luminosité : creux assombris, arêtes légèrement éclaircies
+    const lis = new Float32Array(o.nv), cnt = new Uint16Array(o.nv);
+    for (let i = 0; i < ix.length; i += 3) for (const [a, b] of [[ix[i], ix[i + 1]], [ix[i + 1], ix[i]], [ix[i + 1], ix[i + 2]], [ix[i + 2], ix[i + 1]], [ix[i + 2], ix[i]], [ix[i], ix[i + 2]]]) { lis[a] += cav[b]; cnt[a]++; }
+    o.cav = new Float32Array(o.nv);
+    for (let v = 0; v < o.nv; v++) {
+      const c = (cav[v] + (cnt[v] ? lis[v] / cnt[v] : 0)) / 2;
+      o.cav[v] = Math.min(1.06, Math.max(0.58, 1 - 1.6 * c));
+    }
+  }
 
   /* ----- état ----- */
   const E = { face: false, seul: null, sutures: false, paires: [], pts: [], etiq: true, axes: [], s: 0, anim: false, coupe: null, sel: null, marques: [] };
@@ -137,41 +222,99 @@ export async function creerCrane(hote, opts = {}) {
 
   let couleurs = {};
   const lireCouleurs = () => {
-    const cs = getComputedStyle(el), c = (n, d) => new T.Color((cs.getPropertyValue(n) || "").trim() || d);
+    const cs = getComputedStyle(document.documentElement), c = (n, d) => new T.Color((cs.getPropertyValue(n) || "").trim() || d);
     couleurs = { occipital: c("--os-occipital", "#7f9bd6"), sphenoide: c("--os-sphenoide", "#e0b25a"), temporal: c("--os-temporal", "#6fbf98"),
       parietal: c("--os-parietal", "#c4b2e6"), frontal: c("--os-frontal", "#e8cfb0"), ethmoide: c("--os-ethmoide", "#e39a8f"), face: c("--os-face", "#e6dfd2"),
-      suture: c("--os-suture", "#5b2a22"), sel: c("--os-sel", "#d0312d"), point: c("--os-point", "#1f5fd1"), ok: c("--ok", "#1e8e3e"), ko: c("--ko", "#d0312d") };
+      suture: c("--os-suture", "#5b2a22"), sel: c("--os-sel", "#d0312d"),
+      sut: Array.from({ length: NB_COUL_SUT }, (_, i) => c("--sut-" + (i + 1), "#d0312d")), point: c("--os-point", "#1f5fd1"), ok: c("--ok", "#1e8e3e"), ko: c("--ko", "#d0312d") };
     for (const [k, a] of Object.entries(AXES)) a.col = c(a.c, "#333");
+    if (matsSut) { matsSut.coul.forEach((m, i) => m.color.copy(couleurs.sut[i])); matsSut.fin.color.copy(couleurs.suture); }
   };
   const coulOs = (k) => couleurs[k.replace(/-(d|g)$/, "")] || couleurs.face;
-  const tmp = new T.Color();
+  const tmp = new T.Color(), os0 = new T.Color();
   /* style « planche » : papier, trait d'encre (contour et arêtes), ombres en aplats, sutures de la technique en rouge */
   const PAPIER = new T.Color("#fbf8f1"), ENCRE = new T.Color("#2b2723"), ROUGE = new T.Color("#c0281f");
+  /* sutures choisies : [os, os, portion?] ; une couleur par portion, dans l'ordre de la légende */
+  function selection() {
+    const coul = new Map(), paires = new Set(), ordre = [];
+    for (const [a, b, id] of E.paires) {
+      paires.add(a + "|" + b); paires.add(b + "|" + a);
+      for (const s of id ? [id] : sousSutures(a, b)) {
+        if (!ordre.includes(s)) ordre.push(s);
+        const c = couleurs.sut[ordre.indexOf(s) % NB_COUL_SUT];
+        coul.set(a + "|" + b + "|" + s, c); coul.set(b + "|" + a + "|" + s, c);
+      }
+    }
+    return { coul, paires, ordre };
+  }
+  const net = (w, a, b) => Math.min(1, Math.max(0, (w - a) / (b - a)));
   function peindre() {
-    const sel = new Set(E.paires.map(([a, b]) => a + "|" + b).concat(E.paires.map(([a, b]) => b + "|" + a)));
+    const { coul, ordre } = selection();
     for (const [k, o] of Object.entries(os)) {
-      const base0 = E.gravure ? PAPIER : coulOs(k), col = o.m.geometry.attributes.color.array;
+      // sutures colorées : os ramenés vers l'ivoire, pour qu'aucune suture ne se confonde avec la teinte d'un os
+      const base0 = E.gravure ? PAPIER : ordre.length ? os0.copy(coulOs(k)).lerp(couleurs.face, 0.7) : coulOs(k), col = o.m.geometry.attributes.color.array;
       for (let v = 0; v < o.nv; v++) {
         tmp.copy(base0);
         const vo = o.at[v * 2], w = o.at[v * 2 + 1] / 255;
-        if (vo !== 255) {
-          const voisin = parIdx[vo];
-          if (E.gravure) { /* traits des sutures : rubans (gravure) */ }
-          else if (sel.has(k + "|" + voisin)) tmp.lerp(couleurs.sel, Math.min(1, w * 1.7));
-          else if (E.sutures && visible(voisin)) tmp.lerp(couleurs.suture, Math.min(0.85, w * 1.2));
+        if (vo !== 255 && !E.gravure) {   // léger halo de la couleur de la suture, sous le trait net
+          const c = visible(parIdx[vo]) && coul.get(k + "|" + parIdx[vo] + "|" + ID_SUT[o.su[v]]);
+          if (c) tmp.lerp(c, 0.3 * net(w, 0.35, 0.7));
         }
         if (E.sel && (E.sel === k || (Array.isArray(E.sel) && E.sel.includes(k)))) tmp.lerp(couleurs.sel, 0.22);
+        if (!E.gravure) tmp.multiplyScalar(o.cav[v]);
         col[v * 3] = tmp.r; col[v * 3 + 1] = tmp.g; col[v * 3 + 2] = tmp.b;
       }
       o.m.geometry.attributes.color.needsUpdate = true;
       o.m.visible = visible(k);
     }
-    if (grav) for (const [cle, r] of Object.entries(grav.rubans)) {
-      const [a, v] = cle.split("|"), rouge = sel.has(cle);
-      r.visible = E.gravure && visible(a) && visible(v) && (rouge || E.sutures);
-      r.material = rouge ? grav.rouge : grav.encre; r.geometry = rouge ? r.userData.r : r.userData.e;
+    /* traits des sutures : couleur de la légende pour celles de la technique, trait fin pour les autres (« Sutures »), rouge et encre en planche */
+    for (const [cle, r] of Object.entries(rubans)) {
+      const [a, v] = cle.split("|"), c = coul.get(cle), i = c ? ordre.indexOf(cle.split("|")[2]) % NB_COUL_SUT : -1;
+      r.visible = visible(a) && visible(v) && (!!c || E.sutures);
+      if (!r.visible) continue;
+      if (E.gravure) { r.material = c ? grav.rouge : grav.encre; r.geometry = c ? r.userData.r : r.userData.e; }
+      else { r.material = c ? matsSut.coul[i] : matsSut.fin; r.geometry = c ? r.userData.c : r.userData.e; }
     }
     demander();
+  }
+
+  /* rubans des sutures : arêtes du maillage dont les deux sommets touchent le même os voisin, posés sur la surface ;
+     un groupe par os, os voisin et portion (clé « os|voisin|portion ») ; trois largeurs : fin (e), planche (r), couleur (c) */
+  const decal = { polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 };
+  const matsSut = { coul: [], fin: new T.MeshBasicMaterial({ color: 0x5b2a22, ...decal }) };
+  for (let i = 0; i < NB_COUL_SUT; i++) matsSut.coul.push(new T.MeshBasicMaterial({ color: 0xd0312d, ...decal }));
+  const rubans = {};
+  {
+    const P = new T.Vector3(), Q = new T.Vector3(), N = new T.Vector3(), S = new T.Vector3(), D = new T.Vector3();
+    // ruban de demi-largeur hw (mm) sur l'arête PQ, à 0,25 mm au-dessus de la surface, face avant vers l'extérieur de l'os
+    const ruban = (l, hw) => {
+      const c = [[P, -hw], [P, hw], [Q, hw], [Q, -hw]].map(([x, e]) => x.clone().addScaledVector(N, 0.25).addScaledVector(S, e));
+      const sens = D.subVectors(c[1], c[0]).cross(S.clone().subVectors(c[2], c[0])).dot(N) >= 0;
+      for (const v of sens ? [c[0], c[1], c[2], c[0], c[2], c[3]] : [c[0], c[2], c[1], c[0], c[3], c[2]]) l.push(v.x, v.y, v.z);
+    };
+    const geo = (a) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(a, 3)); return g; };
+    for (const [k, o] of Object.entries(os)) {
+      const pos = o.m.geometry.attributes.position, nor = o.m.geometry.attributes.normal, ix = o.m.geometry.index.array, vu = new Set(), groupes = {};
+      const ok = (v, min) => o.at[v * 2] !== 255 && o.at[v * 2 + 1] > min;
+      for (let i = 0; i < ix.length; i += 3) for (const [u, v] of [[ix[i], ix[i + 1]], [ix[i + 1], ix[i + 2]], [ix[i + 2], ix[i]]]) {
+        if (!ok(u, 150) || !ok(v, 150) || o.at[u * 2] !== o.at[v * 2] || !parIdx[o.at[u * 2]]) continue;
+        const c = u < v ? u + "," + v : v + "," + u;
+        if (vu.has(c)) continue; vu.add(c);
+        const cle = k + "|" + parIdx[o.at[u * 2]] + "|" + (o.su[u] === 255 ? "" : ID_SUT[o.su[u]]);
+        const l = groupes[cle] = groupes[cle] || { e: [], r: [], c: [] };
+        P.fromBufferAttribute(pos, u); Q.fromBufferAttribute(pos, v);
+        N.fromBufferAttribute(nor, u).add(D.fromBufferAttribute(nor, v)).normalize();
+        S.subVectors(Q, P).cross(N).normalize();
+        if (ok(u, 205) && ok(v, 205)) ruban(l.e, 0.28);
+        ruban(l.r, 0.55); ruban(l.c, 0.8);
+      }
+      for (const [cle, l] of Object.entries(groupes)) {
+        const r = new T.Mesh(geo(l.e), matsSut.fin);
+        r.userData = { e: r.geometry, r: geo(l.r), c: geo(l.c) };
+        r.matrixAutoUpdate = false; r.renderOrder = 2; r.visible = false;
+        o.m.add(r); rubans[cle] = r;
+      }
+    }
   }
 
   let grav = null;
@@ -195,40 +338,12 @@ export async function creerCrane(hote, opts = {}) {
         c.matrixAutoUpdate = l.matrixAutoUpdate = false;
         o.m.add(c, l); grav.extra.push(c, l); o.std = o.m.material;
       }
-      /* sutures : arêtes du maillage dont les deux sommets touchent le même os voisin, en rubans posés sur la surface */
-      grav.rouge = new T.MeshBasicMaterial({ color: ROUGE, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      grav.encre = new T.MeshBasicMaterial({ color: ENCRE, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
-      grav.rubans = {};
-      const P = new T.Vector3(), Q = new T.Vector3(), N = new T.Vector3(), S = new T.Vector3(), D = new T.Vector3();
-      // ruban de demi-largeur hw (mm) sur l'arête PQ, à 0,25 mm au-dessus de la surface, face avant vers l'extérieur de l'os
-      const ruban = (l, hw) => {
-        const c = [[P, -hw], [P, hw], [Q, hw], [Q, -hw]].map(([x, e]) => x.clone().addScaledVector(N, 0.25).addScaledVector(S, e));
-        const sens = D.subVectors(c[1], c[0]).cross(S.clone().subVectors(c[2], c[0])).dot(N) >= 0;
-        for (const v of sens ? [c[0], c[1], c[2], c[0], c[2], c[3]] : [c[0], c[2], c[1], c[0], c[3], c[2]]) l.push(v.x, v.y, v.z);
-      };
-      for (const [k, o] of Object.entries(os)) {
-        const pos = o.m.geometry.attributes.position, nor = o.m.geometry.attributes.normal, ix = o.m.geometry.index.array, vu = new Set(), parV = {};
-        const ok = (v, min) => o.at[v * 2] !== 255 && o.at[v * 2 + 1] > min;
-        for (let i = 0; i < ix.length; i += 3) for (const [u, v] of [[ix[i], ix[i + 1]], [ix[i + 1], ix[i + 2]], [ix[i + 2], ix[i]]]) {
-          if (!ok(u, 150) || !ok(v, 150) || o.at[u * 2] !== o.at[v * 2]) continue;
-          const c = u < v ? u + "," + v : v + "," + u;
-          if (vu.has(c)) continue; vu.add(c);
-          const l = parV[o.at[u * 2]] = parV[o.at[u * 2]] || { e: [], r: [] };
-          P.fromBufferAttribute(pos, u); Q.fromBufferAttribute(pos, v);
-          N.fromBufferAttribute(nor, u).add(D.fromBufferAttribute(nor, v)).normalize();
-          S.subVectors(Q, P).cross(N).normalize();
-          if (ok(u, 205) && ok(v, 205)) ruban(l.e, 0.28);
-          ruban(l.r, 0.55);
-        }
-        for (const [vi, l] of Object.entries(parV)) {
-          const geo = (a) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(a, 3)); return g; };
-          const r = new T.Mesh(geo(l.e), grav.encre); r.userData = { e: r.geometry, r: geo(l.r) };
-          r.matrixAutoUpdate = false; r.renderOrder = 2; r.visible = false;
-          o.m.add(r); grav.rubans[k + "|" + parIdx[vi]] = r;
-        }
-      }
+      grav.rouge = new T.MeshBasicMaterial({ color: ROUGE, ...decal });
+      grav.encre = new T.MeshBasicMaterial({ color: ENCRE, ...decal });
     }
     for (const o of Object.values(os)) if (grav) o.m.material = b ? grav.toon : o.std;
+    // planche : lumière plus douce (sinon les aplats du dessin virent au blanc)
+    hemi.intensity = b ? 1.1 : 0.6; lum.intensity = b ? 1.5 : 2.8; lum2.intensity = b ? 0.2 : 0.6;
     majContour();
     peindre();
   }
@@ -372,6 +487,26 @@ export async function creerCrane(hote, opts = {}) {
     if (pointeurs.size === 0) appui = null;
   };
   cv.addEventListener("pointerup", fin);
+  /* survol à la souris : nom du point, de la suture ou de l'os sous le pointeur */
+  let survolAttente = 0, survolPos = null;
+  const cacherSurvol = () => { survol.hidden = true; survolPos = null; };
+  cv.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse" || pointeurs.size || rappel) { if (!survol.hidden) cacherSurvol(); return; }
+    survolPos = posPx(e);
+    if (survolAttente) return;
+    survolAttente = requestAnimationFrame(() => {
+      survolAttente = 0;
+      if (!survolPos) return;
+      const nom = nomSous(viser(survolPos));
+      survol.hidden = !nom;
+      if (!nom) return;
+      survol.textContent = nom;
+      const w = survol.offsetWidth, x = Math.min(survolPos[0] + 14, largeur - w - 6), y = survolPos[1] + 18 + survol.offsetHeight > hauteur ? survolPos[1] - survol.offsetHeight - 10 : survolPos[1] + 18;
+      survol.style.transform = `translate(${Math.round(Math.max(6, x))}px,${Math.round(y)}px)`;
+    });
+  });
+  cv.addEventListener("pointerleave", cacherSurvol);
+  cv.addEventListener("pointerdown", cacherSurvol);
   cv.addEventListener("pointercancel", fin);
   cv.addEventListener("wheel", (e) => { e.preventDefault(); sph.r *= Math.pow(1.0015, e.deltaY); poserCam(); aide.classList.add("vu"); }, { passive: false });
   cv.addEventListener("dblclick", () => vue(depart.vue, depart.zoom));
@@ -392,12 +527,29 @@ export async function creerCrane(hote, opts = {}) {
     const hits = rc.intersectObjects(cibles, false).filter((h) => E.coupe == null || h.point.y <= E.coupe + 0.01);
     const pt = hits.find((h) => h.object.name.startsWith("pt:"));
     const osHit = hits.find((h) => !h.object.name.startsWith("pt:"));
-    return { point: pt && (!osHit || pt.distance < osHit.distance + 6) ? pt.object.name.slice(3) : null, os: osHit ? osHit.object.name : null, pos: osHit ? osHit.point.toArray() : null };
+    return { point: pt && (!osHit || pt.distance < osHit.distance + 6) ? pt.object.name.slice(3) : null, os: osHit ? osHit.object.name : null, pos: osHit ? osHit.point.toArray() : null,
+      sut: osHit ? sutureSous(osHit) : null };
   }
+  /* suture sous le pointeur : sommet du triangle touché le plus proche d'un os voisin visible */
+  function sutureSous(h) {
+    const o = os[h.object.name];
+    if (!o || !h.face) return null;
+    let best = null;
+    for (const v of [h.face.a, h.face.b, h.face.c]) {
+      const vo = o.at[v * 2], w = o.at[v * 2 + 1];
+      if (vo === 255 || w < 90 || !parIdx[vo] || !visible(parIdx[vo]) || (best && w <= best.w)) continue;
+      best = { w, voisin: parIdx[vo], id: o.su[v] === 255 ? null : ID_SUT[o.su[v]] };
+    }
+    if (!best) return null;
+    const nom = best.id ? SUTURES[best.id] : "Suture entre " + (NOMS_OS[h.object.name] || h.object.name) + " et " + (NOMS_OS[best.voisin] || best.voisin);
+    return { id: best.id, nom, entre: [h.object.name, best.voisin] };
+  }
+  const nomSous = (h) => (h.point ? nomRepere(h.point) : h.sut ? h.sut.nom : h.os ? NOMS_OS[h.os] || h.os : "");
   function toucher(px) {
     const h = viser(px);
     if (rappel) { rappel(h); return; }
     if (h.point) montrerInfo(nomRepere(h.point), opts.defPoint ? opts.defPoint(h.point) : "");
+    else if (h.sut) { if (E.sel) { E.sel = null; peindre(); } montrerInfo(h.sut.nom, "entre " + h.sut.entre.map((k) => NOMS_OS[k] || k).join(" et ")); }
     else if (h.os) { E.sel = E.sel === h.os ? null : h.os; peindre(); montrerInfo(E.sel ? NOMS_OS[h.os] || h.os : "", ""); }
     else { if (E.sel) { E.sel = null; peindre(); } montrerInfo("", ""); }
   }
@@ -430,7 +582,7 @@ export async function creerCrane(hote, opts = {}) {
           const dist = cam.position.distanceTo(p.m.position);
           rc.set(cam.position, v3.copy(p.m.position).sub(cam.position).normalize());
           const h = rc.intersectObjects(Object.values(os).filter((o) => o.m.visible).map((o) => o.m), false).find((q) => E.coupe == null || q.point.y <= E.coupe + 0.01);
-          p.cache = !!(h && h.distance < dist - 3);
+          p.cache = !!(h && h.distance < dist - 6);
         }
         placerEtiquettes(false);
       }, 160);

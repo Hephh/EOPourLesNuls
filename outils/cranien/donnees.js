@@ -111,7 +111,7 @@ window.CRANIEN = (() => {
       rotation: ["Temporal maintenu en RE (mastoïde en dedans, en arrière et en haut).", "Pariétal tracté vers le haut, le dedans et l'arrière."],
       inspi: ["Temporal en RE : position d'inspir MRP (flexion de la SSB).", "Expir MRP : RI."],
       rem: ["Face endocrânienne de l'angle postéro-inférieur du pariétal : sillon du sinus sigmoïde. Astérion est donc une zone fondamentale du drainage des sinus veineux du crâne.", "Même fiche que la libération mastoïde/pariétal (25) dans le Prezi."],
-      d3: { vue: "lat-d", zoom: 1.5, sut: [["occipital", "parietal-d"], ["parietal-d", "temporal-d"], ["occipital", "temporal-d"]], pts: ["asterion-d", "pop-d", "csm-d", "mastoide-d"], axes: ["tmp"] },
+      d3: { vue: "lat-d", zoom: 1.5, sut: [["occipital", "parietal-d"], ["parietal-d", "temporal-d", "pm"], ["occipital", "temporal-d", "om"]], pts: ["asterion-d", "pop-d", "csm-d", "mastoide-d"], axes: ["tmp"] },
     },
     {
       n: 21, g: "occiput", titre: "Étalement de la base (X)", court: "Étalement de la base", video: true,
@@ -166,7 +166,7 @@ window.CRANIEN = (() => {
       },
       rotation: ["Écaille temporale décollée par la supination de la main temporale ; pariétal tracté vers le haut.", MV.tmp],
       inspi: ["Inspir MRP : temporal et pariétal en RE.", "Expir MRP : RI."],
-      d3: { vue: "lat-d", sut: [["parietal-d", "temporal-d"]], pts: ["pterion-d", "asterion-d"] },
+      d3: { vue: "lat-d", sut: [["parietal-d", "temporal-d", "psq"]], pts: ["pterion-d", "asterion-d"] },
     },
     {
       n: 25, g: "temporal", titre: "Libération mastoïde/pariétal", court: "Mastoïde/pariétal", video: true,
@@ -181,7 +181,7 @@ window.CRANIEN = (() => {
       rotation: ["Temporal maintenu en RE.", "Pariétal tracté vers le haut, le dedans et l'arrière."],
       inspi: ["Temporal en RE : position d'inspir MRP.", "Expir MRP : RI."],
       rem: ["Même fiche que la libération d'Astérion (20) dans le Prezi (« Pariéto-mastoïdienne / Asterion »).", "Sillon du sinus sigmoïde à la face endocrânienne de l'angle postéro-inférieur du pariétal."],
-      d3: { vue: "lat-d", zoom: 1.5, sut: [["parietal-d", "temporal-d"]], pts: ["asterion-d", "mastoide-d"], axes: ["tmp"] },
+      d3: { vue: "lat-d", zoom: 1.5, sut: [["parietal-d", "temporal-d", "pm"]], pts: ["asterion-d", "mastoide-d"], axes: ["tmp"] },
     },
     {
       n: 26, g: "temporal", titre: "Libération suture occipito-mastoïdienne (verticale et horizontale)", court: "Occipito-mastoïdienne", video: true,
@@ -201,7 +201,7 @@ window.CRANIEN = (() => {
       },
       rotation: [MV.tmp, MV.occ],
       inspi: IN.tmp,
-      d3: { vue: "lat-d", zoom: 1.4, sut: [["occipital", "temporal-d"]], pts: ["asterion-d", "csm-d", "jug-temporal-d"] },
+      d3: { vue: "lat-d", zoom: 1.4, sut: [["occipital", "temporal-d", "om"]], pts: ["asterion-d", "csm-d", "jug-temporal-d"] },
     },
     {
       n: 27, g: "temporal", titre: "Libération du foramen jugulaire (TDP)", court: "Foramen jugulaire (TDP)", video: true,
@@ -215,7 +215,7 @@ window.CRANIEN = (() => {
       inspi: IN.tmp,
       rem: ["Whiplash : dysfonctions crânio-sacrées OM / TDP citées dans le polycopié."],
       manque: "Prise et réalisation non décrites dans le Prezi ni dans les polycopiés : démonstration du TD.",
-      d3: { vue: "bas", zoom: 1.4, sut: [["occipital", "temporal-d"]], pts: ["jugulaire-d", "csm-d", "apex-d", "basion"] },
+      d3: { vue: "bas", zoom: 1.4, sut: [["occipital", "temporal-d", "pj"]], pts: ["jugulaire-d", "csm-d", "apex-d", "basion"] },
     },
     {
       n: 28, g: "temporal", titre: "Libération suture pétro-jugulaire", court: "Pétro-jugulaire", video: true,
@@ -230,7 +230,7 @@ window.CRANIEN = (() => {
       rotation: ["RA/RP autour du CAE ; bascules médiale et latérale.", MV.tmp],
       inspi: IN.tmp,
       rem: ["Une seule vidéo de l'école pour la pétro-jugulaire et la pétro-basilaire."],
-      d3: { vue: "bas", zoom: 1.4, sut: [["occipital", "temporal-d"]], pts: ["jug-temporal-d", "cae-d"], axes: ["ra"] },
+      d3: { vue: "bas", zoom: 1.4, sut: [["occipital", "temporal-d", "pj"]], pts: ["jug-temporal-d", "cae-d"], axes: ["ra"] },
     },
     {
       n: 29, g: "temporal", titre: "Libération suture pétro-basilaire", court: "Pétro-basilaire", video: true,
@@ -245,7 +245,7 @@ window.CRANIEN = (() => {
       rotation: ["En flexion, l'apophyse basilaire s'élève et amène le temporal en RE par cette suture.", MV.tmp],
       inspi: IN.tmp,
       rem: ["Une seule vidéo de l'école pour la pétro-jugulaire et la pétro-basilaire."],
-      d3: { vue: "endo", sut: [["occipital", "temporal-d"]], pts: ["apex-d", "basion", "ssb"] },
+      d3: { vue: "endo", zoom: 1.6, sut: [["occipital", "temporal-d", "pb"]], pts: ["apex-d", "basion", "ssb"] },
     },
     {
       n: 30, g: "sphenoide", titre: "Diagnostic et traitement Flexion/Extension", court: "F/E du sphénoïde",
@@ -288,7 +288,7 @@ window.CRANIEN = (() => {
       },
       rotation: ["Grande aile en flexion/RE : en avant, légèrement en bas et en dehors.", MV.tmp],
       inspi: ["Inspir MRP : grande aile et temporal en RE (l'axe SS-CSM se déplace en bas, en avant et en dehors).", "Expir MRP : RI."],
-      d3: { vue: "lat-d", zoom: 1.4, sut: [["sphenoide", "temporal-d"]], pts: ["ss-d", "pterion-d", "cae-d"] },
+      d3: { vue: "lat-d", zoom: 1.4, sut: [["sphenoide", "temporal-d", "ssq"]], pts: ["ss-d", "pterion-d", "cae-d"] },
     },
     {
       n: 32, g: "sphenoide", titre: "Libération sphéno-pétro-basilaire", court: "Sphéno-pétro-basilaire", video: true,
@@ -304,7 +304,7 @@ window.CRANIEN = (() => {
       rotation: ["Sphénoïde maintenu en avant, temporal tracté vers l'arrière et le dehors dans l'axe du rocher.", MV.tmp],
       inspi: ["Inspir MRP : flexion du sphénoïde, RE du temporal.", "Expir MRP : extension, RI."],
       rem: ["Le VI passe sous le ligament de Grüber, sur l'apex du rocher (syndrome de Gradenigo, pointe du rocher : V + VI)."],
-      d3: { vue: "endo", sut: [["sphenoide", "temporal-d"], ["occipital", "temporal-d"], ["occipital", "sphenoide"]], pts: ["apex-d", "selle", "ssb"] },
+      d3: { vue: "endo", zoom: 1.6, sut: [["sphenoide", "temporal-d", "sp"], ["occipital", "temporal-d", "pb"], ["occipital", "sphenoide"]], pts: ["apex-d", "selle", "ssb"] },
     },
     {
       n: 33, g: "sphenoide", titre: "Libération fente sphénoïdale (petite aile/grande aile)", court: "Fente sphénoïdale", video: true,
@@ -335,7 +335,7 @@ window.CRANIEN = (() => {
       rotation: ["Grande aile, pariétal et temporal en RE (angle antéro-inférieur du pariétal en dehors et en avant)."],
       inspi: ["Inspir MRP : RE de la grande aile, du pariétal et du temporal.", "Expir MRP : RI."],
       v: ["Variante sphéno-pariétale : le Prezi indique « appuyer légèrement sur le pariétal » dans la partie Sphénoïde et « sur le sphénoïde » dans la partie Pariétal."],
-      d3: { vue: "lat-d", zoom: 1.5, sut: [["sphenoide", "parietal-d"], ["frontal", "sphenoide"], ["frontal", "parietal-d"], ["sphenoide", "temporal-d"], ["parietal-d", "temporal-d"]], pts: ["pterion-d", "ss-d"] },
+      d3: { vue: "lat-d", zoom: 1.5, sut: [["sphenoide", "parietal-d"], ["frontal", "sphenoide"], ["frontal", "parietal-d"], ["sphenoide", "temporal-d", "ssq"], ["parietal-d", "temporal-d", "psq"]], pts: ["pterion-d", "ss-d"] },
     },
   ];
   H.techniques.forEach((t) => (t.id = String(t.n)));

@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=4", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=5", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -584,7 +584,13 @@
   const NOM_SUT = { "occipital|parietal": "lambdoïde", "occipital|temporal": "occipito-mastoïdienne, pétro-jugulaire et pétro-basilaire", "occipital|sphenoide": "SSB",
     "parietal|temporal": "pariéto-squameuse et pariéto-mastoïdienne", "sphenoide|temporal": "sphéno-squameuse et sphéno-pétreuse", "frontal|sphenoide": "fronto-sphénoïdale",
     "frontal|parietal": "coronale", "parietal|sphenoide": "sphéno-pariétale", "parietal|parietal": "sagittale" };
-  const nomSut = ([a, b]) => NOM_SUT[[base(a), base(b)].sort().join("|")] || a + " / " + b;
+  const NOM_PORTION = { om: "occipito-mastoïdienne", pj: "pétro-jugulaire", pb: "pétro-basilaire", ssq: "sphéno-squameuse", sp: "sphéno-pétreuse",
+    psq: "pariéto-squameuse", pm: "pariéto-mastoïdienne" };
+  const nomSut = ([a, b, id]) => NOM_PORTION[id] || NOM_SUT[[base(a), base(b)].sort().join("|")] || a + " / " + b;
+  /* légende des sutures de la 3D : une couleur par portion, comme sur le crâne (couleur i = --sut-(i+1)) */
+  const legSutures = (l) => M3
+    ? M3.ordreSutures(l).map((id, i) => `<li><i class="sut-c" style="background:var(--sut-${i % M3.NB_COUL_SUT + 1})"></i>${esc(maj(M3.nomSuture(id).replace(/^Suture /, "")))}</li>`).join("")
+    : [...new Set(l.map(nomSut))].map((s) => `<li><i class="sel"></i>${esc(maj(s))}</li>`).join("");
   const OS_LEG = [["occipital", "Occiput", ["occipital"]], ["sphenoide", "Sphénoïde", ["sphenoide"]], ["temporal", "Temporaux", ["temporal-d", "temporal-g"]],
     ["parietal", "Pariétaux", ["parietal-d", "parietal-g"]], ["frontal", "Frontal", ["frontal"]], ["ethmoide", "Ethmoïde", ["ethmoide"]]];
   const NOMS_VUES = [["face", "Face"], ["lat-d", "Profil droit"], ["lat-g", "Profil gauche"], ["dos", "Arrière"], ["haut", "Dessus"], ["bas", "Dessous"], ["endo", "Endocrâne"], ["34", "Trois quarts"]];
@@ -603,7 +609,7 @@
   function panneau3d(t, pt) {
     if (t) {
       const d = t.d3 || {};
-      return `${d.sut && d.sut.length ? `<div class="c3-bloc"><p class="c3-t">Sutures en rouge</p><ul class="c3-leg">${[...new Set(d.sut.map(nomSut))].map((s) => `<li><i class="sel"></i>${esc(maj(s))}</li>`).join("")}</ul></div>` : ""}
+      return `${d.sut && d.sut.length ? `<div class="c3-bloc"><p class="c3-t">Sutures</p><ul class="c3-leg">${legSutures(d.sut)}</ul></div>` : ""}
         ${d.pts && d.pts.length ? `<div class="c3-bloc"><p class="c3-t">Points</p><p class="c3-liste">${d.pts.map((k) => esc(M3 ? M3.nomRepere(k) : k)).join(" · ")}</p></div>` : ""}
         ${d.axes && d.axes.length ? `<div class="c3-bloc"><p class="c3-t">Axes</p>${legAxes(d.axes)}</div>` : ""}
         ${d.anim ? blocAnim() : ""}
