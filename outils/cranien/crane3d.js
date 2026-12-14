@@ -270,8 +270,10 @@ export async function creerCrane(hote, opts = {}) {
   hote.append(el);
   const cv = el.querySelector("canvas"), labs = el.querySelector(".c3-labs"), info = el.querySelector(".c3-info"), aide = el.querySelector(".c3-aide"), phaseEl = el.querySelector(".c3-phase"), survol = el.querySelector(".c3-survol");
 
-  const rendu = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "low-power" });
-  rendu.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // mode économie (reglages.js) : sans anticrénelage, une image par pixel CSS (quatre fois moins de pixels à calculer sur un écran Retina)
+  const leger = document.documentElement.hasAttribute("data-leger");
+  const rendu = new T.WebGLRenderer({ canvas: cv, antialias: !leger, alpha: true, powerPreference: "low-power" });
+  rendu.setPixelRatio(leger ? 1 : Math.min(window.devicePixelRatio || 1, 2));
   rendu.setClearColor(0x000000, 0);
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(30, 1, 5, 3000);
@@ -379,6 +381,7 @@ export async function creerCrane(hote, opts = {}) {
     return { coul, paires, ordre };
   }
   const net = (w, a, b) => Math.min(1, Math.max(0, (w - a) / (b - a)));
+  const OP_FANTOME = 0.16, fantome = (k) => !!(G.os && G.os.size && !G.os.has(k) && !E.gravure);
   function peindre() {
     const { coul, ordre } = selection();
     for (const [k, o] of Object.entries(os)) {
@@ -397,11 +400,14 @@ export async function creerCrane(hote, opts = {}) {
       }
       o.m.geometry.attributes.color.needsUpdate = true;
       o.m.visible = visible(k);
+      const f = fantome(k), mt = o.m.material;
+      if (mt.transparent !== f) { mt.transparent = f; mt.depthWrite = !f; mt.needsUpdate = true; }
+      mt.opacity = f ? OP_FANTOME : 1; o.m.renderOrder = f ? 3 : 0;
     }
     /* traits des sutures : couleur de la légende pour celles de la technique, trait fin pour les autres (« Sutures »), rouge et encre en planche */
     for (const [cle, r] of Object.entries(rubans)) {
       const [a, v] = cle.split("|"), c = coul.get(cle), i = c ? ordre.indexOf(cle.split("|")[2]) % NB_COUL_SUT : -1;
-      r.visible = visible(a) && visible(v) && (!!c || E.sutures);
+      r.visible = visible(a) && visible(v) && !fantome(a) && (!!c || E.sutures);
       if (!r.visible) continue;
       if (E.gravure) { r.material = c ? grav.rouge : grav.encre; r.geometry = c ? r.userData.r : r.userData.e; }
       else { r.material = c ? matsSut.coul[i] : matsSut.fin; r.geometry = c ? r.userData.c : r.userData.e; }
@@ -632,12 +638,14 @@ export async function creerCrane(hote, opts = {}) {
   }
   function viderGeste() {
     for (const l of G.fl) for (const g of l) { g.parent && g.parent.remove(g); g.userData.mat.dispose(); g.userData.bord.dispose(); }
-    G.fl = []; G.def = null; G.lecture = false; G.i = -1; G.vu = -2;
+    G.fl = []; G.def = null; G.os = null; G.lecture = false; G.i = -1; G.vu = -2;
   }
   function chargerGeste(def) {
     viderGeste();
     if (!def) return;
     G.def = def; G.n = def.etapes.length;
+    // os concernés par le geste (déplacés ou porteurs d'une flèche) : opaques ; les autres en transparence, pour se situer
+    G.os = new Set(def.etapes.flatMap((et) => [...Object.keys(et.e || {}), ...(et.f || []).map((f) => f.o)]));
     poserEtat({}); scene.updateMatrixWorld(true);
     G.fl = def.etapes.map((et) => (et.f || []).map((f) => fleche(f, et.e)).filter(Boolean));
   }
@@ -914,8 +922,8 @@ export async function creerCrane(hote, opts = {}) {
       if (!d.anim) this.repos();   // sinon le crâne reste figé dans la phase de la vue précédente
       if (!!d.gravure !== !!E.gravure) gravure(d.gravure);
       const g = (d.geste && (typeof d.geste === "object" ? d.geste : GESTES[d.geste])) || null;
-      peindre(); majPoints(); majAxes(); vue((g && g.vue) || d.vue || "lat-d", (g && g.zoom) || d.zoom);
-      chargerGeste(g);
+      majPoints(); majAxes(); vue((g && g.vue) || d.vue || "lat-d", (g && g.zoom) || d.zoom);
+      chargerGeste(g); peindre();
       if (g) { if (reduit()) etapeGeste(0); else this.gesteLecture(true); }
       if (d.anim) this.anim(!reduit());
     },

@@ -25,7 +25,11 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - `style.css` — thème partagé (clair/sombre via `data-theme`, dégradé de la marque, composants). À réutiliser partout.
 - `reglages.js` — réglages de l'appareil (thème, taille du texte, animations, options des QCM, objectif).
   Script **classique** chargé dans le `<head>` de chaque page, juste après `<meta name="theme-color">` :
-  il applique le thème avant l'affichage. Lecture : `window.Reglages.lire()`.
+  il applique le thème avant l'affichage. Lecture : `window.Reglages.lire()`. **Mode économie** (réglage `economie` : auto | on | off, Réglages ▸
+  Performances) : `html[data-leger]` si activé, ou en automatique si économie de données, réseau 2G, ≤ 2 Go de mémoire ou ≤ 2 cœurs (`appareilLeger`,
+  suivi des changements de connexion) : polices de l'appareil (feuille Google Fonts retirée avant chargement, `--titre` système), pas de `backdrop-filter`,
+  crâne 3D sans anticrénelage et à une image par pixel CSS ; aucune fonction retirée. Images `data-media` de Firestore chargées à l'approche de l'écran
+  (`hydraterMedias` de compte.js, IntersectionObserver).
 - `compte.js` — comptes, progression (scores, favoris, jours d'activité), avatar ; localStorage toujours,
   + synchro Firebase si configuré.
 - `firebase-config.js` — config publique du projet Firebase (`null` = comptes désactivés, le site marche quand même).
@@ -36,7 +40,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   PNG en 256 couleurs : `icone-192.png` (aussi favicon de toutes les pages), `icone-512.png`, `icone-maskable-512.png` (logo à 80 % sur fond
   bleu nuit, pour Android), `apple-touch-icon.png` (180 px, fond bleu nuit). La marque « EO » de la barre latérale reste en texte (logo illisible à 32 px).
 - `sw.js` — service worker « réseau d'abord » (hors-ligne), requêtes en `cache: "no-cache"` (toujours revérifiées auprès du serveur).
-  Rien à modifier quand le site change (sauf notifications : `push`, `notificationclick`). Ancien cache audio `eopourlesnuls-audio` effacé à l'activation (Écoute retirée) ;
+  Rien à modifier quand le site change (sauf notifications : `push`, `notificationclick`). **Connexions limitées** (14/12/2026 : « optimise le site pour les appareils
+  peu puissants et les connexions limitées ») : fichier versionné (`?v=`) ou image, modèle 3D, police du site (`STATIQUE`) servis depuis le cache puis revérifiés en
+  arrière-plan (copie remplacée seulement si l'ETag change ; avec l'économie de données du téléphone, un fichier versionné n'est pas revérifié) ; page : réseau
+  d'abord, copie servie si le réseau dépasse 4 s (`DELAI_PAGE`) ; autres fichiers (scripts sans `?v=`, json) : réseau d'abord. D'où l'importance de monter `?v=`. Ancien cache audio `eopourlesnuls-audio` effacé à l'activation (Écoute retirée) ;
   pour les autres, une seule copie par chemin (les anciens `?v=` sont effacés à l'enregistrement et à l'activation). `firebase.json` envoie aussi `Cache-Control: no-cache` pour `/`, html, js, css, json.
   Appli installée restée ouverte : compte.js (`verifierVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
   s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte) ; une page d'outil se recharge seule au retour dans l'appli (08/12/2026, `verifierVersion(true)`), sauf saisie en cours ou fenêtre ouverte (`saisieEnCours`), sinon bandeau « Mettre à jour » (`.maj-version`).
@@ -74,7 +81,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   schéma à légender (on touche la structure, légendes masquées) ; données `exercices: { ordres, paires, legendes }` par bloc
   (cibles : [nom, x, y, rayon] dans le viewBox du premier schéma du bloc). Retour après 3 jours ou plus : remise à niveau de
   5 min (une erreur fait repasser le bloc « à réapprendre »), cartes les plus en retard d'abord et plafonnées. Bilan : maîtrise
-  avant/après (ou blocs retenus après une remise), rappel .ics pour l'agenda ; série de bonnes réponses en mode ludique seulement.
+  avant/après (ou blocs retenus après une remise), rappel .ics pour l'agenda ; pas de série de bonnes réponses (mode sobre).
   Séances d'examen (profil : révise la veille ou le matin même) : « Veille » 45 min (diagnostic express d'une question par bloc,
   puis seulement les blocs manqués, mini examen blanc, conseil de dormir), « Matin » 15 min (échauffement sur les points faibles,
   antisèche à lire), « Examen blanc » (5 propositions énoncé → réponse, plusieurs justes, comme au
@@ -181,7 +188,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (faisceaux, `ARTERES`, `SINUS` : indices du plus vague au plus révélateur, 5 points en jeu, −1 par indice, −2 par erreur). Défis rapides : 7. Tri
   express (`CLASSES` : la carte descend, de plus en plus vite), 8. Memory (`PAIRES`, colonnes `cols`), 9. Vrai ou faux chrono (60 s, carte à glisser
   ou boutons, flèches du clavier ; propositions des QCM et phrases `CHASSE`), 10. Mot mystère (termes du lexique, définition masquée, clavier de lettres
-  et clavier physique, six erreurs permises). Couche commune : vies en cœurs, points, série en mode ludique seulement, chrono en barre (`lancerChrono`,
+  et clavier physique, six erreurs permises). Couche commune : vies en cœurs, points, pas de série (mode sobre), chrono en barre (`lancerChrono`,
   arrêté à chaque réponse et quand on quitte l'onglet), écran de règle avant un jeu minuté, étoiles, « Nouveau record », erreurs « À reprendre » et
   « Reprendre les erreurs » (diagnostic, qui suis-je, tri ; une reprise ne compte pas). Résultats : `S.j[clé] = { b: %, p: record de points, n, d }`
   (`p` gardé par `lireEtat` d'app.js). Classes du conteneur : `jeu-<type>` (les classes `.jx-vf`, `.jx-bac`, `.jx-sec` du P1 restent réservées).
@@ -304,9 +311,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   { mrp, ra, bas, tr } de chaque os, f: flèches }] }` ; flèches attachées à l'os (`app` appui orange, `tr` traction bleue, `mv` déplacement vert calculé),
   couleurs `--fl-*` de cranien/style.css ; lecture en boucle (transition, maintien, retour au repos) ou étape par étape (panneau « Geste de la technique »,
   `blocGeste` d'app.js) ; déplacements amplifiés, pas d'amplitude réelle ; prises de 27 et 33 marquées « démonstration du TD » (mouvements du point 6 seulement).
-  Aucune flèche sur un point que le modèle rigide déplace contre le cours (mastoïde en RE, opisthion, sphéno-squameuse). Un préréglage
-  sans animation remet le crâne au repos (`repos`) ; un à trois os seuls : caméra centrée sur eux (`centrer`). Crédit du modèle 3D seulement dans
-  À propos ▸ Contenus (demande : « retire la mention » du panneau 3D) : ne pas le remettre sur la page. `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
+  Aucune flèche sur un point que le modèle rigide déplace contre le cours (mastoïde en RE, opisthion, sphéno-squameuse). Os du geste opaques, autres os
+  en transparence (`G.os`, `fantome`, `OP_FANTOME` 0,16 ; demande : « os concernés opacité normale et le reste en transparent [...] pour qu'on puisse se situer »). Un préréglage
+  sans animation remet le crâne au repos (`repos`) ; un à trois os seuls : caméra centrée sur eux (`centrer`). Crédits du modèle 3D et des illustrations Servier
+  seulement dans À propos ▸ Contenus (demandes : « retire la mention » du panneau 3D, puis « retire ce genre de mentions » sous les planches) : ne pas les remettre sur la page. `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
   Tirage (cartes à balayer : droite = Su, gauche = À revoir, toucher = retourner, flèches et espace ; filtre par os ; recto Numéro ou Intitulé
   `cranien-recto` ; reprise des À revoir), 3D, Théorie (chapitres, biseaux, points, orifices, lexique ; `#theorie/lexique/<terme>` filtre le lexique),
   Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; `revision.html`
@@ -386,7 +394,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   « Manquée » plutôt que « ratée ». Éviter les accords qui supposent le genre du membre (« Déconnexion effectuée », pas « Déconnecté »).
 - Pas d'emoji dans l'interface (menus, réglages, titres, toasts, boutons) : icônes SVG au trait (`ICONE`, `ICONES` dans
   `index.html`). Les emojis restent seulement pour le contenu choisi par l'admin (outils, matières) et les avatars.
-- « Mode ludique » (clé `fun`) : série de jours, objectif quotidien, graphique de la semaine ; « Mode sobre » sinon.
+- **Mode sobre pour tous** (demande du 14/12/2026 : « retire le mode ludique et impose le mode sobre à tous le monde ») : plus de série de jours,
+  d'objectif quotidien ni de graphique de la semaine, ni de choix à la première connexion ; `reglages.js` pose toujours `data-fun="off"` (les modules
+  qui testent `dataset.fun !== "off"` n'affichent donc plus de série). Ne pas recréer de mode ludique.
 
 ## Accès réservé aux membres connectés
 - Tout le site exige un compte connecté. `reglages.js` masque la page (`html[data-acces="attente"]`) tant que compte.js n'a pas
@@ -615,7 +625,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (admin) ; `<img data-media="id">` est rempli tout seul (`hydraterMedias`). Photo de profil importée : champ `image`
   (≤ 90 000 caractères) dans `users` et `profils`. Catalogue : `annonce`, `images: { <outil>: { <catégorie>: mediaId } }`,
   et par outil `titre`, `emoji`, `nouveau`, `perso` (outil créé depuis l'admin).
-- Thème (par défaut `clair`) : `clair | papier | menthe | auto | sombre | oled | nuit` → `data-theme` (light/dark) + `data-nuance` (papier, menthe, oled, nuit). Mode ludique (`fun` : null = pas
+- Thème (par défaut `clair`) : `clair | papier | menthe | auto | sombre | oled | nuit` → `data-theme` (light/dark) + `data-nuance` (papier, menthe, oled, nuit).
   encore demandé à la 1re connexion) : désactivé → `data-fun="off"`, plus de série, d'objectif ni de graphique de la semaine.
 - Répétition espacée (`compte.js`) : `noterReponse(outil, question, juste, { ch })` à chaque question corrigée (M.E. via
   `record()` de `app.js`, `contenu.html`, `revision.html`), `planifierRevision(…, "bientot"|"jours"|"sue")`, `aRevoir()` (20/jour max),

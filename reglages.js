@@ -1,5 +1,5 @@
 /* =====================================================================
-   Réglages de l'appareil (thème, texte, QCM, objectif…).
+   Réglages de l'appareil (thème, texte, QCM…).
    Script CLASSIQUE (pas un module) à charger dans le <head> de chaque page,
    juste après <meta name="theme-color"> : il applique le thème avant
    l'affichage, sans flash. Accès : window.Reglages.lire() / .ecrire(cle, valeur).
@@ -173,11 +173,19 @@
     melangerQuestions: true,
     melangerChoix: true,
     vibrations: true,
-    objectif: 3,              // QCM terminés par jour
     notifFin: false,          // notification « Il reste 10 min » avant la fin des cours (cet appareil)
     notifAnn: null,           // annonces de l'admin en notification (null = comme la fin de cours)
-    fun: null                 // mode fun (série, objectif…) : null = pas encore demandé, true, false
+    economie: "auto"          // mode économie (appareil peu puissant, connexion limitée) : auto | on | off
   };
+  /* appareil peu puissant ou connexion limitée : économie de données activée, réseau 2G, 2 Go de mémoire ou moins, 2 cœurs ou moins */
+  function appareilLeger() {
+    var c = navigator.connection || {};
+    if (c.saveData) return true;
+    if (/(^|-)2g$/.test(c.effectiveType || "")) return true;
+    if (navigator.deviceMemory && navigator.deviceMemory <= 2) return true;
+    if (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) return true;
+    return false;
+  }
   var sombreSysteme = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
   function lire() {
@@ -200,7 +208,9 @@
     if (NUANCES[r.theme]) d.setAttribute("data-nuance", r.theme); else d.removeAttribute("data-nuance");
     d.style.setProperty("--texte", String(r.texte / 100));
     if (r.animations === false) d.setAttribute("data-anim", "off"); else d.removeAttribute("data-anim");
-    if (r.fun === false) d.setAttribute("data-fun", "off"); else d.removeAttribute("data-fun");
+    // mode économie : polices du système (rien à télécharger), sans flou d'arrière-plan, 3D allégée ; aucune fonction retirée
+    if (r.economie === "on" || (r.economie !== "off" && appareilLeger())) d.setAttribute("data-leger", ""); else d.removeAttribute("data-leger");
+    d.setAttribute("data-fun", "off");   // mode sobre pour tous (mode ludique retiré le 14/12/2026)
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", ({ papier: "#f4efe4", menthe: "#eef6f3", oled: "#000000", nuit: "#0e1726" })[r.theme] || (sombre ? "#16181d" : "#f6f7f9"));
   }
@@ -226,7 +236,23 @@
     else if (sombreSysteme.addListener) sombreSysteme.addListener(suivre);
   }
 
-  window.Reglages = { DEFAUTS: DEFAUTS, lire: lire, ecrire: ecrire, appliquer: appliquer, reinitialiser: reinitialiser };
+  // connexion qui change pendant la visite (passage en 2G, économie de données activée) : mode économie suivi
+  if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", function () { if (lire().economie === "auto") appliquer(); });
+
+  /* mode économie à l'ouverture : feuille des polices web retirée avant qu'elle ne bloque l'affichage (polices de l'appareil) */
+  var r0 = lire();
+  if ((r0.economie === "on" || (r0.economie !== "off" && appareilLeger())) && window.MutationObserver) {
+    var obs = new MutationObserver(function (l) {
+      for (var i = 0; i < l.length; i++) for (var j = 0; j < l[i].addedNodes.length; j++) {
+        var n = l[i].addedNodes[j];
+        if (n.tagName === "LINK" && /fonts\.(googleapis|gstatic)\.com/.test(n.href || "")) n.remove();
+      }
+    });
+    obs.observe(document.documentElement, { childList: true, subtree: true });
+    document.addEventListener("DOMContentLoaded", function () { obs.disconnect(); });
+  }
+
+  window.Reglages = { DEFAUTS: DEFAUTS, lire: lire, ecrire: ecrire, appliquer: appliquer, reinitialiser: reinitialiser, appareilLeger: appareilLeger };
   appliquer();
 
   // Site réservé aux membres connectés (vérifié par compte.js) : sans session connue sur cet appareil, la page reste

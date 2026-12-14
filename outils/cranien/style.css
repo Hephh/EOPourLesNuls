@@ -168,7 +168,6 @@
 .pl-rouge{height:4px;border-radius:2px;background:var(--os-sel)}
 .pl-cache{height:10px;width:10px!important;border:1.5px dashed var(--muted);border-radius:50%}
 .pl-expl{padding:10px 12px;border-radius:12px;background:var(--bg-2)}
-.pl-credit{font-size:.75rem;color:var(--muted)}
 
 /* mode lexique : mots soulignés, définition en bulle (ordinateur) ou en feuille (téléphone) */
 .lx{display:inline;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;text-decoration:underline dotted var(--accent);text-decoration-thickness:2px;text-underline-offset:3px;border-radius:3px}

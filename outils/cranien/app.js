@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=7", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=8", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -339,11 +339,9 @@
       ? `<p class="pl-titre">Technique ${t.n} · ${esc(a.vue)}</p>
         ${a.sut.length ? `<p class="pl-l"><i class="pl-rouge"></i>Sutures de la technique : ${esc(a.sut.map(maj).join(", "))}</p>` : ""}
         ${a.cache ? `<p class="pl-l"><i class="pl-cache"></i>Repère situé sur l'autre face ou en profondeur</p>` : ""}
-        ${t.rotation && t.rotation[0] ? (mvDe(t.rotation[0]) ? `<p class="pl-expl cr-mvl" data-mv="${mvDe(t.rotation[0])}">${esc(t.rotation[0])} ${boutonMv(mvDe(t.rotation[0]))}</p>` : `<p class="pl-expl">${esc(t.rotation[0])}</p>`) : ""}
-        <p class="pl-credit">Dessin au trait tiré du modèle 3D BodyParts3D (© Life Science Integrated Database Center, CC BY-SA 2.1 Japon).</p>`
+        ${t.rotation && t.rotation[0] ? (mvDe(t.rotation[0]) ? `<p class="pl-expl cr-mvl" data-mv="${mvDe(t.rotation[0])}">${esc(t.rotation[0])} ${boutonMv(mvDe(t.rotation[0]))}</p>` : `<p class="pl-expl">${esc(t.rotation[0])}</p>`) : ""}`
       : `<p class="pl-titre">${esc(b.titre)}</p>
-        ${b.rouges.length ? `<p class="pl-l"><i class="pl-rouge"></i>En rouge : ${esc(b.rouges.join(", "))}</p>` : ""}
-        <p class="pl-credit">Illustration Servier Medical Art (smart.servier.com), CC BY 4.0 ; légendes ajoutées.</p>`;
+        ${b.rouges.length ? `<p class="pl-l"><i class="pl-rouge"></i>En rouge : ${esc(b.rouges.join(", "))}</p>` : ""}`;
     return `<figure class="pl" id="cr-pl">
       ${a && b ? `<div class="seg pl-seg" role="group" aria-label="Image de la technique"><button type="button" data-act="pl" data-o="trait" aria-pressed="${choix === "trait"}">Planche</button><button type="button" data-act="pl" data-o="servier" aria-pressed="${choix === "servier"}">Servier</button></div>` : ""}
       <a class="pl-cadre" href="#3d/${t.n}" aria-label="Ouvrir la technique ${t.n} sur le crâne 3D">${(choix === "trait" ? a : b).svg}<span class="pl-3d">${IC.cube}3D</span></a>

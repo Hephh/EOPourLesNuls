@@ -1,5 +1,5 @@
-/* Service worker : RÉSEAU D'ABORD, avec une copie en cache pour le hors-ligne.
-   En ligne, on sert toujours la version fraîche du site (revérifiée auprès du serveur) :
+/* Service worker : RÉSEAU D'ABORD pour les pages, CACHE D'ABORD pour les fichiers versionnés et les images (voir « Stratégies »),
+   avec une copie en cache pour le hors-ligne. Les pages sont toujours revérifiées auprès du serveur :
    pas besoin de toucher à ce fichier quand le site change. Seules les requêtes du site lui-même passent
    ici (Firebase, Google… ne sont jamais interceptés). */
 const CACHE = "eopourlesnuls-v1";
@@ -21,46 +21,54 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
   }
 })()));
 
-/* Le cache ne grossit pas sans fin : une seule copie par fichier versionné (style.css?v=N : les anciens N sont effacés),
-   et les fichiers audio de l'onglet Écoute dans un cache à part, limité aux AUDIO_MAX derniers écoutés. */
-const AUDIO = "eopourlesnuls-audio", AUDIO_MAX = 300;
+/* Le cache ne grossit pas sans fin : une seule copie par fichier versionné (style.css?v=N : les anciens N sont effacés). */
 async function ranger(req, rep) {
-  const u = new URL(req.url);
-  if (u.pathname.endsWith(".mp3")) {
-    const c = await caches.open(AUDIO);
-    await c.put(req, rep);
-    const cles = await c.keys(); // dans l'ordre d'ajout
-    await Promise.all(cles.slice(0, Math.max(0, cles.length - AUDIO_MAX)).map((k) => c.delete(k)));
-    return;
-  }
-  const c = await caches.open(CACHE);
-  if (u.searchParams.has("v")) {
-    for (const k of await c.keys()) {
-      const ku = new URL(k.url);
-      if (ku.pathname === u.pathname && ku.searchParams.has("v") && ku.search !== u.search) await c.delete(k);
-    }
+  const u = new URL(req.url), c = await caches.open(CACHE);
+  if (u.searchParams.has("v")) {   // seulement les copies du même chemin (ignoreSearch), pas tout le cache
+    for (const k of await c.keys(req, { ignoreSearch: true })) if (new URL(k.url).search !== u.search) await c.delete(k);
   }
   await c.put(req, rep);
 }
 
+/* Stratégies (pensées pour les connexions limitées, sans jamais figer le site) :
+   - fichier versionné (?v=N : le N change avec le contenu) ou image, modèle 3D, police du site : copie du cache servie tout de suite,
+     revérifiée en arrière-plan (la version suivante sert au chargement d'après) ; avec « Économie de données », un fichier versionné
+     n'est même pas revérifié ;
+   - page : réseau d'abord ; si le réseau traîne plus de 4 s et qu'une copie existe, la copie est servie
+     (la réponse du réseau, à son arrivée, remplace la copie pour la fois suivante) ;
+   - autre fichier (script sans ?v=, json…) : réseau d'abord ; hors ligne : la copie. */
+const STATIQUE = /\.(webp|png|jpe?g|gif|svg|ico|bin|woff2?)$/i, DELAI_PAGE = 4000;
+const economie = () => !!(self.navigator && navigator.connection && navigator.connection.saveData);
+const reseau = (req) => (req.mode === "navigate"
+  // « no-cache » : le navigateur revérifie auprès du serveur au lieu de resservir sa copie (sinon jusqu'à 1 h de retard).
+  // Une requête de navigation ne peut pas être recopiée avec des options : on redemande son adresse.
+  ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
+  : fetch(req, { cache: "no-cache" }));
+const meme = (a, b) => { const e = (r, h) => r.headers.get(h) || ""; return (e(a, "etag") && e(a, "etag") === e(b, "etag")) || (e(a, "last-modified") && e(a, "last-modified") === e(b, "last-modified") && e(a, "content-length") === e(b, "content-length")); };
+
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
+  if (req.method !== "GET" || req.headers.has("range")) return;
+  const u = new URL(req.url);
+  if (u.origin !== self.location.origin) return;
+  const versionne = u.searchParams.has("v"), statique = req.mode !== "navigate" && (versionne || STATIQUE.test(u.pathname));
   e.respondWith((async () => {
+    const copie = await caches.match(req);
+    if (statique && copie) {
+      if (!(versionne && economie())) e.waitUntil(reseau(req).then((rep) => (rep.ok && !meme(rep, copie) ? ranger(req, rep) : null)).catch(() => {}));
+      return copie;
+    }
+    const attente = reseau(req).then((rep) => { if (rep.ok) e.waitUntil(ranger(req, rep.clone())); return rep; });
     try {
-      // « no-cache » : le navigateur revérifie auprès du serveur au lieu de resservir sa copie (sinon jusqu'à 1 h de retard).
-      // Une requête de navigation ne peut pas être recopiée avec des options : on redemande son adresse.
-      const rep = await (req.mode === "navigate"
-        ? fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
-        : fetch(req, { cache: "no-cache" }));
-      if (rep.ok) {
-        const copie = rep.clone();
-        e.waitUntil(ranger(req, copie));
-      }
-      return rep;
+      if (!copie || req.mode !== "navigate") return await attente;   // délai seulement pour une page : un script ne doit pas mélanger deux versions
+      let minuteur;
+      const delai = new Promise((ok) => { minuteur = setTimeout(() => ok(null), DELAI_PAGE); });
+      e.waitUntil(attente.catch(() => {}));
+      const rep = await Promise.race([attente, delai]);
+      clearTimeout(minuteur);
+      return rep || copie;
     } catch (err) {
-      const enCache = await caches.match(req);
-      if (enCache) return enCache;
+      if (copie) return copie;
       if (req.mode === "navigate") {
         const accueil = await caches.match(new URL("./", self.location).href);
         if (accueil) return accueil;

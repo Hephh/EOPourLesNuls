@@ -2217,10 +2217,15 @@ export function media(id) {
   return mediasCache.get(id);
 }
 /** Remplit toutes les balises <img data-media="id"> d'un bloc de page. */
+// image lue dans Firestore seulement à l'approche de l'écran (300 px) : lectures et données économisées sur une longue page ou une fenêtre fermée
+let ioMedias = null;
+const remplirMedia = (img) => media(img.dataset.media).then((d) => { if (d) img.src = d; else img.classList.add("media-absente"); });
 export function hydraterMedias(racine = document) {
   racine.querySelectorAll("img[data-media]:not([src])").forEach((img) => {
     img.setAttribute("src", "data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=");
-    media(img.dataset.media).then((d) => { if (d) img.src = d; else img.classList.add("media-absente"); });
+    if (!("IntersectionObserver" in window)) { remplirMedia(img); return; }
+    ioMedias ||= new IntersectionObserver((l) => { for (const e of l) if (e.isIntersecting) { ioMedias.unobserve(e.target); remplirMedia(e.target); } }, { rootMargin: "300px" });
+    ioMedias.observe(img);
   });
 }
 

@@ -6,14 +6,14 @@
 <title>Ostéopathie crânienne · EOPour les nuls</title>
 <meta name="description" content="Révision d'ostéopathie crânienne (P2) : techniques 18 à 34 avec leurs 7 points clés (axes, biseaux, sutures, points craniométriques, technique, rotation, inspir et expir), tirage au sort à balayer, crâne en 3D, théorie, jeux et QCM.">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=39"></script>
+<script src="../reglages.js?v=40"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=70">
+<link rel="stylesheet" href="../style.css?v=71">
 <link rel="stylesheet" href="viscere/style.css?v=18">
-<link rel="stylesheet" href="cranien/style.css?v=7">
+<link rel="stylesheet" href="cranien/style.css?v=8">
 </head>
 <body>
 <div class="app" id="duo">
@@ -41,10 +41,10 @@
 <div class="mtoast" id="toast" role="status" aria-live="polite"></div>
 <script src="cranien/donnees.js?v=5"></script>
 <script src="cranien/planches.js?v=2"></script>
-<script src="cranien/app.js?v=8"></script>
+<script src="cranien/app.js?v=9"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, Premium (vidéos de l'école), répétition espacée, score, progression synchronisée.
-import * as Compte from "../compte.js?v=84";
+import * as Compte from "../compte.js?v=85";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
