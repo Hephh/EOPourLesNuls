@@ -13,17 +13,18 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=68">
+<link rel="stylesheet" href="style.css?v=69">
 </head>
 <body class="app">
+<a class="skip" href="#vue">Aller au contenu</a>
 
 <header class="topbar">
-  <a class="marque" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></a>
+  <a class="marque" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo" translate="no">EO</span><span class="marque-nom" translate="no">Pour les nuls</span></a>
   <button class="icon-btn" id="ouvrir-recherche" type="button" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </header>
 
 <nav class="tabbar" aria-label="Navigation principale">
-  <a class="marque marque-side" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></a>
+  <a class="marque marque-side" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo" translate="no">EO</span><span class="marque-nom" translate="no">Pour les nuls</span></a>
   <button class="recherche-k" id="recherche-k" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Rechercher…</span><kbd>Ctrl K</kbd></button>
   <a class="tab" href="#accueil" data-vue="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tab-label">Aujourd'hui</span></a>
   <a class="tab tab-ordi" href="#revoir" data-vue="revoir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="tab-label">À revoir</span><span class="tab-compte" id="compte-revoir" hidden></span></a>
@@ -36,7 +37,7 @@
   <a class="tab tab-profil" href="#profil" data-vue="profil"><span class="tab-avatar" id="tab-avatar"></span><span class="tab-label">Profil<small>Réglages, progression</small></span></a>
 </nav>
 
-<main id="vue" class="vue"></main>
+<main id="vue" class="vue" tabindex="-1"></main>
 <footer class="pied" aria-label="Pied de page">
   <span class="pied-marque">EOPour les nuls</span>
   <span>Révision en ostéopathie, de la P1 à la P5</span>
@@ -294,7 +295,7 @@ function carteVerrou(cible, nom) {
   const e = C.ecranCible(CAT, cible, nom);
   return `<section class="carte acces-mdp${e.etat === "maint" ? " acces-maint" : ""}">${e.etat === "maint" ? illustrationMaintenance(e.img) : `<span class="acces-ico" aria-hidden="true">${ICONE_VERROU}</span>`}<h2>${esc(e.titre)}</h2>
     <p class="sub">${esc(e.texte)}</p>
-    ${e.mdp ? `<form data-verrou="${esc(cible)}" data-nom="${esc(nom)}"><label class="champ-lab">Mot de passe<input class="champ" type="password" autocomplete="off" required></label><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}</section>`;
+    ${e.mdp ? `<form data-verrou="${esc(cible)}" data-nom="${esc(nom)}"><label class="champ-lab">Mot de passe<input class="champ" type="password" autocomplete="off" spellcheck="false" required></label><p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Déverrouiller</button></form>` : ""}</section>`;
 }
 function brancherVerrous(racine, apres) {
   racine.querySelectorAll("form[data-verrou]").forEach((f) => (f.onsubmit = async (e) => {
@@ -935,7 +936,7 @@ function formEvenement(id, base = {}) {
       <div class="segmente cal-types" role="group" aria-label="Type">${Object.entries(TYPES_EV).map(([k, t]) => `<button type="button" data-type="${k}" aria-pressed="${v.type === k}">${esc(t.court || t.nom)}</button>`).join("")}</div>
       <label class="champ-lab">Matière<input class="champ" name="matiere" list="cal-matieres" maxlength="80" autocomplete="off" value="${esc(v.matiere)}"></label>
       <datalist id="cal-matieres">${mats.map((x) => `<option value="${esc(x.nom)}">${esc(x.complet || "")}</option>`).join("")}</datalist>
-      <label class="champ-lab"><span>Intitulé <small>facultatif</small></span><input class="champ" name="titre" maxlength="80" placeholder="Ex. : rattrapage, examen pratique" value="${esc(v.titre)}"></label>
+      <label class="champ-lab"><span>Intitulé <small>facultatif</small></span><input class="champ" name="titre" maxlength="80" placeholder="Ex. : rattrapage, examen pratique…" value="${esc(v.titre)}"></label>
       <div class="cal-form-ligne trois"><label class="champ-lab">Date<input class="champ" type="date" name="date" required value="${esc(v.date)}"></label>
         <label class="champ-lab">Début<input class="champ" type="time" name="debut" value="${esc(v.debut)}"></label>
         <label class="champ-lab">Fin<input class="champ" type="time" name="fin" value="${esc(v.fin)}"></label></div>
@@ -1086,7 +1087,7 @@ async function gererCalendriers() {
       ${carte("", GROUPE_CAL, `Par défaut · ${pluriel(Object.keys(C.calendrierLocal("")).length, "événement")} · ${pluriel(nbComptes(""), "compte")}`)}
       ${liste.map((x) => carte(x.id, x.nom, `${pluriel(x.n, "événement")} · ${pluriel(nbComptes(x.id), "compte")}`)).join("")}
     </div>
-    <form class="cal-cal-nouveau" novalidate><label class="champ-lab">Nouveau calendrier<input class="champ" name="nom" maxlength="40" placeholder="Ex. : P2A, rattrapage, Erasmus" required></label>
+    <form class="cal-cal-nouveau" novalidate><label class="champ-lab">Nouveau calendrier<input class="champ" name="nom" maxlength="40" placeholder="Ex. : P2A, rattrapage, Erasmus…" required></label>
       <button class="btn btn-primary" type="submit">${ICO_PLUS}Créer</button></form>
     <p class="erreur" role="alert" hidden></p>
     <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
@@ -1763,11 +1764,11 @@ function vueMaintenance() {
     return;
   }
   vue.innerHTML = `<div class="maintenance"><section class="carte acces-mdp" aria-labelledby="t-maint">
-    <span class="marque" aria-hidden="true"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></span>
+    <span class="marque" aria-hidden="true"><span class="marque-eo" translate="no">EO</span><span class="marque-nom" translate="no">Pour les nuls</span></span>
     ${m.image ? `<img class="maint-img" src="${esc(m.image)}" alt="">` : C.DESSIN_MAINTENANCE}
     <h2 id="t-maint">Site en maintenance</h2>
     <p>${esc(m.message || "Le site est momentanément fermé.")}</p>
-    ${m.mdp ? `<form id="form-maint"><label class="champ-lab" for="maint-mdp">Mot de passe</label><input class="champ" id="maint-mdp" type="password" autocomplete="off" required>
+    ${m.mdp ? `<form id="form-maint"><label class="champ-lab" for="maint-mdp">Mot de passe</label><input class="champ" id="maint-mdp" type="password" autocomplete="off" spellcheck="false" required>
       <p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Entrer</button></form>` : ""}
     <div class="maintenance-pied">${u ? `<button class="lien" type="button" id="maint-sortir">Se déconnecter (${esc(u.nom)})</button>` : `<button class="lien" type="button" id="maint-admin">Se connecter</button>`}</div>
   </section></div>`;
@@ -1881,7 +1882,7 @@ function vuePorte() {
   const u = C.utilisateur(), refus = u ? C.refusAcces() : null;
   vue.innerHTML = `<div class="porte-page">
     <section class="porte-intro" aria-labelledby="t-porte">
-      <span class="marque" aria-hidden="true"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></span>
+      <span class="marque" aria-hidden="true"><span class="marque-eo" translate="no">EO</span><span class="marque-nom" translate="no">Pour les nuls</span></span>
       <h1 id="t-porte">Révisez l'ostéopathie, de la P1 à la P5</h1>
       <p>Cours structurés, QCM corrigés, techniques animées et répétition espacée. L'accès est réservé aux membres : connectez-vous ou créez votre compte pour continuer.</p>
       <ul class="hero-points">
@@ -1918,7 +1919,7 @@ function formulaireConnexion() {
     <form id="form-email" novalidate>
       ${ins ? `<label class="champ-lab" for="cx-nom">Prénom ou pseudo</label><input class="champ" id="cx-nom" name="nom" maxlength="40" autocomplete="nickname">` : ""}
       <label class="champ-lab" for="cx-email">Adresse e-mail</label>
-      <input class="champ" id="cx-email" name="email" type="email" placeholder="nom@exemple.fr" autocomplete="email" inputmode="email">
+      <input class="champ" id="cx-email" name="email" type="email" placeholder="nom@exemple.fr" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="none">
       <span class="champ-lab-ligne"><label class="champ-lab" for="cx-mdp">Mot de passe</label>${ins ? "" : `<button class="lien" type="button" id="btn-oubli">Mot de passe oublié ?</button>`}</span>
       <input class="champ" id="cx-mdp" name="mdp" type="password"${ins ? ` placeholder="6 caractères minimum"` : ""} autocomplete="${ins ? "new-password" : "current-password"}">
       <button class="btn btn-primary btn-plein" type="submit">${ins ? "Créer mon compte" : "Se connecter"}</button>
@@ -2081,7 +2082,7 @@ function modalSuppression() {
     <p>Votre compte et toute la progression qui y est enregistrée seront effacés définitivement.
       ${google ? "Google vous demandera de confirmer votre identité." : "Saisissez votre mot de passe pour confirmer."}</p>
     <form id="form-suppr">
-      ${google ? "" : `<input class="champ" name="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password">`}
+      ${google ? "" : `<input class="champ" name="mdp" type="password" placeholder="Mot de passe…" aria-label="Mot de passe" autocomplete="current-password">`}
       <p class="erreur" id="erreur-suppr" role="alert" hidden></p>
       <div class="modal-btns">
         <button class="btn btn-danger" type="submit">Supprimer définitivement</button>
@@ -2716,9 +2717,9 @@ async function formAnnonce(predef = {}) {
       ${personne ? `<p class="sub" id="fn-app">Recherche des appareils abonnés…</p>` : `<p class="sub">Envoi à tout le monde, à un calendrier ou à des personnes choisies, en notification, en pop-up dans le site et en bandeau sur l'accueil.</p>`}
       ${modeles.length ? `<div class="env-modele"><label class="champ-lab" for="fn-modele">Modèle</label><div class="env-ligne"><select class="champ" id="fn-modele"><option value="">Aucun</option>${modeles.map((m) => `<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("")}</select><button class="btn btn-sm" type="button" data-modele-suppr hidden>Supprimer</button></div></div>` : ""}
       <label class="champ-lab" for="fn-titre">Titre (facultatif)</label>
-      <input class="champ" id="fn-titre" type="text" maxlength="60" autocomplete="off" placeholder="Changement de salle">
+      <input class="champ" id="fn-titre" type="text" maxlength="60" autocomplete="off" placeholder="Changement de salle…">
       <label class="champ-lab" for="fn-texte">Message</label>
-      <textarea class="champ" id="fn-texte" maxlength="300" rows="3" placeholder="Le TD de biophysique de jeudi a lieu en salle 12."></textarea>
+      <textarea class="champ" id="fn-texte" maxlength="300" rows="3" placeholder="Le TD de biophysique de jeudi a lieu en salle 12…"></textarea>
       <small class="sub" id="fn-compte">0 / 300</small>
 
       <h4 class="env-t">Image</h4>
@@ -3115,7 +3116,7 @@ function creerCompteModal() {
   ouvrirModal(`<h3>Créer un compte</h3><p>La personne se connectera avec cette adresse et ce mot de passe, puis pourra le changer (« Mot de passe oublié ? »).</p>
     <form id="f-creer" novalidate>
       <label class="champ-lab" for="nv-nom">Prénom et nom</label><input class="champ" id="nv-nom" maxlength="40" autocomplete="off" required>
-      <label class="champ-lab" for="nv-email">Adresse e-mail</label><input class="champ" id="nv-email" type="email" inputmode="email" autocomplete="off" placeholder="nom@exemple.fr" required>
+      <label class="champ-lab" for="nv-email">Adresse e-mail</label><input class="champ" id="nv-email" type="email" inputmode="email" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="nom@exemple.fr" required>
       <span class="champ-lab-ligne"><label class="champ-lab" for="nv-mdp">Mot de passe</label><button class="lien" type="button" id="nv-gen">Générer</button></span>
       <input class="champ" id="nv-mdp" autocomplete="new-password" spellcheck="false" value="${motDePasseAuHasard()}">
       ${champDuree(null)}
@@ -3474,7 +3475,7 @@ function sectionContenus(z) {
     </div>` : ""}
 
     <h2>Outils · ${presents.length}</h2>
-    <div class="adm-barre"><input class="champ" id="out-cherche" type="search" placeholder="Chercher un outil ou une matière" aria-label="Chercher un outil" autocomplete="off"></div>
+    <div class="adm-barre"><input class="champ" id="out-cherche" type="search" placeholder="Chercher un outil ou une matière…" aria-label="Chercher un outil" autocomplete="off"></div>
     <div class="adm-filtres"><div class="adm-puces-f" role="group" aria-label="Filtrer les outils">${filtres.filter(([f]) => !f || nb(f)).map(([f, nom]) => `<button class="puce" type="button" data-foutil="${esc(f)}" aria-pressed="${filtreOutils === f}">${esc(nom)}<b>${nb(f)}</b></button>`).join("")}</div></div>
     <div class="groupe adm-outils" id="out-liste"></div>
     ${jetes.length ? `<h2>Corbeille des outils</h2>
@@ -4059,10 +4060,10 @@ function dessinerEditeur() {
       <div class="ed-carte-tete"><b>Question ${i + 1}</b>
         ${i ? `<button class="icon-btn adm-ico" type="button" data-ed="q-monter" aria-label="Monter la question ${i + 1}">${ICO.haut}</button>` : ""}
         <button class="icon-btn adm-ico danger" type="button" data-ed="q-suppr" aria-label="Supprimer la question ${i + 1}">${ICO.poubelle}</button></div>
-      <textarea class="champ" data-f="q" rows="2" maxlength="1500" placeholder="Énoncé de la question">${esc(q.q)}</textarea>
+      <textarea class="champ" data-f="q" rows="2" maxlength="1500" placeholder="Énoncé de la question…" aria-label="Énoncé de la question">${esc(q.q)}</textarea>
       <div class="ed-choix">${q.choix.map((c, k) => `<div class="ed-choix-ligne">
         <button class="ed-bonne" type="button" data-ed="bonne" data-k="${k}" aria-pressed="${q.bonnes.includes(k)}" aria-label="Proposition ${"ABCDEFGH"[k]} juste ?" title="Juste / fausse">${"ABCDEFGH"[k]}</button>
-        <input class="champ" data-f="choix" data-k="${k}" maxlength="500" value="${esc(c)}" placeholder="Proposition ${"ABCDEFGH"[k]}">
+        <input class="champ" data-f="choix" data-k="${k}" maxlength="500" value="${esc(c)}" placeholder="Proposition ${"ABCDEFGH"[k]}…" aria-label="Proposition ${"ABCDEFGH"[k]}">
         <button class="icon-btn adm-ico" type="button" data-ed="choix-suppr" data-k="${k}" aria-label="Retirer la proposition ${"ABCDEFGH"[k]}">${ICONE.fermer}</button></div>`).join("")}
         ${q.choix.length < 8 ? `<button class="lien ed-ajout" type="button" data-ed="choix-ajout">+ Ajouter une proposition</button>` : ""}
       </div>
@@ -4075,10 +4076,10 @@ function dessinerEditeur() {
       <div class="ed-carte-tete"><b>${NOMS[x.t]}</b>
         ${i ? `<button class="icon-btn adm-ico" type="button" data-ed="b-monter" aria-label="Monter">${ICO.haut}</button>` : ""}
         <button class="icon-btn adm-ico danger" type="button" data-ed="b-suppr" aria-label="Supprimer ce bloc">${ICO.poubelle}</button></div>
-      ${x.t === "titre" ? `<input class="champ" data-f="v" maxlength="200" value="${esc(x.v)}" placeholder="Titre de partie">`
-      : x.t === "texte" ? `<textarea class="champ" data-f="v" rows="5" maxlength="6000" placeholder="Texte. **gras**, et une ligne qui commence par « - » fait une liste.">${esc(x.v)}</textarea>`
+      ${x.t === "titre" ? `<input class="champ" data-f="v" maxlength="200" value="${esc(x.v)}" placeholder="Titre de partie…" aria-label="Titre de partie">`
+      : x.t === "texte" ? `<textarea class="champ" data-f="v" rows="5" maxlength="6000" aria-label="Texte du bloc" placeholder="Texte. **gras**, et une ligne qui commence par « - » fait une liste…">${esc(x.v)}</textarea>`
       : `<div class="ed-image">${x.v ? `<img data-media="${esc(x.v)}" alt="">` : ""}<button class="btn" type="button" data-ed="b-img">${ICO.image} ${x.v ? "Changer l'image" : "Choisir l'image"}</button></div>
-        <input class="champ" data-f="legende" maxlength="300" value="${esc(x.legende)}" placeholder="Légende (facultatif)">`}
+        <input class="champ" data-f="legende" maxlength="300" value="${esc(x.legende)}" placeholder="Légende (facultatif)…" aria-label="Légende de l'image">`}
     </div>`;
   vue.innerHTML = `<div class="profil-barre" style="margin: 0; padding: 0 8px 0 4px;">
       <a class="icon-btn" href="#admin" aria-label="Retour à l'admin">${ICONE.retour}</a><b>${b.type === "qcm" ? "Éditer le QCM" : "Éditer la fiche"}</b><span style="width: 44px;"></span></div>

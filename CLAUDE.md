@@ -309,6 +309,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   réviser → Anki, Quizlet ; emploi du temps → Pronote, HyperPlanning) : ce que leurs utilisateurs aiment, réclament et reprochent (avis des stores,
   forums, recherche web quand elle est disponible) ; appliquer les attentes les plus citées et dire dans la réponse lesquelles ont été retenues.
   Doute réel sur l'intention, ou choix qui change le résultat : poser la question (`AskUserQuestion`) avant de construire.
+- **Accessibilité clavier** (audit `web-design-guidelines` du 14/12/2026) : lien d'évitement `.skip` vers `<main id="vue" tabindex="-1">`, `scroll-padding` sous les barres collantes, `overscroll-behavior: contain` sur les fenêtres, tout champ a un `<label>` ou un `aria-label`, jamais `outline: none` sans `:focus-within` ou `:focus-visible` de remplacement, placeholders terminés par « … », `translate="no"` sur la marque, `spellcheck="false"` sur e-mails et mots de passe.
 - Chemins **relatifs** uniquement (le site reste ainsi déplaçable), sauf `404.html`.
 - Rangées de puces (chapitres, filtres) : retour à la ligne, jamais de défilement horizontal qui sort de l'écran (demande du 08/12/2026).
 - Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone
