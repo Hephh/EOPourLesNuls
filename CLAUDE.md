@@ -301,6 +301,15 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Vidéos de l'école : **Premium seulement**, identifiants jamais dans un fichier du site (Firestore `premium/cranien`) ; import : Techniques ▸
   « Admin · vidéos Premium » ▸ « Lire le Padlet » (titres « Occiput - », « Temporal - », « Sphénoïde - » ; 28 et 29 partagent une vidéo ; aucune
   pour 18, 23, 30, 31, 34) ▸ Enregistrer.
+  **Fiche d'une technique** (14/12/2026 : « manque d'image », « la disposition pc [...] fait trop mobile », « mode lexique en plus ») : sur ordinateur (conteneur ≥ 900 px)
+  planche fixe à gauche, points clés à droite ; liste des techniques en cartes avec vignette (`img/t<n>-mini.webp`). Planche au choix (`cranien-planche`) :
+  « Planche » = dessin au trait du crâne 3D (`img/t<n>.webp`, style des manuels : rendu « gravure » de crane3d.js, sutures de la technique en rouge) et
+  « Servier » = illustration Servier Medical Art (CC BY 4.0, `img/servier-profil.webp`, `servier-dessus.webp`, repères `SERVIER` / `SV_T` d'app.js vérifiés
+  sur l'image agrandie). Noms reliés par des traits (`svgLegende`) ; planche étroite (< 700 px) : numéros sur l'image et liste dessous. `planches.js`
+  (`window.CRANIEN_PL` : repères projetés et place des os) et les images sont générés hors du site par un script Playwright (preset de chaque technique
+  en mode `gravure`, 760 × 500, `projeter`) : toute retouche d'un préréglage `d3` ou d'un repère demande de les régénérer et de refaire le contrôle
+  (aucun nom hors du cadre ni superposé, à 360 et 1280 px). Mode lexique (`cranien-lexique`) : termes de `H.lexique` soulignés une fois par point clé,
+  bulle `#cr-def` (feuille en bas sur téléphone).
 - `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par
   firebase.json) : `hallmark` et `impeccable` (design), `ponytail*` (moins de code), skills de Matt Pocock (`diagnosing-bugs`, `tdd`,
   `grill-me`, `handoff`…), `web-perf` (Cloudflare) ; ajoutées le 06/12/2026 : `anatomy` (figures isométriques SVG interactives, exemples sans leurs HTML et PDF générés)
@@ -445,7 +454,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   titre, message, **image** (réduite à 1024 px, `medias/{id}` ; la fonction publique `imageNotif` la sert en https pour les notifications), **lien** (page du site, outil ou https externe + texte du bouton),
   **affichage** au choix (notification / pop-up / bandeau de l'accueil), **destinataires** (tout le monde, un calendrier, des personnes cochées), **programmation** (date future), **modèles** (`site/modelesNotif`, admin seul, **règle à republier**), **aperçu** en direct, suivi de la remise après l'envoi (`resultatAnnonce`).
   `site/annonces.liste.<id>` gagne `popup`, `accueil` (false = pas de fenêtre / pas de bandeau), `image`, `url`, `bouton`, `pour` (`{ uids }` ou `{ cal }`), `le` future = programmée (compte.js : `annonceVisible(a, zone)`, `publierAnnonce`, `imagePourAnnonce`, `envoyerAnnonceMaintenant`, modèles ;
-  `ecouterAnnonces` programme un rendez-vous à l'heure de la prochaine annonce). Envoi : fonction `traiterAnnonce` de `functions/index.js` (minuterie chaque minute, ou `envoyerAnnonce` appelée par le bouton ; transaction, pas de doublon ; image FCM `imageUrl`, Web Push `image` + action `bouton`, clic vers `url` : sw.js) ;
+  `ecouterAnnonces` programme un rendez-vous à l'heure de la prochaine annonce). Style (14/12/2026 : « un truc moderne ») : carte sans liseré latéral, icône carrée en dégradé, fenêtre en verre dépoli (`backdrop-filter`, opaque si `prefers-reduced-transparency`). Envoi : fonction `traiterAnnonce` de `functions/index.js` (minuterie chaque minute, ou `envoyerAnnonce` appelée par le bouton ; transaction, pas de doublon ; image FCM `imageUrl`, Web Push `image` + action `bouton`, clic vers `url` : sw.js) ;
   image recadrée au centre en 2:1 (1024 × 512, `imagePourAnnonce`) et affichée en bandeau pleine largeur au-dessus du texte (`.annonce-hero`, classe `avec-img`) dans le pop-up, le bandeau et l'aperçu ; le workflow GitHub de secours n'envoie plus que les annonces simples. L'ancien jeton GitHub n'est plus demandé dans le formulaire. **Fonctions et règles à republier** (push sur main touchant `functions/`).
 - **Annonces** (demande du 09/12/2026 : « des broadcast qui envoient une petite notif et publient ») : Admin ▸ Site ▸ Annonces (`formAnnonce`) : titre
   (≤ 60), message (≤ 300), « Envoyer une notification ». Admin ▸ Site ▸ Historique des annonces (`historiqueAnnonces`, demande du 09/12/2026 : « voir

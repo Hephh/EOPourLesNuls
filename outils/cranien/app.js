@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=3", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=4", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -152,7 +152,7 @@
   function ligneTech(t) {
     const st = S.tech[t.id], e = st ? (st.e === 1 ? "su" : "revoir") : "neuf";
     const lib = { su: "Su", revoir: "À revoir", neuf: "Pas encore évalué" }[e];
-    return `<li><a class="cr-ligne" href="#techniques/${t.n}"><span class="cr-num">${t.n}</span><span class="cr-lt">${esc(t.titre)}</span>`
+    return `<li><a class="cr-ligne" href="#techniques/${t.n}">${PL && PL.t[t.n] ? `<img class="cr-mini" src="cranien/img/t${t.n}-mini.webp" alt="" width="380" height="250" loading="lazy" decoding="async">` : ""}<span class="cr-num">${t.n}</span><span class="cr-lt">${esc(t.titre)}</span>`
       + `${aVideo(t) ? `<span class="cr-vid" title="Démonstration (Premium)">${IC.lire}<span class="cr-sr">Vidéo Premium</span></span>` : ""}`
       + `<span class="cr-etat ${e}" title="${lib}"><span class="cr-sr">${lib}</span></span></a></li>`;
   }
@@ -160,7 +160,7 @@
     if (rest[0]) return vueFiche(rest[0]);
     titre("Techniques");
     const m = maitrise();
-    $("#v-techniques").innerHTML = `<div class="etroit">
+    $("#v-techniques").innerHTML = `<div class="etroit cr-techs">
       <header class="cr-tete"><h2>Techniques crâniennes</h2>
         <p class="cr-sous">${H.techniques.length} techniques au programme (18 à 34, sans la 22) · 7 points clés par technique</p>
         <div class="cr-bilan"><div class="meter" role="img" aria-label="Maîtrise du module : ${m} %"><i style="width:${m}%"></i></div><p><b>${m}&nbsp;%</b> de maîtrise · ${nbSues()}&nbsp;/&nbsp;${H.techniques.length} techniques sues</p></div>
@@ -192,21 +192,228 @@
     if (!t) { location.replace("#techniques"); return; }
     titre("Technique " + t.n);
     const i = H.techniques.indexOf(t), av = H.techniques[i - 1], ap = H.techniques[i + 1], g = groupe(t.g);
-    const rappel = localStorage.getItem("cranien-rappel") === "1";
-    $("#v-techniques").innerHTML = `<article class="etroit cr-fiche${rappel ? " rappel" : ""}">
+    const rappel = localStorage.getItem("cranien-rappel") === "1", lex = localStorage.getItem("cranien-lexique") === "1";
+    $("#v-techniques").innerHTML = `<article class="cr-fiche${rappel ? " rappel" : ""}">
       <a class="cr-retour" href="#techniques">${IC.gauche}Techniques</a>
       <header class="cr-fiche-tete"><span class="cr-num grand">${t.n}</span><div><p class="cr-meta">${esc(g.nom)} · ${esc(g.td)}</p><h2>${esc(t.titre)}</h2></div></header>
-      <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Voir sur le crâne 3D</a>
-        <label class="cr-inter"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Mode rappel</label></div>
-      ${blocVideo(t)}
-      <ol class="cr-cles">${H.cles.map(([k, nom], j) => cle(t, k, nom, j)).join("")}</ol>
-      ${t.rem ? `<section class="cr-note"><h3>Remarques</h3>${liste(t.rem)}</section>` : ""}
-      ${t.v ? `<section class="cr-note verif"><h3>À vérifier</h3>${liste(t.v)}</section>` : ""}
-      <section class="cr-juge" aria-label="Auto-évaluation"><p id="cr-eval">${evalTxt(t)}</p>
-        <div class="judge"><button type="button" class="btn rev" data-act="juger" data-e="0" data-n="${t.n}">À revoir</button><button type="button" class="btn kn" data-act="juger" data-e="1" data-n="${t.n}">Su</button></div></section>
-      <nav class="cr-pn" aria-label="Techniques voisines">${av ? `<a href="#techniques/${av.n}">${IC.gauche}<span><small>Technique ${av.n}</small>${esc(av.court)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#techniques/${ap.n}"><span><small>Technique ${ap.n}</small>${esc(ap.court)}</span>${IC.droite}</a>` : "<span></span>"}</nav>
+      <div class="cr-fiche-grille">
+        <aside class="cr-fiche-cote" aria-label="Planche et vidéo">${figureTech(t, localStorage.getItem("cranien-planche"))}${blocVideo(t)}</aside>
+        <div class="cr-fiche-corps">
+          <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Voir sur le crâne 3D</a>
+            <span class="cr-modes"><label class="cr-inter"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Mode rappel</label>
+            <label class="cr-inter"><input type="checkbox" data-chg="lexique"${lex ? " checked" : ""}>Mode lexique</label></span></div>
+          <ol class="cr-cles">${H.cles.map(([k, nom], j) => cle(t, k, nom, j)).join("")}</ol>
+          ${t.rem ? `<section class="cr-note"><h3>Remarques</h3>${liste(t.rem)}</section>` : ""}
+          ${t.v ? `<section class="cr-note verif"><h3>À vérifier</h3>${liste(t.v)}</section>` : ""}
+          <section class="cr-juge" aria-label="Auto-évaluation"><p id="cr-eval">${evalTxt(t)}</p>
+            <div class="judge"><button type="button" class="btn rev" data-act="juger" data-e="0" data-n="${t.n}">À revoir</button><button type="button" class="btn kn" data-act="juger" data-e="1" data-n="${t.n}">Su</button></div></section>
+          <nav class="cr-pn" aria-label="Techniques voisines">${av ? `<a href="#techniques/${av.n}">${IC.gauche}<span><small>Technique ${av.n}</small>${esc(av.court)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#techniques/${ap.n}"><span><small>Technique ${ap.n}</small>${esc(ap.court)}</span>${IC.droite}</a>` : "<span></span>"}</nav>
+        </div>
+      </div>
     </article>`;
+    if (lex) lierLexique($("#v-techniques .cr-fiche"));
   }
+  /* =====================================================================
+     Planches de la fiche (style des manuels : dessin au trait, noms reliés par des traits, explication)
+     1. Rendu au trait du modèle 3D (img/t<n>.webp, repères projetés dans planches.js, script hors du site).
+     2. Illustration Servier Medical Art (CC BY 4.0), légendes ajoutées : chaque repère vérifié sur l'image agrandie (14/12/2026).
+     ===================================================================== */
+  const PL = window.CRANIEN_PL || null;
+  const NOMS_OS_PL = { occipital: "Occiput", sphenoide: "Sphénoïde", "temporal-d": "Temporal droit", "temporal-g": "Temporal gauche",
+    "parietal-d": "Pariétal droit", "parietal-g": "Pariétal gauche", frontal: "Frontal", ethmoide: "Ethmoïde" };
+  const NOMS_VUE_PL = { "lat-d": "Vue latérale droite", dos: "Vue postérieure", bas: "Vue inférieure (exocrâne)", endo: "Base vue d'en haut (endocrâne)", face: "Vue antérieure", haut: "Vue supérieure" };
+  const SERVIER = {
+    profil: { src: "cranien/img/servier-profil.webp", w: 424, h: 467, titre: "Crâne, vue latérale droite", m: {
+      frontal: ["os", "Frontal", 320, 60], parietal: ["os", "Pariétal", 170, 90], occipital: ["os", "Occiput", 35, 250], temporal: ["os", "Écaille du temporal", 140, 200],
+      gdaile: ["pt", "Grande aile du sphénoïde", 280, 228], pterion: ["pt", "Ptérion", 251, 178], asterion: ["pt", "Astérion", 63, 231], cae: ["pt", "Conduit auditif externe", 201, 301],
+      mastoide: ["pt", "Apophyse mastoïde", 165, 325], coronale: ["sut", "Suture coronale", 262, 110], lambdoide: ["sut", "Suture lambdoïde", 36, 186],
+      pasq: ["sut", "Suture pariéto-squameuse", 150, 155], pamast: ["sut", "Suture pariéto-mastoïdienne", 86, 228], sphsq: ["sut", "Suture sphéno-squameuse", 246, 225],
+      occmast: ["sut", "Suture occipito-mastoïdienne", 61, 258] } },
+    dessus: { src: "cranien/img/servier-dessus.webp", w: 328, h: 412, titre: "Crâne, vue supérieure (face en haut)", m: {
+      frontal: ["os", "Frontal", 165, 70], par1: ["os", "Pariétal", 85, 270], par2: ["os", "Pariétal", 250, 270], occipital: ["pt", "Occiput", 168, 399],
+      bregma: ["pt", "Bregma", 170, 162], lambda: ["pt", "Lambda", 168, 380], coronale: ["sut", "Suture coronale", 85, 139], sagittale: ["sut", "Suture sagittale", 167, 280],
+      lambdoide: ["sut", "Suture lambdoïde", 125, 391] } },
+  };
+  /* planche Servier de chaque technique : [image, repères, sutures en rouge] */
+  const SV_T = {
+    18: ["profil", ["occipital", "parietal", "temporal", "lambdoide", "occmast", "asterion", "mastoide"], ["lambdoide", "occmast"]],
+    19: ["dessus", ["lambda", "lambdoide", "sagittale", "par1", "par2", "occipital", "bregma"], ["lambdoide"]],
+    20: ["profil", ["asterion", "lambdoide", "pamast", "occmast", "mastoide", "occipital", "parietal", "temporal"], ["lambdoide", "pamast", "occmast"]],
+    21: ["profil", ["occipital", "occmast", "mastoide", "cae", "temporal", "asterion"], ["occmast"]],
+    23: ["profil", ["temporal", "cae", "mastoide", "pasq", "sphsq", "occmast", "asterion"], []],
+    24: ["profil", ["pasq", "pterion", "asterion", "parietal", "temporal"], ["pasq"]],
+    25: ["profil", ["pamast", "asterion", "mastoide", "parietal", "temporal"], ["pamast"]],
+    26: ["profil", ["occmast", "asterion", "mastoide", "occipital", "temporal"], ["occmast"]],
+    27: ["profil", ["occmast", "mastoide", "cae", "occipital", "temporal"], []],
+    28: ["profil", ["cae", "mastoide", "temporal", "occipital", "occmast"], []],
+    29: ["profil", ["temporal", "occipital", "cae", "mastoide"], []],
+    30: ["profil", ["gdaile", "pterion", "frontal", "temporal", "sphsq", "coronale"], []],
+    31: ["profil", ["sphsq", "gdaile", "temporal", "pterion", "cae"], ["sphsq"]],
+    32: ["profil", ["gdaile", "temporal", "sphsq", "cae"], []],
+    33: ["profil", ["gdaile", "frontal", "pterion", "temporal"], []],
+    34: ["profil", ["pterion", "coronale", "pasq", "sphsq", "frontal", "parietal", "temporal", "gdaile"], ["coronale", "pasq", "sphsq"]],
+  };
+  /* dessin des noms : os écrits sur l'os ; repères et sutures à gauche ou à droite, reliés par un trait, sans chevauchement.
+     Sur une planche étroite (téléphone) : numéros sur l'image et liste des noms sous la planche, pour rester lisible. */
+  const LARGE_PL = matchMedia("(min-width:700px)");
+  function svgLegende({ src, w, h, mx, marques, alt, cls }) {
+    const large = LARGE_PL.matches, fs = large ? 19 : Math.round(26 * w / 760), LH = Math.round(fs * 1.25), larg = (s) => s.length * fs * 0.54;
+    const autres = marques.filter((m) => m.t !== "os").sort((a, b) => a.y - b.y || a.x - b.x), boites = [];
+    let traits = "", textes = "", points = "", liste = "";
+    if (large) {
+      const cotes = { g: [], d: [] };
+      for (const m of autres) cotes[m.x < w / 2 ? "g" : "d"].push(m);
+      for (const l of Object.values(cotes)) {
+        const min = fs, max = h - 6;
+        l.forEach((m) => (m.ly = Math.min(Math.max(m.y + fs * 0.35, min), max)));
+        for (let i = 1; i < l.length; i++) l[i].ly = Math.max(l[i].ly, l[i - 1].ly + LH);
+        for (let i = l.length - 1; i >= 0; i--) l[i].ly = Math.min(l[i].ly, i === l.length - 1 ? max : l[i + 1].ly - LH);
+      }
+      const xg = -mx + 6, xd = w + mx - 6;
+      for (const [cote, l] of Object.entries(cotes)) for (const m of l) {
+        const tx = cote === "g" ? xg : xd, lg = larg(m.nom), bout = cote === "g" ? xg + lg + 6 : xd - lg - 6;
+        boites.push(cote === "g" ? [xg, m.ly - fs * 0.8, xg + lg, m.ly + fs * 0.25] : [xd - lg, m.ly - fs * 0.8, xd, m.ly + fs * 0.25]);
+        traits += `<line x1="${bout.toFixed(1)}" y1="${(m.ly - fs * 0.33).toFixed(1)}" x2="${m.x}" y2="${m.y}"${m.cache ? ' class="cache"' : ""}/>`;
+        textes += `<text x="${tx}" y="${m.ly.toFixed(1)}" text-anchor="${cote === "g" ? "start" : "end"}" class="${m.t}${m.rouge ? " rouge" : ""}${m.cache ? " cache" : ""}">${esc(m.nom)}</text>`;
+        points += m.t === "sut" ? `<circle cx="${m.x}" cy="${m.y}" r="${fs * 0.16}" class="sut${m.rouge ? " rouge" : ""}"/>` : `<circle cx="${m.x}" cy="${m.y}" r="${fs * 0.24}" class="pt${m.cache ? " cache" : ""}"/>`;
+      }
+    } else {
+      autres.forEach((m, i) => {
+        const r = fs * 0.5, c = `${m.t}${m.rouge ? " rouge" : ""}${m.cache ? " cache" : ""}`;
+        boites.push([m.x - r, m.y - r, m.x + r, m.y + r]);
+        points += `<g class="pl-n ${c}"><circle cx="${m.x}" cy="${m.y}" r="${r}"/><text x="${m.x}" y="${(m.y + fs * 0.24).toFixed(1)}" text-anchor="middle" style="font-size:${(fs * 0.66).toFixed(1)}px">${i + 1}</text></g>`;
+        liste += `<li class="${c}"><span>${i + 1}</span>${esc(m.nom)}</li>`;
+      });
+    }
+    /* nom d'un os : sur l'os, décalé d'une ligne s'il chevauche un autre nom */
+    const fo = fs * 0.86, croise = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+    for (const m of marques) if (m.t === "os") {
+      /* nom complet, sinon abrégé (« Pariétal g. ») quand les deux côtés se touchent */
+      let pose = null;
+      for (const nom of [m.nom, m.nom.replace(/ (droit|gauche)$/, (_, c) => " " + c[0] + ".")]) {
+        const lg = nom.length * fo * 0.74, x = large ? m.x : Math.min(Math.max(m.x, lg / 2 + 4), w - lg / 2 - 4);
+        for (const d of [0, 1, -1, 2, -2]) {
+          const y = m.y + d * fo * 1.15, bx = [x - lg / 2, y - fo * 0.8, x + lg / 2, y + fo * 0.2];
+          if (!boites.some((q) => croise(bx, q))) { pose = { nom, x, y, bx }; break; }
+        }
+        if (pose) break;
+      }
+      if (!pose) { const lg = m.nom.length * fo * 0.74; pose = { nom: m.nom, x: m.x, y: m.y, bx: [m.x - lg / 2, m.y - fo * 0.8, m.x + lg / 2, m.y + fo * 0.2] }; }
+      boites.push(pose.bx);
+      textes += `<text x="${pose.x.toFixed(1)}" y="${pose.y.toFixed(1)}" text-anchor="middle" class="os" style="font-size:${fo.toFixed(1)}px">${esc(pose.nom)}</text>`;
+    }
+    return { liste: liste && `<ol class="pl-num">${liste}</ol>`, svg: `<svg class="pl-svg ${cls || ""}" viewBox="${large ? -mx : 0} 0 ${large ? w + 2 * mx : w} ${h}" role="img" aria-label="${esc(alt)}" style="font-size:${fs}px">
+      <image href="${src}" x="0" y="0" width="${w}" height="${h}"/><g class="pl-traits">${traits}</g><g class="pl-pts">${points}</g><g class="pl-noms">${textes}</g></svg>` };
+  }
+  function planche3d(t) {
+    const p = PL && PL.t[t.n];
+    if (!p) return null;
+    const d = t.d3 || {};
+    const marques = p.p.map(([k, nom, x, y, c]) => ({ t: "pt", nom: nom + (c ? " (autre face)" : ""), x, y, cache: !!c }))
+      .concat(p.o.filter(([k]) => NOMS_OS_PL[k]).map(([k, x, y]) => ({ t: "os", nom: NOMS_OS_PL[k], x, y })));
+    const vue = d.seul && d.seul.length === 1 ? NOMS_OS_PL[d.seul[0]] + ", vue antérieure" : NOMS_VUE_PL[d.vue || "lat-d"] || "";
+    const sut = [...new Set((d.sut || []).map(nomSut))];
+    return { ...svgLegende({ src: `cranien/img/t${t.n}.webp`, w: PL.w, h: PL.h, mx: 0, marques, alt: `Technique ${t.n}, ${vue} : ${marques.map((m) => m.nom).join(", ")}` }),
+      vue, sut, cache: p.p.some((q) => q[4]) };
+  }
+  function plancheServier(t) {
+    const s = SV_T[t.n], im = s && SERVIER[s[0]];
+    if (!im) return null;
+    const marques = s[1].filter((k) => im.m[k]).map((k) => { const [ty, nom, x, y] = im.m[k]; return { t: ty, nom, x, y, rouge: s[2].includes(k) }; });
+    return { ...svgLegende({ src: im.src, w: im.w, h: im.h, mx: 150, marques, alt: `${im.titre} : ${marques.map((m) => m.nom).join(", ")}`, cls: "servier" }), titre: im.titre, rouges: s[2].map((k) => im.m[k][1]) };
+  }
+  function figureTech(t, ong) {
+    const a = planche3d(t), b = plancheServier(t);
+    if (!a && !b) return "";
+    const choix = ong === "servier" && b ? "servier" : a ? "trait" : "servier";
+    const leg = choix === "trait"
+      ? `<p class="pl-titre">Technique ${t.n} · ${esc(a.vue)}</p>
+        ${a.sut.length ? `<p class="pl-l"><i class="pl-rouge"></i>Sutures de la technique : ${esc(a.sut.map(maj).join(", "))}</p>` : ""}
+        ${a.cache ? `<p class="pl-l"><i class="pl-cache"></i>Repère situé sur l'autre face ou en profondeur</p>` : ""}
+        ${t.rotation && t.rotation[0] ? `<p class="pl-expl">${esc(t.rotation[0])}</p>` : ""}
+        <p class="pl-credit">Dessin au trait tiré du modèle 3D BodyParts3D (© Life Science Integrated Database Center, CC BY-SA 2.1 Japon).</p>`
+      : `<p class="pl-titre">${esc(b.titre)}</p>
+        ${b.rouges.length ? `<p class="pl-l"><i class="pl-rouge"></i>En rouge : ${esc(b.rouges.join(", "))}</p>` : ""}
+        <p class="pl-credit">Illustration Servier Medical Art (smart.servier.com), CC BY 4.0 ; légendes ajoutées.</p>`;
+    return `<figure class="pl" id="cr-pl">
+      ${a && b ? `<div class="seg pl-seg" role="group" aria-label="Image de la technique"><button type="button" data-act="pl" data-o="trait" aria-pressed="${choix === "trait"}">Planche</button><button type="button" data-act="pl" data-o="servier" aria-pressed="${choix === "servier"}">Servier</button></div>` : ""}
+      <a class="pl-cadre" href="#3d/${t.n}" aria-label="Ouvrir la technique ${t.n} sur le crâne 3D">${(choix === "trait" ? a : b).svg}<span class="pl-3d">${IC.cube}3D</span></a>
+      ${(choix === "trait" ? a : b).liste}<figcaption>${leg}</figcaption></figure>`;
+  }
+
+  /* ---------- mode lexique : termes du lexique soulignés une fois par point clé, définition au toucher ---------- */
+  let LEXRE = null;
+  const LEXF = {};
+  function regLex() {
+    if (LEXRE) return LEXRE;
+    const formes = [];
+    H.lexique.forEach(([m], i) => { for (const f of m.split(/\s*\/\s*/)) if (f.length > 1) { formes.push(f); LEXF[f.toLowerCase()] = { i, f }; } });
+    formes.sort((a, b) => b.length - a.length);
+    LEXRE = new RegExp("(?<![\\p{L}\\p{N}])(" + formes.map((f) => f.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?![\\p{L}\\p{N}])", "giu");
+    return LEXRE;
+  }
+  /* un sigle (SSB, RE, CAE…) n'est reconnu qu'en majuscules */
+  const idxLex = (txt) => { const e = LEXF[txt.toLowerCase()]; return !e || (/^[A-Z]{2,}$/.test(e.f) && txt !== e.f) ? null : e.i; };
+  function lierLexique(racine) {
+    const re = regLex();
+    for (const bloc of $$(".cr-cle, .cr-note", racine)) {
+      const vus = new Set(), noeuds = [];
+      const w = document.createTreeWalker(bloc, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest("h3, button, a, .lx") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      while (w.nextNode()) noeuds.push(w.currentNode);
+      for (const n of noeuds) {
+        const txt = n.nodeValue;
+        let m, fin = 0, frag = null;
+        re.lastIndex = 0;
+        while ((m = re.exec(txt))) {
+          const i = idxLex(m[1]);
+          if (i == null || vus.has(i)) continue;
+          vus.add(i);
+          frag = frag || document.createDocumentFragment();
+          frag.append(txt.slice(fin, m.index));
+          const b = document.createElement("button");
+          b.type = "button"; b.className = "lx"; b.dataset.act = "lx"; b.dataset.i = i; b.textContent = m[1];
+          b.setAttribute("aria-haspopup", "dialog");
+          frag.append(b);
+          fin = m.index + m[1].length;
+        }
+        if (frag) { frag.append(txt.slice(fin)); n.replaceWith(frag); }
+      }
+    }
+  }
+  /* bulle sous le mot sur ordinateur, feuille en bas de l'écran sur téléphone */
+  let lxActif = null;
+  function fermerDef() { const p = $("#cr-def"); if (p) p.hidden = true; if (lxActif) lxActif.setAttribute("aria-expanded", "false"); lxActif = null; }
+  function montrerDef(b) {
+    if (lxActif === b) { fermerDef(); return; }
+    const [m, d] = H.lexique[+b.dataset.i] || [];
+    if (!m) return;
+    let p = $("#cr-def");
+    if (!p) {
+      p = document.createElement("div");
+      p.id = "cr-def"; p.className = "cr-bulle"; p.setAttribute("role", "dialog"); p.setAttribute("aria-label", "Définition");
+      document.body.append(p);
+      p.addEventListener("click", (e) => { if (e.target.closest("[data-fermer], a")) fermerDef(); });
+    }
+    p.innerHTML = `<div class="cr-bulle-t"><b>${esc(m)}</b><button type="button" class="ib" data-fermer aria-label="Fermer">${IC.fermer}</button></div><p>${esc(d)}</p><a href="#theorie/lexique/${encodeURIComponent(m)}">Lexique complet</a>`;
+    const bulle = matchMedia("(min-width:700px) and (hover:hover)").matches;
+    p.classList.toggle("feuille", !bulle);
+    p.style.left = p.style.top = "";
+    p.hidden = false;
+    if (bulle) {
+      const r = b.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+      p.style.left = Math.min(Math.max(12, r.left + r.width / 2 - pw / 2), innerWidth - pw - 12) + "px";
+      p.style.top = (r.bottom + 8 + ph > innerHeight - 8 ? r.top - ph - 8 : r.bottom + 8) + "px";
+    }
+    if (lxActif) lxActif.setAttribute("aria-expanded", "false");
+    lxActif = b; b.setAttribute("aria-expanded", "true");
+  }
+  document.addEventListener("pointerdown", (e) => { if (lxActif && !e.target.closest("#cr-def, .lx")) fermerDef(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lxActif) { const b = lxActif; fermerDef(); b.focus(); } });
+  addEventListener("scroll", () => { if (lxActif && !$("#cr-def")?.classList.contains("feuille")) fermerDef(); }, { passive: true });
+  addEventListener("hashchange", fermerDef);
+  /* passage téléphone ↔ ordinateur : légendes redessinées */
+  LARGE_PL.addEventListener("change", () => { const z = $("#cr-pl"), t = tech((location.hash.match(/^#techniques\/(\d+)/) || [])[1]); if (z && t) z.outerHTML = figureTech(t, localStorage.getItem("cranien-planche")); });
+
   const evalTxt = (t) => { const st = S.tech[t.id]; return st ? `Dernière évaluation : <b>${st.e === 1 ? "Su" : "À revoir"}</b>` : "Les 7 points clés de cette technique"; };
   function noterTech(t, e) {
     const st = S.tech[t.id];
@@ -688,6 +895,14 @@
 
   const ACT = {
     voir: (b) => b.closest(".cr-cle").classList.add("vu"),
+    lx: (b) => montrerDef(b),
+    pl: (b) => {
+      const t = tech((location.hash.match(/^#techniques\/(\d+)/) || [])[1]);
+      if (!t) return;
+      localStorage.setItem("cranien-planche", b.dataset.o);
+      $("#cr-pl").outerHTML = figureTech(t, b.dataset.o);
+      $(`#cr-pl [data-o="${b.dataset.o}"]`)?.focus();
+    },
     juger: (b) => {
       const t = tech(b.dataset.n);
       if (!t) return;
@@ -742,6 +957,15 @@
     "qcm-retour": () => vueQcm(),
   };
   const CHG = {
+    lexique: (el, e) => {
+      if (e.type !== "change") return;
+      localStorage.setItem("cranien-lexique", el.checked ? "1" : "0");
+      const f = $(".cr-fiche");
+      if (el.checked) lierLexique(f);
+      else for (const b of $$(".lx", f)) b.replaceWith(b.textContent);
+      fermerDef();
+      toast(el.checked ? "Mode lexique : toucher un mot souligné" : "Mode lexique désactivé");
+    },
     rappel: (el) => {
       localStorage.setItem("cranien-rappel", el.checked ? "1" : "0");
       const f = $(".cr-fiche");

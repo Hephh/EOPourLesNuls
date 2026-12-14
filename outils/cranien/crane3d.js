@@ -145,16 +145,19 @@ export async function creerCrane(hote, opts = {}) {
   };
   const coulOs = (k) => couleurs[k.replace(/-(d|g)$/, "")] || couleurs.face;
   const tmp = new T.Color();
+  /* style « planche » : papier, trait d'encre (contour et arêtes), ombres en aplats, sutures de la technique en rouge */
+  const PAPIER = new T.Color("#fbf8f1"), ENCRE = new T.Color("#2b2723"), ROUGE = new T.Color("#c0281f");
   function peindre() {
     const sel = new Set(E.paires.map(([a, b]) => a + "|" + b).concat(E.paires.map(([a, b]) => b + "|" + a)));
     for (const [k, o] of Object.entries(os)) {
-      const base0 = coulOs(k), col = o.m.geometry.attributes.color.array;
+      const base0 = E.gravure ? PAPIER : coulOs(k), col = o.m.geometry.attributes.color.array;
       for (let v = 0; v < o.nv; v++) {
         tmp.copy(base0);
         const vo = o.at[v * 2], w = o.at[v * 2 + 1] / 255;
         if (vo !== 255) {
           const voisin = parIdx[vo];
-          if (sel.has(k + "|" + voisin)) tmp.lerp(couleurs.sel, Math.min(1, w * 1.7));
+          if (E.gravure) { /* traits des sutures : rubans (gravure) */ }
+          else if (sel.has(k + "|" + voisin)) tmp.lerp(couleurs.sel, Math.min(1, w * 1.7));
           else if (E.sutures && visible(voisin)) tmp.lerp(couleurs.suture, Math.min(0.85, w * 1.2));
         }
         if (E.sel && (E.sel === k || (Array.isArray(E.sel) && E.sel.includes(k)))) tmp.lerp(couleurs.sel, 0.22);
@@ -163,7 +166,71 @@ export async function creerCrane(hote, opts = {}) {
       o.m.geometry.attributes.color.needsUpdate = true;
       o.m.visible = visible(k);
     }
+    if (grav) for (const [cle, r] of Object.entries(grav.rubans)) {
+      const [a, v] = cle.split("|"), rouge = sel.has(cle);
+      r.visible = E.gravure && visible(a) && visible(v) && (rouge || E.sutures);
+      r.material = rouge ? grav.rouge : grav.encre; r.geometry = rouge ? r.userData.r : r.userData.e;
+    }
     demander();
+  }
+
+  let grav = null;
+  // contour d'encre masqué en coupe (sinon vu par l'intérieur, en taches noires)
+  const majContour = () => {
+    if (!grav) return;
+    for (const x of grav.extra) x.visible = !!E.gravure && !(E.coupe != null && x.isMesh);
+    grav.trait.opacity = E.coupe != null ? 0.95 : 0.5;   // en coupe, sans contour : arêtes plus marquées
+  };
+  function gravure(b) {
+    E.gravure = !!b;
+    if (b && !grav) {
+      const paliers = new Uint8Array([140, 200, 240]), gm = new T.DataTexture(paliers, paliers.length, 1, T.RedFormat);
+      gm.minFilter = gm.magFilter = T.NearestFilter; gm.needsUpdate = true;
+      const coque = new T.MeshBasicMaterial({ color: ENCRE, side: T.BackSide });
+      coque.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + normal * 0.55;"); };
+      const trait = new T.LineBasicMaterial({ color: ENCRE, transparent: true, opacity: 0.5 });
+      grav = { toon: new T.MeshToonMaterial({ vertexColors: true, gradientMap: gm, side: T.DoubleSide }), extra: [], trait };
+      for (const o of Object.values(os)) {
+        const c = new T.Mesh(o.m.geometry, coque), l = new T.LineSegments(new T.EdgesGeometry(o.m.geometry, 40), trait);
+        c.matrixAutoUpdate = l.matrixAutoUpdate = false;
+        o.m.add(c, l); grav.extra.push(c, l); o.std = o.m.material;
+      }
+      /* sutures : arêtes du maillage dont les deux sommets touchent le même os voisin, en rubans posés sur la surface */
+      grav.rouge = new T.MeshBasicMaterial({ color: ROUGE, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      grav.encre = new T.MeshBasicMaterial({ color: ENCRE, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+      grav.rubans = {};
+      const P = new T.Vector3(), Q = new T.Vector3(), N = new T.Vector3(), S = new T.Vector3(), D = new T.Vector3();
+      // ruban de demi-largeur hw (mm) sur l'arête PQ, à 0,25 mm au-dessus de la surface, face avant vers l'extérieur de l'os
+      const ruban = (l, hw) => {
+        const c = [[P, -hw], [P, hw], [Q, hw], [Q, -hw]].map(([x, e]) => x.clone().addScaledVector(N, 0.25).addScaledVector(S, e));
+        const sens = D.subVectors(c[1], c[0]).cross(S.clone().subVectors(c[2], c[0])).dot(N) >= 0;
+        for (const v of sens ? [c[0], c[1], c[2], c[0], c[2], c[3]] : [c[0], c[2], c[1], c[0], c[3], c[2]]) l.push(v.x, v.y, v.z);
+      };
+      for (const [k, o] of Object.entries(os)) {
+        const pos = o.m.geometry.attributes.position, nor = o.m.geometry.attributes.normal, ix = o.m.geometry.index.array, vu = new Set(), parV = {};
+        const ok = (v, min) => o.at[v * 2] !== 255 && o.at[v * 2 + 1] > min;
+        for (let i = 0; i < ix.length; i += 3) for (const [u, v] of [[ix[i], ix[i + 1]], [ix[i + 1], ix[i + 2]], [ix[i + 2], ix[i]]]) {
+          if (!ok(u, 150) || !ok(v, 150) || o.at[u * 2] !== o.at[v * 2]) continue;
+          const c = u < v ? u + "," + v : v + "," + u;
+          if (vu.has(c)) continue; vu.add(c);
+          const l = parV[o.at[u * 2]] = parV[o.at[u * 2]] || { e: [], r: [] };
+          P.fromBufferAttribute(pos, u); Q.fromBufferAttribute(pos, v);
+          N.fromBufferAttribute(nor, u).add(D.fromBufferAttribute(nor, v)).normalize();
+          S.subVectors(Q, P).cross(N).normalize();
+          if (ok(u, 205) && ok(v, 205)) ruban(l.e, 0.28);
+          ruban(l.r, 0.55);
+        }
+        for (const [vi, l] of Object.entries(parV)) {
+          const geo = (a) => { const g = new T.BufferGeometry(); g.setAttribute("position", new T.Float32BufferAttribute(a, 3)); return g; };
+          const r = new T.Mesh(geo(l.e), grav.encre); r.userData = { e: r.geometry, r: geo(l.r) };
+          r.matrixAutoUpdate = false; r.renderOrder = 2; r.visible = false;
+          o.m.add(r); grav.rubans[k + "|" + parIdx[vi]] = r;
+        }
+      }
+    }
+    for (const o of Object.values(os)) if (grav) o.m.material = b ? grav.toon : o.std;
+    majContour();
+    peindre();
   }
 
   /* ----- points ----- */
@@ -258,6 +325,7 @@ export async function creerCrane(hote, opts = {}) {
     E.coupe = nom === "endo" ? -12 : E.coupeForcee ?? null;
     cible.set(0, nom === "endo" ? -42 : nom === "bas" ? -30 : -10, nom === "endo" ? 8 : 0);
     rendu.clippingPlanes = E.coupe == null ? [] : [plan];
+    majContour();
     plan.constant = E.coupe == null ? 0 : E.coupe;
     poserCam();
   }
@@ -426,6 +494,7 @@ export async function creerCrane(hote, opts = {}) {
       E.coupeForcee = d.coupe ?? null;
       effacerMarques(); montrerInfo("", "");
       if (!d.anim) this.anim(false);
+      if (!!d.gravure !== !!E.gravure) gravure(d.gravure);
       peindre(); majPoints(); majAxes(); vue(d.vue || "lat-d", d.zoom);
       if (d.anim) this.anim(!reduit());
     },
@@ -451,6 +520,22 @@ export async function creerCrane(hote, opts = {}) {
     etat: () => ({ ...E }),
     reduit,
     redessiner() { for (const p of Object.values(pts)) p.w = 0; demander(true); },
+    gravure,
+    /* position à l'écran (px du cadre) des repères, et repère caché derrière un os : pour les planches légendées */
+    projeter(cles) {
+      scene.updateMatrixWorld();
+      const cibles = Object.values(os).filter((o) => o.m.visible).map((o) => o.m);
+      return cles.filter((k) => R[k]).map((k) => {
+        const p = posPoint(k, new T.Vector3()), dist = cam.position.distanceTo(p);
+        rc.set(cam.position, p.clone().sub(cam.position).normalize());
+        const h = rc.intersectObjects(cibles, false).find((q) => E.coupe == null || q.point.y <= E.coupe + 0.01);
+        p.project(cam);
+        return { k, nom: nomRepere(k), x: (p.x + 1) / 2 * largeur, y: (1 - p.y) / 2 * hauteur, cache: !!(h && h.distance < dist - 12) };
+      });
+    },
+    rendre() { rendu.render(scene, cam); },
+    viser,
+    taille: () => [largeur, hauteur],
   };
   return V;
 }

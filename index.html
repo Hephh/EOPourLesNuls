@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=70">
 </head>
 <body class="app">
 
@@ -2336,7 +2336,7 @@ function vueAPropos() {
         <p>Illustrations de la Physiologie du SN (neurone, synapse, nerf, moelle, encéphale, méninges) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; légendes françaises ajoutées pour le site. Les autres schémas sont des dessins originaux.</p>
         <p>Illustrations de l'Anatomie du SNC (planches à légender) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; <a href="https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg" target="_blank" rel="noopener">Patrick J. Lynch</a>, sous licence <a href="https://creativecommons.org/licenses/by/2.5/deed.fr" target="_blank" rel="noopener">CC BY 2.5</a> ; <a href="https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png" target="_blank" rel="noopener">Blausen Medical</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a> (Wikimedia Commons). Légendes d'origine retirées, traits et numéros ajoutés pour le site. Schémas du cours et des sujets de M. Tibessart reproduits avec l'accord de l'enseignant, lettres remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
         <p>Schémas de l'Anatomie du SNC de P2 (métamère, faisceaux de la moelle, capsule interne, voies motrices, artères, polygone de Willis, sinus veineux) : schémas du cours de M. Tibessart reproduits avec l'accord de l'enseignant, légendes remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
-        <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site. Vidéos de démonstration de l'école (membres Premium) : lues sur Padlet, jamais copiées.</p>
+        <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site ; planches des fiches dessinées au trait à partir de ce modèle. Illustrations du crâne de <a href="https://smart.servier.com" target="_blank" rel="noopener">Servier Medical Art</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), légendes ajoutées. Vidéos de démonstration de l'école (membres Premium) : lues sur Padlet, jamais copiées.</p>
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">
@@ -2524,7 +2524,7 @@ function sectionApercu(z, d, lignes) {
         <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${s} jour${s > 1 ? "s" : ""} d'affilée</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
         : `<div class="ligne"><span class="ligne-txt"><small>Aucune série en cours.</small></span></div>`}</div></section>
     </div>
-    <p class="note">Chiffres tirés des comptes ; les visiteurs sans compte ne sont pas comptés. <button class="lien" type="button" id="stats-maj">Actualiser</button></p>`;
+    <p class="note"><button class="lien" type="button" id="stats-maj">Actualiser</button></p>`;
   z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : allerAdmin("personnes", x.dataset.tache))));
   remplirEnLigne(z, lignes, d.mode);
   z.querySelectorAll("[data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
@@ -2552,8 +2552,7 @@ function sectionPersonnes(z, d, lignes) {
       <div class="adm-puces-f" role="group" aria-label="Filtrer par accès">${FILTRES_PERSONNES.filter(([f]) => f === "tous" || nb(f)).map(([f, nom]) => `<button class="puce" type="button" data-filtre="${f}" aria-pressed="${filtrePersonnes === f}">${nom}<b>${nb(f)}</b></button>`).join("")}</div>
       <div class="segmente adm-tri" role="group" aria-label="Trier par">${TRIS_PERSONNES.map(([v, l]) => `<button type="button" data-tri="${v}" aria-pressed="${triPersonnes === v}">${l}</button>`).join("")}</div>
     </div>
-    <div class="groupe" id="pers-liste"></div>
-    <p class="note">${filtrePersonnes === "corbeille" ? "Comptes supprimés : données effacées, accès bloqué. « Rendre l'accès » laisse la personne revenir en repartant de zéro." : d.mode === "invitation" ? "Site sur invitation : une nouvelle inscription arrive « En attente » ; l'ouvrir pour valider son accès." : "Inscription libre : tout compte créé entre, sauf suspendu ou expiré (Site ▸ Accès au site)."}</p>`;
+    <div class="groupe" id="pers-liste"></div>`;
   const ligne = (l) => {
     const [cl, lib] = etatAcces(l, d.mode), r = reussiteDe(l.membre), s = C.serieJours(activiteDe(l.membre));
     const infos = [l.email || "e-mail inconnu", l.vu ? "vu " + depuis(l.vu) : "jamais connecté", r >= 0 ? Math.round(r * 100) + " % de réussite" : "", s ? "série de " + s + " j" : "", l.compte && l.compte.note ? l.compte.note : ""].filter(Boolean);
@@ -2639,33 +2638,31 @@ function sectionSite(z, d) {
   z.innerHTML = `
     <h2>Annonces</h2>
     <div class="groupe">
-      ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Publier une annonce", "Notification, pop-up et bandeau, avec image et lien, pour tout le monde ou certains destinataires ; envoi programmable")}
-      ${ligneLien('data-acte="annonces-hist"', ICONES.liste, "Historique des annonces", "Annonces publiées, envoi des notifications, suppression")}
+      ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Publier une annonce", "Notification, pop-up, bandeau")}
+      ${ligneLien('data-acte="annonces-hist"', ICONES.liste, "Historique des annonces", "Envois et suppression")}
     </div>
     <h2>Accès au site</h2>
     <div class="groupe">
       ${mode ? `<div class="ligne colonne adm-acces">
         <div class="segmente" role="group" aria-label="Qui peut entrer"><button type="button" data-mode="libre" aria-pressed="${mode === "libre"}">Inscription libre</button><button type="button" data-mode="invitation" aria-pressed="${mode === "invitation"}">Sur invitation</button></div>
-        <small>${mode === "invitation" ? "Seuls les comptes créés ou validés entrent ; une nouvelle inscription arrive « en attente » dans Personnes." : "Toute personne qui crée un compte entre, sauf les comptes suspendus ou dont l'accès temporaire a expiré."}</small>
       </div>` : `<div class="ligne"><span class="ligne-txt"><small class="erreur">Mode d'accès illisible pour l'instant.</small></span></div>`}
-      ${ligneLien('data-acte="maintenance"', ICONE_MAINT, "Maintenance", maint ? "Active : les membres voient l'écran de maintenance" : "Fermer le site à tout le monde ou à certaines personnes, avec un message et une image", maint ? `<span class="acces-badge acces-suspendu">Active</span>` : "")}
-      ${ligneLien('data-acte="alerte"', ICONES.mail, "Alerte e-mail", "Un e-mail à chaque nouvelle inscription en attente de validation")}
-      ${sansAcces.length ? ligneLien('data-acte="valider"', ICONES.badge, `Valider ${pluriel(sansAcces.length, "compte")} sans accès défini`, "Accès permanent, avant de passer « sur invitation » pour ne bloquer personne") : ""}
+      ${ligneLien('data-acte="maintenance"', ICONE_MAINT, "Maintenance", maint ? "Écran de maintenance affiché" : "Désactivée", maint ? `<span class="acces-badge acces-suspendu">Active</span>` : "")}
+      ${ligneLien('data-acte="alerte"', ICONES.mail, "Alerte e-mail", "À chaque nouvelle inscription")}
+      ${sansAcces.length ? ligneLien('data-acte="valider"', ICONES.badge, `Valider ${pluriel(sansAcces.length, "compte")} sans accès défini`, "Accès permanent") : ""}
     </div>
     <h2>Mises en ligne</h2>
     <div class="groupe">
-      ${ligneLien('data-acte="journal"', ICONES.liste, "Journal des modifications", "Nouveautés et corrections publiées, jour par jour")}
-      ${C.BETA ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Version en développement, dans un nouvel onglet ; connexion gardée d'une visite à l'autre</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
-      ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Détail du dernier envoi et mise en ligne sur le site (compte Google du projet demandé)")}
-      ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des mises en ligne", "Revenir à une version précédente du site (compte Google du projet demandé)")}
+      ${ligneLien('data-acte="journal"', ICONES.liste, "Journal des modifications", "Nouveautés et corrections")}
+      ${C.BETA ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Nouvel onglet</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
+      ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Dernier envoi, mise en ligne")}
+      ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des mises en ligne", "Revenir à une version précédente")}
     </div>
     <h2>Sauvegarde de l'organisation</h2>
     <div class="groupe">
-      ${ligneLien('data-adm="sauver" data-id=""', ICO.telecharger, "Télécharger l'organisation", "Années, matières, places des outils et accès (fichier .json)")}
-      ${ligneLien('data-adm="restaurer" data-id=""', ICO.envoyer, "Restaurer une sauvegarde", "Remplace l'organisation actuelle pour tout le monde")}
+      ${ligneLien('data-adm="sauver" data-id=""', ICO.telecharger, "Télécharger l'organisation", "Fichier .json")}
+      ${ligneLien('data-adm="restaurer" data-id=""', ICO.envoyer, "Restaurer une sauvegarde", "Remplace l'organisation actuelle")}
     </div>
-    ${viaEmail ? `<h2>Mon compte</h2><div class="groupe">${ligneLien('data-acte="mon-mdp"', ICO.crayon, "Changer mon mot de passe", esc(moi.email))}</div>` : ""}
-    <p class="note">Firebase ne laisse personne lire ni imposer le mot de passe d'un autre compte : il se choisit à la création, puis un e-mail de réinitialisation peut être envoyé depuis la fiche de la personne.</p>`;
+    ${viaEmail ? `<h2>Mon compte</h2><div class="groupe">${ligneLien('data-acte="mon-mdp"', ICO.crayon, "Changer mon mot de passe", esc(moi.email))}</div>` : ""}`;
   z.querySelectorAll("[data-adm]").forEach((x) => (x.onclick = () => actionAdmin(x.dataset.adm, x.dataset.id)));
   z.querySelectorAll("[data-mode]").forEach((x) => (x.onclick = () => {
     if (x.dataset.mode === mode) return;
@@ -2727,7 +2724,7 @@ async function formAnnonce(predef = {}) {
   const outilsLien = OUTILS.filter((o) => o.fichier && !o.beta && !o.prive);
   ouvrirModal(`<h3>${personne ? "Notification à " + esc(personne.nom) : "Annonces"}</h3>
     <form id="f-annonce" class="adm-form env" novalidate>
-      ${personne ? `<p class="sub" id="fn-app">Recherche des appareils abonnés…</p>` : `<p class="sub">Envoi à tout le monde, à un calendrier ou à des personnes choisies, en notification, en pop-up dans le site et en bandeau sur l'accueil.</p>`}
+      ${personne ? `<p class="sub" id="fn-app">Recherche des appareils abonnés…</p>` : ""}
       ${modeles.length ? `<div class="env-modele"><label class="champ-lab" for="fn-modele">Modèle</label><div class="env-ligne"><select class="champ" id="fn-modele"><option value="">Aucun</option>${modeles.map((m) => `<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("")}</select><button class="btn btn-sm" type="button" data-modele-suppr hidden>Supprimer</button></div></div>` : ""}
       <label class="champ-lab" for="fn-titre">Titre (facultatif)</label>
       <input class="champ" id="fn-titre" type="text" maxlength="60" autocomplete="off" placeholder="Changement de salle">
@@ -2736,7 +2733,7 @@ async function formAnnonce(predef = {}) {
       <small class="sub" id="fn-compte">0 / 300</small>
 
       <h4 class="env-t">Image</h4>
-      <div class="env-img"><img id="fn-img" alt="" hidden><div class="env-img-btns"><label class="btn btn-sm" for="fn-fichier">Ajouter une image</label><input id="fn-fichier" type="file" accept="image/*" hidden><button class="btn btn-sm" type="button" id="fn-img-x" hidden>Retirer</button></div><small class="sub">Format 2:1 (par exemple 1200 × 600) : une autre forme est recadrée au centre, comme dans la notification, le pop-up et le bandeau.</small></div>
+      <div class="env-img"><img id="fn-img" alt="" hidden><div class="env-img-btns"><label class="btn btn-sm" for="fn-fichier">Ajouter une image</label><input id="fn-fichier" type="file" accept="image/*" hidden><button class="btn btn-sm" type="button" id="fn-img-x" hidden>Retirer</button></div><small class="sub">Format 2:1, recadré au centre</small></div>
 
       <h4 class="env-t">Lien</h4>
       <select class="champ" id="fn-lien" aria-label="Page ouverte au clic"><option value="">Aucun lien</option>${LIENS_ANNONCE.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}<optgroup label="Outils">${outilsLien.map((o) => `<option value="${esc(o.fichier)}">${esc(o.titre)}</option>`).join("")}</optgroup><option value="__ext">Adresse externe…</option></select>
@@ -2948,7 +2945,7 @@ function fichePersonne(l, mode) {
     ${barresJours(jours.map((x) => Number(a[C.jourCle(x)]) || 0), jours, "parties")}
     ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
   const hist = () => historiqueMembre({ uid: l.uid, nom: l.nom });
-  if (l.admin) return ouvrirModal(`${tete}${stats}<p class="sub">Compte d'administration : il entre toujours et ne peut pas être suspendu.</p>
+  if (l.admin) return ouvrirModal(`${tete}${stats}<p class="sub">Compte d'administration.</p>
     <div class="modal-btns fiche-pied"><button class="btn" type="button" data-notif>Notifier</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => { $("[data-hist]", f).onclick = hist; $("[data-notif]", f).onclick = () => formNotif(l); });
   if (aLaCorbeille(l)) return ouvrirModal(`${tete}
     <p class="sub">Progression, favoris et profil effacés ; accès bloqué. « Rendre l'accès » laisse la personne revenir avec le même identifiant, en repartant de zéro. Sa connexion reste visible dans la console Firebase (Authentication).</p>
@@ -2965,9 +2962,9 @@ function fichePersonne(l, mode) {
     <form id="f-acces" class="fiche-acces" novalidate>
       <p class="sub fiche-sous">Accès</p>
       ${champDuree(c.expire)}
-      <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Réglages par défaut : rien de masqué ni en maintenance")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
-      <button class="ligne" type="button" role="switch" id="cpt-premium" aria-checked="${premium}"><span class="ligne-txt"><b>Membre Premium</b><small>Vidéos de l'école dans les modules et contenus réglés sur « Premium »</small></span><span class="interrupteur"></span></button>
-      <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
+      <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Par défaut")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
+      <button class="ligne" type="button" role="switch" id="cpt-premium" aria-checked="${premium}"><span class="ligne-txt"><b>Membre Premium</b><small>Vidéos de l'école et contenus Premium</small></span><span class="interrupteur"></span></button>
+      <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Données gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par l'admin seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
       <div class="fiche-actions" role="group" aria-label="Actions sur ce compte">
         <button class="btn fiche-act" type="button" id="cpt-notif">${ICO.cloche}<span>Notifier</span></button>
@@ -3052,7 +3049,7 @@ async function formAlerte(mode) {
   try { d = await C.lireNotifications(); } catch (e) { toast(C.messageErreur(e) || "Lecture impossible"); return; }
   ouvrirModal(`<h3>Alerte e-mail</h3>
     <form id="f-alerte" class="adm-form" novalidate>
-      <p class="sub">Un e-mail est envoyé à chaque nouvelle inscription : « en attente » si le site est sur invitation, simple information en inscription libre. Les comptes créés depuis l'admin ne déclenchent pas d'alerte. Premier e-mail de Web3Forms : vérifier le dossier des indésirables.</p>
+      <p class="sub">Premier e-mail de Web3Forms : vérifier le dossier des indésirables.</p>
       <ol class="sub alerte-etapes"><li>Ouvrir <a href="https://web3forms.com" target="_blank" rel="noopener">web3forms.com</a>, saisir l'adresse qui doit recevoir les alertes, puis « Create Access Key ».</li><li>Copier la clé reçue par e-mail et la coller ci-dessous.</li></ol>
       <button class="ligne" type="button" role="switch" id="fa-actif" aria-checked="${d.actif}"><span class="ligne-txt"><b>Alerte activée</b><small>Un seul e-mail par personne</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="fa-cle">Clé d'accès Web3Forms</label>
@@ -3326,7 +3323,7 @@ async function historiqueVersions() {
   const quand = (t) => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   const enLigne = l[0]?.version;
   ouvrirModal(`<h3>Versions du site</h3>
-    <p class="cal-import-aide">« Restaurer » remet en ligne une version précédente pour tout le monde, en quelques secondes. Les données (comptes, calendrier, contenus) et les règles Firestore ne changent pas. La prochaine mise à jour publiée remplace la version restaurée.</p>
+    <p class="cal-import-aide">Données et règles inchangées ; la prochaine mise à jour remplace la version restaurée.</p>
     <div class="versions">${l.map((v, i) => {
       const actuelle = i === 0, meme = v.version === enLigne, dispo = v.etat === "FINALIZED";
       return `<div class="version${actuelle ? " actuelle" : ""}">
@@ -3370,11 +3367,11 @@ async function ouvrirBeta() {
   }
   const quand = (t) => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
   if (!b) return ouvrirModal(`<h3>Version bêta</h3>
-    <p class="cal-import-aide">Aucune version bêta en ligne. Elle est publiée automatiquement à chaque envoi sur une branche de développement (autre que main), puis expire après 30 jours sans nouvel envoi.</p>
+    <p class="cal-import-aide">Aucune version bêta en ligne.</p>
     <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => m.classList.add("modal-cal"));
   const lien = b.url + "/index.html#accueil";
   ouvrirModal(`<h3>Version bêta</h3>
-    <p class="cal-import-aide">Version en développement, à une adresse séparée réservée à l'administrateur. Mêmes comptes et mêmes données que le site : ce qui y est enregistré l'est réellement. À la première ouverture, une connexion est demandée.</p>
+    <p class="cal-import-aide">Mêmes comptes et mêmes données que le site.</p>
     <div class="versions"><div class="version actuelle"><div class="version-txt"><b>${esc(b.titre || "Dernier envoi")}</b><small>${esc([b.branche && "Branche " + b.branche, b.commit, b.maj && "publiée " + quand(b.maj)].filter(Boolean).join(" · "))}</small>${b.expire ? `<span>Expire ${esc(quand(b.expire))} sans nouvel envoi</span>` : ""}</div><span class="cal-badge doux">Bêta</span></div></div>
     <p class="cal-import-aide">Connexion Google refusée sur la bêta (« domaine non autorisé ») : ajouter <b>${esc(new URL(b.url).hostname)}</b> dans console Firebase ▸ Authentication ▸ Paramètres ▸ Domaines autorisés (une seule fois : l'adresse ne change pas).</p>
     <div class="modal-btns"><a class="btn btn-primary" href="${esc(lien)}" target="_blank" rel="noopener" data-ouvrir>Ouvrir la version bêta</a>${b.version ? `<button class="btn" type="button" data-publier>Publier sur le site</button>` : ""}<button class="btn" type="button" data-copier>Copier l'adresse</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
@@ -3466,10 +3463,10 @@ function sectionContenus(z) {
   if (filtreOutils && !nb(filtreOutils)) filtreOutils = "";
 
   z.innerHTML = `
-    <p class="note adm-note">${catPublie ? "Chaque changement est publié tout de suite pour tous les membres." : "Organisation tirée de outils.js : le premier changement la publiera pour tous les membres."}</p>
+    ${catPublie ? "" : `<p class="note adm-note">Organisation pas encore publiée (outils.js).</p>`}
     <h2>Calendrier</h2>
     <div class="groupe">
-      <a class="ligne" href="#accueil"><span class="ligne-ico" aria-hidden="true">${ICONES.calendrier}</span><span class="ligne-txt"><b>Modifier le calendrier</b><small>Cours, TD, CC et partiels : sur l'accueil (« Ajouter un événement », ou un événement ▸ Modifier)</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></a>
+      <a class="ligne" href="#accueil"><span class="ligne-ico" aria-hidden="true">${ICONES.calendrier}</span><span class="ligne-txt"><b>Modifier le calendrier</b><small>Sur l'accueil</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></a>
     </div>
 
     <h2>Années</h2>
@@ -3482,7 +3479,7 @@ function sectionContenus(z) {
       <div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${a.verrou ? ICONE_VERROU : ICONES.calendrier}</span>
         <span class="ligne-txt"><b>${esc(a.nom)}</b><small>${esc(a.sous || "")}${a.verrou ? " · verrouillée" : C.verrouDe(CAT, "a:" + a.id) ? " · " + esc(resumeVerrou("a:" + a.id).toLowerCase()) : ""}</small></span>
         ${CAT.annees.indexOf(a) ? btnAdm("monter-annee", a.id, ICO.haut, "Monter " + a.nom) : ""}${btnAdm("modifier-annee", a.id, ICO.crayon, "Modifier " + a.nom)}${btnAdm("suppr-annee", a.id, ICO.poubelle, "Supprimer " + a.nom, "danger")}</div>
-      <button class="ligne" type="button" role="switch" data-adm="verrou" data-id="${esc(a.id)}" aria-checked="${!!a.verrou}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Verrouiller</b><small>Bulle grisée avec un cadenas : ni la page ni ses outils ne s'ouvrent</small></span><span class="interrupteur"></span></button>
+      <button class="ligne" type="button" role="switch" data-adm="verrou" data-id="${esc(a.id)}" aria-checked="${!!a.verrou}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Verrouiller</b><small>Page et outils fermés</small></span><span class="interrupteur"></span></button>
       <button class="ligne" type="button" data-adm="acces" data-id="a:${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span><span class="ligne-txt"><b>Accès</b><small>${esc(resumeVerrou("a:" + a.id))}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
     </div>
 
@@ -3490,7 +3487,7 @@ function sectionContenus(z) {
     <div class="groupe">
       ${matieres.map(ligneMat).join("") || `<div class="ligne"><span class="ligne-txt"><small>Aucune matière pour l'instant.</small></span></div>`}
       <button class="ligne" type="button" data-adm="ajout-mat" data-id="${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICO.plus}</span><span class="ligne-txt"><b>Ajouter une matière</b></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
-      <button class="ligne" type="button" data-adm="nouvel-outil" data-id="${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICONES.qcm}</span><span class="ligne-txt"><b>Créer un outil en ${esc(a.nom)}</b><small>QCM, fiche ou schéma, écrit ici sans toucher au code</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
+      <button class="ligne" type="button" data-adm="nouvel-outil" data-id="${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICONES.qcm}</span><span class="ligne-txt"><b>Créer un outil en ${esc(a.nom)}</b><small>QCM, fiche ou schéma</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
     </div>` : ""}
 
     <h2>Outils · ${presents.length}</h2>
@@ -3499,9 +3496,8 @@ function sectionContenus(z) {
     <div class="groupe adm-outils" id="out-liste"></div>
     ${jetes.length ? `<h2>Corbeille des outils</h2>
     <div class="groupe">${jetes.map((o) => `<div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="ligne-txt"><b>${esc(o.titre)}</b><small>Supprimé : n'apparaît plus nulle part</small></span>
-      <button class="btn btn-sm" type="button" data-restaurer="${esc(o.id)}">Restaurer</button></div>`).join("")}</div>` : ""}
-    <p class="note">Les outils « QCM » et « Fiche / schéma » se créent ici. Un outil d'un nouveau genre (une nouvelle page) passe par Claude Code.</p>`;
+      <span class="ligne-txt"><b>${esc(o.titre)}</b><small>Supprimé</small></span>
+      <button class="btn btn-sm" type="button" data-restaurer="${esc(o.id)}">Restaurer</button></div>`).join("")}</div>` : ""}`;
 
   const dessinerOutils = () => {
     const q = sansAccents(chercheOutils.trim());
@@ -3562,7 +3558,7 @@ function ligneOutilAdm(o) {
         <a class="puce" href="${esc(o.fichier)}" target="_blank" rel="noopener">${ICO_EXTERNE} Ouvrir</a>
         <button class="puce danger" type="button" data-champ="supprimer">${ICO.poubelle} Supprimer</button>
       </div>
-      ${(o.categories || []).length ? `<p class="sub adm-cat-titre">Catégories : le nom masque ou affiche la catégorie ; l'image et le cadenas règlent son visuel et son accès.</p>
+      ${(o.categories || []).length ? `<p class="sub adm-cat-titre">Catégories</p>
       <div class="adm-cats">${o.categories.map(([cid, nom]) => { const off = (CAT.masques[o.id] || []).includes(cid); return `<span class="adm-cat-paire"><button type="button" class="adm-cat${off ? " off" : ""}" data-cat="${esc(cid)}" aria-pressed="${!off}">${esc(nom)}</button><button type="button" class="adm-cat-img" data-catimg="${esc(cid)}" aria-label="Image de ${esc(nom)}" title="Image de ${esc(nom)}">${imgs[cid] ? `<img data-media="${esc(imgs[cid])}" alt="">` : ICO.image}</button><button type="button" class="adm-cat-verrou" data-catverrou="${esc(cid)}" aria-pressed="${!!C.verrouDe(CAT, "c:" + o.id + ":" + cid)}" aria-label="Accès à ${esc(nom)}" title="Accès à ${esc(nom)}">${ICONE_VERROU}</button></span>`; }).join("")}</div>` : ""}
     </div>` : ""}
   </div>`;
@@ -3643,7 +3639,7 @@ function imageCategorie(o, cid) {
   };
   ouvrirModal(`<h3>Image de « ${esc(nom)} »</h3>
     <div class="apercu-img">${actuelle ? `<img data-media="${esc(actuelle)}" alt="">` : `<p class="sub">Schéma d'origine de l'outil.</p>`}</div>
-    <p class="sub">Une image carrée marche le mieux (elle est découpée en rond dans la bulle).</p>
+    <p class="sub">Image carrée, découpée en rond.</p>
     <div class="modal-btns">
       <button class="btn btn-primary" type="button" data-choisir>${actuelle ? "Remplacer l'image" : "Choisir une image"}</button>
       ${actuelle ? `<button class="btn btn-danger" type="button" data-retirer>Remettre le schéma d'origine</button>` : ""}
