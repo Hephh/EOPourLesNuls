@@ -317,7 +317,6 @@
 .c3-leg i.sut-c{height:6px;border-radius:3px}
 .ax-occ{background:var(--ax-occ)}.ax-sph{background:var(--ax-sph)}.ax-tmp{background:var(--ax-tmp)}.ax-ra{background:var(--ax-ra)}.ax-par{background:var(--ax-par)}
 .c3-liste{font-size:.92rem}
-.c3-credit{margin:12px 0 0;font-size:.75rem;color:var(--muted)}
 @container duo (min-width:820px){
   .c3-page{grid-template-columns:minmax(0,1fr) 290px;align-items:start}
   .c3-haut{grid-column:1/-1}

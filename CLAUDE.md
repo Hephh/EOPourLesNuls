@@ -299,7 +299,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   vers l'astérion ; sphénoïde-temporal : sp si |x| < 30 mm, sinon ssq ; pariétal-temporal : pm sous l'astérion + 15 mm, sinon psq) ; rubans de suture
   construits au chargement. Nom du point, de la suture ou de l'os au survol de la souris (`.c3-survol`) et au toucher. Relief : lumières attachées à la
   caméra avec leur cible, bords assombris (`onBeforeCompile`), creux ombrés (`o.cav`) ; éclairage plus doux en mode planche. Vues endo et dessus : front
-  en haut de l'écran (convention des atlas). `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
+  en haut de l'écran (convention des atlas). Toutes les techniques ont `anim: true` (14/12/2026 : « anime les versions 3D qui ne le sont pas ») ; un préréglage
+  sans animation remet le crâne au repos (`repos`) ; un à trois os seuls : caméra centrée sur eux (`centrer`). Crédit du modèle 3D seulement dans
+  À propos ▸ Contenus (demande : « retire la mention » du panneau 3D) : ne pas le remettre sur la page. `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
   Tirage (cartes à balayer : droite = Su, gauche = À revoir, toucher = retourner, flèches et espace ; filtre par os ; recto Numéro ou Intitulé
   `cranien-recto` ; reprise des À revoir), 3D, Théorie (chapitres, biseaux, points, orifices, lexique ; `#theorie/lexique/<terme>` filtre le lexique),
   Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; `revision.html`

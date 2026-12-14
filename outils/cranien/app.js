@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=5", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=6", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -612,17 +612,15 @@
       return `${d.sut && d.sut.length ? `<div class="c3-bloc"><p class="c3-t">Sutures</p><ul class="c3-leg">${legSutures(d.sut)}</ul></div>` : ""}
         ${d.pts && d.pts.length ? `<div class="c3-bloc"><p class="c3-t">Points</p><p class="c3-liste">${d.pts.map((k) => esc(M3 ? M3.nomRepere(k) : k)).join(" · ")}</p></div>` : ""}
         ${d.axes && d.axes.length ? `<div class="c3-bloc"><p class="c3-t">Axes</p>${legAxes(d.axes)}</div>` : ""}
-        ${d.anim ? blocAnim() : ""}
-        <p class="c3-credit">${esc(H.credit3d)}</p>`;
+        ${d.anim ? blocAnim() : ""}`;
     }
-    if (pt) return `<div class="c3-bloc"><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div><p class="c3-credit">${esc(H.credit3d)}</p>`;
+    if (pt) return `<div class="c3-bloc"><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div>`;
     return `<div class="c3-bloc"><p class="c3-t">Afficher</p><div class="c3-bascules">${[["sut", "Sutures"], ["pts", "Points"], ["axes", "Axes"], ["face", "Face"]].map(([k, nom]) => `<label class="cr-inter"><input type="checkbox" data-chg="c3" data-k="${k}"${C3[k] ? " checked" : ""}>${nom}</label>`).join("")}</div>
         ${C3.axes ? legAxes(AXES_LEG.map((a) => a[0])) : ""}</div>
       ${blocAnim()}
       <div class="c3-bloc"><p class="c3-t">Vue</p><div class="c3-vues">${NOMS_VUES.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-vue" data-vue="${k}" aria-pressed="${C3.vue === k}">${nom}</button>`).join("")}</div></div>
       <div class="c3-bloc"><p class="c3-t">Os</p><div class="c3-os">${OS_LEG.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-os" data-os="${k}" aria-pressed="${C3.seul === k}"><i class="os-${k}"></i>${nom}</button>`).join("")}</div>
-        <p class="c3-note">Toucher un os sur le crâne : son nom. Toucher un os ici : l'afficher seul.</p></div>
-      <p class="c3-credit">${esc(H.credit3d)}</p>`;
+        <p class="c3-note">Toucher un os sur le crâne : son nom. Toucher un os ici : l'afficher seul.</p></div>`;
   }
   function presetLibre() {
     const ol = OS_LEG.find((o) => o[0] === C3.seul);

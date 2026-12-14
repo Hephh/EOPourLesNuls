@@ -432,13 +432,22 @@ export async function creerCrane(hote, opts = {}) {
     const vfov = T.MathUtils.degToRad(cam.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * cam.aspect);
     return 118 / Math.sin(Math.min(vfov, hfov) / 2) / (zoom || 1);
   }
+  // un à trois os seuls (sphénoïde de la 33, choix « Os ») : caméra centrée sur eux, sinon ils tombent en bas du cadre
+  function centrer(nom) {
+    cible.set(0, nom === "endo" ? -42 : nom === "bas" ? -30 : -10, nom === "endo" ? 8 : 0);
+    const seul = E.seul ? [].concat(E.seul).filter((k) => os[k]) : [];
+    if (!seul.length || seul.length > 3 || nom === "endo") return;
+    const b = new T.Box3();
+    for (const k of seul) { const g = os[k].m.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.union(g.boundingBox); }
+    b.getCenter(cible);
+  }
   function vue(nom, zoom) {
     depart.vue = nom; depart.zoom = zoom || 1;
     const d = new T.Vector3(...(VUES[nom] || VUES["lat-d"])).normalize();
     sph.th = Math.atan2(d.x, d.z); sph.ph = Math.acos(Math.max(-1, Math.min(1, d.y)));
     sph.r = distanceVue(zoom);
     E.coupe = nom === "endo" ? -12 : E.coupeForcee ?? null;
-    cible.set(0, nom === "endo" ? -42 : nom === "bas" ? -30 : -10, nom === "endo" ? 8 : 0);
+    centrer(nom);
     rendu.clippingPlanes = E.coupe == null ? [] : [plan];
     majContour();
     plan.constant = E.coupe == null ? 0 : E.coupe;
@@ -645,7 +654,7 @@ export async function creerCrane(hote, opts = {}) {
       E.seul = d.seul || null; E.face = !!d.face; E.paires = d.sut || []; E.sutures = !!d.sutures; E.pts = d.pts || []; E.etiq = d.etiq !== false; E.axes = d.axes || []; E.sel = null;
       E.coupeForcee = d.coupe ?? null;
       effacerMarques(); montrerInfo("", "");
-      if (!d.anim) this.anim(false);
+      if (!d.anim) this.repos();   // sinon le crâne reste figé dans la phase de la vue précédente
       if (!!d.gravure !== !!E.gravure) gravure(d.gravure);
       peindre(); majPoints(); majAxes(); vue(d.vue || "lat-d", d.zoom);
       if (d.anim) this.anim(!reduit());
@@ -655,7 +664,7 @@ export async function creerCrane(hote, opts = {}) {
     paires(l) { E.paires = l || []; peindre(); },
     points(l, etiq = true) { E.pts = l || []; E.etiq = etiq; majPoints(); demander(true); },
     axes(l) { E.axes = l || []; majAxes(); },
-    seul(l) { E.seul = l || null; peindre(); },
+    seul(l) { E.seul = l || null; peindre(); centrer(depart.vue); poserCam(); for (const p of Object.values(pts)) p.w = 0; demander(true); },
     anim(b) {
       E.anim = !!b;
       if (E.anim) { anim0 = 0; demander(); }
