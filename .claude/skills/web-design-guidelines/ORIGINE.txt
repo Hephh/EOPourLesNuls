@@ -1,0 +1,1 @@
+Source : https://github.com/vercel-labs/agent-skills (skills/web-design-guidelines), installée le 14/12/2026. Licence MIT du dépôt d'origine (Vercel).
