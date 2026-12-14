@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=1", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=2", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -444,11 +444,12 @@
   /* =====================================================================
      Théorie
      ===================================================================== */
-  const FIG_BISEAU = `<figure class="cr-fig"><svg viewBox="0 0 340 150" role="img" aria-label="Coupe de deux os voisins : l'os à biseau interne recouvre l'os à biseau externe">
-    <text x="8" y="22" class="t-m">Exocrâne (table externe)</text><text x="8" y="112" class="t-m">Endocrâne (table interne)</text>
+  const FIG_BISEAU = `<figure class="cr-fig"><svg viewBox="0 0 340 168" role="img" aria-label="Coupe de deux os voisins : l'os à biseau interne recouvre l'os à biseau externe">
+    <text x="8" y="22" class="t-m">Exocrâne (table externe)</text><text x="8" y="106" class="t-m">Endocrâne (table interne)</text>
     <path d="M8 40H190L150 82H8Z" class="os-a"/><path d="M198 40H332V82H158Z" class="os-b"/>
     <path d="M190 40 150 82M198 40 158 82" class="bord"/>
-    <text x="20" y="136" class="t-a">Biseau interne : recouvre</text><text x="196" y="136" class="t-b">Biseau externe : recouvert</text></svg></figure>`;
+    <text x="84" y="138" text-anchor="middle" class="t-a">Biseau interne</text><text x="84" y="156" text-anchor="middle">recouvre</text>
+    <text x="252" y="138" text-anchor="middle" class="t-b">Biseau externe</text><text x="252" y="156" text-anchor="middle">est recouvert</text></svg></figure>`;
   const PAGES_TH = [["biseaux", "Qui recouvre qui", "Biseaux des sutures du programme"], ["points", "Points craniométriques", "Définitions et repérage sur le crâne 3D"],
     ["foramens", "Orifices et contenu", "Ce qui passe par chaque orifice de la base"], ["lexique", "Lexique", H.lexique.length + " termes"]];
   function vueTheorie(rest) {

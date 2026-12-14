@@ -16,7 +16,7 @@
 
 /* ---------- onglets : six libellés à 360 px ---------- */
 .mtabs a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-@media (max-width:380px){.mtabs a{font-size:.66rem}}
+@media (max-width:380px){.mtabs a{padding-inline:0;font-size:.625rem;letter-spacing:-.01em}}
 
 /* ---------- commun ---------- */
 .cr-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
@@ -195,7 +195,7 @@
 .c3-labs{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .c3-lab{position:absolute;left:0;top:0;padding:2px 7px;border-radius:7px;background:var(--surface);color:var(--text);font-size:.75rem;font-weight:650;white-space:nowrap;box-shadow:0 1px 3px rgb(0 0 0 / .2);transition:opacity .15s}
 .c3-lab.off{opacity:0}
-.c3-aide{position:absolute;left:50%;bottom:12px;margin:0;padding:5px 12px;border-radius:999px;background:var(--surface);color:var(--muted);font-size:.78rem;white-space:nowrap;transform:translateX(-50%);pointer-events:none;transition:opacity .4s}
+.c3-aide{position:absolute;left:12px;right:12px;bottom:12px;width:fit-content;margin:0 auto;padding:5px 12px;border-radius:14px;background:var(--surface);color:var(--muted);font-size:.78rem;line-height:1.35;text-align:center;text-wrap:balance;pointer-events:none;transition:opacity .4s}
 .c3-aide.vu{opacity:0}
 .c3-info{position:absolute;left:10px;right:10px;bottom:10px;margin:0;padding:9px 12px;border-radius:12px;background:var(--surface);box-shadow:var(--ombre);font-size:.875rem;line-height:1.4}
 .c3-phase{position:absolute;left:10px;top:10px;padding:5px 11px;border-radius:999px;background:var(--surface);font-size:.8rem;font-weight:700;box-shadow:0 1px 3px rgb(0 0 0 / .15)}

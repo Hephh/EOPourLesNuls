@@ -397,10 +397,13 @@ export async function creerCrane(hote, opts = {}) {
   }
 
   const ro = new ResizeObserver(() => {
+    // cadrage gardé : le crâne entier reste visible quand la forme du cadre change (premier affichage, téléphone tourné), zoom du membre conservé
+    const avant = distanceVue(depart.zoom);
     largeur = Math.max(1, el.clientWidth); hauteur = Math.max(1, el.clientHeight);
     rendu.setSize(largeur, hauteur, false);
     cam.aspect = largeur / hauteur; cam.updateProjectionMatrix();
-    sph.r = Math.min(sph.r, 1400);
+    sph.r *= distanceVue(depart.zoom) / avant;
+    poserCam();
     for (const p of Object.values(pts)) p.w = 0;
     demander(true);
   });
