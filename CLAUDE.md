@@ -420,7 +420,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `.badge-premium` (`badgeAcces`) vu par l'admin et les Premium. Accueil : mention « Premium » de la marque (`html[data-premium]`, `marquerPremium`),
   sous le nom dans la barre latérale ; profil : mention. Bonus d'un module : `premium/{outil}` = `{ videos: { <id>: { post, video, duree, titre } },
   majLe }`, lu par les Premium (`videosPremium`), écrit par l'admin (`enregistrerVideosPremium`). Règles : `premium()`, `match /premium/{id}`,
-  champ `premium` de `comptes`, `contenuOuvert` (**à republier**). Couleurs : `--premium`, `--premium-soft`. Les vidéos T.O.G. restent ouvertes à tous.
+  champ `premium` de `comptes`, `contenuOuvert` (**à republier**). Couleurs : `--premium`, `--premium-soft` ; badge `.badge-premium` et marque `.marque-premium` en style « luxe » (14/12/2026 : « vraiment premium, classe, luxe, imposant ») : onyx, liseré et couronne dorés (masque SVG en CSS), capitales espacées, reflet toutes les 6 s (coupé si mouvement réduit, animations off ou mode économie), identiques en clair et en sombre. Les vidéos T.O.G. restent ouvertes à tous.
 - **Maintenance** (Admin ▸ Comptes ▸ Accès au site ▸ Maintenance) : `site/maintenance` = `{ actif, message, image, sel, hash, majLe }` (image : data URL ≤ 120 000 caractères, sinon `DESSIN_MAINTENANCE`), lu par
   tous avant la connexion, écrit par l'admin. Active : `acces()` = « maintenance », l'accueil affiche `vueMaintenance()` (message, mot de
   passe, connexion administrateur) et les autres pages y renvoient ; l'admin et les appareils où le mot de passe a été saisi
