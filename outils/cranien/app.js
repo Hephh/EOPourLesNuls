@@ -129,7 +129,7 @@
     }
     return tout.map((w) => (w && w.attributes) || {}).map((a) => {
       const l = a.attachment_link || {}, m = /stream%2F([0-9a-f]{32})/.exec(l.embed_code || "");
-      return { h: String(a.hashid || "").replace(/^post_/, ""), titre: String(a.subject || a.headline || "").replace(/\s+/g, " ").trim(), sid: m ? m[1] : "", duree: Math.round((l.metadata && l.metadata.duration) || 0) };
+      return { h: String(a.hashid || "").replace(/^post_/, ""), titre: String(a.subject || a.headline || "").normalize("NFC").replace(/\s+/g, " ").trim(), sid: m ? m[1] : "", duree: Math.round((l.metadata && l.metadata.duration) || 0) };
     }).filter((p) => /^[A-Za-z0-9]{6,40}$/.test(p.h) && p.sid);
   }
   async function lirePadlet() {

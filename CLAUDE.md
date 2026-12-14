@@ -320,7 +320,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; `revision.html`
   (`MODULES_CAS`) ; lexique dans Ctrl K (`LEXIQUE_CRANIEN`) ; crédit dans À propos ▸ Contenus. Pas d'image des polycopiés ni du Prezi. Écarts :
   « À vérifier » (lambdoïde de la 19, variante de la 34, ossification du sphénoïde, IV « strabisme convergent », Rinne), jamais corrigés en silence.
-  Vidéos de l'école : **Premium seulement**, identifiants jamais dans un fichier du site (Firestore `premium/cranien`) ; import : Techniques ▸
+  Vidéos de l'école : **Premium seulement**, identifiants jamais dans un fichier du site (Firestore `premium/cranien`) ; **import automatique** à chaque
+  mise en ligne sur main (14/12/2026 : « fais comme pour les vidéos de T.O.G. ») : `.github/videos-cranien.js` (étape du workflow de mise en ligne, compte de
+  service ; fusion, rien d'écrit sans changement ; mêmes règles que `PREFIXE` / `REGLES` d'app.js, titres normalisés en NFC car Padlet écrit certains accents
+  en deux caractères ; essai sans écrire : `ESSAI=1 node .github/videos-cranien.js`) ; import à la main toujours possible : Techniques ▸
   « Admin · vidéos Premium » ▸ « Lire le Padlet » (titres « Occiput - », « Temporal - », « Sphénoïde - » ; 28 et 29 partagent une vidéo ; aucune
   pour 18, 23, 30, 31, 34) ▸ Enregistrer.
   **Fiche d'une technique** (14/12/2026 : « manque d'image », « la disposition pc [...] fait trop mobile », « mode lexique en plus ») : sur ordinateur (conteneur ≥ 900 px)
