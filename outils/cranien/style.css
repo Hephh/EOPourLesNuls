@@ -9,12 +9,14 @@
   --ax-occ:#2f63b0; --ax-sph:#b7791f; --ax-tmp:#1e8e5a; --ax-ra:#d9480f; --ax-par:#7048e8;
   /* sutures d'une technique : une couleur par suture, distinctes des couleurs des os */
   --sut-1:#d4262b; --sut-2:#1f3fbf; --sut-3:#c2187f; --sut-4:#e86100; --sut-5:#0f6e66; --sut-6:#1d1b19;
+  --fl-app:#f5a300; --fl-tr:#0a6cff; --fl-mv:#12a14a;
 }
 :root[data-theme="dark"]{
   --os-occipital:#6683c2; --os-sphenoide:#c69a45; --os-temporal:#55a27f; --os-parietal:#9c8bc8; --os-frontal:#c9b08d;
   --os-ethmoide:#c27e74; --os-face:#bdb5a7; --os-suture:#3a1a15; --os-sel:#ff5a4e; --os-point:#8fb4ff;
   --ax-occ:#7aa7ff; --ax-sph:#f0b44a; --ax-tmp:#4fd08f; --ax-ra:#ff8a4c; --ax-par:#a48bff;
   --sut-1:#ff4b45; --sut-2:#5b7bff; --sut-3:#ff4fb0; --sut-4:#ff8a2a; --sut-5:#2fc4b6; --sut-6:#f2efe9;
+  --fl-app:#ffb81f; --fl-tr:#4c9bff; --fl-mv:#3ccf6e;
 }
 
 /* ---------- onglets : six libellés à 360 px ---------- */
@@ -185,6 +187,25 @@
 @keyframes cr-apparait{from{opacity:0;transform:translateY(-4px)}}
 @keyframes cr-monte{from{transform:translateY(100%)}}
 [data-anim="off"] .cr-bulle{animation:none}
+/* mouvements du point 6 : ligne survolable, bouton, bulle animée (6 images, aller-retour) */
+.cr-mvl{border-radius:8px;transition:background-color .15s}
+@media (hover:hover){.cr-mvl:hover{background:var(--accent-soft)}}
+.cr-mv-b{position:relative;display:inline-grid;place-items:center;width:26px;height:26px;margin:-3px 0 -3px 2px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--accent-ink);vertical-align:middle;cursor:pointer}
+.cr-mv-b::after{content:"";position:absolute;inset:-9px}
+.cr-mv-b svg{width:15px;height:15px}
+.cr-mv-b:hover,.cr-mv-b[aria-expanded="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.cr-mv-b:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cr-mvbulle{width:min(330px,calc(100vw - 24px))}
+.cr-mvbulle.survol{pointer-events:none}
+.cr-mvbulle.survol [data-fermer]{display:none}
+.mv-anim{margin-top:8px;aspect-ratio:3/2;border-radius:10px;background-color:#efe9dc;background-size:600% 100%;background-repeat:no-repeat;animation:mv-jeu 2.4s ease-in-out infinite alternate}
+@keyframes mv-jeu{from{background-position:0 0}to{background-position:100% 0}}
+.mv-anim{animation-timing-function:steps(6,jump-none)}
+.mv-leg{display:flex;align-items:center;gap:8px;margin:8px 0 0;font-size:.8rem;color:var(--muted)}
+.mv-leg i{position:relative;flex:none;width:20px;height:3px;border-radius:2px;background:var(--fl-mv);color:var(--fl-mv)}
+.mv-leg i::after{content:"";position:absolute;right:-4px;top:50%;border:5px solid transparent;border-left:7px solid currentColor;transform:translateY(-50%)}
+[data-anim="off"] .mv-anim{animation:none;background-position:100% 0}
+@media (prefers-reduced-motion:reduce){.mv-anim{animation:none;background-position:100% 0}}
 
 /* ordinateur : planche fixe à gauche, points clés à droite ; liste en cartes avec vignette */
 .cr-mini{display:none}
@@ -315,6 +336,19 @@
 .c3-leg i{display:inline-block;width:20px;height:4px;margin-right:10px;border-radius:2px;vertical-align:middle}
 .c3-leg i.sel{background:var(--os-sel)}
 .c3-leg i.sut-c{height:6px;border-radius:3px}
+/* geste de la technique : flèches (légende) et étapes */
+.c3-fl i{position:relative;height:3px;border-radius:2px}
+.c3-fl i::after{content:"";position:absolute;right:-4px;top:50%;border:5px solid transparent;border-left:7px solid currentColor;transform:translateY(-50%)}
+.c3-fl i.fl-app{background:var(--fl-app);color:var(--fl-app)}
+.c3-fl i.fl-tr{background:var(--fl-tr);color:var(--fl-tr)}
+.c3-fl i.fl-mv{background:var(--fl-mv);color:var(--fl-mv)}
+.c3-etapes{display:grid;gap:4px;margin:10px 0 0;padding:0;list-style:none;counter-reset:et}
+.c3-etapes button{display:flex;gap:10px;align-items:flex-start;width:100%;min-height:44px;padding:8px 10px;border:0;border-radius:10px;background:none;color:inherit;font:inherit;font-size:.9rem;line-height:1.35;text-align:left;cursor:pointer;counter-increment:et}
+.c3-etapes button::before{content:counter(et);flex:none;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface-2,rgb(127 127 127 / .14));font-size:.75rem;font-weight:700}
+.c3-etapes button:hover{background:rgb(127 127 127 / .08)}
+.c3-etapes button[aria-current]{background:var(--accent-soft,rgb(88 92 237 / .12));font-weight:600}
+.c3-etapes button[aria-current]::before{background:var(--accent);color:#fff}
+.c3-phase.geste{max-width:calc(100% - 20px);border-radius:12px;color:var(--text);font-weight:650;line-height:1.3}
 .ax-occ{background:var(--ax-occ)}.ax-sph{background:var(--ax-sph)}.ax-tmp{background:var(--ax-tmp)}.ax-ra{background:var(--ax-ra)}.ax-par{background:var(--ax-par)}
 .c3-liste{font-size:.92rem}
 @container duo (min-width:820px){

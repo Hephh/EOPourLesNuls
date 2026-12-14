@@ -115,9 +115,138 @@ const MRP = {
   "parietal-g": { p: R["pop-g"], u: sous(R["pfp-g"], R["pop-g"]), a: 3 },
 };
 
+/* ---------------------------------------------------------------------
+   Gestes des techniques (onglet 3D d'une technique) : étapes tirées du point clé « Technique » (ou des mouvements du point 6
+   quand la prise n'est pas décrite), états successifs des os, déplacements amplifiés.
+   État d'un os : { mrp: s (rotation du MRP : +1 = flexion, RE), ra: s (temporal : + = RA autour du CAE), bas: s (temporal :
+   + = bascule, écaille en dedans), tr: [x, y, z] en mm }. Une étape reprend tout l'état voulu (rien n'est hérité de la précédente).
+   Flèche : { o: os porteur, p: point [x, y, z] (projeté sur la surface de l'os), r: direction de visée pour trouver la surface
+   (défaut : depuis le centre du crâne), k: app (appui, vers l'os) | tr (traction, sens d) | mv (sens du mouvement de l'os, calculé) }.
+   Le sens de chaque flèche « mv » est vérifié contre le cours (tests) ; un point dont le mouvement rigide contredit le cours n'a pas de flèche.
+   --------------------------------------------------------------------- */
+const nrm = (...v) => { const n = Math.hypot(...v) || 1; return v.map((x) => x / n); };
+const kv = (v, k) => v.map((x) => x * k);
+const plus = (...l) => l.reduce((a, b) => a.map((x, i) => x + b[i]));
+const C_CRANE = [0, -15, -5];
+const dep = (p, k = 1.5) => kv(nrm(...sous(C_CRANE, p)), k);   // os déprimé : vers l'intérieur du crâne
+const mx = (v) => [-v[0], v[1], v[2]];                          // miroir droite / gauche
+const milieu = (a, b) => R[a].map((v, i) => (v + R[b][i]) / 2);
+const ECA = [-62, -14, 3], GAILE = [-49, -16, 40], ZYG = [-60, -50, 25], PETR = milieu("apex-d", "jug-temporal-d");
+const PL = milieu("lambda", "pop-d"), PLp = plus(PL, [-5, 7, 0]), PLo = plus(PL, [5, -8, -2]);
+const PA = milieu("pop-d", "asterion-d"), PAo = plus(PA, [7, -3, -6]), PAp = plus(PA, [-5, 6, 5]);
+const TRp = nrm(-0.25, 0.85, 0.45), TRo = nrm(0, -1, -0.25), occPA = dep(PAo);
+const AST = plus(R["asterion-d"], [2, 10, 6]), HDA = nrm(0.3, 0.85, -0.45);
+const T31 = [-56, -24, 32], S31 = [-49, -22, 45];
+const PTx = { frontal: [0, 8, 9], "parietal-d": [-2, 10, -8], sphenoide: [1, -8, 5], "temporal-d": [-4, -9, -9] };
+const P34 = Object.fromEntries(Object.entries(PTx).map(([k, d]) => [k, plus(R["pterion-d"], d)]));
+const SSB = [
+  { t: "Flexion de la SSB : occiput et grandes ailes emmenés en flexion", e: { occipital: { mrp: 1 }, sphenoide: { mrp: 1 } },
+    f: [{ o: "occipital", p: R.basion, k: "mv" }, { o: "occipital", p: R.lambda, k: "mv" }, { o: "sphenoide", p: GAILE, k: "mv" }] },
+  { t: "Extension : retour en sens inverse", e: { occipital: { mrp: -1 }, sphenoide: { mrp: -1 } },
+    f: [{ o: "occipital", p: R.basion, k: "mv" }, { o: "occipital", p: R.lambda, k: "mv" }, { o: "sphenoide", p: GAILE, k: "mv" }] },
+];
+const ASTERION = [
+  { t: "Maintenir le temporal en rotation externe", e: { "temporal-d": { mrp: 1 } }, f: [{ o: "temporal-d", p: ECA, k: "mv" }] },
+  { t: "Déprimer légèrement l'angle postéro-inférieur du pariétal", e: { "temporal-d": { mrp: 1 }, "parietal-d": { tr: dep(AST) } }, f: [{ o: "parietal-d", p: AST, k: "app" }] },
+  { t: "Tracter le pariétal vers le haut, le dedans et l'arrière", e: { "temporal-d": { mrp: 1 }, "parietal-d": { tr: plus(dep(AST), kv(HDA, 4)) } }, f: [{ o: "parietal-d", p: AST, k: "tr", d: HDA }] },
+];
+const OCC3 = { tr: [3, 0, 0] };
+const mvMast = [{ o: "temporal-d", p: R["mastoide-d"], r: [0, -1, 0], k: "mv" }];
+export const GESTES = {
+  18: { etapes: SSB },
+  19: { etapes: [
+    { t: "Entre Lambda et le POP : déprimer le pariétal, tracter l'occiput",
+      e: { "parietal-d": { tr: dep(PLp) }, "parietal-g": { tr: mx(dep(PLp)) }, occipital: { tr: kv(TRo, 3) } },
+      f: [{ o: "parietal-d", p: PLp, k: "app" }, { o: "parietal-g", p: mx(PLp), k: "app" }, { o: "occipital", p: PLo, k: "tr", d: TRo }, { o: "occipital", p: mx(PLo), k: "tr", d: TRo }] },
+    { t: "Entre le POP et Astérion : déprimer l'occiput, tracter le pariétal",
+      e: { occipital: { tr: [0, occPA[1], occPA[2]] }, "parietal-d": { tr: kv(TRp, 3) }, "parietal-g": { tr: mx(kv(TRp, 3)) } },
+      f: [{ o: "occipital", p: PAo, k: "app" }, { o: "occipital", p: mx(PAo), k: "app" }, { o: "parietal-d", p: PAp, k: "tr", d: TRp }, { o: "parietal-g", p: mx(PAp), k: "tr", d: mx(TRp) }] },
+  ] },
+  20: { etapes: ASTERION },
+  21: { etapes: [
+    { t: "Index en dedans et en arrière des mastoïdes : étaler transversalement la base", e: { "temporal-d": { tr: [-3, 0, 0] }, "temporal-g": { tr: [3, 0, 0] } },
+      f: [{ o: "temporal-d", p: plus(R["mastoide-d"], [7, 0, -7]), r: [0, -1, 0], k: "tr", d: [-1, 0, 0] }, { o: "temporal-g", p: mx(plus(R["mastoide-d"], [7, 0, -7])), r: [0, -1, 0], k: "tr", d: [1, 0, 0] }] },
+    { t: "Autres doigts sur l'occiput : étaler l'écaille vers l'arrière", e: { "temporal-d": { tr: [-3, 0, 0] }, "temporal-g": { tr: [3, 0, 0] }, occipital: { tr: [0, 0, -3] } },
+      f: [{ o: "occipital", p: [-1.7, -36.7, -64.7], r: [0, -0.6, -0.8], k: "tr", d: [0, 0, -1] }] },
+  ] },
+  23: { etapes: [
+    { t: "RE : écaille en dehors, en avant et en bas", e: { "temporal-d": { mrp: 1 } }, f: [{ o: "temporal-d", p: ECA, k: "mv" }] },
+    { t: "RI : l'inverse", e: { "temporal-d": { mrp: -1 } }, f: [{ o: "temporal-d", p: ECA, k: "mv" }] },
+    { t: "RA : mastoïde en arrière, apophyse zygomatique en bas, écaille en avant", e: { "temporal-d": { ra: 1 } },
+      f: [{ o: "temporal-d", p: ECA, k: "mv" }, { o: "temporal-d", p: R["mastoide-d"], k: "mv" }, { o: "temporal-d", p: ZYG, k: "mv" }] },
+    { t: "RP : l'inverse", e: { "temporal-d": { ra: -1 } },
+      f: [{ o: "temporal-d", p: ECA, k: "mv" }, { o: "temporal-d", p: R["mastoide-d"], k: "mv" }, { o: "temporal-d", p: ZYG, k: "mv" }] },
+  ] },
+  24: { etapes: [
+    { t: "Légère supination de la main temporale : écaille temporale décollée (RE)", e: { "temporal-d": { mrp: 1 } }, f: [{ o: "temporal-d", p: [-63, -16, 0], k: "mv" }] },
+    { t: "Traction du pariétal vers le haut", e: { "temporal-d": { mrp: 1 }, "parietal-d": { tr: [0, 4, 0] } }, f: [{ o: "parietal-d", p: [-63, 16, -4], k: "tr", d: [0, 1, 0] }] },
+  ] },
+  25: { etapes: ASTERION },
+  26: { vue: "dos-d", zoom: 1.3, etapes: [
+    { t: "Bras horizontal : traction transversale controlatérale de l'occiput", e: { occipital: OCC3 }, f: [{ o: "occipital", p: plus(R["asterion-d"], [12, -8, -14]), k: "tr", d: [1, 0, 0] }] },
+    { t: "Écarter la mastoïde par une pronation de la main temporale", e: { occipital: OCC3, "temporal-d": { tr: kv(nrm(-0.7, 0, 0.7), 3) } },
+      f: [{ o: "temporal-d", p: R["mastoide-d"], k: "tr", d: nrm(-0.7, 0, 0.7) }] },
+  ] },
+  27: { etapes: [
+    { t: "Temporal en RE et occiput en flexion (mouvements du point 6 ; prise : démonstration du TD)", e: { "temporal-d": { mrp: 1 }, occipital: { mrp: 1 } },
+      f: [{ o: "occipital", p: R["jugulaire-d"], r: [0, -1, 0], k: "mv" }, { o: "occipital", p: R.basion, r: [0, -1, 0], k: "mv" }] },
+  ] },
+  28: { etapes: [
+    { t: "Traction transversale controlatérale de l'occiput", e: { occipital: OCC3 }, f: [{ o: "occipital", p: [-22, -66, -52], r: [0, -1, 0], k: "tr", d: [1, 0, 0] }] },
+    { t: "Rotation antérieure autour du conduit auditif externe", e: { occipital: OCC3, "temporal-d": { ra: 1 } }, f: mvMast },
+    { t: "Rotation postérieure", e: { occipital: OCC3, "temporal-d": { ra: -1 } }, f: mvMast },
+    { t: "Bascules médiale et latérale (prono-supination de la main temporale)", e: { occipital: OCC3, "temporal-d": { bas: 1 } }, f: mvMast },
+    { t: "", e: { occipital: OCC3, "temporal-d": { bas: -1 } }, f: mvMast },
+  ] },
+  29: { etapes: [
+    { t: "Traction transversale controlatérale de l'occiput", e: { occipital: OCC3 }, f: [{ o: "occipital", p: [-8, -50, -8], r: [0, 1, 0], k: "tr", d: [1, 0, 0] }] },
+    { t: "Glissement du temporal vers l'avant et le dedans", e: { occipital: OCC3, "temporal-d": { tr: kv(nrm(0.6, 0, 0.8), 3) } },
+      f: [{ o: "temporal-d", p: PETR, r: [0, 1, 0], k: "tr", d: nrm(0.6, 0, 0.8) }] },
+    { t: "Glissement vers l'arrière et le dehors", e: { occipital: OCC3, "temporal-d": { tr: kv(nrm(-0.6, 0, -0.8), 3) } },
+      f: [{ o: "temporal-d", p: PETR, r: [0, 1, 0], k: "tr", d: nrm(-0.6, 0, -0.8) }] },
+  ] },
+  30: { etapes: SSB },
+  31: { etapes: [
+    { t: "Appui progressif du majeur sur le temporal et de l'index sur la grande aile", e: { "temporal-d": { tr: dep(T31, 1) }, sphenoide: { tr: dep(S31, 1) } },
+      f: [{ o: "temporal-d", p: T31, k: "app" }, { o: "sphenoide", p: S31, k: "app" }] },
+    { t: "Tracter doucement la suture, à la recherche des densités", e: { "temporal-d": { tr: plus(dep(T31, 1), [0, 0, -3]) }, sphenoide: { tr: plus(dep(S31, 1), [0, 0, 1.5]) } },
+      f: [{ o: "temporal-d", p: T31, k: "tr", d: [0, 0, -1] }, { o: "sphenoide", p: S31, k: "tr", d: [0, 0, 1] }] },
+  ] },
+  32: { etapes: [
+    { t: "Maintenir le sphénoïde en avant", e: { sphenoide: { tr: [0, 0, 1.5] } }, f: [{ o: "sphenoide", p: [-28, -38, 28], r: [0, 1, 0], k: "tr", d: [0, 0, 1] }] },
+    { t: "Tracter le temporal vers l'arrière et le dehors, dans l'axe du rocher (ligament de Grüber)",
+      e: { sphenoide: { tr: [0, 0, 1.5] }, "temporal-d": { tr: kv(nrm(-0.8, 0, -0.6), 3.5) } }, f: [{ o: "temporal-d", p: PETR, r: [0, 1, 0], k: "tr", d: nrm(-0.8, 0, -0.6) }] },
+  ] },
+  33: { vue: "34", zoom: 1.7, etapes: [
+    { t: "Flexion : petites ailes en avant et en bas, grandes ailes en avant (point 6 ; prise : démonstration du TD)", e: { sphenoide: { mrp: 1 } },
+      f: [{ o: "sphenoide", p: [-50, -12, 36], k: "mv" }, { o: "sphenoide", p: [50, -12, 36], k: "mv" }, { o: "sphenoide", p: [-22, -22, 40], r: [0, 1, 0.4], k: "mv" }] },
+  ] },
+  34: { etapes: [
+    ...[["frontal", "Pression progressive sur le frontal"], ["parietal-d", "puis sur le pariétal"], ["sphenoide", "puis sur la grande aile du sphénoïde"], ["temporal-d", "puis sur le temporal (F, P, S, T)"]]
+      .map(([o, t], i, l) => ({ t, e: Object.fromEntries(l.slice(0, i + 1).map(([k]) => [k, { tr: dep(P34[k], 1.2) }])), f: [{ o, p: P34[o], k: "app" }] })),
+    { t: "Étaler les doigts : action sur les sutures de Ptérion", e: Object.fromEntries(Object.entries(PTx).map(([k, d]) => [k, { tr: kv(nrm(...d), 2.5) }])),
+      f: Object.entries(PTx).map(([o, d]) => ({ o, p: P34[o], k: "tr", d: nrm(...d) })) },
+  ] },
+};
+
+/* mouvements du point 6 (« Rotation ») : petites animations au trait de la fiche, générées hors du site (img/mv-<id>.webp) ;
+   angles doublés par rapport au MRP pour que le sens se lise ; flèches seulement là où le mouvement rigide suit le cours */
+export const MOUVEMENTS = {
+  occ: { t: "Occiput en flexion", vue: "lat-d", zoom: 1.25, seul: CRANE, etapes: [{ e: { occipital: { mrp: 2 } },
+    f: [{ o: "occipital", p: R.basion, r: [0, -1, 0], k: "mv" }, { o: "occipital", p: R.lambda, k: "mv" }] }] },
+  sph: { t: "Sphénoïde en flexion", vue: "lat-d", zoom: 2.3, seul: ["sphenoide"], etapes: [{ e: { sphenoide: { mrp: 1.6 } },
+    f: [{ o: "sphenoide", p: GAILE, k: "mv" }, { o: "sphenoide", p: R.ssb, r: [0, -0.4, -1], k: "mv" }] }] },
+  tmp: { t: "Temporal en rotation externe", vue: "34", zoom: 2.6, seul: ["temporal-d"], etapes: [{ e: { "temporal-d": { mrp: 1.6 } },
+    f: [{ o: "temporal-d", p: ECA, k: "mv" }] }] },
+  ra: { t: "Temporal en rotation antérieure", vue: "lat-d", zoom: 2.6, seul: ["temporal-d"], etapes: [{ e: { "temporal-d": { ra: 1.6 } },
+    f: [{ o: "temporal-d", p: ECA, k: "mv" }, { o: "temporal-d", p: R["mastoide-d"], k: "mv" }, { o: "temporal-d", p: ZYG, k: "mv" }] }] },
+  par: { t: "Pariétaux en rotation externe", vue: "dos", zoom: 1.45, seul: ["parietal-d", "parietal-g"], etapes: [{ e: { "parietal-d": { mrp: 2.5 }, "parietal-g": { mrp: 2.5 } },
+    f: [{ o: "parietal-d", p: AST, k: "mv" }, { o: "parietal-g", p: mx(AST), k: "mv" }, { o: "parietal-d", p: [-8, 70, -40], r: [0, 1, 0], k: "mv" }] }] },
+};
+
 /* vues de dessus et endocrâne : caméra un peu en arrière, pour avoir le front en haut de l'écran (comme dans les atlas) */
 const VUES = { face: [0, 0, 1], "lat-d": [-1, 0.08, 0.02], "lat-g": [1, 0.08, 0.02], dos: [0, 0.05, -1], haut: [0, 1, -0.03], bas: [0, -1, 0.02],
-  "34": [-0.78, 0.4, 0.6], endo: [0, 1, -0.12] };
+  "34": [-0.78, 0.4, 0.6], "dos-d": [-0.8, 0.22, -0.56], endo: [0, 1, -0.12] };
 export const NOMS_VUES = [["face", "Face"], ["lat-d", "Profil droit"], ["lat-g", "Profil gauche"], ["dos", "Arrière"], ["haut", "Dessus"], ["bas", "Dessous"], ["endo", "Endocrâne"]];
 
 let promesseThree = null;
@@ -216,6 +345,7 @@ export async function creerCrane(hote, opts = {}) {
   }
 
   /* ----- état ----- */
+  const G = { def: null, n: 0, i: -1, lecture: false, t0: 0, tg: 0, fl: [], vu: -2 };   // geste de la technique en cours
   const E = { face: false, seul: null, sutures: false, paires: [], pts: [], etiq: true, axes: [], s: 0, anim: false, coupe: null, sel: null, marques: [] };
   const plan = new T.Plane(new T.Vector3(0, -1, 0), 0);
   const visible = (k) => (E.seul ? E.seul.includes(k) : (E.face || CRANE.includes(k)));
@@ -226,8 +356,9 @@ export async function creerCrane(hote, opts = {}) {
     couleurs = { occipital: c("--os-occipital", "#7f9bd6"), sphenoide: c("--os-sphenoide", "#e0b25a"), temporal: c("--os-temporal", "#6fbf98"),
       parietal: c("--os-parietal", "#c4b2e6"), frontal: c("--os-frontal", "#e8cfb0"), ethmoide: c("--os-ethmoide", "#e39a8f"), face: c("--os-face", "#e6dfd2"),
       suture: c("--os-suture", "#5b2a22"), sel: c("--os-sel", "#d0312d"),
-      sut: Array.from({ length: NB_COUL_SUT }, (_, i) => c("--sut-" + (i + 1), "#d0312d")), point: c("--os-point", "#1f5fd1"), ok: c("--ok", "#1e8e3e"), ko: c("--ko", "#d0312d") };
+      sut: Array.from({ length: NB_COUL_SUT }, (_, i) => c("--sut-" + (i + 1), "#d0312d")), point: c("--os-point", "#1f5fd1"), fl: { app: c("--fl-app", "#1d1b19"), tr: c("--fl-tr", "#0a6cff"), mv: c("--fl-mv", "#12893f") }, ok: c("--ok", "#1e8e3e"), ko: c("--ko", "#d0312d") };
     for (const [k, a] of Object.entries(AXES)) a.col = c(a.c, "#333");
+    for (const l of G.fl) for (const g of l) g.userData.mat.color.copy(couleurs.fl[g.userData.k]);
     if (matsSut) { matsSut.coul.forEach((m, i) => m.color.copy(couleurs.sut[i])); matsSut.fin.color.copy(couleurs.suture); }
   };
   const coulOs = (k) => couleurs[k.replace(/-(d|g)$/, "")] || couleurs.face;
@@ -371,7 +502,7 @@ export async function creerCrane(hote, opts = {}) {
   function posPoint(k, cible) {
     cible.set(...R[k]);
     const po = PORTEUR[k];
-    if (po && MRP[po] && E.s) cible.applyMatrix4(os[po].m.matrix);
+    if (po && os[po]) cible.applyMatrix4(os[po].m.matrix);   // le repère suit son os (MRP, geste)
     return cible;
   }
   function placerPoints() { for (const [k, p] of Object.entries(pts)) { posPoint(k, p.m.position); p.pick.position.copy(p.m.position); p.m.updateMatrix(); p.pick.updateMatrix(); } }
@@ -421,6 +552,132 @@ export async function creerCrane(hote, opts = {}) {
     }
     for (const o of Object.values(os)) o.m.matrixWorldNeedsUpdate = true;
     placerPoints();
+    demander();
+  }
+
+  /* ----- geste d'une technique (GESTES) ----- */
+  const AXG = {
+    mrp: (k) => MRP[k],
+    ra: (k) => /^temporal-/.test(k) && { p: R["cae-" + k.slice(-1)], u: [1, 0, 0], a: 6 },
+    bas: (k) => /^temporal-/.test(k) && { p: R["cae-" + k.slice(-1)], u: [0, 0, 1], a: k.endsWith("-d") ? -6 : 6 },
+  };
+  const gR = new T.Matrix4(), gT = new T.Matrix4();
+  function matriceGeste(k, e, out) {
+    out.identity();
+    if (!e) return out;
+    for (const t of ["mrp", "ra", "bas"]) {
+      const ax = e[t] && AXG[t](k);
+      if (!ax) continue;
+      gT.makeTranslation(-ax.p[0], -ax.p[1], -ax.p[2]); out.premultiply(gT);
+      gR.makeRotationAxis(v3.set(...ax.u).normalize(), T.MathUtils.degToRad(ax.a * e[t])); out.premultiply(gR);
+      gT.makeTranslation(ax.p[0], ax.p[1], ax.p[2]); out.premultiply(gT);
+    }
+    if (e.tr) { gT.makeTranslation(e.tr[0], e.tr[1], e.tr[2]); out.premultiply(gT); }
+    return out;
+  }
+  const lisse = (w) => w * w * (3 - 2 * w);
+  function melange(a, b, w) {   // états a → b (null = repos), poids w
+    const r = {};
+    for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
+      const x = (a && a[k]) || {}, y = (b && b[k]) || {}, e = {};
+      for (const t of ["mrp", "ra", "bas"]) e[t] = (x[t] || 0) * (1 - w) + (y[t] || 0) * w;
+      e.tr = [0, 1, 2].map((i) => ((x.tr && x.tr[i]) || 0) * (1 - w) + ((y.tr && y.tr[i]) || 0) * w);
+      r[k] = e;
+    }
+    return r;
+  }
+  function poserEtat(etat) {
+    for (const [k, o] of Object.entries(os)) matriceGeste(k, etat[k], o.m.matrix);
+    for (const o of Object.values(os)) o.m.matrixWorldNeedsUpdate = true;
+    E.s = 0;
+    placerPoints();
+  }
+  /* flèches : construites au repos, enfants de l'os qui les porte (elles le suivent) */
+  const geoTige = new T.CylinderGeometry(1, 1, 1, 12), geoTete = new T.ConeGeometry(3.6, 8, 16);
+  const rcG = new T.Raycaster(), C0 = new T.Vector3(...C_CRANE), LF = 26;
+  function surface(p, o, r) {
+    const P = new T.Vector3(...p), dir = r ? new T.Vector3(...r).normalize() : P.clone().sub(C0).normalize();
+    rcG.set(P.clone().addScaledVector(dir, 300), dir.clone().negate());
+    const h = rcG.intersectObject(os[o].m, false)[0];
+    if (!h) return { p: P, n: dir };
+    const n = h.face.normal.clone();
+    if (n.dot(dir) < 0) n.negate();
+    return { p: h.point, n };
+  }
+  function fleche(f, etat) {
+    const s = surface(f.p, f.o, f.r);
+    let d, debut;
+    if (f.k === "app") { d = f.d ? new T.Vector3(...f.d).normalize() : s.n.clone().negate(); debut = s.p.clone().addScaledVector(s.n, 1.5).addScaledVector(d, -LF); }
+    else if (f.k === "tr") { d = new T.Vector3(...f.d).normalize(); debut = s.p.clone().addScaledVector(s.n, 2.5); }
+    else {   // sens du mouvement de l'os à ce point, entre le repos et l'état de l'étape
+      const q = s.p.clone().applyMatrix4(matriceGeste(f.o, etat[f.o], new T.Matrix4()));
+      d = q.sub(s.p);
+      if (d.length() < 0.8) return null;
+      d.normalize(); debut = s.p.clone().addScaledVector(s.n, 2.5);
+    }
+    // flèche pleine et contour d'encre (lisible sur l'os comme sur le fond, en clair et en sombre)
+    const mat = new T.MeshBasicMaterial({ color: couleurs.fl[f.k], transparent: true, opacity: 0, depthTest: false });
+    const bord = new T.MeshBasicMaterial({ color: ENCRE, transparent: true, opacity: 0, depthTest: false, side: T.BackSide });
+    const g = new T.Group(), tige = new T.Mesh(geoTige, mat), tete = new T.Mesh(geoTete, mat), tige2 = new T.Mesh(geoTige, bord), tete2 = new T.Mesh(geoTete, bord);
+    tige.scale.set(1.15, LF - 8, 1.15); tige.position.y = (LF - 8) / 2; tete.position.y = LF - 4;
+    tige2.scale.set(1.75, LF - 7, 1.75); tige2.position.y = (LF - 8) / 2; tete2.scale.setScalar(1.22); tete2.position.y = LF - 4.2;
+    g.add(tige2, tete2, tige, tete);
+    g.position.copy(debut); g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d);
+    for (const m of [tige, tete]) m.renderOrder = 21;
+    for (const m of [tige2, tete2]) m.renderOrder = 20;
+    g.userData = { mat, bord, k: f.k };
+    g.visible = false;
+    os[f.o].m.add(g);
+    return g;
+  }
+  function viderGeste() {
+    for (const l of G.fl) for (const g of l) { g.parent && g.parent.remove(g); g.userData.mat.dispose(); g.userData.bord.dispose(); }
+    G.fl = []; G.def = null; G.lecture = false; G.i = -1; G.vu = -2;
+  }
+  function chargerGeste(def) {
+    viderGeste();
+    if (!def) return;
+    G.def = def; G.n = def.etapes.length;
+    poserEtat({}); scene.updateMatrixWorld(true);
+    G.fl = def.etapes.map((et) => (et.f || []).map((f) => fleche(f, et.e)).filter(Boolean));
+  }
+  const TT = 950, TH = 1500, TR0 = 950, TP = 800, SEG = TT + TH;
+  function texteEtape(i) { for (let j = i; j >= 0; j--) if (G.def.etapes[j].t) return [j, G.def.etapes[j].t]; return [0, ""]; }
+  function majGeste(i, fondu) {   // i = étape affichée (−1 : repos), fondu = opacité des flèches de cette étape
+    G.fl.forEach((l, j) => { for (const g of l) { g.visible = j === i && fondu > 0; g.userData.mat.opacity = 0.95 * fondu; g.userData.bord.opacity = 0.85 * fondu; } });
+    if (i !== G.vu) {
+      G.vu = i;
+      if (i < 0) phaseEl.hidden = true;
+      else {
+        const [j, t] = texteEtape(i), nb = G.def.etapes.filter((e) => e.t).length, rang = G.def.etapes.slice(0, j + 1).filter((e) => e.t).length;
+        phaseEl.hidden = false; phaseEl.className = "c3-phase geste"; phaseEl.textContent = (nb > 1 ? rang + "/" + nb + " · " : "") + t;
+      }
+      if (opts.surEtape) opts.surEtape(i < 0 ? -1 : texteEtape(i)[0], G.lecture);
+    }
+  }
+  function imageGeste(t) {
+    if (!G.t0) G.t0 = t - G.tg;
+    G.tg = t - G.t0;
+    const tot = G.n * SEG + TR0 + TP;
+    let u = G.tg % tot;
+    if (u < G.n * SEG) {
+      const i = Math.floor(u / SEG); u -= i * SEG;
+      const w = lisse(Math.min(1, u / TT));
+      poserEtat(melange(i ? G.def.etapes[i - 1].e : null, G.def.etapes[i].e, w));
+      majGeste(i, Math.min(1, u / 350));
+    } else {
+      u -= G.n * SEG;
+      const w = lisse(Math.min(1, u / TR0));
+      poserEtat(melange(G.def.etapes[G.n - 1].e, null, w));
+      G.fl.forEach((l, j) => { for (const g of l) { g.visible = j === G.n - 1 && w < 1; g.userData.mat.opacity = 0.95 * (1 - w); g.userData.bord.opacity = 0.85 * (1 - w); } });
+      if (G.vu !== -1 && w >= 1) majGeste(-1, 0);
+    }
+  }
+  function etapeGeste(i) {   // arrêt sur une étape (−1 : repos)
+    G.lecture = false; G.t0 = 0;
+    G.tg = i < 0 ? 0 : i * SEG + TT + TH / 2;
+    poserEtat(i < 0 ? {} : G.def.etapes[i].e);
+    G.vu = -2; majGeste(i, 1);
     demander();
   }
 
@@ -614,9 +871,9 @@ export async function creerCrane(hote, opts = {}) {
       // image suivante par demander() seulement : une seule image en attente à la fois
       // (poser() en demandait déjà une ; une seconde ici doublait le nombre d'images à chaque image et figeait la page)
       demander();
-    }
+    } else if (G.lecture) { imageGeste(t); demander(); }
     rendu.render(scene, cam);
-    placerEtiquettes(camBouge && !E.anim);
+    placerEtiquettes(camBouge && !E.anim && !G.lecture);
     camBouge = false;
   }
   function majPhase(s, ds) {
@@ -656,7 +913,10 @@ export async function creerCrane(hote, opts = {}) {
       effacerMarques(); montrerInfo("", "");
       if (!d.anim) this.repos();   // sinon le crâne reste figé dans la phase de la vue précédente
       if (!!d.gravure !== !!E.gravure) gravure(d.gravure);
-      peindre(); majPoints(); majAxes(); vue(d.vue || "lat-d", d.zoom);
+      const g = (d.geste && (typeof d.geste === "object" ? d.geste : GESTES[d.geste])) || null;
+      peindre(); majPoints(); majAxes(); vue((g && g.vue) || d.vue || "lat-d", (g && g.zoom) || d.zoom);
+      chargerGeste(g);
+      if (g) { if (reduit()) etapeGeste(0); else this.gesteLecture(true); }
       if (d.anim) this.anim(!reduit());
     },
     face(b) { E.face = !!b; peindre(); },
@@ -673,7 +933,18 @@ export async function creerCrane(hote, opts = {}) {
     },
     enAnim: () => E.anim,
     phase(s) { E.anim = false; poser(s); if (s) majPhase(s, s > 0 ? 1 : -1); else phaseEl.hidden = true; },
-    repos() { E.anim = false; tAnim = 0; poser(0); phaseEl.hidden = true; },
+    repos() { E.anim = false; tAnim = 0; viderGeste(); poser(0); phaseEl.hidden = true; },
+    /* geste de la technique : lecture en boucle, ou arrêt sur une étape */
+    gesteLecture(b) {
+      if (!G.def) return false;
+      G.lecture = !!b;
+      if (G.lecture) { G.t0 = 0; G.vu = -2; demander(); } else if (opts.surEtape) opts.surEtape(G.vu < 0 ? -1 : texteEtape(G.vu)[0], false);
+      return G.lecture;
+    },
+    /* première étape du geste posée à la fraction w (0 = repos), flèches visibles : images des animations de la fiche */
+    gesteFraction(w) { if (!G.def) return; G.lecture = false; poserEtat(melange(null, G.def.etapes[0].e, w)); G.vu = -2; majGeste(0, 1); demander(); },
+    gesteEtape(i) { if (G.def) etapeGeste(Math.max(-1, Math.min(G.n - 1, i))); },
+    enGeste: () => G.lecture,
     surToucher(fn) { rappel = fn; },
     marquer, effacerMarques,
     info: montrerInfo,

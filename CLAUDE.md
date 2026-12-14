@@ -299,7 +299,12 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   vers l'astérion ; sphénoïde-temporal : sp si |x| < 30 mm, sinon ssq ; pariétal-temporal : pm sous l'astérion + 15 mm, sinon psq) ; rubans de suture
   construits au chargement. Nom du point, de la suture ou de l'os au survol de la souris (`.c3-survol`) et au toucher. Relief : lumières attachées à la
   caméra avec leur cible, bords assombris (`onBeforeCompile`), creux ombrés (`o.cav`) ; éclairage plus doux en mode planche. Vues endo et dessus : front
-  en haut de l'écran (convention des atlas). Toutes les techniques ont `anim: true` (14/12/2026 : « anime les versions 3D qui ne le sont pas ») ; un préréglage
+  en haut de l'écran (convention des atlas). **Geste de chaque technique** (14/12/2026 : « je veux les mouvements de la technique [...] voir en 3D les répercussions de la technique en direct »,
+  à la place de l'animation du MRP, gardée seulement dans le mode 3D libre) : `GESTES` de crane3d.js, par numéro = `{ vue?, zoom?, etapes: [{ t, e: état
+  { mrp, ra, bas, tr } de chaque os, f: flèches }] }` ; flèches attachées à l'os (`app` appui orange, `tr` traction bleue, `mv` déplacement vert calculé),
+  couleurs `--fl-*` de cranien/style.css ; lecture en boucle (transition, maintien, retour au repos) ou étape par étape (panneau « Geste de la technique »,
+  `blocGeste` d'app.js) ; déplacements amplifiés, pas d'amplitude réelle ; prises de 27 et 33 marquées « démonstration du TD » (mouvements du point 6 seulement).
+  Aucune flèche sur un point que le modèle rigide déplace contre le cours (mastoïde en RE, opisthion, sphéno-squameuse). Un préréglage
   sans animation remet le crâne au repos (`repos`) ; un à trois os seuls : caméra centrée sur eux (`centrer`). Crédit du modèle 3D seulement dans
   À propos ▸ Contenus (demande : « retire la mention » du panneau 3D) : ne pas le remettre sur la page. `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
   Tirage (cartes à balayer : droite = Su, gauche = À revoir, toucher = retourner, flèches et espace ; filtre par os ; recto Numéro ou Intitulé
@@ -317,7 +322,11 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   sur l'image agrandie). Noms reliés par des traits (`svgLegende`) ; planche étroite (< 700 px) : numéros sur l'image et liste dessous. `planches.js`
   (`window.CRANIEN_PL` : repères projetés et place des os) et les images sont générés hors du site par un script Playwright (preset de chaque technique
   en mode `gravure`, 760 × 500, `projeter`, zoom forcé à 1 pour les vues endo) : toute retouche d'un préréglage `d3` ou d'un repère demande de les régénérer et de refaire le contrôle
-  (aucun nom hors du cadre ni superposé, à 360 et 1280 px). Mode lexique (`cranien-lexique`) : termes de `H.lexique` soulignés une fois par point clé,
+  (aucun nom hors du cadre ni superposé, à 360 et 1280 px). Mouvements du point 6 (même demande : « quand je passe la souris sur occiput en flexion, montre une animation ») : lignes reconnues par
+  `MV_DE` d'app.js (occiput en flexion, sphénoïde en flexion, temporal en RE, RA, pariétal en RE) → bulle `#cr-mvb` au survol de la souris ou au bouton
+  (feuille en bas sur téléphone) avec une bande de 6 images `img/mv-<id>.webp` (dessin au trait, flèches vertes) jouée en aller-retour, fixe si mouvement
+  réduit ; images générées hors du site d'après `MOUVEMENTS` de crane3d.js (script Playwright, mode gravure, 600 × 400) : à régénérer si un mouvement change.
+  Mode lexique (`cranien-lexique`) : termes de `H.lexique` soulignés une fois par point clé,
   bulle `#cr-def` (feuille en bas sur téléphone).
 - `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par
   firebase.json) : `hallmark` et `impeccable` (design), `ponytail*` (moins de code), skills de Matt Pocock (`diagnosing-bugs`, `tdd`,

@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=6", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=7", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -25,6 +25,7 @@
 
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
+    tourne: SVG('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4 3.5V8h4.5"/>'),
     cube: SVG('<path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>'),
     lire: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
     pause: SVG('<path d="M9 5v14M15 5v14"/>'),
@@ -183,8 +184,16 @@
     if (t.manque) h += `<p class="cr-manque">${esc(t.manque)}</p>`;
     return h;
   }
+  /* mouvements du point 6 : petite animation au trait (img/mv-<id>.webp, générée hors du site) au survol ou au bouton */
+  const MV_DE = [[/^Occiput en flexion/, "occ"], [/^(Sphénoïde en flexion|Flexion : petites ailes|Grande aile en flexion|Grandes ailes en RE)/, "sph"],
+    [/^Temporal (en|maintenu en) RE/, "tmp"], [/^RA( :|\/RP)/, "ra"], [/^(Pariétal en RE|Grande aile, pariétal et temporal en RE)/, "par"]];
+  const MV_NOM = { occ: "Occiput en flexion", sph: "Sphénoïde en flexion", tmp: "Temporal en rotation externe", ra: "Temporal en rotation antérieure", par: "Pariétaux en rotation externe" };
+  const mvDe = (x) => (MV_DE.find(([r]) => r.test(x)) || [])[1];
+  const boutonMv = (id) => `<button type="button" class="cr-mv-b" data-act="mv" data-mv="${id}" aria-label="Animation : ${esc(MV_NOM[id])}" title="Voir le mouvement">${IC.tourne}</button>`;
+  const ligneMv = (x) => { const id = mvDe(x); return id ? `<li class="cr-mvl" data-mv="${id}">${esc(x)} ${boutonMv(id)}</li>` : `<li>${esc(x)}</li>`; };
   function cle(t, k, nom, j) {
-    const corps = k === "technique" ? corpsTechnique(t) : k === "points" ? liste(t.points) + (t.contenu ? `<h4>Contenu</h4>${liste(t.contenu)}` : "") : liste(t[k]);
+    const corps = k === "technique" ? corpsTechnique(t) : k === "points" ? liste(t.points) + (t.contenu ? `<h4>Contenu</h4>${liste(t.contenu)}` : "")
+      : k === "rotation" ? (t.rotation && t.rotation.length ? `<ul>${t.rotation.map(ligneMv).join("")}</ul>` : "") : liste(t[k]);
     return `<li class="cr-cle"><h3><span class="cr-cle-n">${j + 1}</span>${esc(nom)}</h3><div class="cr-cle-c">${corps}</div><button type="button" class="btn btn-sm cr-voir" data-act="voir">Afficher la réponse</button></li>`;
   }
   function vueFiche(n) {
@@ -330,7 +339,7 @@
       ? `<p class="pl-titre">Technique ${t.n} · ${esc(a.vue)}</p>
         ${a.sut.length ? `<p class="pl-l"><i class="pl-rouge"></i>Sutures de la technique : ${esc(a.sut.map(maj).join(", "))}</p>` : ""}
         ${a.cache ? `<p class="pl-l"><i class="pl-cache"></i>Repère situé sur l'autre face ou en profondeur</p>` : ""}
-        ${t.rotation && t.rotation[0] ? `<p class="pl-expl">${esc(t.rotation[0])}</p>` : ""}
+        ${t.rotation && t.rotation[0] ? (mvDe(t.rotation[0]) ? `<p class="pl-expl cr-mvl" data-mv="${mvDe(t.rotation[0])}">${esc(t.rotation[0])} ${boutonMv(mvDe(t.rotation[0]))}</p>` : `<p class="pl-expl">${esc(t.rotation[0])}</p>`) : ""}
         <p class="pl-credit">Dessin au trait tiré du modèle 3D BodyParts3D (© Life Science Integrated Database Center, CC BY-SA 2.1 Japon).</p>`
       : `<p class="pl-titre">${esc(b.titre)}</p>
         ${b.rouges.length ? `<p class="pl-l"><i class="pl-rouge"></i>En rouge : ${esc(b.rouges.join(", "))}</p>` : ""}
@@ -408,6 +417,53 @@
     lxActif = b; b.setAttribute("aria-expanded", "true");
   }
   document.addEventListener("pointerdown", (e) => { if (lxActif && !e.target.closest("#cr-def, .lx")) fermerDef(); });
+  /* animation d'un mouvement : au survol (souris) d'une ligne, ou épinglée par son bouton (toucher, clavier) */
+  let mvActif = null, mvEpingle = false;
+  function fermerMv() { const p = $("#cr-mvb"); if (p) p.hidden = true; if (mvActif) mvActif.querySelector(".cr-mv-b")?.setAttribute("aria-expanded", "false"); mvActif = null; mvEpingle = false; }
+  function montrerMv(el, epingle) {
+    const id = el.dataset.mv;
+    if (!MV_NOM[id]) return;
+    if (mvActif === el && epingle && mvEpingle) { fermerMv(); return; }
+    let p = $("#cr-mvb");
+    if (!p) {
+      p = document.createElement("div");
+      p.id = "cr-mvb"; p.className = "cr-bulle cr-mvbulle"; p.setAttribute("role", "dialog");
+      document.body.append(p);
+      p.addEventListener("click", (e) => { if (e.target.closest("[data-fermer]")) fermerMv(); });
+    }
+    p.setAttribute("aria-label", MV_NOM[id]);
+    p.innerHTML = `<div class="cr-bulle-t"><b>${esc(MV_NOM[id])}</b><button type="button" class="ib" data-fermer aria-label="Fermer">${IC.fermer}</button></div>
+      <div class="mv-anim" role="img" aria-label="${esc(MV_NOM[id])} : sens du mouvement" style="background-image:url('cranien/img/mv-${id}.webp')"></div>
+      <p class="mv-leg"><i aria-hidden="true"></i>Sens du mouvement · déplacements amplifiés</p>`;
+    const bulle = matchMedia("(min-width:700px) and (hover:hover)").matches;
+    p.classList.toggle("feuille", !bulle);
+    p.classList.toggle("survol", !epingle);
+    p.style.left = p.style.top = "";
+    p.hidden = false;
+    if (bulle) {
+      const r = el.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+      const gauche = r.left - pw - 12 > 12 ? r.left - pw - 12 : Math.min(Math.max(12, r.left), innerWidth - pw - 12);
+      p.style.left = gauche + "px";
+      p.style.top = Math.min(Math.max(12, r.top + r.height / 2 - ph / 2), innerHeight - ph - 12) + "px";
+      if (gauche >= r.left - pw - 12 && gauche < r.left) p.style.top = (r.bottom + 8 + ph > innerHeight - 8 ? r.top - ph - 8 : r.bottom + 8) + "px";
+    }
+    if (mvActif && mvActif !== el) mvActif.querySelector(".cr-mv-b")?.setAttribute("aria-expanded", "false");
+    mvActif = el; mvEpingle = !!epingle;
+    el.querySelector(".cr-mv-b")?.setAttribute("aria-expanded", "true");
+  }
+  document.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse" || mvEpingle) return;
+    const el = e.target.closest(".cr-mvl[data-mv]");
+    if (el && el !== mvActif && !el.closest(".rappel .cr-cle:not(.vu) .cr-cle-c")) montrerMv(el, false);
+  });
+  document.addEventListener("pointerout", (e) => {
+    if (e.pointerType !== "mouse" || mvEpingle || !mvActif) return;
+    if (!e.relatedTarget || !mvActif.contains(e.relatedTarget)) fermerMv();
+  });
+  document.addEventListener("pointerdown", (e) => { if (mvEpingle && !e.target.closest("#cr-mvb, .cr-mv-b")) fermerMv(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && mvActif) { const b = mvActif.querySelector(".cr-mv-b"); fermerMv(); b?.focus(); } });
+  addEventListener("scroll", () => { if (mvActif && !$("#cr-mvb")?.classList.contains("feuille")) fermerMv(); }, { passive: true });
+  addEventListener("hashchange", fermerMv);
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && lxActif) { const b = lxActif; fermerDef(); b.focus(); } });
   addEventListener("scroll", () => { if (lxActif && !$("#cr-def")?.classList.contains("feuille")) fermerDef(); }, { passive: true });
   addEventListener("hashchange", fermerDef);
@@ -567,7 +623,7 @@
     if (!V3p) {
       V3p = import(URL3D).then((m) => {
         M3 = m;
-        return m.creerCrane(document.createElement("div"), { bin: "cranien/crane.bin?v=1", defPoint, surPhase: (s) => { const r = $("#v-3d input[data-chg='c3-phase']"); if (r && document.activeElement !== r) r.value = Math.round(s * 100); } });
+        return m.creerCrane(document.createElement("div"), { bin: "cranien/crane.bin?v=1", defPoint, surEtape: majGesteUI, surPhase: (s) => { const r = $("#v-3d input[data-chg='c3-phase']"); if (r && document.activeElement !== r) r.value = Math.round(s * 100); } });
       }).then((v) => (V3 = v));
       V3p.catch(() => (V3p = null));
     }
@@ -605,14 +661,31 @@
       <input type="range" min="-100" max="100" value="0" step="1" data-chg="c3-phase" aria-label="Phase du MRP : expir à gauche, inspir à droite"></div>
       <div class="c3-ech"><span>Expir · extension, RI</span><span>Inspir · flexion, RE</span></div>
       <p class="c3-note">Rotations rigides autour des axes du cours, amplifiées : schéma du sens des mouvements, sans amplitude ni malléabilité réelles.</p></div>`;
+  /* geste de la technique (3D) : étapes, lecture, légende des flèches */
+  const FL_LEG = [["app", "Appui (os déprimé)"], ["tr", "Traction"], ["mv", "Sens du mouvement"]];
+  function blocGeste(t) {
+    const g = M3 && M3.GESTES[t.n];
+    if (!g) return "";
+    const kinds = new Set(g.etapes.flatMap((e) => (e.f || []).map((f) => f.k)));
+    return `<div class="c3-bloc"><p class="c3-t">Geste de la technique</p>
+      <div class="c3-anim"><button type="button" class="btn btn-sm" data-act="c3-geste">${IC.lire}<span>Lire</span></button></div>
+      <ol class="c3-etapes">${g.etapes.map((e, i) => (e.t ? `<li><button type="button" data-act="c3-etape" data-i="${i}">${esc(e.t)}</button></li>` : "")).join("")}</ol>
+      <ul class="c3-leg c3-fl">${FL_LEG.filter(([k]) => kinds.has(k)).map(([k, nom]) => `<li><i class="fl-${k}"></i>${nom}</li>`).join("")}</ul>
+      <p class="c3-note">Déplacements amplifiés : sens du geste et répercussions sur les sutures, sans amplitude réelle.</p></div>`;
+  }
+  function majGesteUI(i, lecture) {
+    const b = $("#v-3d [data-act='c3-geste']");
+    if (b) { b.innerHTML = (lecture ? IC.pause : IC.lire) + `<span>${lecture ? "Pause" : "Lire"}</span>`; b.setAttribute("aria-pressed", String(!!lecture)); }
+    for (const x of $$("#v-3d [data-act='c3-etape']")) { if (+x.dataset.i === i) x.setAttribute("aria-current", "step"); else x.removeAttribute("aria-current"); }
+  }
   const legAxes = (l) => `<ul class="c3-leg">${AXES_LEG.filter(([k]) => l.includes(k)).map(([k, nom]) => `<li><i class="ax-${k}"></i>${esc(nom)}</li>`).join("")}</ul>`;
   function panneau3d(t, pt) {
     if (t) {
       const d = t.d3 || {};
-      return `${d.sut && d.sut.length ? `<div class="c3-bloc"><p class="c3-t">Sutures</p><ul class="c3-leg">${legSutures(d.sut)}</ul></div>` : ""}
+      return `${blocGeste(t)}${d.sut && d.sut.length ? `<div class="c3-bloc"><p class="c3-t">Sutures</p><ul class="c3-leg">${legSutures(d.sut)}</ul></div>` : ""}
         ${d.pts && d.pts.length ? `<div class="c3-bloc"><p class="c3-t">Points</p><p class="c3-liste">${d.pts.map((k) => esc(M3 ? M3.nomRepere(k) : k)).join(" · ")}</p></div>` : ""}
         ${d.axes && d.axes.length ? `<div class="c3-bloc"><p class="c3-t">Axes</p>${legAxes(d.axes)}</div>` : ""}
-        ${d.anim ? blocAnim() : ""}`;
+`;
     }
     if (pt) return `<div class="c3-bloc"><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div>`;
     return `<div class="c3-bloc"><p class="c3-t">Afficher</p><div class="c3-bascules">${[["sut", "Sutures"], ["pts", "Points"], ["axes", "Axes"], ["face", "Face"]].map(([k, nom]) => `<label class="cr-inter"><input type="checkbox" data-chg="c3" data-k="${k}"${C3[k] ? " checked" : ""}>${nom}</label>`).join("")}</div>
@@ -637,11 +710,12 @@
     crane($("#c3-hote")).then((v) => {
       if (vueCourante !== "3d") return;
       v.surToucher(null);
-      if (t) v.preset(Object.assign({ sutures: true }, t.d3));
+      if (t) v.preset(Object.assign({ sutures: true }, t.d3, { anim: false, geste: t.n }));
       else if (pt) v.preset({ vue: vuePour(pt), pts: [pt], sutures: true, zoom: 1.25 });
       else v.preset(presetLibre());
       if (t || pt) $("#c3-panneau").innerHTML = panneau3d(t, pt);   // noms des points (module chargé)
       majAnimUI();
+      if (t) majGesteUI(-1, v.enGeste());
     }).catch(() => {});
   }
   function majAnimUI() {
@@ -899,7 +973,8 @@
 
   const ACT = {
     voir: (b) => b.closest(".cr-cle").classList.add("vu"),
-    lx: (b) => montrerDef(b),
+    lx: (b) => { fermerMv(); montrerDef(b); },
+    mv: (b) => { fermerDef(); montrerMv(b.closest(".cr-mvl"), true); },
     pl: (b) => {
       const t = tech((location.hash.match(/^#techniques\/(\d+)/) || [])[1]);
       if (!t) return;
@@ -929,6 +1004,8 @@
     "tr-flip": () => retourner(),
     "tr-reprendre": () => { nouveauTirage(TR.pile.filter((t) => TR.res[t.id] === 0)); dessinerTirage(); },
     "tr-nouveau": () => { nouveauTirage(); dessinerTirage(); },
+    "c3-geste": () => { if (!V3) return; majGesteUI(-2, V3.gesteLecture(!V3.enGeste())); },
+    "c3-etape": (b) => { if (V3) V3.gesteEtape(+b.dataset.i); },
     "c3-anim": () => { if (!V3) return; V3.anim(!V3.enAnim()); majAnimUI(); },
     "c3-vue": (b) => {
       C3.vue = b.dataset.vue;
