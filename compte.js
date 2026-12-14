@@ -748,8 +748,17 @@ async function jetonNatif(demander) {
   if (!natifEcoute) {
     natifEcoute = true;
     // appli ouverte : Android n'affiche rien tout seul, la fenêtre d'annonce du site prend le relais
-    P.addListener("pushNotificationReceived", (n) => { try { fenetreAnnonce({ titre: n.title || "", texte: n.body || "", le: Date.now() }); } catch {} });
-    P.addListener("pushNotificationActionPerformed", (a) => { const u = a && a.notification && a.notification.data && a.notification.data.url; if (u && /^\.\/#/.test(u)) location.hash = u.slice(2); });
+    // appli ouverte au premier plan : une annonce arrive aussi par le pop-up du site (avec son image) ; les autres messages gardent la fenêtre simple
+    P.addListener("pushNotificationReceived", (n) => { try { if (!/^annonce-/.test((n.data && n.data.tag) || "")) fenetreAnnonce({ titre: n.title || "", texte: n.body || "", le: Date.now() }); } catch {} });
+    // clic sur la notification : page du site (accueil, outil) dans l'appli, adresse externe dans le navigateur
+    P.addListener("pushNotificationActionPerformed", (a) => {
+      const u = urlAnnonceSure(a && a.notification && a.notification.data && a.notification.data.url);
+      if (!u) return;
+      if (/^https:/.test(u)) { try { window.open(u, "_blank"); } catch {} }
+      else if (/^\.\/#/.test(u)) location.hash = u.slice(2);
+      else if (/^#/.test(u)) location.hash = u.slice(1);
+      else location.href = location.origin + "/" + u.replace(/^\.\//, "");
+    });
   }
   try { await P.createChannel({ id: "rappels", name: "Rappels et annonces", description: "Fin de cours, annonces et messages", importance: 5, visibility: 1, vibration: true }); } catch {}
   return new Promise((ok, non) => {
