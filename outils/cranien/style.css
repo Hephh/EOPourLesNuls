@@ -448,3 +448,4 @@
   .tr-int,.tr-carte,.cr-lire,.c3-lab,.c3-aide,.cr-techs .cr-ligne{transition:none}
   .c3-rond,.cr-bulle{animation:none}
 }
+.cr-cle .cr-vide{margin:4px 0 6px;color:var(--muted);font-size:.9rem}

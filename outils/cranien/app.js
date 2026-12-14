@@ -210,6 +210,13 @@
     const l = p.p.filter(([k]) => CRANIO[k.replace(/-(d|g)$/, "")]), cotes = new Set(l.map(([k]) => k.replace(/-(d|g)$/, "")).filter((b, i, a) => a.indexOf(b) !== i));
     return l.map(([k, , x, y, c]) => { const b = k.replace(/-(d|g)$/, ""), s = /-g$/.test(k) ? " gauche" : /-d$/.test(k) && cotes.has(b) ? " droit" : ""; return [k, CRANIO[b] + s, x, y, c]; });
   };
+  /* point 4 : points de la nomenclature d'abord, autres repères du cours ensuite (texte du cours inchangé) */
+  const RE_CRANIO = /^(Lambda|Bregma|Ptérion|Astérion|Inion|Nasion|Basion|Opisthion)\b/;
+  function listePoints(t) {
+    const a = t.points.filter((p) => RE_CRANIO.test(p)), b = t.points.filter((p) => !RE_CRANIO.test(p));
+    if (!a.length) return `<p class="cr-vide">Aucun point craniométrique de la nomenclature sous les doigts ni dans le geste.</p>${b.length ? `<h4>Repères du cours</h4>${liste(b)}` : ""}`;
+    return liste(a) + (b.length ? `<h4>Autres repères du cours</h4>${liste(b)}` : "");
+  }
   const TITRE_VG = { ax: "Axes", su: "Sutures", pt: "Points craniométriques" };
   function imageVg(t, k) {
     if (k !== "pt") {
@@ -273,7 +280,7 @@
       <figcaption>Schémas de principe en coupe, exocrâne en haut ; l'os de gauche recouvre celui de droite.</figcaption></figure>`;
   }
   function cle(t, k, nom, j) {
-    const corps = k === "technique" ? corpsTechnique(t) : k === "points" ? vignette(t, "pt") + liste(t.points) + (t.contenu ? `<h4>Contenu</h4>${liste(t.contenu)}` : "")
+    const corps = k === "technique" ? corpsTechnique(t) : k === "points" ? vignette(t, "pt") + listePoints(t) + (t.contenu ? `<h4>Contenu</h4>${liste(t.contenu)}` : "")
       : k === "rotation" ? (t.rotation && t.rotation.length ? `<ul>${t.rotation.map(ligneMv).join("")}</ul>` : "")
       : k === "axes" ? vignette(t, "ax") + liste(t.axes) : k === "sutures" ? vignette(t, "su") + liste(t.sutures) : k === "biseau" ? liste(t.biseau) + blocBiseaux(t) : liste(t[k]);
     return `<li class="cr-cle" id="cle-${k}"><h3><span class="cr-cle-n">${j + 1}</span>${esc(nom)}</h3><div class="cr-cle-c">${corps}</div><button type="button" class="btn btn-sm cr-voir" data-act="voir">Afficher la réponse</button></li>`;
@@ -439,7 +446,10 @@
   function plancheServier(t) {
     const s = SV_T[t.n], im = s && SERVIER[s[0]];
     if (!im) return null;
-    const marques = s[1].filter((k) => im.m[k]).map((k) => { const [ty, nom, x, y] = im.m[k]; return { t: ty, nom, x, y, rouge: s[2].includes(k) }; });
+    /* repères : seulement les points craniométriques de la technique (champ cr), comme sur la planche au trait */
+    const cr = (t.cr || []).map((k) => k.replace(/-(d|g)$/, ""));
+    const cles = s[1].filter((k) => im.m[k] && (im.m[k][0] !== "pt" || cr.includes(k))).concat(cr.filter((k) => im.m[k] && !s[1].includes(k)));
+    const marques = cles.map((k) => { const [ty, nom, x, y] = im.m[k]; return { t: ty, nom, x, y, rouge: s[2].includes(k) }; });
     return { ...svgLegende({ src: im.src, w: im.w, h: im.h, mx: 150, marques, alt: `${im.titre} : ${marques.map((m) => m.nom).join(", ")}`, cls: "servier" }), titre: im.titre, rouges: s[2].map((k) => im.m[k][1]) };
   }
   function figureTech(t, ong) {

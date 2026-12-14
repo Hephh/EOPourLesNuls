@@ -426,7 +426,7 @@ let LEXIQUE_CRANIEN = null;
 function chargerLexiqueCranien() {
   if (LEXIQUE_CRANIEN) return Promise.resolve(LEXIQUE_CRANIEN);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/cranien/donnees.js?v=5").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
+  return script("outils/cranien/donnees.js?v=6").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
 }
 /* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE_DUO = null;
