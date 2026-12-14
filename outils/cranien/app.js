@@ -200,17 +200,24 @@
     const c = VG.t[t.n] || {};
     if (k === "ax") return c.ax.map((a) => `<li><i class="ax-${a}"></i>${esc(AX_NOM[a][0])} ${esc(AX_NOM[a][long ? AX_NOM[a].length - 1 : 1])}</li>`).join("");
     if (k === "su") return (VG.gen.leg[t.n] || []).map((nom, i) => `<li><i style="background:var(--sut-${i % 6 + 1})"></i>${esc(maj(nom))}</li>`).join("");
-    const p = PL && PL.t[t.n];
-    return p ? p.p.map(([, nom, , , cache], i) => `<li class="${cache ? "cache" : ""}"><b>${i + 1}</b>${esc(nom)}${cache && long ? " (autre face)" : ""}</li>`).join("") : "";
+    return ptsCranio(t).map(([, nom, , , cache], i) => `<li class="${cache ? "cache" : ""}"><b>${i + 1}</b>${esc(nom)}${cache && long ? " (autre face)" : ""}</li>`).join("");
   }
+  /* vignette des points : seulement les points craniométriques de la nomenclature (Lambda, Bregma, Ptérion, Astérion, Inion, Nasion, Basion, Opisthion) */
+  const CRANIO = { lambda: "Lambda", bregma: "Bregma", pterion: "Ptérion", asterion: "Astérion", inion: "Inion", nasion: "Nasion", basion: "Basion", opisthion: "Opisthion" };
+  const ptsCranio = (t) => {
+    const p = PL && PL.t[t.n];
+    if (!p) return [];
+    const l = p.p.filter(([k]) => CRANIO[k.replace(/-(d|g)$/, "")]), cotes = new Set(l.map(([k]) => k.replace(/-(d|g)$/, "")).filter((b, i, a) => a.indexOf(b) !== i));
+    return l.map(([k, , x, y, c]) => { const b = k.replace(/-(d|g)$/, ""), s = /-g$/.test(k) ? " gauche" : /-d$/.test(k) && cotes.has(b) ? " droit" : ""; return [k, CRANIO[b] + s, x, y, c]; });
+  };
   const TITRE_VG = { ax: "Axes", su: "Sutures", pt: "Points craniométriques" };
   function imageVg(t, k) {
     if (k !== "pt") {
       const d = VG.gen.dim[k + t.n];
       return d ? `<img src="cranien/img/${k}-${t.n}.webp" width="${d[0]}" height="${d[1]}" alt="" loading="lazy" decoding="async">` : "";
     }
-    const p = PL && PL.t[t.n];
-    if (!p || !p.p.length) return "";
+    const p = { p: ptsCranio(t) };
+    if (!p.p.length) return "";
     const r = 15;
     return `<svg viewBox="0 0 ${PL.w} ${PL.h}" aria-hidden="true"><image href="cranien/img/t${t.n}.webp" width="${PL.w}" height="${PL.h}"/>${p.p.map(([, , x, y, cache], i) =>
       `<g class="vg-pt${cache ? " cache" : ""}"><circle cx="${x}" cy="${y}" r="${r}"/><text x="${x}" y="${y + 6}" text-anchor="middle">${i + 1}</text></g>`).join("")}</svg>`;
