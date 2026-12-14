@@ -389,7 +389,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   du lundi au samedi, heure de Paris) : envoie les rappels dus (fin − 30, 20, 10 min ; `instantParis` pour l'heure d'été), un message par appareil et par minute ; abonnements
   et calendriers gardés 5 min en mémoire puis relus avant un envoi (quota gratuit de lectures) ; `prive/envois` = `{ dernier, vu }` ; clés
   VAPID créées si besoin. Publiée par `.github/workflows/fonctions.yml` (push sur main qui touche `functions/`, ou « Run workflow » ; rôle
-  « Éditeur » nécessaire au compte de service ; `--force` = nettoyage automatique des images) ou depuis Cloud Shell :
+  « Éditeur » **et « Utilisateur du compte de service » (`iam.serviceAccounts.ActAs` sur `eopourlesnuls@appspot.gserviceaccount.com`)** nécessaires au compte de service `github-mise-en-ligne` pour créer une nouvelle fonction (échec constaté le 14/12/2026 : `envoyerAnnonce` et `imageNotif` non déployées) ; `--force` = nettoyage automatique des images) ou depuis Cloud Shell :
   `cd ~/eo-deploy && git pull && npm install --prefix functions && firebase deploy --only functions --force --project eopourlesnuls`.
   `functions/` = seule exception à « pas de npm, pas de serveur » (dépendances : firebase-admin, firebase-functions, web-push), jamais publiée
   avec le site (ignorée par firebase.json). Secours : `.github/workflows/notifications.yml` (GitHub Actions, toutes les 10 min de 5 h à 21 h,
