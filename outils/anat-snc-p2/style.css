@@ -1223,3 +1223,36 @@ details.choix .lchips{padding:0 10px 12px}
   #v-fiches table.chif td{display:block;width:auto;padding:0;border:0}
   #v-fiches table.chif td:first-child{width:auto;color:var(--muted);font-size:.92rem}
 }
+
+/* =====================================================================
+   16. Lecture plein écran au téléphone (14/12/2026, maquette B choisie : « comme Kindle ou Apple Livres ») : pendant la lecture d'un chapitre,
+       ni l'en-tête du module ni la barre des onglets ; en-tête de lecture collé en haut (fermer, chapitre, bloc n sur N, plan) et une seule
+       barre fine en bas (précédent, position, acquis, suivant)
+   ===================================================================== */
+.lect-titre,.ret-x,.plan-ic,.lect-pos{display:none}
+@media(max-width:999px){
+  html[data-lecture] .top,html[data-lecture] .mtabs{display:none}
+  html[data-lecture] main{padding-top:0;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  html[data-lecture] .lect-tete{position:sticky;top:0;z-index:20;margin:0 -16px;padding:calc(6px + env(safe-area-inset-top)) 12px 0;background:var(--bg);border-bottom:1px solid var(--line-2)}
+  html[data-lecture] .lect-haut{margin:0;gap:6px}
+  html[data-lecture] .lect-tete h2,html[data-lecture] .lect-intro,html[data-lecture] .lect-ret span,html[data-lecture] .ret-g,html[data-lecture] .plan-pos,html[data-lecture] .plan .chev{display:none}
+  html[data-lecture] .ret-x,html[data-lecture] .plan-ic{display:block;width:22px;height:22px}
+  html[data-lecture] .lect-ret{flex:none;justify-content:center;width:44px;height:44px;margin:0;padding:0;border-radius:50%;background:var(--bg-2);color:var(--text)}
+  html[data-lecture] .lect-titre{display:grid;flex:1;min-width:0;line-height:1.2}
+  html[data-lecture] .lect-titre b{font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  html[data-lecture] .lect-titre small{font-size:.8rem;color:var(--muted)}
+  html[data-lecture] .plan>summary{width:44px;height:44px;padding:0;justify-content:center;border:0;background:var(--bg-2)}
+  html[data-lecture] .lect-prog button{height:22px;padding:8px 0}
+  html[data-lecture] .lect-corps>.dbloc{padding-top:14px;font-size:.97rem}
+  html[data-lecture] .lect-corps>.dbloc>h3{font-size:1.15rem}
+  html[data-lecture] .lect-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;grid-template-columns:44px auto minmax(0,1fr) 44px;align-items:center;gap:10px;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none}
+  html[data-lecture] .lect-nav.au-bilan{grid-template-columns:44px auto minmax(0,1fr)}
+  html[data-lecture] .lect-nav .btn{min-height:44px}
+  html[data-lecture] .lect-prec{width:44px;padding:0;border-radius:50%}
+  html[data-lecture] .lect-pos{display:block;font-size:.9rem;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
+  html[data-lecture] .lect-nav .compris{justify-self:end;width:auto;border:0;background:var(--bg-2)}
+  html[data-lecture] .lect-nav .compris.fait{background:var(--ok-soft)}
+  html[data-lecture] .lect-suiv:not(.au-bilan .lect-suiv){width:44px;padding:0;border-radius:50%}
+  html[data-lecture] .lect-suiv:not(.au-bilan .lect-suiv) span{display:none}
+  html[data-lecture] .mtoast{bottom:calc(76px + env(safe-area-inset-bottom))}
+}

@@ -106,6 +106,7 @@ const ICO = {
   corrections: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16 10"/>',
   verifier: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .9-1 1.6v.3M12 17h.01"/>',
   chiffres: '<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', liste: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   sujet: '<path d="M9 4h6v3H9z"/><path d="M15 5.5h2A1.5 1.5 0 0 1 18.5 7v12a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V7A1.5 1.5 0 0 1 7 5.5h2"/><path d="M9 12l2 2 4-4"/>',
   cible: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
   aide: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .9-1 1.6v.3M12 17h.01"/>',
@@ -241,6 +242,7 @@ function afficher(focus) {
   ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, jeux: () => J.vueJeux(a), cartes: vueCartes, lexique: vueLexique })[v]();
   majPlanLateral();
   majProgLaterale();
+  document.documentElement.toggleAttribute("data-lecture", v === "fiches" && !!LECT); // téléphone : lecture plein écran
   document.title = ({ resume: "Anatomie du SNC · P2", fiches: "Fiches", annales: "Annales et CC blanc", qcm: "QCM", jeux: "Jeux", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Anatomie du SNC P2") + " · EOPour les nuls";
   const cible = (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && !SER.annales && $("cas-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
@@ -393,8 +395,9 @@ function lecture(ch) {
   }).join("");
   return `<div class="lect" style="${teinte(ch)}">
     <div class="lect-tete">
-      <div class="lect-haut"><a class="lect-ret" href="#fiches">${ico("g")}<span>Sommaire</span></a>
-        <details class="plan"><summary><span class="plan-pos"></span>${ico("b", "chev")}</summary><ol class="plan-l">${f.blocs.map((b, k) => `<li><button type="button" data-act="lect-aller" data-i="${k}"><span class="num-b">${k + 1}</span><span class="plan-t">${esc(b.t)}</span><span class="pf">${ico("ok")}</span></button></li>`).join("")}<li><button type="button" data-act="lect-aller" data-i="${n}"><span class="num-b num-fin">${ico("ok")}</span><span class="plan-t">Bilan du chapitre</span></button></li></ol></details></div>
+      <div class="lect-haut"><a class="lect-ret" href="#fiches" aria-label="Retour au sommaire">${ico("g", "ret-g")}${ico("x", "ret-x")}<span>Sommaire</span></a>
+        <span class="lect-titre"><b>${esc(COURTS[ch] || NOMS[ch])}</b><small class="lect-pos-h"></small></span>
+        <details class="plan"><summary aria-label="Plan du chapitre"><span class="plan-pos"></span>${ico("b", "chev")}${ico("liste", "plan-ic")}</summary><ol class="plan-l">${f.blocs.map((b, k) => `<li><button type="button" data-act="lect-aller" data-i="${k}"><span class="num-b">${k + 1}</span><span class="plan-t">${esc(b.t)}</span><span class="pf">${ico("ok")}</span></button></li>`).join("")}<li><button type="button" data-act="lect-aller" data-i="${n}"><span class="num-b num-fin">${ico("ok")}</span><span class="plan-t">Bilan du chapitre</span></button></li></ol></details></div>
       <h2>${esc(NOMS[ch])}</h2>
       <div class="lect-prog" role="group" aria-label="Blocs du chapitre">${f.blocs.map((b, k) => `<button type="button" data-act="lect-aller" data-i="${k}" aria-label="Bloc ${k + 1} : ${esc(b.t)}"><i></i></button>`).join("")}</div>
     </div>
@@ -403,6 +406,7 @@ function lecture(ch) {
     <p class="vh" aria-live="polite" id="lect-annonce"></p>
     <nav class="lect-nav" aria-label="Lecture du chapitre">
       <button class="btn lect-prec" type="button" data-act="lect-prec" aria-label="Bloc précédent" title="Bloc précédent (flèche gauche)" aria-keyshortcuts="ArrowLeft">${ico("g")}<span>Précédent</span></button>
+      <span class="lect-pos" aria-hidden="true"></span>
       <button class="btn compris" type="button" data-act="bloc" data-b="" aria-pressed="false">${ico("ok")}<span class="lb-l">Marquer comme acquis</span><span class="lb-c">Acquis</span></button>
       <button class="btn btn-primary lect-suiv" type="button" data-act="lect-suiv" title="Bloc suivant (flèche droite)" aria-keyshortcuts="ArrowRight"><span>Suivant</span>${ico("d")}</button>
     </nav>
@@ -435,6 +439,8 @@ function majLecture(o) {
   if (i === n) fin.innerHTML = finChapitre(ch);
   h.querySelector(".lect-intro").hidden = i !== 0;
   h.querySelector(".plan-pos").innerHTML = b ? `Bloc <b>${i + 1}</b> sur ${n}` : "Bilan du chapitre";
+  h.querySelector(".lect-pos-h").textContent = b ? `Bloc ${i + 1} sur ${n}` : "Bilan du chapitre";
+  h.querySelector(".lect-pos").textContent = b ? `${i + 1} / ${n}` : "Bilan";
   h.querySelectorAll(".plan-l button").forEach((x) => { const k = +x.dataset.i; x.toggleAttribute("aria-current", k === i); if (k < n) x.classList.toggle("fait", S.b.includes(f.blocs[k].id)); });
   h.querySelectorAll(".lect-prog button").forEach((x) => { const k = +x.dataset.i; x.classList.toggle("fait", S.b.includes(f.blocs[k].id)); x.toggleAttribute("aria-current", k === i); });
   const prec = h.querySelector(".lect-prec"), c = h.querySelector(".lect-nav .compris"), s = h.querySelector(".lect-suiv");

@@ -199,6 +199,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   CC blanc en panneaux (`.panneau`, `.reglage`) ; en-tête de vue `.fhead` = titre puis une ligne d'état ; schémas des jeux en cartes avec Repérer
   intégré, variantes en grille. Classes `.sel`, `.pn`, `.pt`, `.ct`, `.bascule` déjà prises ailleurs : ne pas les réutiliser. « Mes erreurs » du QCM
   (`data-act="erreurs"`) lance les questions manquées.
+  **Lecture plein écran au téléphone** (14/12/2026, maquette B choisie) : pendant la lecture d'un chapitre (`html[data-lecture]`, posé par `afficher`),
+  ni en-tête du module ni barre des onglets ; en-tête de lecture collé en haut (fermer, chapitre, « Bloc n sur N », plan) et une barre fine en bas
+  (précédent, position, Acquis, suivant) ; section 16 de style.css.
   **CC blanc** de 15 min : sujet d'entraînement (barème du sujet, sur 20) ou sujet inédit (`sujetInedit` : une planche, huit cases au hasard, 4 points ;
   quatre QCM au format CC, 2 points ; deux questions à réponse courte, 4 points). QCM : filtre « Format CC » ou « Choix unique » ; en format CC, cases à
   cocher et bouton Valider même avec une seule réponse exacte. Cartes : définitions, chiffres, annales (pas de paquet nerfs crâniens).
