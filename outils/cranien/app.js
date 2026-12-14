@@ -1,0 +1,784 @@
+/* =====================================================================
+   Ostéopathie crânienne (P2) : moteur de la page outils/cranien.html.
+   Données : window.CRANIEN (donnees.js). Crâne 3D : crane3d.js (module ES chargé à la demande, une seule instance).
+   Progression : localStorage « cranien » = { t, tech: { <n>: { e: 1 su | 0 à revoir, n, d } }, q: { <id>: 1 | 0 }, j: { <jeu>: { b, n, d } }, lu },
+   synchronisée par Compte.enregistrerModule ; maîtrise dans « maitrise:cranien ».
+   Vidéos de l'école : membres Premium et administrateur seulement (Compte.videosPremium lit Firestore premium/cranien) ;
+   aucune trace des vidéos dans les fichiers du site.
+   ===================================================================== */
+(() => {
+  "use strict";
+  const H = window.CRANIEN, ID = "cranien";
+  const URL3D = new URL("cranien/crane3d.js?v=1", location.href).href;
+  const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
+  const esc = (s) => typo(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const melanger = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const maj = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const C = () => window.Compte;
+  const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.anim === "off";
+  const groupe = (id) => H.groupes.find((g) => g.id === id);
+  const tech = (n) => H.techniques.find((t) => t.id === String(n));
+  const titre = (t) => (document.title = t + " · Ostéopathie crânienne · EOPour les nuls");
+  const duree = (s) => (s ? Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + " s" : "");
+
+  const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    cube: SVG('<path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>'),
+    lire: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
+    pause: SVG('<path d="M9 5v14M15 5v14"/>'),
+    gauche: SVG('<path d="M15 5l-7 7 7 7"/>'), droite: SVG('<path d="M9 5l7 7-7 7"/>'),
+    tourner: SVG('<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/>'),
+    fermer: SVG('<path d="M6 6l12 12M18 6 6 18"/>'),
+  };
+  const PREM = '<span class="badge-premium">Premium</span>';
+
+  /* ---------- progression ---------- */
+  const vierge = () => ({ t: 0, tech: {}, q: {}, j: {}, lu: {} });
+  function lire() {
+    try {
+      const s = JSON.parse(localStorage.getItem(ID) || "null");
+      if (s && typeof s === "object") {
+        const v = vierge();
+        for (const k of ["tech", "q", "j", "lu"]) v[k] = s[k] && typeof s[k] === "object" && !Array.isArray(s[k]) ? s[k] : {};
+        v.t = +s.t || 0;
+        return v;
+      }
+    } catch (e) { /* état illisible : on repart de zéro */ }
+    return vierge();
+  }
+  let S = lire();
+  const nbSues = () => H.techniques.filter((t) => S.tech[t.id]?.e === 1).length;
+  function maitrise() {
+    const q = H.qcm.filter((x) => S.q[x.id] === 1).length / H.qcm.length;
+    return Math.round(100 * (nbSues() / H.techniques.length + q) / 2);
+  }
+  function save() {
+    S.t = Date.now();
+    try { localStorage.setItem(ID, JSON.stringify(S)); localStorage.setItem("maitrise:" + ID, String(maitrise())); } catch (e) { /* stockage plein */ }
+    C()?.enregistrerModule?.(ID, S);
+  }
+  let tToast = 0;
+  function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tToast); tToast = setTimeout(() => t.classList.remove("on"), 1800); }
+
+  /* ---------- compte : administrateur, Premium, vidéos ---------- */
+  let ADMIN = false, PREMIUM = false, VID = null;
+  addEventListener("compte-pret", async () => {
+    S = lire();
+    try { ADMIN = !!(await C().estAdmin()); } catch (e) { ADMIN = false; }
+    PREMIUM = ADMIN || !!C().estPremium?.();
+    VID = null;
+    if (PREMIUM) { try { VID = (await C().videosPremium(ID)) || {}; } catch (e) { VID = {}; } }
+    // nouvelle mise en page seulement là où le compte change l'affichage (vidéos, avancement), jamais au milieu d'une partie
+    const enJeu = vueCourante === "jeux" && /^#jeux\//.test(location.hash);
+    if (["techniques", "tirage", "theorie"].includes(vueCourante) || (vueCourante === "qcm" && !QS.serie) || (vueCourante === "jeux" && !enJeu)) route();
+  });
+  const SID = /^[0-9a-f]{32}$/;
+  const aVideo = (t) => !!(PREMIUM && VID && VID[t.n] && SID.test(VID[t.n].video || ""));
+  const lecteur = (v) => PADLET.lecteur + encodeURIComponent("https://api.cloudflare.com/client/v4/accounts/" + PADLET.compte + "/stream/" + v.video) + "&autoplay=true";
+  const cadre = (n, v) => `<div class="cr-cadre"><iframe src="${esc(lecteur(v))}" title="Démonstration de la technique ${n}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>`;
+  function blocVideo(t) {
+    if (!aVideo(t)) return "";
+    const v = VID[t.n], commune = Object.keys(VID).filter((k) => k !== String(t.n) && VID[k].post === v.post);
+    return `<figure class="cr-video"><button type="button" class="cr-affiche" data-act="video" data-n="${t.n}" aria-label="Lire la démonstration de l'école${v.duree ? " (" + duree(v.duree) + ")" : ""}">`
+      + `<img src="https://videodelivery.net/${v.video}/thumbnails/thumbnail.jpg?time=6s&amp;height=360" alt="" decoding="async" loading="lazy">`
+      + `<span class="cr-lire">${IC.lire}</span>${v.duree ? `<span class="cr-duree">${duree(v.duree)}</span>` : ""}</button>`
+      + `<figcaption>${PREM}Démonstration de l'école${commune.length ? " · vidéo commune avec la technique " + commune.join(", ") : ""}</figcaption></figure>`;
+  }
+  function ouvrirVideo(n) {
+    const v = VID?.[n];
+    if (!v) return;
+    let d = $("#cr-dlg");
+    if (!d) {
+      d = document.createElement("dialog");
+      d.id = "cr-dlg"; d.className = "cr-dlg";
+      document.body.append(d);
+      d.addEventListener("close", () => (d.innerHTML = ""));
+      d.addEventListener("click", (e) => { if (e.target === d || e.target.closest("[data-fermer]")) d.close(); });
+    }
+    d.innerHTML = `<div class="cr-dlg-tete"><b>Technique ${n}</b>${PREM}<button type="button" class="ib" data-fermer aria-label="Fermer">${IC.fermer}</button></div>${cadre(n, v)}`;
+    d.showModal();
+  }
+
+  /* admin : vidéos de la section crânienne du Padlet P2 (API publique de Padlet, comme T.O.G.) */
+  const PREFIXE = { occiput: /^occiput\b/i, temporal: /^temporal\b/i, sphenoide: /^sph[ée]no[ïi]de\b/i };
+  const REGLES = { 18: /diagnostic|flexion/i, 19: /lambdo/i, 20: /ast[ée]rion/i, 21: /[ée]talement/i, 23: /diagnostic|RE\s*\/\s*RI/i,
+    24: /pari[ée]to.?squam/i, 25: /pari[ée]to.?mast|masto[ïi]de.{0,12}pari/i, 26: /occipito.?mast/i, 27: /foramen jugulaire|TDP/i,
+    28: /p[ée]tro.?jugulaire/i, 29: /p[ée]tro.?basilaire/i, 30: /diagnostic|flexion/i, 31: /sph[ée]no.?squam/i, 32: /sph[ée]no.?p[ée]tro/i,
+    33: /fente/i, 34: /pt[ée]rion/i };
+  let IMPORT = null;
+  function blocAdmin() {
+    if (!ADMIN) return "";
+    const n = VID ? Object.keys(VID).length : 0;
+    return `<details class="cr-admin"><summary>Admin · vidéos Premium <span>${n} / ${H.techniques.length} techniques</span></summary>
+      <p class="petit">Vidéos de la section crânienne du Padlet P2, lues par l'API publique de Padlet, enregistrées dans Firestore (premium/cranien) : lisibles par les membres Premium et l'administrateur seulement.</p>
+      <button type="button" class="btn btn-sm" data-act="padlet">Lire le Padlet</button><div id="cr-import" aria-live="polite"></div></details>`;
+  }
+  async function postsPadlet() {
+    let tout = [], suite = "";
+    for (let g = 0; g < 30; g++) {
+      const r = await fetch("https://padlet.com/api/10/wishes?wall_hashid=" + encodeURIComponent(PADLET.id) + "&page_start=" + encodeURIComponent(suite), { credentials: "omit" });
+      if (!r.ok) throw new Error("Padlet ne répond pas (" + r.status + ")");
+      const j = await r.json();
+      tout = tout.concat(Array.isArray(j.data) ? j.data : []);
+      suite = j.meta && j.meta.next ? String(j.meta.next) : "";
+      if (!suite) break;
+      if (suite.includes("page_start=")) suite = new URL(suite, "https://padlet.com").searchParams.get("page_start") || "";
+    }
+    return tout.map((w) => (w && w.attributes) || {}).map((a) => {
+      const l = a.attachment_link || {}, m = /stream%2F([0-9a-f]{32})/.exec(l.embed_code || "");
+      return { h: String(a.hashid || "").replace(/^post_/, ""), titre: String(a.subject || a.headline || "").replace(/\s+/g, " ").trim(), sid: m ? m[1] : "", duree: Math.round((l.metadata && l.metadata.duration) || 0) };
+    }).filter((p) => /^[A-Za-z0-9]{6,40}$/.test(p.h) && p.sid);
+  }
+  async function lirePadlet() {
+    const z = $("#cr-import");
+    z.innerHTML = `<p class="petit">Lecture du Padlet…</p>`;
+    try {
+      const posts = await postsPadlet(), trouve = {};
+      for (const t of H.techniques) {
+        const p = posts.find((x) => PREFIXE[t.g].test(x.titre) && REGLES[t.n].test(x.titre));
+        if (p) trouve[t.n] = { post: p.h, video: p.sid, duree: p.duree, titre: p.titre.slice(0, 120) };
+      }
+      IMPORT = trouve;
+      z.innerHTML = `<table class="cr-table"><thead><tr><th>N°</th><th>Post du Padlet</th></tr></thead><tbody>${H.techniques.map((t) => `<tr><td class="num">${t.n}</td><td>${trouve[t.n] ? esc(trouve[t.n].titre) : '<span class="cr-gris">Aucune vidéo</span>'}</td></tr>`).join("")}</tbody></table>`
+        + `<button type="button" class="btn btn-primary btn-sm" data-act="padlet-ok">Enregistrer ${Object.keys(trouve).length} vidéos</button>`;
+    } catch (e) { z.innerHTML = `<p class="cr-erreur">Lecture impossible : ${esc(e.message || e)}</p>`; }
+  }
+
+  /* =====================================================================
+     Techniques : liste et fiche (7 points clés)
+     ===================================================================== */
+  function ligneTech(t) {
+    const st = S.tech[t.id], e = st ? (st.e === 1 ? "su" : "revoir") : "neuf";
+    const lib = { su: "Su", revoir: "À revoir", neuf: "Pas encore évalué" }[e];
+    return `<li><a class="cr-ligne" href="#techniques/${t.n}"><span class="cr-num">${t.n}</span><span class="cr-lt">${esc(t.titre)}</span>`
+      + `${aVideo(t) ? `<span class="cr-vid" title="Démonstration (Premium)">${IC.lire}<span class="cr-sr">Vidéo Premium</span></span>` : ""}`
+      + `<span class="cr-etat ${e}" title="${lib}"><span class="cr-sr">${lib}</span></span></a></li>`;
+  }
+  function vueTechniques(rest) {
+    if (rest[0]) return vueFiche(rest[0]);
+    titre("Techniques");
+    const m = maitrise();
+    $("#v-techniques").innerHTML = `<div class="etroit">
+      <header class="cr-tete"><h2>Techniques crâniennes</h2>
+        <p class="cr-sous">${H.techniques.length} techniques au programme (18 à 34, sans la 22) · 7 points clés par technique</p>
+        <div class="cr-bilan"><div class="meter" role="img" aria-label="Maîtrise du module : ${m} %"><i style="width:${m}%"></i></div><p><b>${m}&nbsp;%</b> de maîtrise · ${nbSues()}&nbsp;/&nbsp;${H.techniques.length} techniques sues</p></div>
+        <div class="cr-actions"><a class="btn btn-primary" href="#tirage">Tirage au sort</a><a class="btn" href="#3d">${IC.cube}Crâne 3D</a></div>
+      </header>
+      ${blocAdmin()}
+      ${H.groupes.map((g) => `<section class="cr-groupe" aria-labelledby="g-${g.id}"><h3 id="g-${g.id}">${esc(g.nom)}<span>${esc(g.td)}</span></h3><ul class="cr-liste">${H.techniques.filter((t) => t.g === g.id).map(ligneTech).join("")}</ul></section>`).join("")}
+    </div>`;
+  }
+  const liste = (l) => (l && l.length ? `<ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
+  const etapes = (l) => (l && l.length ? `<ol>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : "");
+  function corpsTechnique(t) {
+    const x = t.technique || {};
+    let h = "";
+    if (x.patient || x.praticien) h += `<h4>Installation</h4><ul>${x.patient ? `<li><b>Patient</b> : ${esc(x.patient)}</li>` : ""}${x.praticien ? `<li><b>Praticien</b> : ${esc(x.praticien)}</li>` : ""}</ul>`;
+    if (x.rep) h += `<h4>Repérage</h4><p>${esc(x.rep)}</p>`;
+    if (x.mains) h += `<h4>Prises</h4>${liste(x.mains)}`;
+    if (x.real) h += `<h4>Réalisation</h4>${etapes(x.real)}`;
+    for (const v of x.variantes || []) h += `<h4>${esc(v.t)}</h4>${etapes(v.l)}`;
+    if (t.manque) h += `<p class="cr-manque">${esc(t.manque)}</p>`;
+    return h;
+  }
+  function cle(t, k, nom, j) {
+    const corps = k === "technique" ? corpsTechnique(t) : k === "points" ? liste(t.points) + (t.contenu ? `<h4>Contenu</h4>${liste(t.contenu)}` : "") : liste(t[k]);
+    return `<li class="cr-cle"><h3><span class="cr-cle-n">${j + 1}</span>${esc(nom)}</h3><div class="cr-cle-c">${corps}</div><button type="button" class="btn btn-sm cr-voir" data-act="voir">Afficher la réponse</button></li>`;
+  }
+  function vueFiche(n) {
+    const t = tech(n);
+    if (!t) { location.replace("#techniques"); return; }
+    titre("Technique " + t.n);
+    const i = H.techniques.indexOf(t), av = H.techniques[i - 1], ap = H.techniques[i + 1], g = groupe(t.g);
+    const rappel = localStorage.getItem("cranien-rappel") === "1";
+    $("#v-techniques").innerHTML = `<article class="etroit cr-fiche${rappel ? " rappel" : ""}">
+      <a class="cr-retour" href="#techniques">${IC.gauche}Techniques</a>
+      <header class="cr-fiche-tete"><span class="cr-num grand">${t.n}</span><div><p class="cr-meta">${esc(g.nom)} · ${esc(g.td)}</p><h2>${esc(t.titre)}</h2></div></header>
+      <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Voir sur le crâne 3D</a>
+        <label class="cr-inter"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Mode rappel</label></div>
+      ${blocVideo(t)}
+      <ol class="cr-cles">${H.cles.map(([k, nom], j) => cle(t, k, nom, j)).join("")}</ol>
+      ${t.rem ? `<section class="cr-note"><h3>Remarques</h3>${liste(t.rem)}</section>` : ""}
+      ${t.v ? `<section class="cr-note verif"><h3>À vérifier</h3>${liste(t.v)}</section>` : ""}
+      <section class="cr-juge" aria-label="Auto-évaluation"><p id="cr-eval">${evalTxt(t)}</p>
+        <div class="judge"><button type="button" class="btn rev" data-act="juger" data-e="0" data-n="${t.n}">À revoir</button><button type="button" class="btn kn" data-act="juger" data-e="1" data-n="${t.n}">Su</button></div></section>
+      <nav class="cr-pn" aria-label="Techniques voisines">${av ? `<a href="#techniques/${av.n}">${IC.gauche}<span><small>Technique ${av.n}</small>${esc(av.court)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#techniques/${ap.n}"><span><small>Technique ${ap.n}</small>${esc(ap.court)}</span>${IC.droite}</a>` : "<span></span>"}</nav>
+    </article>`;
+  }
+  const evalTxt = (t) => { const st = S.tech[t.id]; return st ? `Dernière évaluation : <b>${st.e === 1 ? "Su" : "À revoir"}</b>` : "Les 7 points clés de cette technique"; };
+  function noterTech(t, e) {
+    const st = S.tech[t.id];
+    S.tech[t.id] = { e, n: ((st && st.n) || 0) + 1, d: Date.now() };
+    save();
+  }
+
+  /* =====================================================================
+     Tirage au sort : cartes à balayer (droite = su, gauche = à revoir, toucher = retourner)
+     ===================================================================== */
+  const TR = { pile: [], i: 0, res: {}, os: "tous", recto: localStorage.getItem("cranien-recto") === "titre" ? "titre" : "num", flip: false, fini: false };
+  function nouveauTirage(l) {
+    TR.pile = melanger(l || H.techniques.filter((t) => TR.os === "tous" || t.g === TR.os));
+    TR.i = 0; TR.res = {}; TR.flip = false; TR.fini = false;
+  }
+  function vueTirage() {
+    titre("Tirage au sort");
+    if (!TR.pile.length) nouveauTirage();
+    $("#v-tirage").innerHTML = `<div class="etroit tr">
+      <header class="cr-tete"><h2>Tirage au sort</h2><p class="cr-sous">Une technique au hasard : intitulé et 7 points clés de mémoire, puis vérification au verso.</p></header>
+      <div class="tr-reglages">
+        <div class="seg" role="group" aria-label="Os tirés">${[["tous", "Tout"], ...H.groupes.map((g) => [g.id, g.nom])].map(([id, nom]) => `<button type="button" data-act="tr-os" data-os="${id}" aria-pressed="${TR.os === id}">${esc(nom)}</button>`).join("")}</div>
+        <div class="seg" role="group" aria-label="Recto de la carte">${[["num", "Numéro"], ["titre", "Intitulé"]].map(([id, nom]) => `<button type="button" data-act="tr-recto" data-r="${id}" aria-pressed="${TR.recto === id}">Recto : ${nom}</button>`).join("")}</div>
+      </div>
+      <div id="tr-jeu"></div>
+    </div>`;
+    dessinerTirage();
+  }
+  const recto = (t) => {
+    const g = groupe(t.g);
+    return `<p class="tr-os">${esc(g.nom)} · ${esc(g.td)}</p>`
+      + (TR.recto === "num" ? `<p class="tr-gros">${t.n}</p><p class="tr-q">Intitulé et 7 points clés</p>` : `<p class="tr-moyen">${esc(t.titre)}</p><p class="tr-q">Numéro et 7 points clés</p>`);
+  };
+  function resumeCle(t, k) {
+    const x = t.technique || {};
+    if (k === "sutures" || k === "points") return t[k].join(" · ");
+    if (k === "technique") {
+      const l = (x.mains || []).concat(x.real || []);
+      return l.length ? l.join(" ") : x.variantes ? x.variantes.map((v) => v.t + " : " + v.l.join(" ")).join(" ") : t.manque || "";
+    }
+    if (k === "inspi") return t.inspi.join(" ");
+    return t[k][0] || "";
+  }
+  const verso = (t) => `<div class="tr-vtete"><span class="cr-num">${t.n}</span><b>${esc(t.titre)}</b></div>`
+    + `<dl class="tr-cles">${H.cles.map(([k, nom]) => `<div><dt>${esc(nom)}</dt><dd>${esc(resumeCle(t, k))}</dd></div>`).join("")}</dl>`
+    + `<div class="tr-vpied"><a class="btn btn-sm" href="#techniques/${t.n}" data-stop>Fiche complète</a>${aVideo(t) ? `<button type="button" class="btn btn-sm" data-act="video-dlg" data-n="${t.n}" data-stop>${IC.lire}Vidéo ${PREM}</button>` : ""}</div>`;
+  function dessinerTirage() {
+    const z = $("#tr-jeu");
+    if (!z) return;
+    const n = TR.pile.length, i = TR.i, vals = Object.values(TR.res), su = vals.filter((x) => x === 1).length, rev = vals.filter((x) => x === 0).length;
+    if (i >= n) return finTirage(z, su, rev);
+    const t = TR.pile[i], ensuite = TR.pile[i + 1];
+    z.innerHTML = `<div class="tr-etat"><span>Carte <b>${i + 1}</b>&nbsp;/&nbsp;${n}</span><span class="tr-score"><span class="cr-ok">Su ${su}</span><span class="cr-ko">À revoir ${rev}</span></span></div>
+      <div class="meter"><i style="width:${Math.round(i / n * 100)}%"></i></div>
+      <div class="tr-pile">
+        ${ensuite ? `<div class="tr-carte dessous" aria-hidden="true"><div class="tr-int"><div class="tr-face tr-recto">${recto(ensuite)}</div></div></div>` : ""}
+        <div class="tr-carte haut${TR.flip ? " retournee" : ""}" id="tr-carte" tabindex="0" role="button" aria-label="${TR.flip ? "Verso" : "Recto"} de la carte ${i + 1}. Appuyer pour retourner.">
+          <div class="tr-int"><div class="tr-face tr-recto"${TR.flip ? ' aria-hidden="true"' : ""}>${recto(t)}</div><div class="tr-face tr-verso"${TR.flip ? "" : ' aria-hidden="true"'}>${verso(t)}</div></div>
+          <span class="tr-tampon su" aria-hidden="true">Su</span><span class="tr-tampon rev" aria-hidden="true">À revoir</span>
+        </div>
+      </div>
+      <div class="tr-boutons"><button type="button" class="btn rev" data-act="tr-rev">${IC.gauche}À revoir</button><button type="button" class="btn tr-flip" data-act="tr-flip" aria-label="Retourner la carte">${IC.tourner}</button><button type="button" class="btn kn" data-act="tr-su">Su${IC.droite}</button></div>
+      <p class="tr-aide">Balayer vers la droite : su · vers la gauche : à revoir · toucher la carte : retourner</p>`;
+    brancherCarte($("#tr-carte"));
+  }
+  function retourner() {
+    const el = $("#tr-carte");
+    if (!el) return;
+    TR.flip = !TR.flip;
+    el.classList.toggle("retournee", TR.flip);
+    el.setAttribute("aria-label", (TR.flip ? "Verso" : "Recto") + " de la carte " + (TR.i + 1) + ". Appuyer pour retourner.");
+    $(".tr-recto", el).toggleAttribute("aria-hidden", TR.flip);
+    $(".tr-verso", el).toggleAttribute("aria-hidden", !TR.flip);
+    if (TR.flip) $(".tr-verso", el).scrollTop = 0;
+  }
+  function brancherCarte(el) {
+    if (!el) return;
+    let x0 = 0, y0 = 0, t0 = 0, dx = 0, actif = false, horiz = null, id = null;
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button > 0 || e.target.closest("[data-stop]")) return;
+      actif = true; horiz = null; dx = 0; x0 = e.clientX; y0 = e.clientY; t0 = performance.now(); id = e.pointerId;
+    });
+    el.addEventListener("pointermove", (e) => {
+      if (!actif || e.pointerId !== id) return;
+      const ddx = e.clientX - x0, ddy = e.clientY - y0;
+      if (horiz === null && Math.hypot(ddx, ddy) > 8) {
+        horiz = Math.abs(ddx) > Math.abs(ddy) * 1.1;
+        if (horiz) { try { el.setPointerCapture(id); } catch (err) { /* pointeur déjà relâché */ } el.classList.add("glisse"); }
+      }
+      if (!horiz) return;
+      dx = ddx;
+      el.style.transform = `translateX(${dx}px) rotate(${dx * 0.05}deg)`;
+      el.style.setProperty("--su", Math.max(0, Math.min(1, dx / 110)).toFixed(2));
+      el.style.setProperty("--rev", Math.max(0, Math.min(1, -dx / 110)).toFixed(2));
+    });
+    const fin = (e) => {
+      if (!actif || e.pointerId !== id) return;
+      actif = false;
+      el.classList.remove("glisse");
+      const dt = Math.max(1, performance.now() - t0);
+      if (horiz && (Math.abs(dx) > 100 || (Math.abs(dx) > 35 && Math.abs(dx) / dt > 0.55))) { juger(dx > 0 ? 1 : 0); return; }
+      el.style.transform = ""; el.style.removeProperty("--su"); el.style.removeProperty("--rev");
+      if (horiz === null && e.type === "pointerup" && dt < 550) retourner();
+    };
+    el.addEventListener("pointerup", fin);
+    el.addEventListener("pointercancel", fin);
+    el.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === el) { e.preventDefault(); retourner(); } });
+  }
+  function juger(e) {
+    const t = TR.pile[TR.i];
+    if (!t) return;
+    TR.res[t.id] = e;
+    noterTech(t, e);
+    const el = $("#tr-carte");
+    if (el && !reduit()) {   // la carte s'envole pendant que la suivante est déjà là : on peut balayer vite
+      const r = el.getBoundingClientRect(), vol = el.cloneNode(true);
+      vol.removeAttribute("id"); vol.setAttribute("aria-hidden", "true"); vol.classList.add("vole");
+      Object.assign(vol.style, { left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px" });
+      vol.style.setProperty(e ? "--su" : "--rev", "1");
+      document.body.append(vol);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        vol.style.transform = `translateX(${(e ? 1 : -1) * (innerWidth * 0.9 + r.width)}px) rotate(${e ? 18 : -18}deg)`;
+        vol.style.opacity = "0";
+      }));
+      setTimeout(() => vol.remove(), 360);
+    }
+    TR.i++; TR.flip = false;
+    dessinerTirage();
+    if ($("#tr-carte") && document.activeElement && document.activeElement.closest?.(".tr-boutons") == null) $("#tr-carte").focus({ preventScroll: true });
+  }
+  function finTirage(z, su, rev) {
+    const aRevoir = TR.pile.filter((t) => TR.res[t.id] === 0);
+    z.innerHTML = `<div class="cr-fin"><h3>Tirage terminé</h3><p class="cr-sous">${TR.pile.length} cartes · <span class="cr-ok">Su ${su}</span> · <span class="cr-ko">À revoir ${rev}</span></p>
+      ${aRevoir.length ? `<ul class="cr-liste">${aRevoir.map(ligneTech).join("")}</ul>` : ""}
+      <div class="cr-actions">${aRevoir.length ? `<button type="button" class="btn btn-primary" data-act="tr-reprendre">Reprendre les À revoir (${aRevoir.length})</button>` : ""}<button type="button" class="btn${aRevoir.length ? "" : " btn-primary"}" data-act="tr-nouveau">Nouveau tirage</button></div></div>`;
+    if (!TR.fini) { TR.fini = true; C()?.noterActivite?.(); }
+  }
+
+  /* =====================================================================
+     Crâne 3D
+     ===================================================================== */
+  let V3 = null, V3p = null, M3 = null;
+  const C3 = { sut: true, pts: false, axes: false, face: false, vue: "34", seul: null };
+  const PTS_EXT = ["bregma", "lambda", "nasion", "inion", "pterion-d", "pterion-g", "asterion-d", "asterion-g", "pfp-d", "pfp-g", "pop-d", "pop-g", "ss-d", "ss-g", "csm-d", "csm-g", "cae-d", "cae-g", "mastoide-d", "mastoide-g", "basion", "opisthion"];
+  const PTS_ENDO = ["selle", "clinoide-ant-d", "clinoide-ant-g", "apex-d", "apex-g", "ssb", "basion", "opisthion"];
+  const base = (k) => k.replace(/-(d|g)$/, "");
+  const defPoint = (k) => (H.points.find((p) => base(p.k) === base(k)) || {}).d || "";
+  function crane(hote) {
+    if (V3) { hote.replaceChildren(V3.el); V3.redessiner(); return Promise.resolve(V3); }
+    hote.innerHTML = `<div class="c3-charge"><span class="c3-rond" aria-hidden="true"></span>Chargement du crâne 3D</div>`;
+    if (!V3p) {
+      V3p = import(URL3D).then((m) => {
+        M3 = m;
+        return m.creerCrane(document.createElement("div"), { bin: "cranien/crane.bin?v=1", defPoint, surPhase: (s) => { const r = $("#v-3d input[data-chg='c3-phase']"); if (r && document.activeElement !== r) r.value = Math.round(s * 100); } });
+      }).then((v) => (V3 = v));
+      V3p.catch(() => (V3p = null));
+    }
+    return V3p.then((v) => {
+      if (!hote.isConnected) return v;
+      hote.replaceChildren(v.el);
+      v.redessiner();
+      return v;
+    }, (e) => {
+      hote.innerHTML = `<div class="vide-d">${e && e.message === "webgl" ? "Crâne 3D indisponible : WebGL est désactivé sur cet appareil." : "Crâne 3D indisponible : une connexion est nécessaire au premier chargement."}</div>`;
+      throw e;
+    });
+  }
+  const NOM_SUT = { "occipital|parietal": "lambdoïde", "occipital|temporal": "occipito-mastoïdienne, pétro-jugulaire et pétro-basilaire", "occipital|sphenoide": "SSB",
+    "parietal|temporal": "pariéto-squameuse et pariéto-mastoïdienne", "sphenoide|temporal": "sphéno-squameuse et sphéno-pétreuse", "frontal|sphenoide": "fronto-sphénoïdale",
+    "frontal|parietal": "coronale", "parietal|sphenoide": "sphéno-pariétale", "parietal|parietal": "sagittale" };
+  const nomSut = ([a, b]) => NOM_SUT[[base(a), base(b)].sort().join("|")] || a + " / " + b;
+  const OS_LEG = [["occipital", "Occiput", ["occipital"]], ["sphenoide", "Sphénoïde", ["sphenoide"]], ["temporal", "Temporaux", ["temporal-d", "temporal-g"]],
+    ["parietal", "Pariétaux", ["parietal-d", "parietal-g"]], ["frontal", "Frontal", ["frontal"]], ["ethmoide", "Ethmoïde", ["ethmoide"]]];
+  const NOMS_VUES = [["face", "Face"], ["lat-d", "Profil droit"], ["lat-g", "Profil gauche"], ["dos", "Arrière"], ["haut", "Dessus"], ["bas", "Dessous"], ["endo", "Endocrâne"], ["34", "Trois quarts"]];
+  const AXES_LEG = [["occ", "Occiput : flexion/extension"], ["sph", "Sphénoïde : flexion/extension"], ["tmp", "Temporal : RE/RI"], ["ra", "Temporal : RA/RP"], ["par", "Pariétal : RE/RI"]];
+  function vuePour(k) {
+    if (/-d$/.test(k)) return /apex|clinoide/.test(k) ? "endo" : "lat-d";
+    if (/-g$/.test(k)) return /apex|clinoide/.test(k) ? "endo" : "lat-g";
+    return { lambda: "dos", inion: "dos", opisthion: "bas", basion: "bas", bregma: "haut", vertex: "haut", nasion: "face", selle: "endo", ssb: "endo" }[k] || "34";
+  }
+  const blocAnim = () => `<div class="c3-bloc"><p class="c3-t">Mouvement du MRP</p>
+      <div class="c3-anim"><button type="button" class="btn btn-sm" data-act="c3-anim">${IC.lire}<span>Animer</span></button>
+      <input type="range" min="-100" max="100" value="0" step="1" data-chg="c3-phase" aria-label="Phase du MRP : expir à gauche, inspir à droite"></div>
+      <div class="c3-ech"><span>Expir · extension, RI</span><span>Inspir · flexion, RE</span></div>
+      <p class="c3-note">Rotations rigides autour des axes du cours, amplifiées : schéma du sens des mouvements, sans amplitude ni malléabilité réelles.</p></div>`;
+  const legAxes = (l) => `<ul class="c3-leg">${AXES_LEG.filter(([k]) => l.includes(k)).map(([k, nom]) => `<li><i class="ax-${k}"></i>${esc(nom)}</li>`).join("")}</ul>`;
+  function panneau3d(t, pt) {
+    if (t) {
+      const d = t.d3 || {};
+      return `${d.sut && d.sut.length ? `<div class="c3-bloc"><p class="c3-t">Sutures en rouge</p><ul class="c3-leg">${[...new Set(d.sut.map(nomSut))].map((s) => `<li><i class="sel"></i>${esc(maj(s))}</li>`).join("")}</ul></div>` : ""}
+        ${d.pts && d.pts.length ? `<div class="c3-bloc"><p class="c3-t">Points</p><p class="c3-liste">${d.pts.map((k) => esc(M3 ? M3.nomRepere(k) : k)).join(" · ")}</p></div>` : ""}
+        ${d.axes && d.axes.length ? `<div class="c3-bloc"><p class="c3-t">Axes</p>${legAxes(d.axes)}</div>` : ""}
+        ${d.anim ? blocAnim() : ""}
+        <p class="c3-credit">${esc(H.credit3d)}</p>`;
+    }
+    if (pt) return `<div class="c3-bloc"><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div><p class="c3-credit">${esc(H.credit3d)}</p>`;
+    return `<div class="c3-bloc"><p class="c3-t">Afficher</p><div class="c3-bascules">${[["sut", "Sutures"], ["pts", "Points"], ["axes", "Axes"], ["face", "Face"]].map(([k, nom]) => `<label class="cr-inter"><input type="checkbox" data-chg="c3" data-k="${k}"${C3[k] ? " checked" : ""}>${nom}</label>`).join("")}</div>
+        ${C3.axes ? legAxes(AXES_LEG.map((a) => a[0])) : ""}</div>
+      ${blocAnim()}
+      <div class="c3-bloc"><p class="c3-t">Vue</p><div class="c3-vues">${NOMS_VUES.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-vue" data-vue="${k}" aria-pressed="${C3.vue === k}">${nom}</button>`).join("")}</div></div>
+      <div class="c3-bloc"><p class="c3-t">Os</p><div class="c3-os">${OS_LEG.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-os" data-os="${k}" aria-pressed="${C3.seul === k}"><i class="os-${k}"></i>${nom}</button>`).join("")}</div>
+        <p class="c3-note">Toucher un os sur le crâne : son nom. Toucher un os ici : l'afficher seul.</p></div>
+      <p class="c3-credit">${esc(H.credit3d)}</p>`;
+  }
+  function presetLibre() {
+    const ol = OS_LEG.find((o) => o[0] === C3.seul);
+    return { vue: C3.vue, sutures: C3.sut, pts: C3.pts ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : [], axes: C3.axes ? AXES_LEG.map((a) => a[0]) : [], face: C3.face, seul: ol ? ol[2] : null };
+  }
+  function vue3d(rest) {
+    const pt = rest[0] === "pt" && rest[1] ? rest[1] : null, t = !pt && rest[0] ? tech(rest[0]) : null;
+    titre(t ? "Technique " + t.n + " en 3D" : "Crâne 3D");
+    $("#v-3d").innerHTML = `<div class="c3-page">
+      <div class="c3-haut">${t ? `<a class="cr-retour" href="#techniques/${t.n}">${IC.gauche}Technique ${t.n} · ${esc(t.court)}</a>` : pt ? `<a class="cr-retour" href="#theorie/points">${IC.gauche}Points craniométriques</a>` : `<h2>Crâne 3D</h2><p class="cr-sous">Os, sutures, points craniométriques, axes et mouvement du MRP</p>`}</div>
+      <div class="c3-scene" id="c3-hote"></div>
+      <div class="c3-panneau" id="c3-panneau">${panneau3d(t, pt)}</div>
+    </div>`;
+    crane($("#c3-hote")).then((v) => {
+      if (vueCourante !== "3d") return;
+      v.surToucher(null);
+      if (t) v.preset(Object.assign({ sutures: true }, t.d3));
+      else if (pt) v.preset({ vue: vuePour(pt), pts: [pt], sutures: true, zoom: 1.25 });
+      else v.preset(presetLibre());
+      if (t || pt) $("#c3-panneau").innerHTML = panneau3d(t, pt);   // noms des points (module chargé)
+      majAnimUI();
+    }).catch(() => {});
+  }
+  function majAnimUI() {
+    const b = $("#v-3d [data-act='c3-anim']");
+    if (!b || !V3) return;
+    const en = V3.enAnim();
+    b.innerHTML = (en ? IC.pause : IC.lire) + `<span>${en ? "Pause" : "Animer"}</span>`;
+    b.setAttribute("aria-pressed", String(en));
+  }
+
+  /* =====================================================================
+     Théorie
+     ===================================================================== */
+  const FIG_BISEAU = `<figure class="cr-fig"><svg viewBox="0 0 340 150" role="img" aria-label="Coupe de deux os voisins : l'os à biseau interne recouvre l'os à biseau externe">
+    <text x="8" y="22" class="t-m">Exocrâne (table externe)</text><text x="8" y="112" class="t-m">Endocrâne (table interne)</text>
+    <path d="M8 40H190L150 82H8Z" class="os-a"/><path d="M198 40H332V82H158Z" class="os-b"/>
+    <path d="M190 40 150 82M198 40 158 82" class="bord"/>
+    <text x="20" y="136" class="t-a">Biseau interne : recouvre</text><text x="196" y="136" class="t-b">Biseau externe : recouvert</text></svg></figure>`;
+  const PAGES_TH = [["biseaux", "Qui recouvre qui", "Biseaux des sutures du programme"], ["points", "Points craniométriques", "Définitions et repérage sur le crâne 3D"],
+    ["foramens", "Orifices et contenu", "Ce qui passe par chaque orifice de la base"], ["lexique", "Lexique", H.lexique.length + " termes"]];
+  function vueTheorie(rest) {
+    const id = rest[0];
+    if (id) {
+      const ch = H.theorie.find((c) => c.id === id);
+      if (ch) return chapitre(ch);
+      const p = PAGES_TH.find((x) => x[0] === id);
+      if (p) return pageTh(p, rest.slice(1).join("/"));
+    }
+    titre("Théorie");
+    $("#v-theorie").innerHTML = `<div class="etroit"><header class="cr-tete"><h2>Théorie</h2><p class="cr-sous">Axes, biseaux, mobilité des os, nerfs crâniens, membranes et sinus</p></header>
+      <section class="cr-groupe"><h3>Chapitres</h3><ul class="cr-liste">${H.theorie.map((c, i) => `<li><a class="cr-ligne" href="#theorie/${c.id}"><span class="cr-num">${i + 1}</span><span class="cr-lt">${esc(c.nom)}<small>${c.blocs.length} fiches</small></span><span class="cr-etat ${S.lu[c.id] ? "su" : "neuf"}" title="${S.lu[c.id] ? "Lu" : "Non lu"}"><span class="cr-sr">${S.lu[c.id] ? "Lu" : "Non lu"}</span></span></a></li>`).join("")}</ul></section>
+      <section class="cr-groupe"><h3>Tableaux</h3><ul class="cr-liste">${PAGES_TH.map(([pid, nom, d]) => `<li><a class="cr-ligne" href="#theorie/${pid}"><span class="cr-lt">${esc(nom)}<small>${esc(d)}</small></span><span class="cr-chev">${IC.droite}</span></a></li>`).join("")}</ul></section></div>`;
+  }
+  function chapitre(ch) {
+    titre(ch.nom);
+    const i = H.theorie.indexOf(ch), av = H.theorie[i - 1], ap = H.theorie[i + 1];
+    if (!S.lu[ch.id]) { S.lu[ch.id] = 1; save(); }
+    $("#v-theorie").innerHTML = `<article class="etroit cr-chap"><a class="cr-retour" href="#theorie">${IC.gauche}Théorie</a><h2>${esc(ch.nom)}</h2>
+      ${ch.blocs.map((b) => `<section class="dbloc"><h3>${esc(b.t)}</h3>${b.fig === "biseau" ? FIG_BISEAU : ""}<div class="cr-texte">${typo(b.h)}</div>${b.v ? `<p class="cr-note verif"><b>À vérifier</b> · ${esc(b.v)}</p>` : ""}</section>`).join("")}
+      <nav class="cr-pn" aria-label="Chapitres voisins">${av ? `<a href="#theorie/${av.id}">${IC.gauche}<span><small>Chapitre précédent</small>${esc(av.nom)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#theorie/${ap.id}"><span><small>Chapitre suivant</small>${esc(ap.nom)}</span>${IC.droite}</a>` : "<span></span>"}</nav></article>`;
+  }
+  /* q : terme cherché (#theorie/lexique/<terme>, depuis la recherche Ctrl K de l'accueil) */
+  function pageTh([id, nom], q) {
+    titre(nom);
+    let h = "";
+    if (id === "biseaux") {
+      h = `<p>Biseau interne : l'os <b>recouvre</b> son voisin. Biseau externe : l'os <b>est recouvert</b>.</p>${FIG_BISEAU}
+        <div class="cr-defile"><table class="cr-table"><thead><tr><th>Suture et portion</th><th>Recouvre</th><th>Recouvert</th></tr></thead><tbody>${H.biseaux.map((b) => `<tr><td><b>${esc(b.s)}</b><br><span class="cr-gris">${esc(b.p)}</span></td><td>${esc(maj(b.a))}</td><td>${esc(maj(b.b))}</td></tr>`).join("")}</tbody></table></div>
+        <p class="cr-gris">Pariéto-mastoïdienne : biseau non précisé dans les polycopiés.</p>`;
+    } else if (id === "points") {
+      h = `<dl class="cr-def">${H.points.map((p) => `<div><dt>${esc(p.nom)}<a class="btn btn-sm" href="#3d/pt/${p.k}">${IC.cube}En 3D</a></dt><dd>${esc(p.d)}</dd></div>`).join("")}</dl>`;
+    } else if (id === "foramens") {
+      h = `<div class="cr-defile"><table class="cr-table"><thead><tr><th>Orifice</th><th>Contenu</th></tr></thead><tbody>${H.foramens.map((f) => `<tr><td><b>${esc(f.nom)}</b><br><span class="cr-gris">${esc(f.os)}</span></td><td>${esc(f.c)}</td></tr>`).join("")}</tbody></table></div>`;
+    } else if (id === "lexique") {
+      h = `<div class="lexbar"><input type="search" data-chg="lex" placeholder="Rechercher un terme" aria-label="Rechercher dans le lexique" autocomplete="off"></div>
+        <dl class="lex" id="cr-lex">${H.lexique.map(([m, d]) => `<div data-txt="${esc((m + " " + d).toLowerCase())}"><dt>${esc(m)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl><p class="vide-d" id="cr-lex-vide" hidden>Aucun terme</p>`;
+    }
+    $("#v-theorie").innerHTML = `<article class="etroit cr-chap"><a class="cr-retour" href="#theorie">${IC.gauche}Théorie</a><h2>${esc(nom)}</h2>${h}</article>`;
+    const champ = id === "lexique" && q ? $("#v-theorie .lexbar input") : null;
+    if (champ) { champ.value = q; champ.dispatchEvent(new Event("input", { bubbles: true })); }
+  }
+
+  /* =====================================================================
+     Jeux
+     ===================================================================== */
+  const JEUX = [
+    { id: "biseaux", nom: "Qui recouvre qui ?", d: "Biseaux des sutures du programme" },
+    { id: "phases", nom: "Inspir ou expir ?", d: "Sens du mouvement des os pendant le MRP" },
+    { id: "points3d", nom: "Points sur le crâne", d: "Toucher le point demandé sur le crâne 3D", d3: 1 },
+    { id: "os3d", nom: "Os du crâne", d: "Toucher l'os demandé sur le crâne 3D", d3: 1 },
+    { id: "numeros", nom: "Numéros des techniques", d: "Intitulé de la technique tirée" },
+    { id: "foramens", nom: "Orifices et contenu", d: "Ce qui passe par chaque orifice" },
+  ];
+  const PTS_JEU = ["bregma", "lambda", "nasion", "inion", "pterion", "asterion", "pfp", "pop", "ss", "csm", "mastoide", "cae"];
+  const OS_JEU = [["occipital", "Occiput"], ["sphenoide", "Sphénoïde"], ["temporal", "Temporal"], ["parietal", "Pariétal"], ["frontal", "Frontal"], ["zygomatique", "Zygomatique (malaire)"], ["maxillaire", "Maxillaire"], ["nasal", "Os nasal"]];
+  let JEU = null;
+  function manches(id) {
+    if (id === "biseaux") return melanger(H.biseaux).map((b) => ({ id: b.id, ch: "bases", q: b.s, sous: b.p, quest: "Os qui recouvre l'autre", o: melanger([maj(b.a), maj(b.b)]), ok: maj(b.a), e: b.src }));
+    if (id === "phases") return melanger(H.phases).slice(0, 12).map(([qid, p, ph]) => ({ id: qid, ch: "bases", q: p, quest: "Phase du MRP", o: [H.nomPhase.i, H.nomPhase.e], ok: H.nomPhase[ph] }));
+    if (id === "numeros") return melanger(H.techniques).slice(0, 10).map((t) => {
+      const autres = melanger(H.techniques.filter((x) => x !== t && x.g === t.g)).slice(0, 3);
+      return { id: "n" + t.n, ch: "techniques", q: "Technique " + t.n, quest: "Intitulé", o: melanger([t, ...autres]).map((x) => x.titre), ok: t.titre, e: groupe(t.g).nom + " · " + groupe(t.g).td };
+    });
+    if (id === "foramens") return melanger(H.foramens).slice(0, 8).map((f) => {
+      const autres = melanger(H.foramens.filter((x) => x !== f)).slice(0, 3);
+      return { id: f.id, ch: "nerfs", q: f.nom, quest: "Contenu", o: melanger([f, ...autres]).map((x) => x.c), ok: f.c, e: f.os };
+    });
+    if (id === "points3d") return melanger(PTS_JEU).slice(0, 8).map((k) => ({ k, q: (H.points.find((p) => p.id === k) || {}).nom || k, quest: "Toucher sur le crâne" }));
+    return melanger(OS_JEU).map(([k, nom]) => ({ k, q: nom, quest: "Toucher sur le crâne" }));
+  }
+  function vueJeux(rest) {
+    const j = JEUX.find((x) => x.id === rest[0]);
+    if (j) return lancerJeu(j);
+    titre("Jeux");
+    $("#v-jeux").innerHTML = `<div class="etroit"><header class="cr-tete"><h2>Jeux</h2><p class="cr-sous">Parties courtes : biseaux, mouvements, repères, numéros</p></header>
+      <ul class="cr-liste">${JEUX.map((x, i) => { const r = S.j[x.id]; return `<li><a class="cr-ligne" href="#jeux/${x.id}"><span class="cr-num">${i + 1}</span><span class="cr-lt">${esc(x.nom)}<small>${esc(x.d)}</small></span>${r ? `<span class="cr-record" title="Meilleur résultat">${r.b}&nbsp;%</span>` : ""}<span class="cr-chev">${IC.droite}</span></a></li>`; }).join("")}</ul></div>`;
+  }
+  function lancerJeu(j) {
+    titre(j.nom);
+    JEU = { j, m: manches(j.id), i: 0, bons: 0, rep: null, touche: null };
+    $("#v-jeux").innerHTML = `<div class="etroit jeu"><a class="cr-retour" href="#jeux">${IC.gauche}Jeux</a><h2>${esc(j.nom)}</h2>
+      <div class="tr-etat" id="jeu-etat"></div><div class="meter"><i id="jeu-barre"></i></div>
+      <div class="jeu-q" id="jeu-q"></div>${j.d3 ? '<div class="c3-scene jeu-scene" id="jeu-3d"></div>' : ""}<div id="jeu-r"></div></div>`;
+    if (j.d3) {
+      crane($("#jeu-3d")).then((v) => {
+        if (JEU?.j !== j || vueCourante !== "jeux") return;
+        v.preset(j.id === "os3d" ? { vue: "34", face: true, sutures: true } : { vue: "lat-d", sutures: true });
+        v.surToucher(toucher3d);
+      }).catch(() => {});
+    }
+    dessinerJeu();
+  }
+  function dessinerJeu() {
+    const J = JEU, n = J.m.length;
+    if (J.i >= n) return finJeu();
+    const M = J.m[J.i];
+    $("#jeu-etat").innerHTML = `<span>Question <b>${J.i + 1}</b>&nbsp;/&nbsp;${n}</span><span class="tr-score"><span class="cr-ok">${J.bons} juste${J.bons > 1 ? "s" : ""}</span></span>`;
+    $("#jeu-barre").style.width = Math.round(J.i / n * 100) + "%";
+    $("#jeu-q").innerHTML = `<p class="cr-meta">${esc(M.quest)}</p><p class="jeu-enonce">${esc(M.q)}</p>${M.sous ? `<p class="cr-gris">${esc(M.sous)}</p>` : ""}`;
+    const r = $("#jeu-r");
+    let h = "";
+    if (M.o) h += `<div class="opts">${M.o.map((x, k) => { const c = J.rep === null ? "" : x === M.ok ? " juste" : k === J.rep ? " fausse" : " terne"; return `<button type="button" class="opt${c}" data-act="jeu-opt" data-k="${k}"${J.rep === null ? "" : " disabled"}><span class="k">${"ABCD"[k]}</span><span>${esc(x)}</span></button>`; }).join("")}</div>`;
+    else if (J.rep === null) h += `<p class="jeu-consigne">Toucher le crâne à l'endroit demandé. Faire glisser pour tourner.</p>`;
+    if (J.rep !== null) {
+      const juste = M.o ? M.o[J.rep] === M.ok : J.rep === 1;
+      const det = M.o ? (juste ? "" : "Réponse : " + M.ok) : J.touche || "";
+      h += `<div class="fb ${juste ? "bien" : "mal"}"><b>${juste ? "Exact" : "Inexact"}</b>${det ? " · " + esc(det) : ""}${M.e ? `<br><span class="cr-gris">${esc(M.e)}</span>` : ""}</div>
+        <button type="button" class="btn btn-primary" data-act="jeu-suiv">${J.i + 1 < n ? "Question suivante" : "Résultat"}</button>`;
+    }
+    r.innerHTML = h;
+    if (J.rep !== null) $("[data-act='jeu-suiv']", r)?.focus({ preventScroll: true });
+  }
+  function repondreJeu(k) {
+    const J = JEU, M = J.m[J.i];
+    if (!M || J.rep !== null) return;
+    const juste = M.o[k] === M.ok;
+    J.rep = k;
+    if (juste) J.bons++;
+    if (M.id) C()?.noterReponse?.(ID, M.id, juste, { ch: M.ch, t: M.q + " · " + M.quest });
+    dessinerJeu();
+  }
+  const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  function toucher3d(h) {
+    const J = JEU, M = J && J.m[J.i];
+    if (!M || J.rep !== null || !V3 || !M3) return;
+    let juste = false;
+    if (J.j.id === "points3d") {
+      if (!h.pos) return;
+      const cles = Object.keys(M3.REPERES).filter((k) => base(k) === M.k);
+      let best = null;
+      for (const k of cles) { const d = dist(h.pos, M3.REPERES[k]); if (!best || d < best.d) best = { k, d }; }
+      juste = !!best && best.d <= 14;
+      V3.marquer(M3.REPERES[best.k], true);
+      if (!juste) V3.marquer(h.pos, false);
+      J.touche = juste ? "" : `Point juste en vert, à ${Math.round(best.d)} mm du point touché`;
+    } else {
+      if (!h.os) return;
+      juste = base(h.os) === M.k;
+      const cibles = Object.keys(M3.NOMS_OS).filter((k) => base(k) === M.k);
+      V3.selection(cibles);
+      J.touche = juste ? "" : "Os touché : " + (M3.NOMS_OS[h.os] || h.os) + " · os demandé en rouge";
+    }
+    J.rep = juste ? 1 : 0;
+    if (juste) J.bons++;
+    dessinerJeu();
+  }
+  function finJeu() {
+    const J = JEU, n = J.m.length, p = Math.round(J.bons / n * 100), r = S.j[J.j.id];
+    S.j[J.j.id] = { b: Math.max(p, r ? r.b : 0), n: ((r && r.n) || 0) + 1, d: Date.now() };
+    save();
+    C()?.noterActivite?.();
+    if (V3) { V3.surToucher(null); V3.effacerMarques(); V3.selection(null); }
+    $("#jeu-3d")?.remove();
+    $("#jeu-q").innerHTML = "";
+    $("#jeu-barre").style.width = "100%";
+    $("#jeu-r").innerHTML = `<div class="cr-fin"><h3>Partie terminée</h3><p class="cr-sous"><b>${J.bons}&nbsp;/&nbsp;${n}</b> · ${p}&nbsp;%${r && p > r.b ? " · nouveau record" : ""}</p>
+      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="jeu-rejouer">Rejouer</button><a class="btn" href="#jeux">Autres jeux</a></div></div>`;
+  }
+
+  /* =====================================================================
+     QCM
+     ===================================================================== */
+  const QS = { chs: new Set(), serie: null };
+  function vueQcm() {
+    if (QS.serie) return dessinerQcm();
+    titre("QCM");
+    const err = H.qcm.filter((q) => S.q[q.id] === 0).length;
+    $("#v-qcm").innerHTML = `<div class="etroit"><header class="cr-tete"><h2>QCM</h2><p class="cr-sous">${H.qcm.length} questions · une ou plusieurs réponses exactes</p></header>
+      <p class="c3-t">Chapitres <span class="cr-gris">(aucun choisi : tous)</span></p>
+      <div class="cr-chips">${H.chQcm.map(([id, nom]) => `<button type="button" class="cr-chip" data-act="qcm-ch" data-ch="${id}" aria-pressed="${QS.chs.has(id)}">${esc(nom)}<span>${H.qcm.filter((q) => q.ch === id).length}</span></button>`).join("")}</div>
+      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go">Série de 10</button><button type="button" class="btn" data-act="qcm-err"${err ? "" : " disabled"}>Mes erreurs (${err})</button></div></div>`;
+  }
+  function lancerQcm(l) {
+    QS.serie = { qs: melanger(l).slice(0, 10).map((q) => ({ q, o: melanger(q.o.map((t) => ({ t: t.replace(/^\*/, ""), ok: t.charAt(0) === "*" }))) })), i: 0, bons: 0, sel: new Set(), fait: false, faux: [] };
+    dessinerQcm();
+    scrollTo(0, 0);
+  }
+  function dessinerQcm() {
+    const s = QS.serie, z = $("#v-qcm");
+    if (s.i >= s.qs.length) return finQcm();
+    titre("QCM");
+    const { q, o } = s.qs[s.i], multi = o.filter((x) => x.ok).length > 1;
+    let fb = "";
+    if (s.fait) {
+      const juste = o.every((x, k) => x.ok === s.sel.has(k));
+      fb = `<div class="fb ${juste ? "bien" : "mal"}"><b>${juste ? "Exact" : "Inexact"}</b>${q.e ? " · " + esc(q.e) : ""}</div><button type="button" class="btn btn-primary" data-act="qcm-suiv">${s.i + 1 < s.qs.length ? "Question suivante" : "Résultat"}</button>`;
+    } else if (multi) fb = `<button type="button" class="btn btn-primary" data-act="qcm-valider"${s.sel.size ? "" : " disabled"}>Valider</button>`;
+    z.innerHTML = `<div class="etroit qcm">
+      <div class="tr-etat"><span>Question <b>${s.i + 1}</b>&nbsp;/&nbsp;${s.qs.length}</span><button type="button" class="btn btn-sm" data-act="qcm-stop">Arrêter</button></div>
+      <div class="meter"><i style="width:${Math.round(s.i / s.qs.length * 100)}%"></i></div>
+      <p class="cr-meta">${esc(H.chapitres[q.ch] || "")}${multi ? " · plusieurs réponses exactes" : ""}</p>
+      <h2 class="qcm-q">${esc(q.q)}</h2>
+      <div class="opts" role="group" aria-label="Propositions">${o.map((x, k) => { const c = !s.fait ? (s.sel.has(k) ? " choisie" : "") : x.ok ? " juste" : s.sel.has(k) ? " fausse" : " terne"; return `<button type="button" class="opt${c}" data-act="qcm-opt" data-k="${k}"${s.fait ? " disabled" : ""}${multi && !s.fait ? ` aria-pressed="${s.sel.has(k)}"` : ""}><span class="k">${"ABCDE"[k]}</span><span>${esc(x.t)}</span></button>`; }).join("")}</div>
+      ${fb}</div>`;
+    if (s.fait) $("[data-act='qcm-suiv']", z)?.focus({ preventScroll: true });
+  }
+  function corrigerQcm() {
+    const s = QS.serie, { q, o } = s.qs[s.i], juste = o.every((x, k) => x.ok === s.sel.has(k));
+    s.fait = true;
+    if (juste) s.bons++; else s.faux.push(q);
+    S.q[q.id] = juste ? 1 : 0;
+    save();
+    C()?.noterReponse?.(ID, q.id, juste, { ch: q.ch, t: q.q });
+    dessinerQcm();
+  }
+  function finQcm() {
+    const s = QS.serie, n = s.qs.length;
+    C()?.enregistrerScore?.(ID, s.bons, n);
+    C()?.noterActivite?.();
+    QS.serie = null;
+    $("#v-qcm").innerHTML = `<div class="etroit"><div class="cr-fin"><h3>Série terminée</h3><p class="cr-sous"><b>${s.bons}&nbsp;/&nbsp;${n}</b> · ${Math.round(s.bons / n * 100)}&nbsp;%</p>
+      ${s.faux.length ? `<h4>À reprendre</h4><ul class="cr-faux">${s.faux.map((q) => `<li><b>${esc(q.q)}</b><br>${q.o.filter((t) => t.charAt(0) === "*").map((t) => esc(t.slice(1))).join(" · ")}</li>`).join("")}</ul>` : ""}
+      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go">Nouvelle série</button><button type="button" class="btn" data-act="qcm-retour">Choix des chapitres</button></div></div></div>`;
+  }
+
+  /* =====================================================================
+     Navigation et événements
+     ===================================================================== */
+  const ONGLETS = { techniques: vueTechniques, tirage: vueTirage, "3d": vue3d, theorie: vueTheorie, jeux: vueJeux, qcm: vueQcm };
+  let vueCourante = "";
+  function quitter() {
+    if (V3) { V3.anim(false); V3.surToucher(null); }
+  }
+  function route() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    const [v0, ...rest] = h.split("/");
+    const v = ONGLETS[v0] ? v0 : "techniques";
+    quitter();
+    vueCourante = v;
+    for (const s of $$(".dview")) s.hidden = s.id !== "v-" + v;
+    for (const a of $$(".mtabs a")) { if (a.dataset.v === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+    ONGLETS[v](rest);
+  }
+
+  const ACT = {
+    voir: (b) => b.closest(".cr-cle").classList.add("vu"),
+    juger: (b) => {
+      const t = tech(b.dataset.n);
+      if (!t) return;
+      noterTech(t, +b.dataset.e);
+      $("#cr-eval").innerHTML = evalTxt(t);
+      toast(+b.dataset.e ? "Noté : su" : "Noté : à revoir");
+    },
+    video: (b) => { const v = VID?.[b.dataset.n]; if (v) b.outerHTML = cadre(b.dataset.n, v); },
+    "video-dlg": (b) => ouvrirVideo(b.dataset.n),
+    padlet: () => lirePadlet(),
+    "padlet-ok": async () => {
+      if (!IMPORT) return;
+      try { await C().enregistrerVideosPremium(ID, IMPORT); VID = IMPORT; toast("Vidéos enregistrées"); route(); }
+      catch (e) { toast("Enregistrement refusé : règles Firestore à republier ?"); }
+    },
+    "tr-os": (b) => { TR.os = b.dataset.os; nouveauTirage(); vueTirage(); },
+    "tr-recto": (b) => { TR.recto = b.dataset.r; localStorage.setItem("cranien-recto", TR.recto); vueTirage(); },
+    "tr-su": () => juger(1),
+    "tr-rev": () => juger(0),
+    "tr-flip": () => retourner(),
+    "tr-reprendre": () => { nouveauTirage(TR.pile.filter((t) => TR.res[t.id] === 0)); dessinerTirage(); },
+    "tr-nouveau": () => { nouveauTirage(); dessinerTirage(); },
+    "c3-anim": () => { if (!V3) return; V3.anim(!V3.enAnim()); majAnimUI(); },
+    "c3-vue": (b) => {
+      C3.vue = b.dataset.vue;
+      if (V3) { V3.vue(C3.vue); if (C3.pts) V3.points(C3.vue === "endo" ? PTS_ENDO : PTS_EXT); }
+      for (const x of $$("[data-act='c3-vue']")) x.setAttribute("aria-pressed", String(x === b));
+    },
+    "c3-os": (b) => {
+      C3.seul = C3.seul === b.dataset.os ? null : b.dataset.os;
+      const ol = OS_LEG.find((o) => o[0] === C3.seul);
+      V3?.seul(ol ? ol[2] : null);
+      for (const x of $$("[data-act='c3-os']")) x.setAttribute("aria-pressed", String(x.dataset.os === C3.seul));
+    },
+    "jeu-opt": (b) => repondreJeu(+b.dataset.k),
+    "jeu-suiv": () => { JEU.i++; JEU.rep = null; JEU.touche = null; if (V3) { V3.effacerMarques(); V3.selection(null); } dessinerJeu(); },
+    "jeu-rejouer": () => lancerJeu(JEU.j),
+    "qcm-ch": (b) => { const c = b.dataset.ch; if (QS.chs.has(c)) QS.chs.delete(c); else QS.chs.add(c); b.setAttribute("aria-pressed", String(QS.chs.has(c))); },
+    "qcm-go": () => lancerQcm(H.qcm.filter((q) => !QS.chs.size || QS.chs.has(q.ch))),
+    "qcm-err": () => lancerQcm(H.qcm.filter((q) => S.q[q.id] === 0)),
+    "qcm-opt": (b) => {
+      const s = QS.serie;
+      if (!s || s.fait) return;
+      const k = +b.dataset.k, multi = s.qs[s.i].o.filter((x) => x.ok).length > 1;
+      if (!multi) { s.sel = new Set([k]); corrigerQcm(); return; }
+      if (s.sel.has(k)) s.sel.delete(k); else s.sel.add(k);
+      dessinerQcm();
+    },
+    "qcm-valider": () => { if (QS.serie?.sel.size) corrigerQcm(); },
+    "qcm-suiv": () => { const s = QS.serie; s.i++; s.sel = new Set(); s.fait = false; dessinerQcm(); },
+    "qcm-stop": () => { QS.serie = null; vueQcm(); },
+    "qcm-retour": () => vueQcm(),
+  };
+  const CHG = {
+    rappel: (el) => {
+      localStorage.setItem("cranien-rappel", el.checked ? "1" : "0");
+      const f = $(".cr-fiche");
+      f.classList.toggle("rappel", el.checked);
+      for (const x of $$(".cr-cle.vu", f)) x.classList.remove("vu");
+    },
+    c3: (el, e) => {
+      if (e.type !== "change") return;
+      const k = el.dataset.k;
+      C3[k] = el.checked;
+      if (!V3) return;
+      if (k === "sut") V3.sutures(el.checked);
+      else if (k === "pts") V3.points(el.checked ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : []);
+      else if (k === "axes") { V3.axes(el.checked ? AXES_LEG.map((a) => a[0]) : []); $("#c3-panneau").innerHTML = panneau3d(null, null); majAnimUI(); }
+      else if (k === "face") V3.face(el.checked);
+    },
+    "c3-phase": (el, e) => { if (e.type !== "input" || !V3) return; V3.phase(+el.value / 100); majAnimUI(); },
+    lex: (el, e) => {
+      if (e.type !== "input") return;
+      const q = el.value.trim().toLowerCase();
+      let n = 0;
+      for (const d of $$("#cr-lex > div")) { const ok = !q || d.dataset.txt.includes(q); d.hidden = !ok; if (ok) n++; }
+      $("#cr-lex-vide").hidden = n > 0;
+    },
+  };
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]");
+    if (!b || !b.closest("#vue") || b.disabled) return;
+    const f = ACT[b.dataset.act];
+    if (f) { e.preventDefault(); f(b, e); }
+  });
+  for (const ev of ["input", "change"]) document.addEventListener(ev, (e) => { const el = e.target.closest?.("[data-chg]"); if (el && CHG[el.dataset.chg]) CHG[el.dataset.chg](el, e); });
+  document.addEventListener("keydown", (e) => {
+    if (vueCourante !== "tirage" || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.("input, textarea, select, dialog")) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); juger(1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); juger(0); }
+    else if ((e.key === " " || e.key === "Enter") && (e.target === document.body || e.target.id === "tr-carte")) { e.preventDefault(); retourner(); }
+  });
+  addEventListener("hashchange", () => { route(); scrollTo(0, 0); });
+  route();
+})();

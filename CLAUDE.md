@@ -281,6 +281,26 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
     Ou « Modifier » ▸ Vidéo de l'école : coller le lien du post (la vidéo est lue sur Padlet à l'enregistrement ; lien vidé =
     plus de vidéo). Les animations restantes sont des dessins originaux (pas de reprise des vidéos ni des polycopiés).
   - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.
+- **Ostéopathie crânienne** (P2, matière Crânien, M. Fabre ; créé le 14/12/2026 à partir de l'Excel des techniques, de la présentation Prezi et des
+  polycopiés (bases, MTR, occiput, temporal, sphénoïde, nerfs II, III-IV-VI, VIII), publiés avec l'accord de l'enseignant ; demande : techniques 18 à 34
+  sauf 22, « animations 3D », théorie « comme anat snc P2 et T.O.G. mais en mieux », tirage à balayer « simple mais efficace ») : `outils/cranien.html` +
+  dossier `outils/cranien/`. `donnees.js` (`window.CRANIEN` : groupes occiput, temporal, sphenoide (TD 14 à 17) ; 16 techniques `n` 18-21 et 23-34,
+  id = numéro, jamais changé ; chacune a les **7 points clés** `H.cles` (axes, biseau, sutures, points craniométriques, technique, rotation, inspir/expir),
+  `rem`, `v` (À vérifier), `manque` (prises de 27 et 33 non décrites : « démonstration du TD », jamais inventées), `video: true` (vidéo Premium), `d3`
+  (préréglage 3D : vue, sutures en rouge, points, axes, animation) ; `H.biseaux`, `H.points` (20), `H.foramens`, `H.theorie` (6 chapitres), `H.qcm` (82),
+  `H.lexique` (40 [terme, définition]), `H.phases` (inspir/expir) ; `H.questions()` = 136 questions, ids q*, b*, f*, n<numéro>, ie* jamais réutilisés).
+  `crane3d.js` (module ES : Three.js 0.170 depuis jsDelivr, message sans WebGL ; `crane.bin` = 22 os de BodyParts3D simplifiés, CC BY-SA 2.1 Japon ;
+  repères `REPERES` en mm, x = gauche du patient ; orbite au doigt, pincement, molette, clavier ; animation du MRP (inspir = flexion) : sphénoïde +8°,
+  occiput −4°, temporaux ±6° autour de l'axe jugulaire-apex du rocher, pariétaux ±3° ; limite du modèle rigide : la pointe de la mastoïde descend, contraire
+  au cours, ne jamais l'affirmer à l'écran). `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
+  Tirage (cartes à balayer : droite = Su, gauche = À revoir, toucher = retourner, flèches et espace ; filtre par os ; recto Numéro ou Intitulé
+  `cranien-recto` ; reprise des À revoir), 3D, Théorie (chapitres, biseaux, points, orifices, lexique ; `#theorie/lexique/<terme>` filtre le lexique),
+  Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; `revision.html`
+  (`MODULES_CAS`) ; lexique dans Ctrl K (`LEXIQUE_CRANIEN`) ; crédit dans À propos ▸ Contenus. Pas d'image des polycopiés ni du Prezi. Écarts :
+  « À vérifier » (lambdoïde de la 19, variante de la 34, ossification du sphénoïde, IV « strabisme convergent », Rinne), jamais corrigés en silence.
+  Vidéos de l'école : **Premium seulement**, identifiants jamais dans un fichier du site (Firestore `premium/cranien`) ; import : Techniques ▸
+  « Admin · vidéos Premium » ▸ « Lire le Padlet » (titres « Occiput - », « Temporal - », « Sphénoïde - » ; 28 et 29 partagent une vidéo ; aucune
+  pour 18, 23, 30, 31, 34) ▸ Enregistrer.
 - `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par
   firebase.json) : `hallmark` et `impeccable` (design), `ponytail*` (moins de code), skills de Matt Pocock (`diagnosing-bugs`, `tdd`,
   `grill-me`, `handoff`…), `web-perf` (Cloudflare) ; ajoutées le 06/12/2026 : `anatomy` (figures isométriques SVG interactives, exemples sans leurs HTML et PDF générés)
@@ -353,6 +373,14 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Firestore : toutes les lectures exigent un membre valide, fonction `membre()` des règles (catalogue, médias, contenus,
   techniques, vidéos, profils, commentaires) = connecté ET (admin, ou fiche `comptes/{uid}` active et non expirée, ou pas
   de fiche tant que le mode est « libre »). Limite : les fichiers statiques du site restent lisibles par leur adresse.
+- **Membres Premium** (demande du 14/12/2026 : vidéos réservées, « bonus que je définis comme une permission », « voir dans l'accueil qu'ils sont
+  premium, comme YouTube ») : `comptes/{uid}.premium = true` (Admin ▸ Personnes ▸ fiche ▸ « Membre Premium », filtre « Premium » ; `definirPremium`).
+  compte.js : `estPremium()` (admin compris), `estMembrePremium()` (Premium sans être admin), droits gardés sur l'appareil. Mode d'accès « Premium »
+  (5e mode de `formVerrou`) = verrou `{ premium: true, cache: true }` : ouvert aux Premium et aux personnes « Ouvert », masqué aux autres ; badge
+  `.badge-premium` (`badgeAcces`) vu par l'admin et les Premium. Accueil : mention « Premium » de la marque (`html[data-premium]`, `marquerPremium`),
+  sous le nom dans la barre latérale ; profil : mention. Bonus d'un module : `premium/{outil}` = `{ videos: { <id>: { post, video, duree, titre } },
+  majLe }`, lu par les Premium (`videosPremium`), écrit par l'admin (`enregistrerVideosPremium`). Règles : `premium()`, `match /premium/{id}`,
+  champ `premium` de `comptes`, `contenuOuvert` (**à republier**). Couleurs : `--premium`, `--premium-soft`. Les vidéos T.O.G. restent ouvertes à tous.
 - **Maintenance** (Admin ▸ Comptes ▸ Accès au site ▸ Maintenance) : `site/maintenance` = `{ actif, message, image, sel, hash, majLe }` (image : data URL ≤ 120 000 caractères, sinon `DESSIN_MAINTENANCE`), lu par
   tous avant la connexion, écrit par l'admin. Active : `acces()` = « maintenance », l'accueil affiche `vueMaintenance()` (message, mot de
   passe, connexion administrateur) et les autres pages y renvoient ; l'admin et les appareils où le mot de passe a été saisi

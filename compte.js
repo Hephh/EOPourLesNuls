@@ -240,15 +240,24 @@ let droits = lire(CLE_DROITS, null);
 if (droits) droits = { ...objet(droits), contenus: contenusSurs(objet(droits).contenus), etats: etatsSurs(objet(droits).etats), calendrier: idCalendrierSur(objet(droits).calendrier), calLe: Number(objet(droits).calLe) || 0 };
 /** Droits du compte vérifié (compte = comptes/{uid}), gardés sur l'appareil ; la copie du catalogue suit (catégories fermées). */
 function ecrireDroits(admin, compte = {}) {
-  droits = { uid: courant.uid, admin: !!admin, contenus: admin ? [] : contenusSurs(compte.contenus), etats: admin ? {} : etatsSurs(compte.etats), calendrier: admin ? "" : idCalendrierSur(compte.calendrier), calLe: admin ? 0 : msCalAdmin(compte) };
+  droits = { uid: courant.uid, admin: !!admin, premium: !!admin || compte.premium === true, contenus: admin ? [] : contenusSurs(compte.contenus), etats: admin ? {} : etatsSurs(compte.etats), calendrier: admin ? "" : idCalendrierSur(compte.calendrier), calLe: admin ? 0 : msCalAdmin(compte) };
   ecrire(CLE_DROITS, droits);
   const c = catalogueBrut();
   if (c) garderCatalogue(c); else drapeauVerrous(null);
 }
 function droitsActuels() {
   const d = droits && (!courant || droits.uid === courant.uid) ? droits : null;
-  return { admin: adminCache === true || (adminCache === null && !!(d && d.admin)), contenus: d ? d.contenus : [], etats: d ? d.etats : {} };
+  const admin = adminCache === true || (adminCache === null && !!(d && d.admin));
+  return { admin, premium: admin || !!(d && d.premium === true), contenus: d ? d.contenus : [], etats: d ? d.etats : {} };
 }
+/* ---------- Membres Premium (demande du 14/12/2026) ----------
+   comptes/{uid}.premium = true (écrit par l'admin : Admin ▸ Personnes ▸ fiche ▸ « Membre Premium ») ; l'admin l'est toujours.
+   Bonus : contenus en mode « Premium » (verrou { premium: true, cache: true } : ouverts aux Premium, masqués aux autres)
+   et vidéos de l'école des modules (premium/{outil} = { videos, majLe }, lisible par les Premium seulement : firestore.rules). */
+/** Le compte connecté est Premium (ou admin). Dernier état connu sur l'appareil tant que verifierCompte() n'a pas répondu. */
+export const estPremium = () => droitsActuels().premium;
+/** Membre Premium au sens propre (pas l'admin) : mention « Premium » de la marque et du profil. */
+export const estMembrePremium = () => { const d = droitsActuels(); return d.premium && !d.admin; };
 const mdpSur = (m) => !!(m && typeof m.hash === "string" && typeof m.sel === "string");
 function verrousSurs(v) {
   const r = {};
@@ -259,9 +268,10 @@ function verrousSurs(v) {
     if (x.comptes === true) e.comptes = true;
     if (x.cache === true) e.cache = true;
     if (x.maint === true) e.maint = true;
+    if (x.premium === true) e.premium = true;
     if (typeof x.msg === "string" && x.msg.trim()) e.msg = x.msg.trim().slice(0, 300);
     if (typeof x.img === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(x.img)) e.img = x.img;
-    if (e.mdp || e.comptes || e.msg || e.img) r[k] = e;
+    if (e.mdp || e.comptes || e.premium || e.msg || e.img) r[k] = e;
   }
   return r;
 }
@@ -280,7 +290,7 @@ export async function empreinteMdp(mdp) {
 export function verrouDe(c, cible) {
   const v = { ...((c && c.verrous && c.verrous[cible]) || {}) };
   if (cible.startsWith("a:")) { const a = ((c && c.annees) || []).find((x) => "a:" + x.id === cible); if (a && mdpSur(a.mdp)) v.mdp = a.mdp; }
-  return v.mdp || v.comptes ? v : null;
+  return v.mdp || v.comptes || v.premium ? v : null;
 }
 const cleMdpOk = (cible) => "mdp-ok:" + (cible.startsWith("a:") ? cible.slice(2) : cible);
 /** État d'une cible sur cet appareil, avec ce compte : "ouvert" | "ferme" (mot de passe, comptes choisis) | "maint" | "cache". */
@@ -289,7 +299,7 @@ export function etatCible(c, cible) {
   if (d.admin) return "ouvert";
   if (d.etats[cible]) return d.etats[cible];
   const v = verrouDe(c, cible);
-  if (!v || d.contenus.includes(cible)) return "ouvert";
+  if (!v || d.contenus.includes(cible) || (v.premium && d.premium)) return "ouvert";
   try { if (v.mdp && localStorage.getItem(cleMdpOk(cible)) === v.mdp.hash) return "ouvert"; } catch {}
   return v.maint ? "maint" : v.cache ? "cache" : "ferme";
 }
@@ -348,7 +358,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=46"); } catch { return null; }
+  try { ref = await import("./outils.js?v=47"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -364,7 +374,7 @@ export async function placeOutil(c, id) {
 /** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
 export async function verrousFermes(c, id) {
   try { // outil en validation : « Pas encore ouvert » hors bêta ; outil privé : administrateur seulement (site et bêta)
-    const o = (await import("./outils.js?v=46")).OUTILS.find((x) => x.id === id);
+    const o = (await import("./outils.js?v=47")).OUTILS.find((x) => x.id === id);
     if (o && ((o.beta && !BETA) || (o.prive && !droitsActuels().admin))) return ["b:" + id];
   } catch {}
   if (!c && !Object.keys(droitsActuels().etats).length) return [];
@@ -1640,6 +1650,7 @@ export async function majAcces(uid, o) {
     ...(Object.keys(etatsSurs(p.etats)).length ? { etats: etatsSurs(p.etats) } : {}),
     ...(idCalendrierSur(p.calendrier) ? { calendrier: p.calendrier } : {}),
     ...(p.calendrierLe ? { calendrierLe: p.calendrierLe } : {}),
+    ...(p.premium === true ? { premium: true } : {}),
     ...(p.supprimeLe && !o.restaurer ? { supprimeLe: p.supprimeLe } : {}), // compte à la corbeille (o.restaurer : en sort)
   });
 }
@@ -1663,6 +1674,35 @@ export async function definirEtats(m, choix) {
   await F.updateDoc(F.doc(db, "comptes", m.uid), ...args, "contenus", contenus, "majLe", F.serverTimestamp());
   Object.assign(m.compte, { contenus, etats });
   return true;
+}
+/** Admin : membre Premium ou non. m = { uid, email, nom, compte } ; une fiche active est créée si le compte n'en a pas. */
+export async function definirPremium(m, oui) {
+  exigerComptes();
+  const { F, db } = fb;
+  if (!m.compte) { await majAcces(m.uid, { statut: "actif", expire: null, email: m.email, nom: m.nom }); m.compte = {}; }
+  await F.updateDoc(F.doc(db, "comptes", m.uid), { premium: oui ? true : F.deleteField(), majLe: F.serverTimestamp() });
+  if (oui) m.compte.premium = true; else delete m.compte.premium;
+}
+/** Vidéos de l'école d'un module, réservées aux Premium : { <technique>: { post, video, duree, titre } }, ou null sans droit. */
+export async function videosPremium(outil) {
+  await pret;
+  if (!fb || !courant || !estPremium() || !/^[a-z0-9-]{1,60}$/.test(String(outil))) return null;
+  try {
+    const d = await fb.F.getDoc(fb.F.doc(fb.db, "premium", String(outil)));
+    const v = d.exists() ? objet(d.data().videos) : {}, r = {};
+    for (const [k, x] of Object.entries(v)) {
+      if (!/^[A-Za-z0-9_-]{1,20}$/.test(k) || !x || !/^[0-9a-f]{32}$/.test(x.video || "")) continue;
+      r[k] = { post: String(x.post || "").slice(0, 40), video: x.video, duree: Math.max(0, Math.round(Number(x.duree) || 0)), titre: String(x.titre || "").slice(0, 120) };
+    }
+    return r;
+  } catch (e) { console.warn("Vidéos Premium illisibles :", e.code || e.message); return {}; }
+}
+/** Admin : enregistre les vidéos Premium d'un module (premium/{outil}). */
+export async function enregistrerVideosPremium(outil, videos) {
+  exigerComptes();
+  const r = {};
+  for (const [k, x] of Object.entries(objet(videos))) if (/^[A-Za-z0-9_-]{1,20}$/.test(k) && x && /^[0-9a-f]{32}$/.test(x.video || "")) r[k] = { post: String(x.post || "").slice(0, 40), video: x.video, duree: Math.max(0, Math.round(Number(x.duree) || 0)), titre: String(x.titre || "").slice(0, 120) };
+  await fb.F.setDoc(fb.F.doc(fb.db, "premium", String(outil)), { videos: r, majLe: fb.F.serverTimestamp() });
 }
 /** Admin : « libre » (tout compte connecté entre) ou « invitation » (seulement les comptes créés ou validés). */
 export async function definirModeAcces(mode) {

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ostéopathie crânienne · EOPour les nuls</title>
+<meta name="description" content="Révision d'ostéopathie crânienne (P2) : techniques 18 à 34 avec leurs 7 points clés (axes, biseaux, sutures, points craniométriques, technique, rotation, inspir et expir), tirage au sort à balayer, crâne en 3D, théorie, jeux et QCM.">
+<meta name="theme-color" content="#ffffff">
+<script src="../reglages.js?v=39"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icones/icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
+<link rel="stylesheet" href="../style.css?v=69">
+<link rel="stylesheet" href="viscere/style.css?v=18">
+<link rel="stylesheet" href="cranien/style.css?v=1">
+</head>
+<body>
+<div class="app" id="duo">
+<nav class="mtabs" aria-label="Sections du module">
+<a href="#techniques" data-v="techniques"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/></svg><span>Techniques</span></a>
+<a href="#tirage" data-v="tirage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Tirage</span></a>
+<a href="#3d" data-v="3d"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg><span>3D</span></a>
+<a href="#theorie" data-v="theorie"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Théorie</span></a>
+<a href="#jeux" data-v="jeux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.8" cy="14" r=".6" fill="currentColor"/></svg><span>Jeux</span></a>
+<a href="#qcm" data-v="qcm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>QCM</span></a>
+</nav>
+<header class="top">
+<a class="ib" data-retour href="../index.html#cours" aria-label="Retour aux cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="ttl"><h1>Ostéopathie crânienne</h1><nav class="crumb" data-fil aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a></nav></div>
+</header>
+<main id="vue" tabindex="-1">
+<section class="dview" id="v-techniques" aria-label="Techniques"></section>
+<section class="dview" id="v-tirage" aria-label="Tirage au sort" hidden></section>
+<section class="dview" id="v-3d" aria-label="Crâne 3D" hidden></section>
+<section class="dview" id="v-theorie" aria-label="Théorie" hidden></section>
+<section class="dview" id="v-jeux" aria-label="Jeux" hidden></section>
+<section class="dview" id="v-qcm" aria-label="QCM" hidden></section>
+</main>
+</div>
+<div class="mtoast" id="toast" role="status" aria-live="polite"></div>
+<script src="cranien/donnees.js?v=1"></script>
+<script src="cranien/app.js?v=1"></script>
+<script type="module">
+// Comptes du site : accès réservé aux membres, Premium (vidéos de l'école), répétition espacée, score, progression synchronisée.
+import * as Compte from "../compte.js?v=84";
+window.Compte = Compte;
+Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
+Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
+</script>
+</body>
+</html>

@@ -13,17 +13,17 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=68">
+<link rel="stylesheet" href="style.css?v=69">
 </head>
 <body class="app">
 
 <header class="topbar">
-  <a class="marque" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></a>
+  <a class="marque" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span><span class="marque-premium">Premium</span></a>
   <button class="icon-btn" id="ouvrir-recherche" type="button" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </header>
 
 <nav class="tabbar" aria-label="Navigation principale">
-  <a class="marque marque-side" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></a>
+  <a class="marque marque-side" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span><span class="marque-premium">Premium</span></a>
   <button class="recherche-k" id="recherche-k" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Rechercher…</span><kbd>Ctrl K</kbd></button>
   <a class="tab" href="#accueil" data-vue="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tab-label">Aujourd'hui</span></a>
   <a class="tab tab-ordi" href="#revoir" data-vue="revoir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="tab-label">À revoir</span><span class="tab-compte" id="compte-revoir" hidden></span></a>
@@ -47,8 +47,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=46";
-import * as C from "./compte.js?v=83";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
+import * as C from "./compte.js?v=84";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -282,12 +282,14 @@ function categoriesDe(o) {
 const ongletsDe = (o) => (o.onglets || []).map(([id, nom, sous]) => ({ id, nom, href: o.fichier + "#" + id, sous: (sous || []).map(([i, n]) => ({ id: i, nom: n, href: o.fichier + "#" + i })) }));
 const iconeEtat = (etat) => (etat === "maint" ? ICONE_MAINT : ICONE_VERROU);
 const illustrationMaintenance = (img) => (img ? `<img class="maint-img" data-media="${esc(img)}" alt="">` : C.DESSIN_MAINTENANCE);
-/** Pour tout le monde : "ouvert" | "restreint" | "maint" | "cache" (v : verrou d'une cible). */
-const modeVerrou = (v) => (!v ? "ouvert" : v.maint ? "maint" : v.cache && !v.mdp ? "cache" : "restreint");
-/** Rappel pour l'admin à côté d'un titre : ce contenu n'est pas ouvert à tous. */
+/** Pour tout le monde : "ouvert" | "restreint" | "premium" | "maint" | "cache" (v : verrou d'une cible). */
+const modeVerrou = (v) => (!v ? "ouvert" : v.premium ? "premium" : v.maint ? "maint" : v.cache && !v.mdp ? "cache" : "restreint");
+const BADGE_PREMIUM = `<span class="badge-premium">Premium</span>`;
+/** À côté d'un titre : pour l'admin, ce contenu n'est pas ouvert à tous ; pour un membre Premium, ce contenu lui est réservé. */
 function badgeAcces(cible) {
-  const v = jeSuisAdmin ? C.verrouDe(CAT, cible) : null;
-  return v ? ` <span class="badge-mini">${{ maint: "En maintenance", cache: "Masqué", restreint: "Restreint" }[modeVerrou(v)]}</span>` : "";
+  const v = jeSuisAdmin || C.estPremium() ? C.verrouDe(CAT, cible) : null, mode = v ? modeVerrou(v) : "";
+  if (mode === "premium") return " " + BADGE_PREMIUM;
+  return v && jeSuisAdmin ? ` <span class="badge-mini">${{ maint: "En maintenance", cache: "Masqué", restreint: "Restreint" }[mode]}</span>` : "";
 }
 /** Carte affichée à la place d'un contenu fermé (restreint, en maintenance, indisponible), avec le formulaire de mot de passe s'il y en a un. */
 function carteVerrou(cible, nom) {
@@ -347,19 +349,19 @@ function cartesAnnees() {
     return `<section class="annee-sec" style="--c: ${couleurAnnee(a)};" aria-label="${esc(a.nom)}">
       <a class="annee-sec-tete" href="#${esc(a.id)}">
         <span class="annee-pastille">${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="">` : esc(a.nom)}</span>
-        <span class="annee-sec-t"><b>${esc(a.sous || a.nom)}${jeSuisAdmin ? badgeAcces("a:" + a.id) : ""}</b><small>${pluriel(mats.length, "matière")} · ${pluriel(nbO, "outil")}</small></span>
+        <span class="annee-sec-t"><b>${esc(a.sous || a.nom)}${badgeAcces("a:" + a.id)}</b><small>${pluriel(mats.length, "matière")} · ${pluriel(nbO, "outil")}</small></span>
         <span class="annee-fleche">${CHEVRON}</span>
       </a>
       <ul class="annee-mats">${mats.map((m) => {
         const n = outilsMatiere(a, m).length, ouverte = matiereOuverte(m === AUTRES ? null : m);
-        return `<li><a href="#${esc(a.id)}/${esc(m.id)}"${m.complet ? ` title="${esc(m.complet)}"` : ""}><span class="mat-pastille">${visuel(m, "📚")}</span><span class="mat-t"><b>${esc(m.nom)}${jeSuisAdmin && m !== AUTRES ? badgeAcces("m:" + m.id) : ""}</b><small>${[n ? pluriel(n, "outil") : "Pas encore d'outil", m.prof].filter(Boolean).map(esc).join(" · ")}</small></span>${ouverte ? "" : `<span class="mat-etat" aria-label="Accès restreint">${iconeEtat(etatDe("m:" + m.id))}</span>`}<span class="annee-fleche">${CHEVRON}</span></a></li>`;
+        return `<li><a href="#${esc(a.id)}/${esc(m.id)}"${m.complet ? ` title="${esc(m.complet)}"` : ""}><span class="mat-pastille">${visuel(m, "📚")}</span><span class="mat-t"><b>${esc(m.nom)}${m !== AUTRES ? badgeAcces("m:" + m.id) : ""}</b><small>${[n ? pluriel(n, "outil") : "Pas encore d'outil", m.prof].filter(Boolean).map(esc).join(" · ")}</small></span>${ouverte ? "" : `<span class="mat-etat" aria-label="Accès restreint">${iconeEtat(etatDe("m:" + m.id))}</span>`}<span class="annee-fleche">${CHEVRON}</span></a></li>`;
       }).join("")}</ul>
     </section>`;
   };
   const tuile = (a) => {
     if (a.verrou) { const sous = a.sous || ""; return `<div class="annee-tuile verrou"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>${esc(/bient[oô]t/i.test(sous) ? sous : sous ? sous + " · bientôt" : "Bientôt")}</small></span>${ICONE_VERROU}</div>`; }
     if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-tuile protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>${maint ? "En maintenance" : "Accès restreint"}</small></span>${maint ? ICONE_MAINT : ICONE_VERROU}</a>`; }
-    return `<a class="annee-tuile" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>Pas encore de matière</small></span>${jeSuisAdmin ? badgeAcces("a:" + a.id) : ""}</a>`;
+    return `<a class="annee-tuile" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>Pas encore de matière</small></span>${badgeAcces("a:" + a.id)}</a>`;
   };
   const autres = annees.filter((a) => !pleine(a));
   return `<div class="annees-secs">${annees.filter(pleine).map(section).join("")}</div>
@@ -418,6 +420,13 @@ function chargerLexiqueSnc2() {
   if (LEXIQUE_SNC2) return Promise.resolve(LEXIQUE_SNC2);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
   return script("outils/anat-snc-p2/donnees.js?v=1").then(() => script("outils/anat-snc-p2/lexique.js?v=1")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
+}
+/* Lexique d'ostéopathie crânienne ([terme, définition]), pour la recherche rapide (seulement si l'outil est visible) */
+let LEXIQUE_CRANIEN = null;
+function chargerLexiqueCranien() {
+  if (LEXIQUE_CRANIEN) return Promise.resolve(LEXIQUE_CRANIEN);
+  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
+  return script("outils/cranien/donnees.js?v=1").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
 }
 /* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE_DUO = null;
@@ -1333,6 +1342,7 @@ function ouvrirPalette() {
       ...(LEXIQUE_SN || []).filter((t) => !(CAT.masques["physio-sn"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique physiologie du SN · " + String(t.d || "").slice(0, 70), href: "outils/physio-sn.html#lexique/" + t.id, ico: "Aa", outil: "physio-sn" })),
       ...(LEXIQUE_SNC || []).filter((t) => !(CAT.masques["anat-snc"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc" })),
       ...(LEXIQUE_SNC2 || []).filter((t) => !(CAT.masques["anat-snc-p2"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC (P2) · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc-p2.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc-p2" })),
+      ...(LEXIQUE_CRANIEN || []).map(([t, d]) => ({ titre: t, sous: "Lexique ostéopathie crânienne · " + String(d || "").slice(0, 70), href: "outils/cranien.html#theorie/lexique/" + encodeURIComponent(t), ico: "Aa", outil: "cranien" })),
       { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
@@ -1394,7 +1404,7 @@ document.addEventListener("keydown", (ev) => {
     if (p) { ev.preventDefault(); location.hash = "#" + p[1]; }
   } else if (ev.key.toLowerCase() === "g") attenteG = Date.now() + 1500;
 });
-/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC de P1 et de P2) sont chargés à la première ouverture, puis la recherche s'ouvre. */
+/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC de P1 et de P2, ostéopathie crânienne) sont chargés à la première ouverture, puis la recherche s'ouvre. */
 function ouvrirPaletteAvecLexique() {
   const vis = (id) => outilsVisibles().some((o) => o.id === id);
   const attentes = [];
@@ -1404,6 +1414,7 @@ function ouvrirPaletteAvecLexique() {
   if (!LEXIQUE_SN && vis("physio-sn")) attentes.push(chargerLexiqueSn());
   if (!LEXIQUE_SNC && vis("anat-snc")) attentes.push(chargerLexiqueSnc());
   if (!LEXIQUE_SNC2 && vis("anat-snc-p2")) attentes.push(chargerLexiqueSnc2());
+  if (!LEXIQUE_CRANIEN && vis("cranien")) attentes.push(chargerLexiqueCranien());
   if (!attentes.length) return ouvrirPalette();
   Promise.all(attentes).then(ouvrirPalette);
 }
@@ -1692,7 +1703,7 @@ function vueProfil() {
     return;
   }
   page(`<section class="carte profil-carte">${avatar(u)}
-      <div class="profil-id"><b>${esc(u.nom)}</b>${u.email ? `<span>${esc(u.email)}</span>` : ""}${u.expire ? `<span>Accès jusqu'au ${new Date(u.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>` : ""}</div>
+      <div class="profil-id"><b>${esc(u.nom)}</b>${u.email ? `<span>${esc(u.email)}</span>` : ""}${membrePremium() ? `<span class="profil-premium">${BADGE_PREMIUM}Vidéos de l'école et contenus réservés</span>` : ""}${u.expire ? `<span>Accès jusqu'au ${new Date(u.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>` : ""}</div>
       <button class="btn" type="button" id="btn-modifier">${ICONES.crayon}Modifier le profil</button>
     </section>
     ${stats}${blocActivite()}${mesQcm}`);
@@ -2325,6 +2336,7 @@ function vueAPropos() {
         <p>Illustrations de la Physiologie du SN (neurone, synapse, nerf, moelle, encéphale, méninges) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; légendes françaises ajoutées pour le site. Les autres schémas sont des dessins originaux.</p>
         <p>Illustrations de l'Anatomie du SNC (planches à légender) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; <a href="https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg" target="_blank" rel="noopener">Patrick J. Lynch</a>, sous licence <a href="https://creativecommons.org/licenses/by/2.5/deed.fr" target="_blank" rel="noopener">CC BY 2.5</a> ; <a href="https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png" target="_blank" rel="noopener">Blausen Medical</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a> (Wikimedia Commons). Légendes d'origine retirées, traits et numéros ajoutés pour le site. Schémas du cours et des sujets de M. Tibessart reproduits avec l'accord de l'enseignant, lettres remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
         <p>Schémas de l'Anatomie du SNC de P2 (métamère, faisceaux de la moelle, capsule interne, voies motrices, artères, polygone de Willis, sinus veineux) : schémas du cours de M. Tibessart reproduits avec l'accord de l'enseignant, légendes remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
+        <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site. Vidéos de démonstration de l'école (membres Premium) : lues sur Padlet, jamais copiées.</p>
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">
@@ -2523,11 +2535,13 @@ function sectionApercu(z, d, lignes) {
 }
 
 /* ---------- Admin ▸ Personnes : comptes et membres réunis (recherche, filtres par accès, tri, fiche) ---------- */
-const FILTRES_PERSONNES = [["tous", "Tous"], ["attente", "En attente"], ["temporaire", "Temporaires"], ["expire", "Expirés"], ["suspendu", "Suspendus"], ["corbeille", "Corbeille"]];
+const FILTRES_PERSONNES = [["tous", "Tous"], ["premium", "Premium"], ["attente", "En attente"], ["temporaire", "Temporaires"], ["expire", "Expirés"], ["suspendu", "Suspendus"], ["corbeille", "Corbeille"]];
 const TRIS_PERSONNES = [["recents", "Récents"], ["nom", "Nom"], ["reussite", "Réussite"], ["serie", "Série"]];
 function sectionPersonnes(z, d, lignes) {
   const cle = (l) => (aLaCorbeille(l) ? "corbeille" : etatAcces(l, d.mode)[0]);
-  const nb = (f) => lignes.filter((l) => (f === "tous" ? cle(l) !== "corbeille" : cle(l) === f)).length;
+  // « Premium » s'ajoute aux états d'accès : membres Premium hors corbeille
+  const garde = (l, f) => (f === "tous" ? cle(l) !== "corbeille" : f === "premium" ? cle(l) !== "corbeille" && l.compte?.premium === true : cle(l) === f);
+  const nb = (f) => lignes.filter((l) => garde(l, f)).length;
   if (filtrePersonnes !== "tous" && !nb(filtrePersonnes)) filtrePersonnes = "tous";
   z.innerHTML = `
     <div class="adm-barre">
@@ -2544,7 +2558,7 @@ function sectionPersonnes(z, d, lignes) {
     const [cl, lib] = etatAcces(l, d.mode), r = reussiteDe(l.membre), s = C.serieJours(activiteDe(l.membre));
     const infos = [l.email || "e-mail inconnu", l.vu ? "vu " + depuis(l.vu) : "jamais connecté", r >= 0 ? Math.round(r * 100) + " % de réussite" : "", s ? "série de " + s + " j" : "", l.compte && l.compte.note ? l.compte.note : ""].filter(Boolean);
     return `<button class="ligne adm-pers" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
-      <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${esc(infos.join(" · "))}</small></span>
+      <span class="ligne-txt"><b>${esc(l.nom)}${l.compte?.premium === true ? " " + BADGE_PREMIUM : ""}</b><small>${esc(infos.join(" · "))}</small></span>
       <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`;
   };
   const dessiner = () => {
@@ -2555,7 +2569,7 @@ function sectionPersonnes(z, d, lignes) {
       reussite: (a, b) => reussiteDe(b.membre) - reussiteDe(a.membre),
       serie: (a, b) => C.serieJours(activiteDe(b.membre)) - C.serieJours(activiteDe(a.membre)),
     }[triPersonnes];
-    const vus = lignes.filter((l) => (filtrePersonnes === "tous" ? cle(l) !== "corbeille" : cle(l) === filtrePersonnes) && (!q || sansAccents(l.nom + " " + l.email).includes(q))).sort(tri);
+    const vus = lignes.filter((l) => garde(l, filtrePersonnes) && (!q || sansAccents(l.nom + " " + l.email).includes(q))).sort(tri);
     $("#pers-liste", z).innerHTML = vus.map(ligne).join("") || `<div class="ligne"><span class="ligne-txt"><small>Personne ne correspond à cette recherche.</small></span></div>`;
     z.querySelectorAll("#pers-liste [data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
   };
@@ -2923,7 +2937,7 @@ function fichePersonne(l, mode) {
     .sort((x, y) => y.s.best / y.s.total - x.s.best / x.s.total);
   const r = reussiteDe(m), cree = enMs(m.creeLe);
   const tete = `<div class="fiche-tete">${avatar({ nom: l.nom, photo: m.photo, avatar: m.avatar, image: m.image })}
-      <div><h3>${esc(l.nom)}</h3><small>${esc(l.email || "e-mail inconnu")}</small><small>${cree ? `Inscription le ${new Date(cree).toLocaleDateString("fr-FR")}` : "Date d'inscription inconnue"} · ${l.vu ? "vu " + depuis(l.vu) : "jamais connecté"}</small><span class="acces-badge acces-${cl}">${esc(lib)}</span></div></div>`;
+      <div><h3>${esc(l.nom)}</h3><small>${esc(l.email || "e-mail inconnu")}</small><small>${cree ? `Inscription le ${new Date(cree).toLocaleDateString("fr-FR")}` : "Date d'inscription inconnue"} · ${l.vu ? "vu " + depuis(l.vu) : "jamais connecté"}</small><span class="fiche-badges"><span class="acces-badge acces-${cl}">${esc(lib)}</span>${l.compte?.premium === true ? BADGE_PREMIUM : ""}</span></div></div>`;
   const stats = `<div class="stat-tuiles petites">
       <div class="stat-tuile"><b>${scores.length}</b><span>QCM</span></div>
       <div class="stat-tuile"><b>${r < 0 ? "—" : Math.round(r * 100) + " %"}</b><span>réussite</span></div>
@@ -2946,12 +2960,13 @@ function fichePersonne(l, mode) {
       rafraichirAdmin();
     };
   });
-  const c = l.compte || {}, suspendu = c.statut === "suspendu", enAttente = cl === "attente";
+  const c = l.compte || {}, suspendu = c.statut === "suspendu", enAttente = cl === "attente", premium = c.premium === true;
   ouvrirModal(`${tete}${stats}
     <form id="f-acces" class="fiche-acces" novalidate>
       <p class="sub fiche-sous">Accès</p>
       ${champDuree(c.expire)}
       <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Réglages par défaut : rien de masqué ni en maintenance")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
+      <button class="ligne" type="button" role="switch" id="cpt-premium" aria-checked="${premium}"><span class="ligne-txt"><b>Membre Premium</b><small>Vidéos de l'école dans les modules et contenus réglés sur « Premium »</small></span><span class="interrupteur"></span></button>
       <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Le compte ne peut plus entrer, ses données sont gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par l'admin seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
       <div class="fiche-actions" role="group" aria-label="Actions sur ce compte">
@@ -2963,15 +2978,20 @@ function fichePersonne(l, mode) {
       </div>
       <div class="modal-btns fiche-pied"><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer"}</button><button class="btn" type="button" data-fermer>Fermer</button></div>
     </form>`, (f) => {
-    const duree = brancherDuree(f), susp = $("#cpt-susp", f);
+    const duree = brancherDuree(f), susp = $("#cpt-susp", f), prem = $("#cpt-premium", f);
     $("#cpt-contenus", f).onclick = () => (mode === "invitation" && !l.compte ? toast("Compte en attente : valider d'abord son accès") : contenusCompte(l));
     susp.onclick = () => susp.setAttribute("aria-checked", String(susp.getAttribute("aria-checked") !== "true"));
+    prem.onclick = () => prem.setAttribute("aria-checked", String(prem.getAttribute("aria-checked") !== "true"));
     $("#f-acces", f).onsubmit = async (e) => {
       e.preventDefault();
       const o = { statut: susp.getAttribute("aria-checked") === "true" ? "suspendu" : "actif", expire: duree(), note: $("#cpt-note", f).value.trim(), email: l.email, nom: l.nom };
+      const p = prem.getAttribute("aria-checked") === "true";
       fermerModal();
-      try { await C.majAcces(l.uid, o); toast(o.statut === "suspendu" ? "Accès suspendu" : o.expire ? "Accès jusqu'au " + dateCourte(o.expire) : "Accès permanent"); }
-      catch (err) { toast(C.messageErreur(err) || "Enregistrement impossible"); }
+      try {
+        await C.majAcces(l.uid, o);
+        if (p !== premium) { l.compte = l.compte || {}; await C.definirPremium(l, p); }
+        toast((o.statut === "suspendu" ? "Accès suspendu" : o.expire ? "Accès jusqu'au " + dateCourte(o.expire) : "Accès permanent") + (p !== premium ? (p ? " · membre Premium" : " · Premium retiré") : ""));
+      } catch (err) { toast(C.messageErreur(err) || "Enregistrement impossible"); }
       rafraichirAdmin();
     };
     $("#cpt-obs", f).onclick = () => { fermerModal(); C.ouvrirObservation({ uid: l.uid, nom: l.nom }); };
@@ -3667,16 +3687,18 @@ function nomCible(cible) {
 function resumeVerrou(cible) {
   const v = C.verrouDe(CAT, cible), mode = modeVerrou(v);
   if (mode === "ouvert") return "Ouvert à tous les membres";
+  if (mode === "premium") return "Membres Premium";
   if (mode === "maint") return "En maintenance";
   if (mode === "cache") return "Masqué";
   return (v.mdp && v.comptes ? "Mot de passe ou comptes choisis" : v.mdp ? "Mot de passe" : "Comptes choisis") + (v.cache ? ", masqué aux autres" : "");
 }
-/** Admin : accès à une année, une matière, un outil ou une catégorie, pour tout le monde (ouvert, restreint, en maintenance, masqué) et par personne. */
+/** Admin : accès à une année, une matière, un outil ou une catégorie, pour tout le monde (ouvert, restreint, Premium, en maintenance, masqué) et par personne. */
 async function formVerrou(cible) {
   const v = C.verrouDe(CAT, cible) || {}, brut = CAT.verrous[cible] || {}, nom = nomCible(cible), [t, oid, cid] = cible.split(":");
   let mode = modeVerrou(C.verrouDe(CAT, cible));
   const MODES = [["ouvert", "Ouvert", "Tous les membres y accèdent."],
     ["restreint", "Restreint", "Accès par mot de passe (une fois par appareil), ou pour les personnes réglées sur « Ouvert » ci-dessous."],
+    ["premium", "Premium", "Réservé aux membres Premium, avec la mention « Premium » ; masqué aux autres, sauf aux personnes réglées sur « Ouvert »."],
     ["maint", "Maintenance", "Reste affiché avec la mention « En maintenance » ; s'ouvre seulement pour les personnes réglées sur « Ouvert »."],
     ["cache", "Masqué", "N'apparaît nulle part, sauf pour les personnes réglées sur « Ouvert »."]];
   const pers = champPersonnes(cible, [["", "Par défaut"], ["ouvert", "Ouvert"], ["maint", "En maintenance"], ["cache", "Masqué"]]);
@@ -3684,7 +3706,7 @@ async function formVerrou(cible) {
   ouvrirModal(`<h3>Accès : ${esc(nom)}</h3>
     <form id="f-verrou" class="adm-form" novalidate>
       <span class="champ-lab">Pour tout le monde</span>
-      <div class="segmente quatre" role="group" aria-label="Pour tout le monde">${MODES.map(([k, l]) => `<button type="button" data-mode-acc="${k}" aria-pressed="${k === mode}">${l}</button>`).join("")}</div>
+      <div class="segmente cinq" role="group" aria-label="Pour tout le monde">${MODES.map(([k, l]) => `<button type="button" data-mode-acc="${k}" aria-pressed="${k === mode}">${l}</button>`).join("")}</div>
       <p class="sub" id="vr-aide"></p>
       <div class="verrou-opts" id="vr-opts" hidden>
         <label><input type="checkbox" id="vr-mdp"${v.mdp ? " checked" : ""}><span>Mot de passe</span></label>
@@ -3760,10 +3782,11 @@ async function formVerrou(cible) {
         if (mode === "restreint") Object.assign(n, emp ? { mdp: { sel: emp.sel, hash: emp.hash } } : {}, ouverts || !parMdp ? { comptes: true } : {}, $("#vr-cache", m).checked ? { cache: true } : {});
         if (mode === "maint") Object.assign(n, { maint: true, comptes: true });
         if (mode === "cache") Object.assign(n, { cache: true, comptes: true });
+        if (mode === "premium") Object.assign(n, { premium: true, cache: true });
         if (mode === "maint" || maints) { const msg = $("#vr-msg", m).value.trim(), image = img.valeur(); Object.assign(n, msg ? { msg } : {}, image ? { img: image } : {}); }
         if (Object.keys(n).length) c.verrous[cible] = n; else delete c.verrous[cible];
         fermerModal();
-        await publierCat(c, `${nom} : ${{ ouvert: "ouvert à tous", restreint: "accès restreint", maint: "en maintenance", cache: "masqué" }[mode]}`);
+        await publierCat(c, `${nom} : ${{ ouvert: "ouvert à tous", restreint: "accès restreint", premium: "réservé aux membres Premium", maint: "en maintenance", cache: "masqué" }[mode]}`);
       } catch (x) { bouton.disabled = false; err(x.texte || C.messageErreur(x) || "Enregistrement impossible"); }
     };
   });
@@ -4311,9 +4334,19 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) route(); }); // re
 $("#ouvrir-recherche").onclick = ouvrirPaletteAvecLexique;
 $("#recherche-k").onclick = ouvrirPaletteAvecLexique;
 let jeSuisAdmin = false;
+/** Membre Premium (pas l'admin, qui entre partout) : mention « Premium » à côté de la marque et dans le profil,
+    dès l'ouverture d'après le dernier état connu sur l'appareil, puis après chaque vérification du compte. */
+const membrePremium = () => C.estMembrePremium();
+function marquerPremium() {
+  const oui = membrePremium();
+  document.documentElement.toggleAttribute("data-premium", oui);
+  document.querySelectorAll("a.marque").forEach((a) => a.setAttribute("aria-label", `EOPour les nuls${oui ? " Premium" : ""}, aujourd'hui`));
+}
+marquerPremium();
 C.surChangement(async (u) => {
   majOngletProfil(u);
   jeSuisAdmin = await C.estAdmin();
+  marquerPremium();
   route();
   $('.tab[data-vue="admin"]').hidden = !jeSuisAdmin;
   if (u && R.lire().fun == null) demanderModeFun();

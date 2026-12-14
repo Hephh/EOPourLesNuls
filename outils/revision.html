@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=68">
+<link rel="stylesheet" href="../style.css?v=69">
 <style>
   /* Révision : « À revoir » (répétition espacée) et « Mes erreurs », toutes sources mélangées */
   .rv-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -82,7 +82,7 @@
 <div id="rv-page"><p class="rv-etat-page">Chargement…</p></div>
 
 <script type="module">
-import * as C from "../compte.js?v=83";
+import * as C from "../compte.js?v=84";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -102,7 +102,7 @@ function charger(src) {
 /* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
 const VISCERE = { duodenum: ["duodenum/donnees.js?v=3", "DUODENUM"], estomac: ["estomac/donnees.js?v=3", "ESTOMAC"] };
 /* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions, variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=3", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=2", "anat-snc/annales.js?v=2", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=1", "anat-snc-p2/annales.js?v=1", "ANATSNC2"], biophysique: ["biophysique/donnees.js?v=3", "biophysique/donnees.js?v=3", "BIOPHY"] };
+const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=3", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=2", "anat-snc/annales.js?v=2", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=1", "anat-snc-p2/annales.js?v=1", "ANATSNC2"], biophysique: ["biophysique/donnees.js?v=3", "biophysique/donnees.js?v=3", "BIOPHY"], cranien: ["cranien/donnees.js?v=1", "cranien/donnees.js?v=1", "CRANIEN"] };
 /* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
 async function questions(entrees) {
   const res = new Map();

@@ -24,6 +24,8 @@
   --ko: #b91c1c;
   --ko-plein: var(--ko); /* fond rouge sous un texte blanc */
   --ko-soft: #fdeaea;
+  --premium: #8a5a00; /* membres Premium : sur --premium-soft 5,2:1 */
+  --premium-soft: #fdf0cf;
   --ombre: 0 1px 2px rgba(15, 20, 30, .06), 0 4px 14px rgba(15, 20, 30, .05);
   --nav-h: 56px;
   --side-w: 240px;
@@ -77,6 +79,8 @@
   --ko: #f87171;
   --ko-plein: #c53030; /* #f87171 sous du blanc : 2,8:1 ; celui-ci : 5,5:1 */
   --ko-soft: #3a1c1e;
+  --premium: #f2c14e; /* sur --premium-soft 7,9:1 */
+  --premium-soft: #3a2e12;
   --ombre: 0 1px 2px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
@@ -672,9 +676,10 @@ button.ligne:hover, a.ligne:hover { background: var(--bg-2); }
   cursor: pointer;
 }
 .segmente button[aria-pressed="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
-.segmente.quatre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.segmente.quatre button { min-height: 44px; }
-@media (max-width: 480px) { .segmente.quatre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Cinq choix sur deux rangées : trois puis deux (fenêtre d'accès de l'admin) */
+.segmente.cinq { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.segmente.cinq button { grid-column: span 2; min-height: 44px; }
+.segmente.cinq button:nth-child(n + 4) { grid-column: span 3; }
 .note { margin: 16px 16px 0; color: var(--muted); font-size: .8rem; text-align: center; }
 
 /* ---------- Fenêtre modale ---------- */
@@ -899,6 +904,14 @@ img.media-absente { display: none; }
 /* ---------- Badges ---------- */
 .badge-nouveau { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: var(--grad); color: #fff; font-size: .68rem; font-weight: 800; vertical-align: 2px; }
 .badge-mini { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: var(--bg-2); color: var(--muted); font-size: .68rem; font-weight: 700; vertical-align: 2px; }
+/* Membres Premium : contenu réservé, compte Premium (marque, profil, admin) */
+.badge-premium { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: var(--premium-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--premium) 24%, transparent); color: var(--premium); font-size: .68rem; font-weight: 800; letter-spacing: .02em; line-height: 1.5; vertical-align: 2px; white-space: nowrap; }
+.marque-premium { display: none; padding: 3px 8px; border-radius: 99px; background: var(--premium-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--premium) 24%, transparent); color: var(--premium); font: 700 11px/1.2 var(--titre); letter-spacing: .04em; white-space: nowrap; }
+:root[data-premium] .marque-premium { display: inline-block; }
+.profil-premium { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.profil-premium .badge-premium, .fiche-badges .badge-premium { margin-left: 0; color: var(--premium); font-size: .72rem; vertical-align: 0; }
+.fiche-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.fiche-tete .fiche-badges .acces-badge { margin-top: 0; }
 
 /* ---------- Raccourcis admin sur la page d'une année ---------- */
 .admin-raccourcis { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 16px 20px; padding: 12px; border: 1px dashed var(--line); border-radius: 14px; }
@@ -1063,6 +1076,10 @@ html[data-observation] .topbar::after { background: var(--ko); opacity: 1; }
   body.app { padding-left: var(--side-w); }
   .tabbar { top: 0; bottom: 0; right: auto; width: var(--side-w); height: 100vh; flex-direction: column; align-items: stretch; gap: 2px; padding: 20px 14px 16px; overflow-y: auto; border-top: 0; border-right: 1px solid var(--line); }
   .tabbar .marque-side { display: inline-flex; padding: 4px 8px 16px; }
+  /* Premium : la mention passe sous le nom (la barre n'a pas la place d'une ligne) */
+  :root[data-premium] .tabbar .marque-side { display: inline-grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; align-items: center; }
+  :root[data-premium] .tabbar .marque-side .marque-eo { grid-row: span 2; width: 38px; height: 38px; }
+  :root[data-premium] .tabbar .marque-side .marque-premium { justify-self: start; padding: 2px 7px; font-size: 10px; }
   .tabbar .recherche-k { display: flex; align-items: center; gap: 10px; min-height: 42px; margin: 0 0 12px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--muted); font-size: 14px; cursor: pointer; }
   .recherche-k svg { width: 17px; height: 17px; }
   .recherche-k span { flex: 1; text-align: left; }

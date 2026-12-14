@@ -156,6 +156,17 @@ export const OUTILS = [
     chapitresTog: "P2",
     emoji: "🤲"
   },
+  {
+    id: "cranien",
+    titre: "Ostéopathie crânienne",
+    annee: "P2",
+    matiere: "Crânien",
+    type: "16 techniques, crâne en 3D, tirage, 136 questions",
+    description: "Techniques 18 à 34 (occiput, temporal, sphénoïde) avec leurs 7 points clés : axes, biseaux, sutures, points craniométriques, technique, rotation, inspir et expir. Tirage au sort à balayer, crâne en 3D animé, théorie, jeux et QCM.",
+    fichier: "outils/cranien.html",
+    onglets: [["techniques", "Techniques"], ["tirage", "Tirage"], ["3d", "Crâne 3D"], ["theorie", "Théorie"], ["jeux", "Jeux"], ["qcm", "QCM"]],
+    emoji: "💆"
+  },
 ];
 
 /* Chapitres de T.O.G. (tog/techniques.js et techniques-p1.js) : [id, nom, année], pour les liens directs de l'accueil. */
@@ -185,10 +196,12 @@ export const MATIERES = {
   "Viscéral": "🫁",
   "M.E.": "🦴",
   "T.O.G.": "🤲",
+  "Crânien": "💆",
 };
 
 /* Nom complet et enseignant d'une matière (facultatif), affichés en tête de la matière. */
 export const INFOS_MATIERES = {
   "M.E.": { nom: "Modèles explicatifs", prof: "M. Boucherat" },
   "T.O.G.": { nom: "Palpation, mobilisation et TOG", prof: "M. Alcoulombre" },
+  "Crânien": { nom: "Ostéopathie crânienne", prof: "M. Fabre" },
 };
