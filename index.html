@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=66">
+<link rel="stylesheet" href="style.css?v=67">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=46";
-import * as C from "./compte.js?v=80";
+import * as C from "./compte.js?v=81";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -638,12 +638,12 @@ const ANNONCE_JOURS = 30;
 function annonceAffichee() {
   let vues = [];
   try { vues = JSON.parse(localStorage.getItem("annonces-vues") || "[]"); } catch {}
-  return C.annoncesLocales().find((a) => a.le > Date.now() - ANNONCE_JOURS * 864e5 && !vues.includes(a.id)) || null;
+  return C.annoncesLocales().find((a) => a.le > Date.now() - ANNONCE_JOURS * 864e5 && C.annonceVisible(a, "accueil") && !vues.includes(a.id)) || null;
 }
 function bandeauAnnonce() {
   const a = annonceAffichee();
   if (!a) return "";
-  return `<div class="annonce-site" role="note" id="annonce-site" data-id="${esc(a.id)}"><span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${esc(C.momentAnnonce(a.le))}</span>${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p></div><button class="annonce-x" type="button" id="annonce-fermer" aria-label="Fermer l'annonce">${ICONE.fermer}</button></div>`;
+  return `<div class="annonce-site" role="note" id="annonce-site" data-id="${esc(a.id)}"><span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${esc(C.momentAnnonce(a.le))}</span>${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p>${a.image ? `<img class="annonce-img" data-media="${esc(a.image)}" alt="">` : ""}${a.url ? `<a class="annonce-lien" href="${esc(a.url)}"${/^https:/.test(a.url) ? ' target="_blank" rel="noopener"' : ""}>${esc(a.bouton || "Ouvrir")}</a>` : ""}</div><button class="annonce-x" type="button" id="annonce-fermer" aria-label="Fermer l'annonce">${ICONE.fermer}</button></div>`;
 }
 function brancherBandeau() {
   $("#annonce-fermer")?.addEventListener("click", () => {
@@ -2625,7 +2625,7 @@ function sectionSite(z, d) {
   z.innerHTML = `
     <h2>Annonces</h2>
     <div class="groupe">
-      ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Publier une annonce", "Bandeau sur l'accueil de tout le monde et notification sur les appareils abonnés")}
+      ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Publier une annonce", "Notification, pop-up et bandeau, avec image et lien, pour tout le monde ou certains destinataires ; envoi programmable")}
       ${ligneLien('data-acte="annonces-hist"', ICONES.liste, "Historique des annonces", "Annonces publiées, envoi des notifications, suppression")}
     </div>
     <h2>Accès au site</h2>
@@ -2669,81 +2669,229 @@ function sectionSite(z, d) {
   $('[data-acte="maintenance"]', z).onclick = formMaintenance;
   $('[data-acte="alerte"]', z).onclick = () => formAlerte(mode);
   $('[data-acte="journal"]', z).onclick = journalModifs;
-  $('[data-acte="annonces"]', z).onclick = formAnnonce;
+  $('[data-acte="annonces"]', z).onclick = () => formAnnonce();
   $('[data-acte="annonces-hist"]', z).onclick = historiqueAnnonces;
 }
 /** Admin ▸ Site ▸ Historique des annonces : les 50 dernières, avec l'envoi de la notification ; supprimer une annonce ou tout l'historique. */
+const quandAnnonce = (t) => new Date(t).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+const destinatairesAnnonce = (a) => (a.pour ? (a.pour.uids ? pluriel(a.pour.uids.length, "personne choisie", "personnes choisies") : `Calendrier ${nomCal(a.pour.cal)}`) : "Tout le monde");
 async function historiqueAnnonces() {
   ouvrirModal(`<h3>Historique des annonces</h3><p class="sub">Chargement…</p>`);
   const liste = await C.chargerAnnonces();
-  const etat = (a) => !a.notif ? ["neutre", "Sans notification"] : a.envoi ? (a.envoi.nb ? ["ok", `Notification reçue par ${pluriel(a.envoi.nb, "appareil")}`] : ["neutre", "Notification envoyée, aucun appareil abonné"]) : ["attente", "Notification en attente d'envoi"];
-  const accueil = (a) => a.le > Date.now() - ANNONCE_JOURS * 864e5;
-  const quand = (a) => new Date(a.le).toLocaleString("fr-FR", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).replace(":", " h ");
+  const etat = (a) => !a.notif ? ["neutre", "Sans notification"] : a.le > Date.now() ? ["attente", "Programmée : " + quandAnnonce(a.le)] : a.envoi ? (a.envoi.nb ? ["ok", `Notification reçue par ${pluriel(a.envoi.nb, "appareil")}`] : ["neutre", "Notification envoyée, aucun appareil abonné"]) : ["attente", "Notification en attente d'envoi"];
+  const accueil = (a) => a.accueil && a.le <= Date.now() && a.le > Date.now() - ANNONCE_JOURS * 864e5;
   ouvrirModal(`<h3>Historique des annonces</h3>
-    <p class="sub">${liste.length ? `${pluriel(liste.length, "annonce")} (50 au plus). Supprimer une annonce la retire de l'accueil de tout le monde ; une notification déjà reçue disparaît du téléphone à sa prochaine ouverture du site.` : "Aucune annonce publiée."}</p>
+    <p class="sub">${liste.length ? `${pluriel(liste.length, "annonce")} (50 au plus). Supprimer une annonce la retire de l'accueil et annule un envoi programmé ; une notification déjà reçue disparaît du téléphone à sa prochaine ouverture du site.` : "Aucune annonce publiée."}</p>
     ${liste.length ? `<ul class="annonces-hist">${liste.map((a) => { const [cl, t] = etat(a); return `<li>
-      <div class="annonces-hist-tete"><span>${esc(quand(a))}</span>${accueil(a) ? `<span class="annonce-badge">Sur l'accueil</span>` : ""}</div>
+      <div class="annonces-hist-tete"><span>${esc(quandAnnonce(a.le))}</span>${accueil(a) ? `<span class="annonce-badge">Sur l'accueil</span>` : ""}${a.popup ? `<span class="annonce-badge doux">Pop-up</span>` : ""}<span class="annonce-badge doux">${esc(destinatairesAnnonce(a))}</span></div>
       ${a.titre ? `<b>${esc(a.titre)}</b>` : ""}<p>${esc(a.texte)}</p>
+      ${a.image ? `<img class="annonce-img petite" data-media="${esc(a.image)}" alt="">` : ""}${a.url ? `<small class="sub">Lien : ${esc(a.bouton || "Ouvrir")} · ${esc(a.url)}</small>` : ""}
       <div class="annonces-hist-pied"><span class="annonce-envoi ${cl}">${esc(t)}</span><button class="btn btn-sm" type="button" data-suppr="${esc(a.id)}">Supprimer</button></div></li>`; }).join("")}</ul>` : ""}
     <div class="modal-btns"><button class="btn btn-primary" type="button" data-nouvelle>Publier une annonce</button>${liste.length > 1 ? `<button class="btn btn-danger" type="button" data-tout>Tout supprimer</button>` : ""}<button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
-    $("[data-nouvelle]", m).onclick = formAnnonce;
+    $("[data-nouvelle]", m).onclick = () => formAnnonce();
     const supprimer = (id, titre, texte) => confirmer(titre, texte, "Supprimer", async () => {
       try { await C.retirerAnnonce(id); toast(id ? "Annonce supprimée" : "Historique vidé"); } catch (x) { toast(C.messageErreur(x) || "Suppression impossible"); }
       historiqueAnnonces();
     });
-    m.querySelectorAll("[data-suppr]").forEach((b) => (b.onclick = () => supprimer(b.dataset.suppr, "Supprimer l'annonce ?", "Elle disparaît de l'accueil et de l'historique, pour tout le monde.")));
+    m.querySelectorAll("[data-suppr]").forEach((b) => (b.onclick = () => supprimer(b.dataset.suppr, "Supprimer l'annonce ?", "Elle disparaît de l'accueil et de l'historique, pour tout le monde ; un envoi programmé est annulé.")));
     $("[data-tout]", m)?.addEventListener("click", () => supprimer(null, `Supprimer les ${liste.length} annonces ?`, "L'historique est vidé et plus aucune annonce ne s'affiche sur l'accueil."));
   });
+  C.hydraterMedias(modal);
 }
-/** Admin ▸ Site ▸ Annonces : publier un message (bandeau de l'accueil + notification), voir l'envoi, retirer.
-    Notification : envoyée par GitHub Actions ; tout de suite avec un jeton GitHub enregistré sur cet appareil, sinon au prochain passage
-    du service de notifications (toutes les 30 min, de 5 h à 21 h, du lundi au samedi). */
-async function formAnnonce() {
+/** Admin ▸ Site ▸ Annonces (demande du 14/12/2026 : « envoyer des images etc ») : composer une annonce ou une notification.
+    Contenu : titre, message, image (réduite, médiathèque), lien + bouton ; affichage au choix : notification sur les appareils, pop-up dans le site,
+    bandeau de l'accueil ; destinataires : tout le monde, un calendrier ou des personnes ; envoi tout de suite ou programmé ; modèles ; aperçu.
+    `predef` = { pour: { uids: [uid] }, nom } depuis la fiche d'une personne. L'envoi est fait par la fonction Firebase (envoyerAnnonce, sinon minuterie d'une minute). */
+const LIENS_ANNONCE = [["./#accueil", "Calendrier (accueil)"], ["./#cours", "Mes cours"], ["./#revoir", "À revoir"], ["./#erreurs", "Mes erreurs"], ["./#reglages", "Réglages"]];
+async function formAnnonce(predef = {}) {
   ouvrirModal(`<h3>Annonces</h3><p class="sub">Chargement…</p>`);
-  const liste = await C.chargerAnnonces();
-  const jeton = C.jetonGithub();
-  const etatEnvoi = (a) => !a.notif ? "Sans notification" : a.envoi ? `Notification envoyée à ${pluriel(a.envoi.nb, "appareil")}, ${depuis(a.envoi.le)}` : "Notification en attente d'envoi";
-  ouvrirModal(`<h3>Annonces</h3>
-    <form id="f-annonce" class="adm-form" novalidate>
-      <p class="sub">Publiée en bandeau sur l'accueil de tous les membres (${ANNONCE_JOURS} jours, jusqu'à ce que chacun la ferme), et en notification sur les appareils où « Annonces » est activé (Réglages ▸ Notifications).</p>
+  const [liste, modeles] = await Promise.all([C.chargerAnnonces(), C.lireModelesNotif().catch(() => [])]);
+  let calendriers = [], gens = null;
+  const personne = predef.pour?.uids?.length === 1 ? predef : null;
+  const E = { cible: predef.pour ? "personnes" : "tous", cal: "", uids: new Set(predef.pour?.uids || []), image: null, imageUrl: "", lienSel: "", lienExt: "", prog: false, quand: "", notif: true, popup: true, accueil: !personne, modele: "" };
+  const inter = (id, titre, sous) => `<button class="ligne" type="button" role="switch" id="${id}" aria-checked="false"><span class="ligne-txt"><b>${titre}</b><small>${sous}</small></span><span class="interrupteur"></span></button>`;
+  const outilsLien = OUTILS.filter((o) => o.fichier && !o.beta && !o.prive);
+  ouvrirModal(`<h3>${personne ? "Notification à " + esc(personne.nom) : "Annonces"}</h3>
+    <form id="f-annonce" class="adm-form env" novalidate>
+      ${personne ? `<p class="sub" id="fn-app">Recherche des appareils abonnés…</p>` : `<p class="sub">Envoi à tout le monde, à un calendrier ou à des personnes choisies, en notification, en pop-up dans le site et en bandeau sur l'accueil.</p>`}
+      ${modeles.length ? `<div class="env-modele"><label class="champ-lab" for="fn-modele">Modèle</label><div class="env-ligne"><select class="champ" id="fn-modele"><option value="">Aucun</option>${modeles.map((m) => `<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("")}</select><button class="btn btn-sm" type="button" data-modele-suppr hidden>Supprimer</button></div></div>` : ""}
       <label class="champ-lab" for="fn-titre">Titre (facultatif)</label>
       <input class="champ" id="fn-titre" type="text" maxlength="60" autocomplete="off" placeholder="Changement de salle">
       <label class="champ-lab" for="fn-texte">Message</label>
       <textarea class="champ" id="fn-texte" maxlength="300" rows="3" placeholder="Le TD de biophysique de jeudi a lieu en salle 12."></textarea>
       <small class="sub" id="fn-compte">0 / 300</small>
-      <button class="ligne" type="button" role="switch" id="fn-notif" aria-checked="true"><span class="ligne-txt"><b>Envoyer une notification</b><small>${jeton ? "Envoi immédiat (jeton GitHub enregistré sur cet appareil)" : "Au prochain passage du service : 30 min au plus, de 5 h à 21 h, du lundi au samedi"}</small></span><span class="interrupteur"></span></button>
+
+      <h4 class="env-t">Image</h4>
+      <div class="env-img"><img id="fn-img" alt="" hidden><div class="env-img-btns"><label class="btn btn-sm" for="fn-fichier">Ajouter une image</label><input id="fn-fichier" type="file" accept="image/*" hidden><button class="btn btn-sm" type="button" id="fn-img-x" hidden>Retirer</button></div><small class="sub">Réduite automatiquement ; affichée en grand dans la notification, le pop-up et le bandeau.</small></div>
+
+      <h4 class="env-t">Lien</h4>
+      <select class="champ" id="fn-lien" aria-label="Page ouverte au clic"><option value="">Aucun lien</option>${LIENS_ANNONCE.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}<optgroup label="Outils">${outilsLien.map((o) => `<option value="${esc(o.fichier)}">${esc(o.titre)}</option>`).join("")}</optgroup><option value="__ext">Adresse externe…</option></select>
+      <input class="champ" id="fn-ext" type="url" placeholder="https://" autocomplete="off" hidden>
+      <input class="champ" id="fn-bouton" type="text" maxlength="24" placeholder="Texte du bouton (Ouvrir)" autocomplete="off" hidden>
+
+      <h4 class="env-t">Affichage</h4>
+      <div class="groupe">${inter("fn-notif", "Notification", "Sur les appareils abonnés (Réglages ▸ Notifications), même site fermé")}${inter("fn-popup", "Pop-up dans le site", "Fenêtre de 10 s à l'ouverture d'une page, une fois par appareil")}${inter("fn-accueil", "Bandeau sur l'accueil", `Jusqu'à ce que chacun le ferme (${ANNONCE_JOURS} jours au plus)`)}</div>
+
+      <h4 class="env-t">Destinataires</h4>
+      ${personne ? `<p class="sub">${esc(personne.nom)} seulement.</p>` : `<div class="env-choix" role="group" aria-label="Destinataires">
+        <button class="puce" type="button" data-cible="tous" aria-pressed="true">Tout le monde</button><button class="puce" type="button" data-cible="cal" aria-pressed="false">Un calendrier</button><button class="puce" type="button" data-cible="personnes" aria-pressed="false">Personnes</button></div>
+      <select class="champ" id="fn-cal" aria-label="Calendrier" hidden></select>
+      <div id="fn-gens" hidden><input class="champ" id="fn-chercher" type="search" placeholder="Rechercher une personne" autocomplete="off"><div class="env-gens" id="fn-liste"></div><small class="sub" id="fn-nb"></small></div>`}
+
+      <h4 class="env-t">Envoi</h4>
+      <div class="groupe">${inter("fn-prog", "Programmer", "Choisir la date et l'heure de publication et d'envoi")}</div>
+      <input class="champ" id="fn-quand" type="datetime-local" hidden>
+
+      <h4 class="env-t">Aperçu</h4>
+      <div id="fn-apercu" class="env-apercu" aria-live="polite"></div>
+
       <p class="erreur" id="fn-err" role="alert" hidden></p>
-      <div class="modal-btns"><button class="btn btn-primary" type="submit">Publier</button><button class="btn" type="button" data-fermer>Fermer</button></div>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit" id="fn-ok">Publier</button><button class="btn" type="button" data-modele-enreg>Enregistrer comme modèle</button><button class="btn" type="button" data-fermer>Fermer</button></div>
     </form>
-    ${liste.length ? `<button class="ligne lien-hist" type="button" data-hist><span class="ligne-ico" aria-hidden="true">${ICONES.liste}</span><span class="ligne-txt"><b>Historique des annonces</b><small>${pluriel(liste.length, "annonce publiée", "annonces publiées")}, la dernière ${esc(C.momentAnnonce(liste[0].le).toLowerCase())}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>` : ""}
-    <details class="fiche-plus"><summary>${CHEVRON}Envoi immédiat des notifications</summary>
-      <ol class="sub alerte-etapes"><li>Sur GitHub : photo de profil ▸ Settings ▸ Developer settings ▸ Personal access tokens ▸ Fine-grained tokens ▸ Generate new token.</li><li>Repository access : seulement EOPourLesNuls ; Permissions ▸ Actions : Read and write ; durée au choix.</li><li>Coller le jeton ci-dessous (gardé seulement sur cet appareil).</li></ol>
-      <label class="champ-lab" for="fn-jeton">Jeton GitHub</label>
-      <input class="champ" id="fn-jeton" type="password" autocomplete="off" spellcheck="false" placeholder="${jeton ? "Jeton enregistré sur cet appareil" : "github_pat_…"}">
-      <div class="modal-btns"><button class="btn" type="button" data-jeton>Enregistrer le jeton</button>${jeton ? `<button class="btn" type="button" data-oublier>Oublier le jeton</button>` : ""}</div>
-    </details>`, (m) => {
-    const titre = $("#fn-titre", m), texteA = $("#fn-texte", m), notif = $("#fn-notif", m);
-    const err = (t) => { const p = $("#fn-err", m); p.textContent = t || ""; p.hidden = !t; };
-    texteA.oninput = () => { $("#fn-compte", m).textContent = texteA.value.length + " / 300"; };
-    notif.onclick = () => notif.setAttribute("aria-checked", String(notif.getAttribute("aria-checked") !== "true"));
-    $("#f-annonce", m).onsubmit = async (e) => {
-      e.preventDefault(); err("");
-      if (!texteA.value.trim()) return err("Écrire le message de l'annonce.");
-      const avecNotif = notif.getAttribute("aria-checked") === "true", bouton = e.submitter || $("[type=submit]", m);
-      bouton.disabled = true;
-      try { await C.publierAnnonce({ titre: titre.value, texte: texteA.value, notif: avecNotif }); }
-      catch (x) { bouton.disabled = false; return err(C.messageErreur(x) || "Publication impossible"); }
-      let msg = "Annonce publiée";
-      if (avecNotif && C.jetonGithub()) {
-        try { await C.envoyerAnnoncesMaintenant(); msg = "Annonce publiée, notification en cours d'envoi"; }
-        catch (x) { msg = "Annonce publiée ; envoi immédiat impossible (" + x.message + ") : notification au prochain passage"; }
-      } else if (avecNotif) msg = "Annonce publiée ; notification au prochain passage du service";
-      fermerModal(); toast(msg);
+    ${liste.length ? `<button class="ligne lien-hist" type="button" data-hist><span class="ligne-ico" aria-hidden="true">${ICONES.liste}</span><span class="ligne-txt"><b>Historique des annonces</b><small>${pluriel(liste.length, "annonce publiée", "annonces publiées")}, la dernière ${esc(C.momentAnnonce(liste[0].le).toLowerCase())}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>` : ""}`, (m) => {
+    m.classList.add("modal-cal", "modal-env");
+    const titre = $("#fn-titre", m), texteA = $("#fn-texte", m), err = (t) => { const p = $("#fn-err", m); p.textContent = t || ""; p.hidden = !t; };
+    const sw = { notif: $("#fn-notif", m), popup: $("#fn-popup", m), accueil: $("#fn-accueil", m), prog: $("#fn-prog", m) };
+    const maj = (k) => sw[k].setAttribute("aria-checked", String(!!E[k]));
+    const lien = () => { const v = $("#fn-lien", m).value; return v === "__ext" ? $("#fn-ext", m).value.trim() : v; };
+    const quandMs = () => (E.prog && $("#fn-quand", m).value ? new Date($("#fn-quand", m).value).getTime() : 0);
+
+    /* aperçu : notification (appareil) et carte du site (pop-up, bandeau) */
+    const apercu = () => {
+      const t = titre.value.trim(), x = texteA.value.trim() || "Texte de l'annonce", u = lien(), bt = ($("#fn-bouton", m).value.trim() || "Ouvrir");
+      const img = E.imageUrl ? `<img class="env-pimg" src="${esc(E.imageUrl)}" alt="">` : "";
+      const notif = `<div class="env-notif"><div class="env-notif-t"><img src="icones/icone-192.png" alt="" width="16" height="16"><span>EOPour les nuls · ${E.prog && quandMs() ? esc(quandAnnonce(quandMs())) : "maintenant"}</span></div><b>${esc(t || "EOPour les nuls")}</b><p>${esc(x)}</p>${img}${u ? `<span class="env-notif-btn">${esc(bt)}</span>` : ""}</div>`;
+      const site = `<div class="annonce-site env-site"><span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · À l'instant</span>${t ? `<b>${esc(t)}</b>` : ""}<p>${esc(x)}</p>${img}${u ? `<span class="annonce-lien">${esc(bt)}</span>` : ""}</div></div>`;
+      $("#fn-apercu", m).innerHTML = (E.notif ? `<small class="env-lib">Notification</small>${notif}` : "") + (E.popup || E.accueil ? `<small class="env-lib">${E.popup && E.accueil ? "Pop-up et bandeau" : E.popup ? "Pop-up" : "Bandeau"}</small>${site}` : "") || `<p class="sub">Aucun affichage choisi.</p>`;
+    };
+    const libelleOk = () => { $("#fn-ok", m).textContent = E.prog ? "Programmer" : E.notif ? "Envoyer" : "Publier"; };
+    const tout = () => { for (const k of Object.keys(sw)) maj(k); libelleOk(); apercu(); };
+    for (const k of Object.keys(sw)) sw[k].onclick = () => { E[k] = !E[k]; if (k === "prog") { $("#fn-quand", m).hidden = !E.prog; if (E.prog && !$("#fn-quand", m).value) { const d = new Date(Date.now() + 3600000); d.setMinutes(0, 0, 0); $("#fn-quand", m).value = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } } tout(); };
+    titre.oninput = apercu;
+    texteA.oninput = () => { $("#fn-compte", m).textContent = texteA.value.length + " / 300"; apercu(); };
+    $("#fn-quand", m).oninput = apercu;
+    $("#fn-lien", m).onchange = () => { const v = $("#fn-lien", m).value; $("#fn-ext", m).hidden = v !== "__ext"; $("#fn-bouton", m).hidden = !v; apercu(); };
+    $("#fn-ext", m).oninput = apercu; $("#fn-bouton", m).oninput = apercu;
+
+    /* image */
+    $("#fn-fichier", m).onchange = (ev) => {
+      const f = ev.target.files[0]; ev.target.value = "";
+      if (!f) return;
+      if (!/^image\//.test(f.type)) return err("Choisir un fichier image.");
+      err(""); E.image = f; if (E.imageUrl) URL.revokeObjectURL(E.imageUrl); E.imageUrl = URL.createObjectURL(f);
+      $("#fn-img", m).src = E.imageUrl; $("#fn-img", m).hidden = false; $("#fn-img-x", m).hidden = false; apercu();
+    };
+    $("#fn-img-x", m).onclick = () => { E.image = null; if (E.imageUrl) URL.revokeObjectURL(E.imageUrl); E.imageUrl = ""; $("#fn-img", m).hidden = true; $("#fn-img-x", m).hidden = true; apercu(); };
+
+    /* destinataires */
+    if (personne) C.appareilsNotif(personne.pour.uids[0]).then((n) => { $("#fn-app", m).textContent = n ? `${pluriel(n, "appareil abonné", "appareils abonnés")} aux notifications.` : "Aucun appareil abonné : la personne doit activer Réglages ▸ Notifications. Le pop-up reste visible à sa prochaine visite."; }).catch(() => { $("#fn-app", m).textContent = ""; });
+    else {
+      const cibles = m.querySelectorAll("[data-cible]");
+      const nbGens = () => { $("#fn-nb", m).textContent = E.uids.size ? pluriel(E.uids.size, "personne choisie", "personnes choisies") : "Aucune personne choisie"; };
+      const listeGens = () => {
+        if (!gens) return;
+        const q = sansAccents($("#fn-chercher", m).value.trim());
+        $("#fn-liste", m).innerHTML = gens.filter((g) => !q || sansAccents(g.nom + " " + g.email).includes(q)).map((g) => `<label class="env-pers"><input type="checkbox" value="${esc(g.uid)}"${E.uids.has(g.uid) ? " checked" : ""}><span><b>${esc(g.nom)}</b><small>${esc(g.email)}</small></span></label>`).join("") || `<p class="sub">Aucune personne trouvée.</p>`;
+        nbGens();
+      };
+      const choisir = async (c) => {
+        E.cible = c;
+        cibles.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cible === c)));
+        $("#fn-cal", m).hidden = c !== "cal"; $("#fn-gens", m).hidden = c !== "personnes";
+        if (c === "cal" && !calendriers.length) {
+          try { calendriers = await C.listeCalendriers(); } catch { calendriers = []; }
+          $("#fn-cal", m).innerHTML = `<option value="">${esc(GROUPE_CAL)} (par défaut)</option>` + calendriers.map((x) => `<option value="${esc(x.id)}">${esc(x.nom)}</option>`).join("");
+        }
+        if (c === "personnes" && !gens) {
+          $("#fn-liste", m).innerHTML = `<p class="sub">Chargement…</p>`;
+          try { gens = personnesDe(await donneesAdmin()).filter((g) => g.nom).sort((a, b) => a.nom.localeCompare(b.nom, "fr")); } catch { gens = []; }
+          listeGens();
+        }
+      };
+      cibles.forEach((b) => (b.onclick = () => choisir(b.dataset.cible)));
+      $("#fn-cal", m).onchange = () => { E.cal = $("#fn-cal", m).value; };
+      $("#fn-chercher", m).oninput = listeGens;
+      $("#fn-liste", m).onchange = (ev) => { const i = ev.target; if (i.type === "checkbox") { i.checked ? E.uids.add(i.value) : E.uids.delete(i.value); nbGens(); } };
+    }
+
+    /* modèles */
+    const chargerModele = (mod) => {
+      titre.value = mod.titre || ""; texteA.value = mod.texte || ""; E.notif = !!mod.notif; E.popup = mod.popup !== false; E.accueil = mod.accueil !== false;
+      const v = mod.url || "", connu = v && [...$("#fn-lien", m).options].some((o) => o.value === v);
+      $("#fn-lien", m).value = v ? (connu ? v : "__ext") : ""; $("#fn-ext", m).value = connu ? "" : v; $("#fn-ext", m).hidden = !(v && !connu); $("#fn-bouton", m).value = mod.bouton || ""; $("#fn-bouton", m).hidden = !v;
+      $("#fn-compte", m).textContent = texteA.value.length + " / 300"; tout();
+    };
+    $("#fn-modele", m)?.addEventListener("change", (ev) => {
+      E.modele = ev.target.value; $("[data-modele-suppr]", m).hidden = !E.modele;
+      const mod = modeles.find((x) => x.id === E.modele); if (mod) chargerModele(mod);
+    });
+    $("[data-modele-suppr]", m)?.addEventListener("click", () => confirmer("Supprimer le modèle ?", "Les annonces déjà publiées ne changent pas.", "Supprimer", async () => {
+      try { await C.retirerModeleNotif(E.modele); toast("Modèle supprimé"); } catch (x) { toast(C.messageErreur(x) || "Suppression impossible"); }
+      formAnnonce(predef);
+    }));
+    $("[data-modele-enreg]", m).onclick = () => {
+      if (!texteA.value.trim()) return err("Écrire le message avant d'enregistrer le modèle.");
+      err(""); const ex = modeles.find((x) => x.id === E.modele);
+      confirmerNom(ex ? "Mettre à jour le modèle ?" : "Enregistrer comme modèle", ex ? ex.nom : (titre.value.trim() || "Nouveau modèle"), async (nom) => {
+        try { await C.enregistrerModeleNotif({ nom, titre: titre.value, texte: texteA.value, notif: E.notif, popup: E.popup, accueil: E.accueil, url: lien(), bouton: $("#fn-bouton", m).value }, ex && ex.id); toast("Modèle enregistré"); } catch (x) { toast(C.messageErreur(x) || "Enregistrement impossible"); }
+        formAnnonce(predef);
+      });
+    };
+
+    /* envoi */
+    $("#f-annonce", m).onsubmit = async (ev) => {
+      ev.preventDefault(); err("");
+      const texte = texteA.value.trim(), u = lien(), quand = quandMs();
+      if (!texte) return err("Écrire le message de l'annonce.");
+      if (!E.notif && !E.popup && !E.accueil) return err("Choisir au moins un affichage : notification, pop-up ou bandeau.");
+      if (u && !C.urlAnnonceSure(u)) return err("Adresse du lien invalide : elle doit commencer par https://.");
+      if (E.cible === "personnes" && !E.uids.size) return err("Choisir au moins une personne.");
+      if (E.prog && !(quand > Date.now() + 60000)) return err("Choisir une date de programmation dans le futur.");
+      const pour = E.cible === "personnes" ? { uids: [...E.uids] } : E.cible === "cal" ? { cal: E.cal } : null;
+      const bouton = ev.submitter || $("#fn-ok", m); bouton.disabled = true; bouton.textContent = "Envoi en cours…";
+      let image = "";
+      try { if (E.image) image = await C.imagePourAnnonce(E.image); }
+      catch (x) { bouton.disabled = false; libelleOk(); return err(x.code === "app/image-lourde" ? "Image trop lourde." : C.messageErreur(x) || "Image refusée."); }
+      let id;
+      try { id = await C.publierAnnonce({ titre: titre.value, texte, notif: E.notif, popup: E.popup, accueil: E.accueil, image, url: u, bouton: $("#fn-bouton", m).value, pour, quand: E.prog ? quand : 0 }); }
+      catch (x) { bouton.disabled = false; libelleOk(); return err(C.messageErreur(x) || "Publication impossible"); }
+      if (E.notif && !E.prog) C.envoyerAnnonceMaintenant(id);
       if (vue.querySelector(".cal-page")) dessinerCalendrier();
+      resultatAnnonce(id, { notif: E.notif, prog: E.prog ? quand : 0, predef });
     };
     $("[data-hist]", m)?.addEventListener("click", historiqueAnnonces);
-    $("[data-jeton]", m).onclick = () => { const v = $("#fn-jeton", m).value.trim(); if (!v) return toast("Coller d'abord le jeton"); C.definirJetonGithub(v); toast("Jeton enregistré sur cet appareil"); formAnnonce(); };
-    $("[data-oublier]", m)?.addEventListener("click", () => { C.definirJetonGithub(""); toast("Jeton oublié"); formAnnonce(); });
+    tout();
+  });
+}
+/** Petite fenêtre : demander un nom (modèle). */
+function confirmerNom(titre, valeur, action) {
+  ouvrirModal(`<h3>${esc(titre)}</h3><form id="f-nom" novalidate><label class="champ-lab" for="fnm">Nom du modèle</label><input class="champ" id="fnm" maxlength="40" value="${esc(valeur)}" autocomplete="off">
+    <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div></form>`, (m) => {
+    $("#f-nom", m).onsubmit = (e) => { e.preventDefault(); const n = $("#fnm", m).value.trim(); if (!n) return; fermerModal(); action(n); };
+    setTimeout(() => $("#fnm", m)?.select(), 50);
+  });
+}
+/** Après l'envoi : récapitulatif et suivi de la remise des notifications (relue toutes les 3 s pendant 1 min 30). */
+function resultatAnnonce(id, { notif, prog, predef }) {
+  let fini = false, relance = null;
+  ouvrirModal(`<h3>${prog ? "Annonce programmée" : "Annonce publiée"}</h3>
+    <p>${prog ? `Publication et envoi le ${esc(quandAnnonce(prog))}.` : notif ? "Notification en cours d'envoi." : "Publiée, sans notification."}</p>
+    ${notif && !prog ? `<p class="notif-etat" id="fn-etat" role="status" aria-live="polite">Envoi en cours…</p>` : ""}
+    <div class="modal-btns"><button class="btn btn-primary" type="button" data-nouvelle>Nouvelle annonce</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    $("[data-nouvelle]", m).onclick = () => { fini = true; formAnnonce(predef); };
+    $("[data-hist]", m).onclick = () => { fini = true; historiqueAnnonces(); };
+    modal.addEventListener("close", () => { fini = true; clearTimeout(relance); }, { once: true });
+    if (!notif || prog) return;
+    const debut = Date.now(), dire = (t, ko) => { const p = $("#fn-etat", m); if (p) { p.textContent = t; p.classList.toggle("erreur", !!ko); } };
+    const lire = async () => {
+      if (fini) return;
+      const a = (await C.chargerAnnonces().catch(() => [])).find((x) => x.id === id);
+      if (a && a.envoi && a.envoi.nb) return dire(`Notification reçue par ${pluriel(a.envoi.nb, "appareil")}.`);
+      if (a && a.envoi && Date.now() - a.envoi.le > 6000) return dire("Aucun appareil abonné parmi les destinataires : rien n'a été remis. Le pop-up et le bandeau restent visibles.", true);
+      if (Date.now() - debut > 90000) return dire("Pas encore envoyée après 1 min 30 : elle partira dès que la fonction Firebase tourne (historique des annonces).", true);
+      relance = setTimeout(lire, 3000);
+    };
+    relance = setTimeout(lire, 2500);
   });
 }
 /** Fiche d'une personne : statistiques (scores, parties sur 14 jours) puis accès (durée, contenus, suspension, note) et actions. */
@@ -2764,41 +2912,8 @@ async function remplirEnLigne(z, lignes, mode) {
   remplirEnLigne.t = setTimeout(() => { if (bloc.isConnected) remplirEnLigne(z, lignes, mode); }, 60000);
 }
 
-/* Notification envoyée par l'admin à une personne (demande du 09/12/2026), remise par la fonction Firebase en moins d'une minute
-   à tous ses appareils où Réglages ▸ Notifications ▸ Fin de cours est activé. */
-function formNotif(l) {
-  let arret = null, delai = null;
-  ouvrirModal(`<h3>Notification à ${esc(l.nom)}</h3><p id="nf-app">Recherche des appareils abonnés…</p>
-    <form id="f-notif" novalidate>
-      <label class="champ-lab" for="nf-titre">Titre</label><input class="champ" id="nf-titre" maxlength="60" value="EOPour les nuls">
-      <label class="champ-lab" for="nf-corps">Message</label><textarea class="champ" id="nf-corps" maxlength="180" rows="3" placeholder="Ex. Cours de 14 h déplacé en salle 12."></textarea>
-      <p class="notif-etat nf-etat" id="nf-etat" role="status" aria-live="polite" hidden></p>
-      <div class="modal-btns"><button class="btn btn-primary" type="submit" id="nf-ok">Envoyer</button><button class="btn" type="button" data-fermer>Fermer</button></div>
-    </form>`, (f) => {
-    const etat = $("#nf-etat", f), ok = $("#nf-ok", f);
-    const dire = (t, erreur) => { etat.hidden = false; etat.textContent = t; etat.classList.toggle("erreur", !!erreur); };
-    C.appareilsNotif(l.uid).then((n) => { $("#nf-app", f).textContent = n ? `${n} appareil${n > 1 ? "s" : ""} abonné${n > 1 ? "s" : ""} aux notifications.` : "Aucun appareil abonné : la personne doit activer Réglages ▸ Notifications ▸ Fin de cours."; })
-      .catch(() => { $("#nf-app", f).textContent = "Nombre d'appareils abonnés inconnu."; });
-    modal.addEventListener("close", () => { arret?.(); clearTimeout(delai); }, { once: true });
-    $("#f-notif", f).onsubmit = async (e) => {
-      e.preventDefault();
-      const corps = $("#nf-corps", f).value.trim();
-      if (!corps) return dire("Message à écrire.", true);
-      ok.disabled = true;
-      dire("Envoi en cours…");
-      try {
-        const id = await C.envoyerNotifMembre(l.uid, $("#nf-titre", f).value, corps);
-        arret = C.suivreEnvoi(id, (r) => {
-          if (r.fait !== true) return;
-          arret(); clearTimeout(delai); ok.disabled = false;
-          if (r.envoyes) dire(`Envoyée sur ${r.envoyes} appareil${r.envoyes > 1 ? "s" : ""}.`);
-          else dire(r.appareils ? "Envoi refusé par les appareils" + (r.erreurs && r.erreurs.length ? " (" + r.erreurs.join(" ; ") + ")" : "") + ". Abonnement expiré : réactiver la notification dans Réglages de l'appareil." : "Aucun appareil abonné : rien n'a été envoyé.", true);
-        });
-        delai = setTimeout(() => { ok.disabled = false; dire("Pas encore envoyée après 2 minutes : la fonction Firebase n'est peut-être pas encore en ligne. Le message partira dès qu'elle tournera.", true); }, 120000);
-      } catch (err) { ok.disabled = false; dire(C.messageErreur(err) || "Envoi impossible (règles pas encore publiées ?).", true); }
-    };
-  });
-}
+/* Notification à une personne (fiche d'une personne ▸ Notifier) : le même formulaire que les annonces, destinataire déjà choisi, sans bandeau sur l'accueil. */
+const formNotif = (l) => formAnnonce({ pour: { uids: [l.uid] }, nom: l.nom });
 
 function fichePersonne(l, mode) {
   if (!l) return;

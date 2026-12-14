@@ -77,6 +77,7 @@ self.addEventListener("push", (e) => {
   e.waitUntil(self.registration.showNotification(d.titre || "Il reste 10 min", {
     body: d.corps || "", tag: d.tag || "fin-cours", renotify: true, timestamp: Date.now(),
     icon: "icones/icone-192.png", badge: "icones/badge-96.png", vibrate: [120, 80, 120],
+    ...(d.image ? { image: d.image } : {}), ...(d.bouton ? { actions: [{ action: "ouvrir", title: String(d.bouton).slice(0, 24) }] } : {}),
     data: { url: new URL(d.url || "./", self.registration.scope).href },
   }));
 });
@@ -84,8 +85,12 @@ self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || self.registration.scope;
   e.waitUntil((async () => {
-    for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) {
-      if (c.url.startsWith(self.registration.scope) && "focus" in c) return c.focus();
+    const interne = url.startsWith(self.registration.scope); // lien du site : fenêtre déjà ouverte réutilisée et menée à la page ; lien externe : nouvel onglet
+    if (interne) for (const c of await self.clients.matchAll({ type: "window", includeUncontrolled: true })) {
+      if (c.url.startsWith(self.registration.scope) && "focus" in c) {
+        if (c.url !== url && "navigate" in c) { try { await c.navigate(url); } catch {} }
+        return c.focus();
+      }
     }
     return self.clients.openWindow(url);
   })());

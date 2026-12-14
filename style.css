@@ -2138,3 +2138,39 @@ html[data-anim="off"] .annonce-pop { animation: none; }
 .com-like.on { color: var(--ko); }
 .com-like.on svg { fill: currentColor; transform: scale(1.08); }
 .com-like:disabled { opacity: .6; }
+
+/* ---------- Admin : envoi d'annonces et de notifications (image, lien, destinataires, aperçu) ---------- */
+.annonce-img { display: block; width: 100%; max-height: 180px; margin-top: 8px; border-radius: 12px; object-fit: cover; background: var(--bg-2); }
+.annonce-img.petite { max-height: 110px; max-width: 240px; }
+.annonce-img.media-absente { display: none; }
+.annonce-lien { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; padding: 8px 18px; border-radius: 99px; background: var(--accent); color: #fff; font-size: .9rem; font-weight: 700; text-decoration: none; }
+.annonce-badge.doux { background: var(--bg-2); color: var(--muted); }
+dialog.modal.modal-env { width: min(600px, calc(100vw - 32px)); }
+.env-t { margin: 18px 0 6px; font-size: .78rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.env .champ { width: 100%; }
+.env select.champ, .env input.champ[type="url"], .env input.champ[type="datetime-local"] { margin-top: 6px; min-height: 44px; }
+.env-ligne { display: flex; gap: 8px; align-items: center; }
+.env-ligne .champ { flex: 1; min-width: 0; }
+.env-img { display: grid; gap: 8px; justify-items: start; }
+.env-img img { max-width: 100%; max-height: 200px; border-radius: 12px; border: 1px solid var(--line); }
+.env-img-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.env-img-btns .btn { min-height: 44px; cursor: pointer; }
+.env-choix { display: flex; flex-wrap: wrap; gap: 6px; }
+.env-choix .puce { min-height: 44px; }
+.env-gens { display: grid; max-height: 220px; margin-top: 6px; overflow-y: auto; border: 1px solid var(--line); border-radius: 12px; }
+.env-pers { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 6px 12px; border-top: 1px solid var(--line-2); cursor: pointer; }
+.env-pers:first-child { border-top: 0; }
+.env-pers input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+.env-pers span { display: grid; min-width: 0; }
+.env-pers b { font-size: .92rem; overflow-wrap: anywhere; }
+.env-pers small { color: var(--muted); font-size: .76rem; overflow-wrap: anywhere; }
+.env-apercu { display: grid; gap: 6px; padding: 12px; border-radius: 14px; background: var(--bg-2); }
+.env-lib { color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.env-notif { display: grid; gap: 3px; padding: 12px 14px; border-radius: 16px; background: var(--surface); box-shadow: 0 1px 4px rgba(0, 0, 0, .14); overflow-wrap: anywhere; }
+.env-notif-t { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .74rem; }
+.env-notif-t img { border-radius: 4px; }
+.env-notif b { font-size: .95rem; }
+.env-notif p { margin: 0; font-size: .88rem; white-space: pre-line; }
+.env-pimg { display: block; width: 100%; max-height: 160px; margin-top: 6px; border-radius: 10px; object-fit: cover; }
+.env-notif-btn { justify-self: start; margin-top: 6px; padding: 6px 4px; color: var(--accent-ink); font-size: .84rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.env-site { padding-right: 16px; }

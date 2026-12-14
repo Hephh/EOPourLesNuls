@@ -257,6 +257,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['liste', 'majLe'])
         && request.resource.data.liste is map && request.resource.data.liste.size() <= 50;
     }
+    // Modèles d'annonce (Admin ▸ Site ▸ Annonces) : lus et écrits par l'admin seul.
+    match /site/modelesNotif {
+      allow read, write: if estAdmin();
+    }
     // Appli Android : jeton Firebase Cloud Messaging de l'appareil (écrit par le membre, lu par la fonction finDeCours).
     match /appareils/{id} {
       allow read, delete: if request.auth != null && (resource.data.uid == request.auth.uid || estAdmin());

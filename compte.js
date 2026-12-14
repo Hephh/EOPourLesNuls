@@ -923,10 +923,25 @@ export async function majNotifFin(forcer) {
    site/annonces = { liste: { <id>: { titre, texte, le (ms), notif, envoi?: { le, nb } } }, majLe } : lu par les membres, écrit par l'admin ;
    affichées en bandeau sur l'accueil ; notification envoyée par .github/notifications.js (champ envoi écrit par le compte de service).
    Envoi immédiat : l'admin déclenche le workflow « annonces » par l'API GitHub avec un jeton gardé sur son appareil (localStorage). */
+/* Annonce enrichie (14/12/2026 : « envoyer des images etc ») : image (identifiant dans medias/, servie aux notifications par la fonction imageNotif),
+   url + bouton (ouverts au clic), popup / accueil (false = pas de fenêtre / pas de bandeau ; absent = oui), pour = { uids } ou { cal } (absent = tout le monde),
+   le = date de publication, future si l'envoi est programmé. */
+export const urlAnnonceSure = (u) => { u = String(u || "").trim().slice(0, 300); return /^https:\/\/[^\s]+$/.test(u) || /^(\.\/|#|outils\/)[^\s]*$/.test(u) ? u : ""; };
+const pourSur = (p) => (p && Array.isArray(p.uids) ? { uids: p.uids.filter((u) => typeof u === "string").slice(0, 200) } : p && typeof p.cal === "string" ? { cal: p.cal.slice(0, 24) } : null);
 const annoncesSures = (l) => Object.entries(l && typeof l === "object" ? l : {})
   .filter(([, a]) => a && typeof a.texte === "string" && Number.isFinite(a.le))
-  .map(([id, a]) => ({ id, titre: String(a.titre || "").slice(0, 80), texte: a.texte.slice(0, 400), le: a.le, notif: !!a.notif, envoi: a.envoi && typeof a.envoi === "object" ? { le: Number(a.envoi.le) || 0, nb: Number(a.envoi.nb) || 0 } : null }))
+  .map(([id, a]) => ({ id, titre: String(a.titre || "").slice(0, 80), texte: a.texte.slice(0, 400), le: a.le, notif: !!a.notif, envoi: a.envoi && typeof a.envoi === "object" ? { le: Number(a.envoi.le) || 0, nb: Number(a.envoi.nb) || 0 } : null,
+    popup: a.popup !== false, accueil: a.accueil !== false, image: /^[A-Za-z0-9]{8,40}$/.test(a.image || "") ? a.image : "", url: urlAnnonceSure(a.url), bouton: String(a.bouton || "").slice(0, 24), pour: pourSur(a.pour) }))
   .sort((a, b) => b.le - a.le);
+/** Annonce à montrer à ce compte, dans la zone « popup » ou « accueil » : publiée (pas programmée plus tard), zone active, destinataire. */
+export function annonceVisible(a, zone) {
+  if (a.le > Date.now() + 1000) return false;
+  if (zone === "popup" ? !a.popup : zone === "accueil" ? !a.accueil : false) return false;
+  const p = a.pour;
+  if (!p) return true;
+  if (p.uids) return !!courant && p.uids.includes(courant.uid);
+  return monCalendrier() === (p.cal || "");
+}
 /** Annonces gardées sur l'appareil (les plus récentes d'abord). */
 export function annoncesLocales() { return annoncesSures(lire("annonces", {})); }
 /** Annonces publiées (relues sur le serveur, gardées sur l'appareil). */
@@ -943,20 +958,28 @@ export async function chargerAnnonces() {
 /* Écoute en direct (demande du 09/12/2026 : « qu'elles apparaissent sans refresh [...] même sur un module ; disparaît en 10 s mais reste sur
    l'accueil ») : à chaque nouvelle annonce, fenêtre en haut de l'écran sur toute page du site (10 s), une seule fois par appareil
    (localStorage annonces-pop) et seulement pour les annonces des dernières 24 h ; événement « annonces » pour le bandeau de l'accueil. */
-let annoncesEcoutees = false;
+let annoncesEcoutees = false, minuteurAnnonce = null;
 function ecouterAnnonces() {
   if (annoncesEcoutees || !fb) return;
   annoncesEcoutees = true;
+  // fenêtre d'une annonce nouvelle, et rendez-vous à l'heure de la prochaine annonce programmée (la page reste ouverte)
+  const evaluer = () => {
+    const liste = annoncesSures(lire("annonces", {}));
+    window.dispatchEvent(new CustomEvent("annonces"));
+    const vues = lire("annonces-pop", []), fermees = lire("annonces-vues", []);
+    const neuve = liste.find((a) => a.le > Date.now() - 864e5 && annonceVisible(a, "popup") && !vues.includes(a.id) && !fermees.includes(a.id));
+    if (neuve) { ecrire("annonces-pop", [neuve.id, ...vues].slice(0, 40)); fenetreAnnonce(neuve); }
+    clearTimeout(minuteurAnnonce);
+    const prochaine = Math.min(...liste.map((a) => a.le).filter((t) => t > Date.now() + 1000), Infinity);
+    if (prochaine < Date.now() + 2 * 864e5) minuteurAnnonce = setTimeout(evaluer, Math.min(prochaine - Date.now() + 1500, 2147000000));
+  };
   try {
     fb.F.onSnapshot(fb.F.doc(fb.db, "site", "annonces"), (snap) => {
       if (snap.metadata.fromCache && !snap.exists()) return;
       const liste = (snap.exists() && snap.data().liste) || {};
       ecrire("annonces", JSON.parse(JSON.stringify(liste, (k, v) => (v && typeof v.toMillis === "function" ? v.toMillis() : v))));
-      window.dispatchEvent(new CustomEvent("annonces"));
       retirerNotifsSupprimees(Object.keys(liste));
-      const vues = lire("annonces-pop", []), fermees = lire("annonces-vues", []);
-      const neuve = annoncesSures(liste).find((a) => a.le > Date.now() - 864e5 && !vues.includes(a.id) && !fermees.includes(a.id));
-      if (neuve) { ecrire("annonces-pop", [neuve.id, ...vues].slice(0, 40)); fenetreAnnonce(neuve); }
+      evaluer();
     }, () => { annoncesEcoutees = false; });
   } catch { annoncesEcoutees = false; }
 }
@@ -984,7 +1007,7 @@ function fenetreAnnonce(a) {
   const f = document.createElement("div");
   f.className = "annonce-pop";
   f.setAttribute("role", "status");
-  f.innerHTML = `<span class="annonce-pastille" aria-hidden="true">${ICO_ANNONCE}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${echapper(momentAnnonce(a.le))}</span>${a.titre ? `<b>${echapper(a.titre)}</b>` : ""}<p>${echapper(a.texte)}</p></div><button class="annonce-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><i class="annonce-temps" aria-hidden="true"></i>`;
+  f.innerHTML = `<span class="annonce-pastille" aria-hidden="true">${ICO_ANNONCE}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · ${echapper(momentAnnonce(a.le))}</span>${a.titre ? `<b>${echapper(a.titre)}</b>` : ""}<p>${echapper(a.texte)}</p>${a.image ? `<img class="annonce-img" data-media="${echapper(a.image)}" alt="">` : ""}${a.url ? `<a class="annonce-lien" href="${echapper(a.url)}"${/^https:/.test(a.url) ? ' target="_blank" rel="noopener"' : ""}>${echapper(a.bouton || "Ouvrir")}</a>` : ""}</div><button class="annonce-x" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><i class="annonce-temps" aria-hidden="true"></i>`;
   const fermer = () => { f.classList.add("sort"); setTimeout(() => f.remove(), 250); };
   f.querySelector(".annonce-x").onclick = fermer;
   let t = setTimeout(fermer, 10000), reste = 10000, debut = Date.now();
@@ -992,21 +1015,64 @@ function fenetreAnnonce(a) {
   f.addEventListener("pointerenter", () => { clearTimeout(t); reste -= Date.now() - debut; f.classList.add("pause"); });
   f.addEventListener("pointerleave", () => { debut = Date.now(); t = setTimeout(fermer, Math.max(1500, reste)); f.classList.remove("pause"); });
   document.body.append(f);
+  hydraterMedias(f);
   try { if (window.Reglages?.lire().vibrations !== false && navigator.vibrate && navigator.userActivation?.hasBeenActive) navigator.vibrate(60); } catch {}
 }
-/** Admin : publie une annonce (notif = notification sur les appareils abonnés). Renvoie son id. */
-export async function publierAnnonce({ titre, texte, notif }) {
+/** Admin : publie une annonce. notif = notification sur les appareils abonnés ; popup / accueil = fenêtre et bandeau (true par défaut) ;
+    image = identifiant de medias/ ; url + bouton = lien ; pour = { uids: [...] } ou { cal: "" | id } ; quand = date (ms) d'une publication programmée. Renvoie son id. */
+export async function publierAnnonce({ titre, texte, notif, popup = true, accueil = true, image = "", url = "", bouton = "", pour = null, quand = 0 }) {
   exigerComptes();
   titre = String(titre || "").trim().slice(0, 60); texte = String(texte || "").trim().slice(0, 300);
   if (!texte) throw Object.assign(new Error("Message vide."), { code: "annonce/vide" });
+  if (!notif && !popup && !accueil) throw Object.assign(new Error("Choisir au moins un affichage."), { code: "annonce/aucun" });
   const { F, db } = fb, ref = F.doc(db, "site", "annonces");
   const snap = await F.getDoc(ref), liste = (snap.exists() && snap.data().liste) || {};
   const id = "a" + Date.now().toString(36);
-  liste[id] = { titre, texte, le: Date.now(), notif: !!notif };
-  const garder = Object.entries(liste).sort((a, b) => (b[1].le || 0) - (a[1].le || 0)).slice(0, 50); // 50 dernières (historique)
+  const a = { titre, texte, le: quand > Date.now() + 60000 ? Math.round(quand) : Date.now(), notif: !!notif };
+  if (!popup) a.popup = false;
+  if (!accueil) a.accueil = false;
+  if (/^[A-Za-z0-9]{8,40}$/.test(image)) a.image = image;
+  const u = urlAnnonceSure(url);
+  if (u) { a.url = u; a.bouton = String(bouton || "").trim().slice(0, 24); }
+  const p = pourSur(pour);
+  if (p && (p.cal !== undefined || p.uids.length)) a.pour = p;
+  liste[id] = a;
+  const garder = Object.entries(liste).sort((x, y) => (y[1].le || 0) - (x[1].le || 0)).slice(0, 50); // 50 dernières (historique)
   await F.setDoc(ref, { liste: Object.fromEntries(garder), majLe: F.serverTimestamp() });
   ecrire("annonces", Object.fromEntries(garder));
   return id;
+}
+/** Admin : remet tout de suite une annonce publiée (la minuterie le ferait en moins d'une minute) ; sans effet sur une annonce déjà envoyée ou programmée. */
+export function envoyerAnnonceMaintenant(id) {
+  import(CDN + "firebase-functions.js").then((Fn) => Fn.httpsCallable(Fn.getFunctions(fb.App.getApp(), "europe-west1"), "envoyerAnnonce")({ id })).catch(() => {});
+}
+/** Admin : enregistre l'image d'une annonce (réduite à 1024 px au plus) dans la médiathèque ; renvoie son identifiant. */
+export function imagePourAnnonce(fichier) { return televerserMedia(fichier, { cote: 1024, nom: "Annonce" }); }
+/** Adresse publique d'une image d'annonce (fonction imageNotif), pour l'aperçu des notifications. */
+export const adresseImageAnnonce = (id) => "https://europe-west1-eopourlesnuls.cloudfunctions.net/imageNotif?id=" + encodeURIComponent(id);
+/* Modèles d'annonce (admin seul) : site/modelesNotif = { liste: { <id>: { nom, titre, texte, notif, popup, accueil, url, bouton } } }. */
+export async function lireModelesNotif() {
+  exigerComptes();
+  const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "modelesNotif"));
+  return Object.entries((snap.exists() && snap.data().liste) || {}).map(([id, m]) => ({ id, ...m })).sort((a, b) => String(a.nom).localeCompare(String(b.nom), "fr"));
+}
+export async function enregistrerModeleNotif(m, id) {
+  exigerComptes();
+  const { F, db } = fb, ref = F.doc(db, "site", "modelesNotif");
+  const snap = await F.getDoc(ref), liste = (snap.exists() && snap.data().liste) || {};
+  const cle = id || "m" + Date.now().toString(36);
+  liste[cle] = { nom: String(m.nom || "Modèle").slice(0, 40), titre: String(m.titre || "").slice(0, 60), texte: String(m.texte || "").slice(0, 300), notif: !!m.notif, popup: m.popup !== false, accueil: m.accueil !== false,
+    url: urlAnnonceSure(m.url), bouton: String(m.bouton || "").slice(0, 24) };
+  if (Object.keys(liste).length > 30) throw Object.assign(new Error("30 modèles au plus."), { code: "annonce/modeles" });
+  await F.setDoc(ref, { liste, majLe: F.serverTimestamp() });
+  return cle;
+}
+export async function retirerModeleNotif(id) {
+  exigerComptes();
+  const { F, db } = fb, ref = F.doc(db, "site", "modelesNotif");
+  const snap = await F.getDoc(ref), liste = (snap.exists() && snap.data().liste) || {};
+  delete liste[id];
+  await F.setDoc(ref, { liste, majLe: F.serverTimestamp() });
 }
 /** Admin : supprime une annonce, ou toutes (id omis) : elle disparaît de l'accueil et de l'historique ; une notification déjà reçue
     est retirée du centre de notifications de chaque appareil à sa prochaine ouverture du site (retirerNotifsSupprimees). */
@@ -1015,9 +1081,12 @@ export async function retirerAnnonce(id) {
   const { F, db } = fb, ref = F.doc(db, "site", "annonces");
   const snap = await F.getDoc(ref);
   let liste = (snap.exists() && snap.data().liste) || {};
+  const images = (id ? [liste[id]] : Object.values(liste)).map((a) => a && a.image).filter(Boolean);
   if (id) delete liste[id]; else liste = {};
   await F.setDoc(ref, { liste, majLe: F.serverTimestamp() });
   ecrire("annonces", liste);
+  const encore = new Set(Object.values(liste).map((a) => a && a.image)); // une image reprise par un autre envoi (modèle) reste
+  for (const m of images) if (!encore.has(m)) await supprimerMedia(m);
 }
 const CLE_JETON_GH = "jeton-github";
 export const jetonGithub = () => { try { return localStorage.getItem(CLE_JETON_GH) || ""; } catch { return ""; } };

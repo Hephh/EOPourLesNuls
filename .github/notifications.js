@@ -127,7 +127,7 @@ const pourFin = (liste) => abonnementsValides(liste).filter((n) => n.fin !== fal
 /* ---------- Annonces : site/annonces.liste.<id> = { titre, texte, le, notif, envoi? } ; envoi = { le, nb } écrit ici ---------- */
 async function envoyerAnnonces(envoi) {
   const d = await lireDoc("site/annonces");
-  const attente = Object.entries((d && d.liste) || {}).filter(([, a]) => a && a.notif && !a.envoi && Date.now() - (Number(a.le) || 0) < 2 * 864e5);
+  const attente = Object.entries((d && d.liste) || {}).filter(([, a]) => a && a.notif && !a.envoi && !a.pour && !a.image && !a.url && Number(a.le) <= Date.now() && Date.now() - (Number(a.le) || 0) < 2 * 864e5); // secours : seulement les annonces simples (tout le monde) ; image, lien et destinataires choisis : fonction Firebase
   if (!attente.length) return 0;
   let total = 0;
   for (const [id, a] of attente) {
