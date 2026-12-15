@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=79">
+<link rel="stylesheet" href="style.css?v=80">
 </head>
 <body class="app">
 
@@ -612,32 +612,29 @@ function programmeDuJour(evs) {
 }
 
 function accueilEtudiant(evs) {
-  const dus = questionsDues(), erreurs = questionsRatees(), serie = C.serieJours();
-  const dernier = dernierOutilVisible(), n = dus.length, ne = erreurs.length;
-  const reprendre = !n && !ne && dernier;
-  const reprise = !reprendre && dernier ? repriseCours(dernier) : "";
-  const titre = n ? pluriel(n,"question") + " à revoir" : ne ? "Revoir mes erreurs" : reprendre ? dernier.titre : "Mes cours";
-  const detail = n ? "Environ " + Math.max(1,Math.round(n/2)) + " min" : ne ? pluriel(ne,"question") + " à retravailler" : reprendre ? "Tes révisions sont à jour." : "Choisis une matière pour commencer.";
-  const url = n ? lienRevision("revoir") : ne ? lienRevision("erreurs") : reprendre ? dernier.fichier : "#cours";
+  const dernier = dernierOutilVisible();
+  const favoris = C.favorisLocaux();
+  const raccourcis = outilsVisibles().filter(o => o.id !== dernier?.id && favoris.has(o.id)).slice(0,2);
+  const annees = CAT.annees.filter(a => ouverte(a) && outilsAnnee(a).length);
   return `<header class="jour-entete">
     <h1>${esc(dateDuJour())}</h1>
     <button type="button" data-agenda>${ICONES.calendrier} Calendrier ${esc(nomCal(calId()))}</button>
   </header>
   <div class="jour-ouverture">
-    <section class="jour-revision">
+    <section class="jour-cours">
       <img src="icones/gravure-mini.webp" width="252" height="240" alt="" decoding="async">
-      <div><small>Révisions du jour</small>
-        <h2>${esc(titre)}</h2><p>${esc(detail)}</p>
-        <a class="btn" href="${esc(url)}"${reprendre ? ` data-outil="${esc(dernier.id)}"` : ""}>${n || ne ? ICONE_JOUER + " Commencer" : reprendre ? "Reprendre" : "Voir mes cours"}</a>
+      <div>
+        <h2><a href="#cours">Mes cours ${CHEVRON}</a></h2>
+        <button type="button" class="jour-chercher" aria-haspopup="dialog">${ICONE.loupe} Un outil, une matière…</button>
+        ${annees.length ? `<nav aria-label="Accès par année">${annees.map(a => `<a href="#${esc(a.id)}">${esc(a.nom)}</a>`).join("")}</nav>` : ""}
       </div>
     </section>
     <section class="jour-agenda" aria-label="Prochains événements">${programmeDuJour(evs)}</section>
   </div>
-  <nav class="jour-liens" aria-label="Mes révisions">
-    ${reprise || `<a href="#favoris">${ICONES.livre}<span>Mes favoris</span>${CHEVRON}</a>`}
-    <a href="#revoir">${ICONE_REVOIR}<span>À revoir</span><strong>${n}</strong></a>
-    <a href="#erreurs">${ICONES.liste}<span>Mes erreurs</span><strong>${ne}</strong></a>
-    <a href="#profil">${ICONES.graphique}<span>${serie ? "Série" : "Progression"}</span>${serie ? `<strong>${pluriel(serie,"jour")}</strong>` : CHEVRON}</a>
+  <nav class="jour-liens" aria-label="Accès rapide">
+    ${dernier ? repriseCours(dernier) : ""}
+    ${raccourcis.map(o => `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}">${ICONE.coeur}<span>${esc(o.titre)}</span></a>`).join("")}
+    <a href="#favoris">${raccourcis.length ? "Tous mes favoris" : "Mes favoris"} ${CHEVRON}</a>
   </nav>`;
 }
 
@@ -849,6 +846,8 @@ function dessinerCalendrier() {
   $("#accueil-maint")?.addEventListener("click", formMaintenance);
   brancherBandeau();
   const page = $(".cal-page"), champ = $("#cal-q"), corps = $("#cal-corps");
+  $(".jour-chercher", page).onclick = ouvrirPalette;
+  brancherDernierOutil(page);
   // Actualiser seulement les prochains rendez-vous, sans perdre la recherche.
   clearInterval(dessinerCalendrier.horloge);
   const jourAffiche = C.jourCle();
@@ -1275,6 +1274,7 @@ function vueCours() {
   vue.innerHTML = `<div class="page"><div class="page-corps">
     <header class="page-tete cours-tete"><h1>Mes cours</h1><p class="sub">${nbM ? `${pluriel(nbM, "matière")} et ${pluriel(nbO, "outil")} de révision` : "Les matières s'ajouteront ici au fil des cours."}</p></header>
     ${repriseCours()}
+    <nav class="cours-options" aria-label="Entraînement"><a href="#revoir">${ICONE_REVOIR} À revoir</a><a href="#erreurs">${ICONE_ERREUR} Mes erreurs</a></nav>
     ${cartesAnnees()}
   </div></div>`;
   brancherDernierOutil();
@@ -1422,7 +1422,12 @@ function ouvrirPalette() {
     let sel = 0, vus = [];
     const dessiner = () => {
       const q = sansAccents(champ.value.trim());
-      vus = entrees.filter((e) => !q || sansAccents(e.titre + " " + e.sous).includes(q)).slice(0, 12);
+      const mots = q.split(/\s+/);
+      vus = entrees.filter(e => {
+        if (!q) return true;
+        const texte = sansAccents(e.titre + " " + e.sous);
+        return mots.every(mot => texte.includes(mot));
+      }).slice(0, 12);
       sel = Math.min(sel, Math.max(0, vus.length - 1));
       liste.innerHTML = vus.length ? vus.map((e, i) => `<a class="palette-item${i === sel ? " sel" : ""}" role="option" aria-selected="${i === sel}" href="${esc(e.href)}" data-i="${i}">
         <span class="palette-ico" aria-hidden="true">${e.ico}</span><span class="palette-txt"><b>${esc(e.titre)}</b><small>${esc(e.sous)}</small></span></a>`).join("")
