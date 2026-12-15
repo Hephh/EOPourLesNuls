@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="style.css?v=78">
 </head>
 <body class="app">
 
@@ -2415,7 +2415,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=2";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=3";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -3023,20 +3023,28 @@ function fichePersonne(l, mode) {
     .map(([id, s]) => ({ o: OUTILS.find((x) => x.id === id) || { titre: id, emoji: "📝" }, s }))
     .sort((x, y) => y.s.best / y.s.total - x.s.best / x.s.total);
   const r = reussiteDe(m), cree = enMs(m.creeLe);
-  const tete = `<div class="fiche-tete">${avatar({ nom: l.nom, photo: m.photo, avatar: m.avatar, image: m.image })}
-      <div><h3>${esc(l.nom)}</h3><small>${esc(l.email || "e-mail inconnu")}</small><small>${cree ? `Inscription le ${new Date(cree).toLocaleDateString("fr-FR")}` : "Date d'inscription inconnue"} · ${l.vu ? "vu " + depuis(l.vu) : "jamais connecté"}</small><span class="fiche-badges"><span class="acces-badge acces-${cl}">${esc(lib)}</span>${l.compte?.premium === true ? BADGE_PREMIUM : ""}</span></div></div>`;
-  const stats = `<div class="stat-tuiles petites">
-      <div class="stat-tuile"><b>${scores.length}</b><span>QCM</span></div>
-      <div class="stat-tuile"><b>${r < 0 ? "—" : Math.round(r * 100) + " %"}</b><span>réussite</span></div>
-      <div class="stat-tuile"><b>${C.serieJours(a)}</b><span>jours de suite</span></div>
-      <div class="stat-tuile"><b>${Array.isArray(m.favoris) ? m.favoris.length : 0}</b><span>favoris</span></div>
+  const tete = `<header class="fiche-tete">${avatar({ nom: l.nom, photo: m.photo, avatar: m.avatar, image: m.image })}
+      <div><h3 id="membre-nom">${esc(l.nom)}</h3><small>${esc(l.email || "e-mail inconnu")}</small><small>${cree ? `Inscription le ${new Date(cree).toLocaleDateString("fr-FR")}` : "Date d'inscription inconnue"} · ${l.vu ? "vu " + depuis(l.vu) : "jamais connecté"}</small><span class="fiche-badges"><span class="acces-badge acces-${cl}">${esc(lib)}</span>${l.compte?.premium === true ? BADGE_PREMIUM : ""}</span></div>${aLaCorbeille(l) ? "" : '<button class="mb-x" type="button" aria-label="Fermer" data-fermer autofocus>×</button>'}</header>`;
+  const valeurs = jours.map(j => Number(a[C.jourCle(j)]) || 0);
+  const parties = valeurs.reduce((total, n) => total + n, 0);
+  const stats = `<section class="mb-bilan" aria-label="Progression">
+    <div class="mb-chiffres">
+      <div><b>${scores.length}</b> QCM</div>
+      <div><b>${r < 0 ? "—" : Math.round(r * 100) + " %"}</b> Réussite</div>
+      <div><b>${C.serieJours(a)} j</b> Série</div>
+      <div><b>${Array.isArray(m.favoris) ? m.favoris.length : 0}</b> Favoris</div>
     </div>
-    <p class="sub fiche-sous">Parties sur 14 jours</p>
-    ${barresJours(jours.map((x) => Number(a[C.jourCle(x)]) || 0), jours, "parties")}
-    ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
+    <h4>14 derniers jours <span>${pluriel(parties, "partie")}</span></h4>
+    ${parties ? barresJours(valeurs, jours, "parties") : '<p class="mb-vide">Aucune partie sur cette période.</p>'}
+    <h4>Meilleurs scores <span>${scores.length}</span></h4>
+    ${scores.length ? `<div class="mb-scores" tabindex="0" role="region" aria-label="Meilleurs scores">${scores.map(({o,s}) => {
+      const taux = Math.round(s.best * 100 / s.total);
+      return `<div><span>${esc(o.titre)}</span><meter min="0" max="100" value="${taux}" aria-label="Réussite"></meter><b>${s.best}/${s.total}</b></div>`;
+    }).join("")}</div>` : '<p class="mb-vide">Aucun score enregistré.</p>'}
+  </section>`;
   const hist = () => historiqueMembre({ uid: l.uid, nom: l.nom });
-  if (l.admin) return ouvrirModal(`${tete}${stats}<p class="sub">Compte d'administration.</p>
-    <div class="modal-btns fiche-pied"><button class="btn" type="button" data-notif>Notifier</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => { $("[data-hist]", f).onclick = hist; $("[data-notif]", f).onclick = () => formNotif(l); });
+  if (l.admin) return ouvrirModal(`<article class="mb mb-admin">${tete}${stats}<p class="sub">Compte d'administration.</p>
+    <div class="modal-btns fiche-pied"><button class="btn" type="button" data-notif>Notifier</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div></article>`, (f) => { $("[data-hist]", f).onclick = hist; $("[data-notif]", f).onclick = () => formNotif(l); });
   if (aLaCorbeille(l)) return ouvrirModal(`${tete}
     <p class="sub">Progression, favoris et profil effacés ; accès bloqué. « Rendre l'accès » laisse la personne revenir avec le même identifiant, en repartant de zéro. Sa connexion reste visible dans la console Firebase (Authentication).</p>
     <div class="modal-btns"><button class="btn btn-primary" type="button" data-rendre>Rendre l'accès</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => {
@@ -3048,23 +3056,43 @@ function fichePersonne(l, mode) {
     };
   });
   const c = l.compte || {}, suspendu = c.statut === "suspendu", enAttente = cl === "attente", premium = c.premium === true;
-  ouvrirModal(`${tete}${stats}
-    <form id="f-acces" class="fiche-acces" novalidate>
-      <p class="sub fiche-sous">Accès</p>
-      ${champDuree(c.expire)}
-      <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Par défaut")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
-      <button class="ligne" type="button" role="switch" id="cpt-premium" aria-checked="${premium}"><span class="ligne-txt"><b>Membre Premium</b><small>Vidéos de l'école et contenus Premium</small></span><span class="interrupteur"></span></button>
-      <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Données gardées</small></span><span class="interrupteur"></span></button>
-      <label class="champ-lab" for="cpt-note">Note (visible par l'admin seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
+  ouvrirModal(`<article class="mb" aria-labelledby="membre-nom">
+    ${tete}
+    <nav class="mb-choix" aria-label="Fiche du membre">
+      <button type="button" data-volet="bilan" aria-pressed="${!enAttente}">Progression</button>
+      <button type="button" data-volet="acces" aria-pressed="${enAttente}">Gestion du compte</button>
+    </nav>
+    <div class="mb-grille" data-vue-membre="${enAttente ? "acces" : "bilan"}">
+      <div class="mb-gauche">${stats}
       <div class="fiche-actions" role="group" aria-label="Actions sur ce compte">
         <button class="btn fiche-act" type="button" id="cpt-notif">${ICO.cloche}<span>Notifier</span></button>
         <button class="btn fiche-act" type="button" id="cpt-hist">${ICO.horloge}<span>Historique</span></button>
         <button class="btn fiche-act" type="button" id="cpt-obs">${ICO.oeil}<span>Observer</span></button>
         ${l.email ? `<button class="btn fiche-act" type="button" id="cpt-mdp">${ICO.cle}<span>Mot de passe</span></button>` : ""}
-        <button class="btn fiche-act fiche-suppr" type="button" id="cpt-suppr">${ICO.poubelle}<span>Supprimer le compte</span></button>
       </div>
-      <div class="modal-btns fiche-pied"><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer"}</button><button class="btn" type="button" data-fermer>Fermer</button></div>
-    </form>`, (f) => {
+      </div>
+      <form id="f-acces" class="fiche-acces" novalidate>
+      <h4>Accès au site</h4>
+      ${champDuree(c.expire)}
+      <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Par défaut")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
+      <button class="ligne" type="button" role="switch" id="cpt-premium" aria-checked="${premium}"><span class="ligne-txt"><b>Membre Premium</b><small>Vidéos de l'école et contenus Premium</small></span><span class="interrupteur"></span></button>
+      <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>La progression sera conservée</small></span><span class="interrupteur"></span></button>
+      <label class="champ-lab" for="cpt-note">Note privée de l’admin</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
+      </form>
+    </div>
+    <footer class="mb-pied">
+        <button class="btn fiche-act fiche-suppr" type="button" id="cpt-suppr">${ICO.poubelle}<span>Supprimer le compte</span></button>
+      <button class="btn" type="button" data-fermer>Fermer</button>
+      <button class="btn btn-primary" type="submit" form="f-acces">${enAttente ? "Valider l'accès" : "Enregistrer"}</button>
+    </footer>
+  </article>`, (f) => {
+    const grille = $(".mb-grille", f);
+    const onglets = f.querySelectorAll("[data-volet]");
+    onglets.forEach(b => b.onclick = () => {
+      grille.dataset.vueMembre = b.dataset.volet;
+      onglets.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+      grille.scrollTop = 0;
+    });
     const duree = brancherDuree(f), susp = $("#cpt-susp", f), prem = $("#cpt-premium", f);
     $("#cpt-contenus", f).onclick = () => (mode === "invitation" && !l.compte ? toast("Compte en attente : valider d'abord son accès") : contenusCompte(l));
     susp.onclick = () => susp.setAttribute("aria-checked", String(susp.getAttribute("aria-checked") !== "true"));
@@ -3221,13 +3249,15 @@ function resteUneCategorie(o, etat = () => "") {
 function creerCompteModal() {
   ouvrirModal(`<h3>Créer un compte</h3><p>La personne se connectera avec cette adresse et ce mot de passe, puis pourra le changer (« Mot de passe oublié ? »).</p>
     <form id="f-creer" novalidate>
+      <div class="nv-col">
       <label class="champ-lab" for="nv-nom">Prénom et nom</label><input class="champ" id="nv-nom" maxlength="40" autocomplete="off" required>
       <label class="champ-lab" for="nv-email">Adresse e-mail</label><input class="champ" id="nv-email" type="email" inputmode="email" autocomplete="off" placeholder="nom@exemple.fr" required>
       <span class="champ-lab-ligne"><label class="champ-lab" for="nv-mdp">Mot de passe</label><button class="lien" type="button" id="nv-gen">Générer</button></span>
       <input class="champ" id="nv-mdp" autocomplete="new-password" spellcheck="false" value="${motDePasseAuHasard()}">
+      </div><div class="nv-col">
       ${champDuree(null)}
       <label class="champ-lab" for="nv-note">Note (visible par vous seul)</label><input class="champ" id="nv-note" maxlength="120" placeholder="Ex. stagiaire, essai d'une semaine…">
-      <p class="erreur" id="nv-err" role="alert" hidden></p>
+      </div><p class="erreur" id="nv-err" role="alert" hidden></p>
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Créer le compte</button><button class="btn" type="button" data-fermer>Annuler</button></div>
     </form>`, (m) => {
     const duree = brancherDuree(m), err = (t) => { const p = $("#nv-err", m); p.textContent = t; p.hidden = !t; };
