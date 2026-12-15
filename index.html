@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=80">
+<link rel="stylesheet" href="style.css?v=81">
 </head>
 <body class="app">
 
@@ -601,12 +601,14 @@ function programmeDuJour(evs) {
   const examen = prochains.find(e => e !== premier && typeEv(e).examen);
   const second = examen || prochains.find(e => e !== premier);
   const ligne = (e, lib) => {
-    const date = e.date === auj ? "Aujourd’hui" : e.date === decaler(auj,1) ? "Demain" : fmtDate(e.date,{weekday:"short",day:"numeric",month:"short"});
+    const jour = fmtDate(e.date,{day:"numeric"}), mois = fmtDate(e.date,{month:"short"});
+    const date = e.date === auj ? "Aujourd’hui" : e.date === decaler(auj,1) ? "Demain" : majuscule(fmtDate(e.date,{weekday:"long"}));
     return `<button class="jour-rdv" type="button" data-ev="${esc(e.id)}">
+      <time datetime="${esc(e.date)}"><b>${esc(jour)}</b>${esc(mois)}</time>
       <span class="jour-info"><small>${lib} ${badgeEv(e)}</small><b>${esc(nomEv(e))}</b>
-      <span>${esc([date, horaire(e), e.salle].filter(Boolean).join(" · "))}</span></span>${CHEVRON}</button>`;
+      <span>${esc([date, horaire(e), e.salle?.replace(/ /g, "\u00a0")].filter(Boolean).join(" · "))}</span></span>${CHEVRON}</button>`;
   };
-  if (!premier) return `<div class="jour-libre"><b>Aucun événement à venir</b><span>Calendrier ${esc(nomCal(calId()))}</span><button class="lien" type="button" data-agenda>Consulter le calendrier</button></div>`;
+  if (!premier) return `<div class="jour-libre"><b>Aucun événement à venir</b><span>Les prochains cours et examens apparaîtront ici.</span></div>`;
   return ligne(premier, actuel ? "En cours" : typeEv(premier).examen ? "Prochain examen" : "À venir") +
     (second ? ligne(second, examen ? "Prochain examen" : "Ensuite") : "");
 }
@@ -616,30 +618,39 @@ function accueilEtudiant(evs) {
   const favoris = C.favorisLocaux();
   const raccourcis = outilsVisibles().filter(o => o.id !== dernier?.id && favoris.has(o.id)).slice(0,2);
   const annees = CAT.annees.filter(a => ouverte(a) && outilsAnnee(a).length);
+  const raccourci = (o, recent) => {
+    const p = place(o), an = anneeDe(p.annee);
+    const contexte = [recent && "Dernier outil", an?.nom, p.matiere?.nom !== o.titre && p.matiere?.nom].filter(Boolean).join(" · ");
+    return `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}">
+      ${recent ? ICO.horloge : ICONE.coeur}
+      <span><b>${esc(o.titre)}</b><small>${esc(contexte)}</small></span>${CHEVRON}</a>`;
+  };
   return `<header class="jour-entete">
     <h1>${esc(dateDuJour())}</h1>
-    <button type="button" data-agenda>${ICONES.calendrier} Calendrier ${esc(nomCal(calId()))}</button>
+    <button class="jour-chercher" type="button" aria-haspopup="dialog">${ICONE.loupe} Chercher un cours ou un outil</button>
   </header>
   <div class="jour-ouverture">
     <section class="jour-cours">
-      <img src="icones/gravure-mini.webp" width="252" height="240" alt="" decoding="async">
-      <div>
-        <h2><a href="#cours">Mes cours ${CHEVRON}</a></h2>
-        <button type="button" class="jour-chercher" aria-haspopup="dialog">${ICONE.loupe} Un outil, une matière…</button>
-        ${annees.length ? `<nav aria-label="Accès par année">${annees.map(a => `<a href="#${esc(a.id)}">${esc(a.nom)}</a>`).join("")}</nav>` : ""}
+      <div class="jour-rubrique"><h2><a href="#cours">Mes cours ${CHEVRON}</a></h2>
+        <a href="#favoris">Mes favoris</a>
       </div>
+      <nav class="jour-liens" aria-label="Accès rapide">
+        ${dernier ? raccourci(dernier,true) : ""}
+        ${raccourcis.map(o => raccourci(o,false)).join("")}
+        ${!dernier && !raccourcis.length ? `<a href="#cours">${ICONES.livre}<span><b>Parcourir les matières</b><small>Accéder aux fiches, QCM et outils</small></span>${CHEVRON}</a>` : ""}
+      </nav>
+      ${annees.length ? `<nav class="jour-annees" aria-label="Accès par année">${annees.map(a => `<a href="#${esc(a.id)}">${esc(a.nom)} ${CHEVRON}</a>`).join("")}</nav>` : ""}
     </section>
-    <section class="jour-agenda" aria-label="Prochains événements">${programmeDuJour(evs)}</section>
-  </div>
-  <nav class="jour-liens" aria-label="Accès rapide">
-    ${dernier ? repriseCours(dernier) : ""}
-    ${raccourcis.map(o => `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}">${ICONE.coeur}<span>${esc(o.titre)}</span></a>`).join("")}
-    <a href="#favoris">${raccourcis.length ? "Tous mes favoris" : "Mes favoris"} ${CHEVRON}</a>
-  </nav>`;
+    <section>
+      <div class="jour-rubrique"><h2>À l’agenda</h2><button type="button" data-agenda>Calendrier ${esc(nomCal(calId()))} ↓</button></div>
+      <div class="jour-agenda">${programmeDuJour(evs)}</div>
+    </section>
+  </div>`;
 }
 
 function enteteAgenda(mois) {
   return `<div class="jour-titre" tabindex="-1"><h2>Emploi du temps</h2>
+    <button class="jour-filtrer" type="button" aria-controls="cal-recherche" aria-expanded="${!!CAL.q || !!CAL.f.size}">${ICONE.loupe} Recherche et filtres</button>
     ${jeSuisAdmin ? `<div class="jour-admin"><button class="btn btn-sm" type="button" data-ajout-jour data-ajout="${mois ? CAL.choisi : C.jourCle()}">${ICO_PLUS}<span>Ajouter<span class="cal-long"> un événement</span></span></button>
       <button class="btn btn-sm doux" type="button" data-import>${ICO_AGENDA}<span>Importer<span class="cal-long"> un emploi du temps</span></span></button>
       <button class="btn btn-sm doux" type="button" data-calendriers>${ICONES.calendrier}<span><span class="cal-long">Calendriers · </span>${esc(nomCal(CAL.cal))}</span></button></div>` : ""}
@@ -833,7 +844,7 @@ function dessinerCalendrier() {
     ${enteteAgenda(mois)}
     <section class="carte cal" aria-label="Calendrier">
       <div class="cal-barre" id="cal-barre"></div>
-      <div class="cal-cherche" role="search">
+      <div class="cal-cherche" id="cal-recherche" role="search"${CAL.q || CAL.f.size ? "" : " hidden"}>
         <label class="cal-champ">${ICONE.loupe}<input id="cal-q" type="search" placeholder="Matière, enseignant, salle, CC…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher dans le calendrier" value="${esc(CAL.q)}"><kbd class="cal-kbd" aria-hidden="true">/</kbd></label>
         <div class="cal-filtres" id="cal-filtres" role="group" aria-label="Filtres"></div>
       </div>
@@ -846,8 +857,14 @@ function dessinerCalendrier() {
   $("#accueil-maint")?.addEventListener("click", formMaintenance);
   brancherBandeau();
   const page = $(".cal-page"), champ = $("#cal-q"), corps = $("#cal-corps");
-  $(".jour-chercher", page).onclick = ouvrirPalette;
+  $(".jour-chercher", page).onclick = () => matchMedia("(min-width:1000px)").matches ? ouvrirPaletteAvecLexique() : ouvrirPalette();
   brancherDernierOutil(page);
+  const filtres = $(".jour-filtrer", page), rechercheCal = $("#cal-recherche", page);
+  filtres.onclick = () => {
+    rechercheCal.hidden = !rechercheCal.hidden;
+    filtres.setAttribute("aria-expanded", String(!rechercheCal.hidden));
+    if (!rechercheCal.hidden) champ.focus();
+  };
   // Actualiser seulement les prochains rendez-vous, sans perdre la recherche.
   clearInterval(dessinerCalendrier.horloge);
   const jourAffiche = C.jourCle();
@@ -937,7 +954,7 @@ function dessinerCorps(n) {
 document.addEventListener("keydown", (ev) => {
   if (!$("#cal-corps") || document.querySelector("dialog[open]") || ev.ctrlKey || ev.metaKey || ev.altKey) return;
   if (ev.target.closest?.("input, textarea, select, [contenteditable]")) return;
-  if (ev.key === "/") { ev.preventDefault(); $("#cal-q")?.focus(); }
+  if (ev.key === "/") { ev.preventDefault(); if ($("#cal-recherche")?.hidden) $(".jour-filtrer")?.click(); $("#cal-q")?.focus(); }
   else if ((ev.key === "ArrowLeft" || ev.key === "ArrowRight") && !CAL.q.trim()) naviguerCal(ev.key === "ArrowLeft" ? -1 : 1);
   else if (ev.key === "t" && !CAL.q.trim()) naviguerCal(0);
 });
