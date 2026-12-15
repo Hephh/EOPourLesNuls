@@ -2415,7 +2415,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=3";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=4";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -2719,49 +2719,61 @@ function sectionSite(z, d) {
   const sansAcces = lignes.filter((l) => !l.compte && !l.admin);
   const moi = C.utilisateur(), viaEmail = moi && moi.email && !C.compteViaGoogle();
   const maint = C.etatMaintenance();
-  const ligneLien = (attr, ico, titre, sous, fin = "") => `<button class="ligne" type="button" ${attr}><span class="ligne-ico" aria-hidden="true">${ico}</span><span class="ligne-txt"><b>${titre}</b><small>${sous}</small></span>${fin}<span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`;
+  const ligneLien = (attr, ico, titre, sous) => `<button class="ligne" type="button" ${attr}><span class="ligne-ico" aria-hidden="true">${ico}</span><span class="ligne-txt"><b>${titre}</b><small>${sous}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`;
+  const invitation = mode === "invitation";
+  const attente = sansAcces.length;
+  const groupe = (titre, contenu) => `<section class="site-bloc"><h2>${titre}</h2><div class="groupe">${contenu}</div></section>`;
   z.innerHTML = `
-    <h2>Annonces</h2>
-    <div class="groupe">
-      ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Publier une annonce", "Notification, pop-up, bandeau")}
-      ${ligneLien('data-acte="annonces-hist"', ICONES.liste, "Historique des annonces", "Envois et suppression")}
+    <div class="site-etat${maint ? " site-ferme" : ""}">
+      <div><strong>${maint ? "Maintenance active" : "Maintenance désactivée"}</strong>
+      <small>${C.BETA ? "Sur la bêta, les réglages d’accès et les annonces s’appliquent aussi au site public." : maint ? "Accès limité aux personnes autorisées." : "Les membres peuvent accéder au site selon leurs droits."}</small></div>
+      <button type="button" class="btn" data-acte="maintenance">${ICONE_MAINT} Gérer la maintenance</button>
     </div>
-    <h2>Accès au site</h2>
-    <div class="groupe">
-      ${mode ? `<div class="ligne colonne adm-acces">
-        <div class="segmente" role="group" aria-label="Qui peut entrer"><button type="button" data-mode="libre" aria-pressed="${mode === "libre"}">Inscription libre</button><button type="button" data-mode="invitation" aria-pressed="${mode === "invitation"}">Sur invitation</button></div>
-      </div>` : `<div class="ligne"><span class="ligne-txt"><small class="erreur">Mode d'accès illisible pour l'instant.</small></span></div>`}
-      ${ligneLien('data-acte="maintenance"', ICONE_MAINT, "Maintenance", maint ? "Écran de maintenance affiché" : "Désactivée", maint ? `<span class="acces-badge acces-suspendu">Active</span>` : "")}
-      ${ligneLien('data-acte="alerte"', ICONES.mail, "Alerte e-mail", "À chaque nouvelle inscription")}
-      ${sansAcces.length ? ligneLien('data-acte="valider"', ICONES.badge, `Valider ${pluriel(sansAcces.length, "compte")} sans accès défini`, "Accès permanent") : ""}
+    <div class="site-col">
+      ${groupe("Inscriptions", `
+        ${mode ? `<div class="site-mode">
+          <div class="segmente" role="group" aria-label="Mode d’inscription">
+            <button type="button" data-mode="libre" aria-pressed="${!invitation}">Inscription libre</button>
+            <button type="button" data-mode="invitation" aria-pressed="${invitation}">Sur invitation</button>
+          </div>
+          ${attente ? `<div class="site-attente">
+            <div><strong>${pluriel(attente,"compte")} ${invitation ? "en attente" : "sans accès défini"}</strong>
+              ${invitation ? '<button type="button" data-acte="examiner" class="lien">Examiner</button>' : ""}
+            </div>
+            <button type="button" data-acte="valider" class="btn">${attente === 1 ? "Accorder un accès permanent" : "Accorder à tous un accès permanent"}</button>
+          </div>` : `<small>${invitation ? "Aucune inscription en attente." : "Tous les comptes ont un accès défini."}</small>`}
+        </div>` : '<div class="ligne erreur">Lecture des comptes impossible. Actualise les données.</div>'}
+        ${ligneLien('data-acte="alerte"', ICONES.mail, "Alertes par e-mail", "Prévenir à chaque inscription")}
+      `)}
+      ${groupe("Annonces", `
+        ${ligneLien('data-acte="annonces"', ICONES.megaphone, "Créer une annonce", "Envoyer maintenant ou programmer un envoi")}
+        ${ligneLien('data-acte="annonces-hist"', ICONES.liste, "Historique des annonces", "Vérifier les envois ou annuler une programmation")}
+      `)}
+      ${viaEmail ? groupe("Mon compte", ligneLien('data-acte="mon-mdp"', ICO.cle, "Changer mon mot de passe", esc(moi.email))) : ""}
     </div>
-    <h2>Mises en ligne</h2>
-    <div class="groupe">
-      ${ligneLien('data-acte="journal"', ICONES.liste, "Journal des modifications", "Nouveautés et corrections")}
-      ${C.BETA ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Nouvel onglet</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
-      ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Dernier envoi, mise en ligne")}
-      ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des mises en ligne", "Revenir à une version précédente")}
-    </div>
-    <h2>Sauvegarde de l'organisation</h2>
-    <div class="groupe">
-      ${ligneLien('data-adm="sauver" data-id=""', ICO.telecharger, "Télécharger l'organisation", "Fichier .json")}
-      ${ligneLien('data-adm="restaurer" data-id=""', ICO.envoyer, "Restaurer une sauvegarde", "Remplace l'organisation actuelle")}
-    </div>
-    ${viaEmail ? `<h2>Mon compte</h2><div class="groupe">${ligneLien('data-acte="mon-mdp"', ICO.crayon, "Changer mon mot de passe", esc(moi.email))}</div>` : ""}`;
-  for (const titre of z.querySelectorAll("h2")) {
-    const groupe = titre.nextElementSibling, section = document.createElement("section");
-    titre.before(section);
-    section.append(titre, groupe);
-  }
+    <div class="site-col">
+      ${groupe("Versions du site", `
+        ${C.BETA ? `<a class="ligne" href="https://eopourlesnuls.web.app/" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICO_EXTERNE}</span><span class="ligne-txt"><b>Ouvrir le site public</b><small>Comparer avec la version bêta</small></span></a>` : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la bêta</b><small>Tester les changements dans un nouvel onglet</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
+        ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la bêta", "Examiner les changements avant publication")}
+        ${ligneLien('data-acte="journal"', ICONES.liste, "Journal des modifications", "Nouveautés et corrections")}
+        ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des versions", "Consulter ou rétablir une version précédente")}
+      `)}
+      ${groupe("Sauvegarde du catalogue", `
+        ${ligneLien('data-adm="sauver" data-id=""', ICO.telecharger, "Télécharger l’organisation", pluriel(CAT.annees.length,"année") + " · " + pluriel(CAT.matieres.length,"matière") + " · Fichier JSON")}
+        ${ligneLien('data-adm="restaurer" data-id=""', ICO.envoyer, "Restaurer depuis un fichier", "Remplace l’organisation actuelle du catalogue")}
+      `)}
+    </div>`;
+  $('[data-acte="examiner"]', z)?.addEventListener("click", () => allerAdmin("personnes", "attente"));
   z.querySelectorAll("[data-adm]").forEach((x) => (x.onclick = () => actionAdmin(x.dataset.adm, x.dataset.id)));
   z.querySelectorAll("[data-mode]").forEach((x) => (x.onclick = () => {
     if (x.dataset.mode === mode) return;
     const vers = x.dataset.mode;
     const faire = async () => { try { await C.definirModeAcces(vers); toast(vers === "invitation" ? "Site sur invitation" : "Inscription libre"); } catch (e) { toast(C.messageErreur(e) || "Enregistrement impossible"); } rafraichirAdmin(); };
-    if (vers === "invitation" && sansAcces.length) confirmer("Passer sur invitation ?", `${pluriel(sansAcces.length, "compte")} sans accès défini ne pourront plus entrer (ils apparaîtront « en attente »). Il est possible de les valider tous d'abord.`, "Passer sur invitation", faire);
-    else faire();
+    if (vers === "invitation" && sansAcces.length) confirmer("Passer sur invitation ?", `En passant sur invitation, tu bloques l’accès de ${pluriel(sansAcces.length, "compte")} sans autorisation permanente ou temporaire.`, "Passer sur invitation", faire);
+    else if (vers === "libre") confirmer("Ouvrir les inscriptions ?", "Les nouveaux inscrits et les comptes en attente pourront accéder au site sans validation individuelle.", "Ouvrir les inscriptions", faire);
+    else confirmer("Passer sur invitation ?", "Les nouveaux inscrits devront attendre ta validation pour entrer.", "Passer sur invitation", faire);
   }));
-  $('[data-acte="valider"]', z)?.addEventListener("click", () => confirmer(`Valider ${pluriel(sansAcces.length, "compte")} ?`, "Ils reçoivent un accès permanent ; chacun peut ensuite être suspendu ou limité.", "Valider", async () => {
+  $('[data-acte="valider"]', z)?.addEventListener("click", () => confirmer(`Valider ${pluriel(sansAcces.length, "compte")} ?`, "L’accès permanent sera accordé à chaque compte de cette sélection. Tu pourras ensuite le limiter individuellement.", "Valider", async () => {
     try { for (const l of sansAcces) await C.majAcces(l.uid, { statut: "actif", expire: null, email: l.email, nom: l.nom }); toast("Comptes validés"); }
     catch (e) { toast(C.messageErreur(e) || "Validation interrompue"); }
     rafraichirAdmin();
