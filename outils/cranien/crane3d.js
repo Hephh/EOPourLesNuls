@@ -866,7 +866,27 @@ export async function creerCrane(hote, opts = {}) {
   /* ----- boucle de rendu (à la demande) ----- */
   let attente = 0, camBouge = false, anim0 = 0, tAnim = 0;
   const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.anim === "off";
-  function demander(cam) { camBouge = camBouge || !!cam; if (!attente) attente = requestAnimationFrame(image); }
+  // Le même crâne est déplacé d'une fiche à l'autre. Conserver la phase
+  // de lecture quand son cadre quitte l'écran ou que l'onglet est masqué.
+  let cadreVisible = true;
+  function demander(cam) {
+    camBouge = camBouge || !!cam;
+    if (cadreVisible && !document.hidden && !attente) attente = requestAnimationFrame(image);
+  }
+  function actualiserVisibilite() {
+    if (cadreVisible && !document.hidden) { demander(true); return; }
+    if (attente) cancelAnimationFrame(attente);
+    attente = 0;
+    anim0 = G.t0 = 0;
+  }
+  if ("IntersectionObserver" in window) {
+    const visibilite = new IntersectionObserver((entrees) => {
+      cadreVisible = entrees[entrees.length - 1].isIntersecting;
+      actualiserVisibilite();
+    });
+    visibilite.observe(el);
+  }
+  document.addEventListener("visibilitychange", actualiserVisibilite);
   function image(t) {
     attente = 0;
     if (E.anim) {

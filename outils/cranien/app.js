@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=9", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=10", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");

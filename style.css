@@ -1073,7 +1073,8 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; backg
 
 /* Marque */
 .marque { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-.marque-eo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font: 700 14px/1 var(--titre); }
+.marque-eo { flex: none; width: 38px; height: 38px; }
+.marque-eo + .marque-nom { margin-inline-start: -8px; }
 .marque-nom { font: 700 17px/1 var(--titre); white-space: nowrap; }
 
 /* Téléphone : barre du haut + barre du bas */
@@ -1082,7 +1083,8 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; backg
   box-shadow: 0 1px 0 var(--line-2), 0 6px 18px rgba(15, 20, 30, .04); }
 .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--grad); opacity: .55; }
 html[data-observation] .topbar::after { background: var(--ko); opacity: 1; }
-.topbar .marque-eo { width: 34px; height: 34px; border-radius: 11px; background: var(--grad); color: #fff; box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 35%, transparent); }
+.topbar .marque { min-height: 44px; }
+.topbar .marque-eo { filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--accent) 20%, transparent)); }
 .topbar .marque-nom { font-size: 18px; letter-spacing: -.01em; }
 .topbar .icon-btn { border-radius: 14px; background: var(--bg-2); color: var(--text); }
 .topbar .icon-btn:active { background: var(--line); }
@@ -1501,6 +1503,23 @@ body.porte .tabbar, body.porte #ouvrir-recherche, body.porte .pied a { display: 
 .porte-intro h1 { margin: 0 0 12px; font-size: clamp(1.7rem, 4.6vw, 2.4rem); line-height: 1.1; }
 .porte-intro > p { margin: 0 0 22px; max-width: 46ch; color: var(--muted); font-size: 16px; line-height: 1.55; }
 .porte-page .connexion { max-width: 400px; width: 100%; margin: 0 auto; background: var(--surface); box-shadow: var(--ombre); }
+.connexion form > label { text-align: left; }
+.connexion .lien { min-height: 44px; }
+.connexion .champ::placeholder { color: var(--muted); opacity: 1; }
+.connexion .champ-lab-ligne { flex-wrap: wrap; }
+.cal-page .cours-reprise { border-inline-start: 4px solid var(--accent); }
+@media (max-width: 999px) {
+  .porte-intro .marque { display: none; }
+}
+@media (max-width: 860px) {
+  .porte-page { max-width: 432px; margin-inline: auto; gap: 16px; }
+  .porte-intro .hero-points, .porte-page .connexion-aide { display: none; }
+  .porte-intro h1 { font-size: 1.55rem; margin-bottom: 6px; letter-spacing: -.035em; }
+  .porte-intro > p { font-size: .9rem; margin: 0; text-wrap: balance; }
+  .porte-page .connexion h2 { margin-bottom: 16px; }
+  .porte-page .connexion .sep { margin: 12px 0; }
+  .porte-page .connexion .bascule { padding-top: 6px; margin-top: 12px; }
+}
 
 /* Version 20 : Admin ▸ Comptes */
 .adm-acces { gap: 8px; align-items: stretch; }

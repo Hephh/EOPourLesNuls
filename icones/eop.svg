@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>EOP</title>
+  <defs>
+    <linearGradient id="fond" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#118e9a"/>
+      <stop offset=".45" stop-color="#4944db"/>
+      <stop offset="1" stop-color="#8837cc"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="33" fill="url(#fond)"/>
+  <g fill="#fff" fill-rule="evenodd">
+    <path d="M12 41H40V50H22V59H37V68H22V78H40V87H12Z"/>
+    <path d="M62 40C87 40 87 88 62 88S37 40 62 40ZM62 50C51 50 51 78 62 78S73 50 62 50Z"/>
+    <path d="M85 41H101C124 41 124 73 101 73H95V87H85ZM95 50V64H101C110 64 110 50 101 50Z"/>
+  </g>
+  <path d="M47 97Q62 103 77 97" fill="none" stroke="#90f4e3" stroke-width="5" stroke-linecap="round"/>
+</svg>

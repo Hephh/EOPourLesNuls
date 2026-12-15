@@ -8,22 +8,22 @@
 <meta name="theme-color" content="#ffffff">
 <script src="reglages.js?v=40"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icones/icone-192.png">
-<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<link rel="icon" href="icones/icone-192.png?v=2">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=73">
+<link rel="stylesheet" href="style.css?v=74">
 </head>
 <body class="app">
 
 <header class="topbar">
-  <a class="marque" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span><span class="marque-premium">Premium</span></a>
+  <a class="marque" href="#accueil" aria-label="EOPourLesNuls, aujourd'hui"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span><span class="marque-premium">Premium</span></a>
   <button class="icon-btn" id="ouvrir-recherche" type="button" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </header>
 
 <nav class="tabbar" aria-label="Navigation principale">
-  <a class="marque marque-side" href="#accueil" aria-label="EOPour les nuls, aujourd'hui"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span><span class="marque-premium">Premium</span></a>
+  <a class="marque marque-side" href="#accueil" aria-label="EOPourLesNuls, aujourd'hui"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span><span class="marque-premium">Premium</span></a>
   <button class="recherche-k" id="recherche-k" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Rechercher…</span><kbd>Ctrl K</kbd></button>
   <a class="tab" href="#accueil" data-vue="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tab-label">Aujourd'hui</span></a>
   <a class="tab tab-ordi" href="#revoir" data-vue="revoir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="tab-label">À revoir</span><span class="tab-compte" id="compte-revoir" hidden></span></a>
@@ -38,7 +38,7 @@
 
 <main id="vue" class="vue"></main>
 <footer class="pied" aria-label="Pied de page">
-  <span class="pied-marque">EOPour les nuls</span>
+  <span class="pied-marque">EOPourLesNuls</span>
   <span>Révision en ostéopathie, de la P1 à la P5</span>
   <a href="#a-propos">À propos</a>
   <a href="#reglages">Réglages</a>
@@ -49,7 +49,6 @@
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
 import * as C from "./compte.js?v=85";
-import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
 
@@ -793,6 +792,7 @@ function dessinerCalendrier() {
     ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
     ${bandeauAnnonce()}
     ${heroCalendrier(evs, mois)}
+    ${repriseCours()}
     <section class="carte cal" aria-label="Calendrier">
       <div class="cal-barre" id="cal-barre"></div>
       <div class="cal-cherche" role="search">
@@ -1041,7 +1041,16 @@ function formImportCal() {
       const fi = f.fichier.files[0];
       fichier = [];
       if (fi) {
-        try { fichier = lireIcs(await fi.text()); } catch { fichier = []; }
+        b.disabled = true;
+        try {
+          const [{ lireIcs }, texte] = await Promise.all([import("./calendrier-ics.js?v=1"), fi.text()]);
+          if (f.fichier.files[0] !== fi) return;
+          fichier = lireIcs(texte);
+        } catch {
+          if (f.fichier.files[0] !== fi) return;
+          err.textContent = "Lecture impossible. Vérifiez la connexion et le fichier, puis réessayez.";
+          err.hidden = false; bilan.innerHTML = ""; return;
+        }
         if (!fichier.length) { err.textContent = "Aucun événement lisible dans ce fichier."; err.hidden = false; bilan.innerHTML = ""; b.disabled = true; return; }
         if (!f.au.value) f.au.value = fichier[fichier.length - 1][1].date;
       }
@@ -1745,7 +1754,7 @@ function vueMaintenance() {
     return;
   }
   vue.innerHTML = `<div class="maintenance"><section class="carte acces-mdp" aria-labelledby="t-maint">
-    <span class="marque" aria-hidden="true"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></span>
+    <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
     ${m.image ? `<img class="maint-img" src="${esc(m.image)}" alt="">` : C.DESSIN_MAINTENANCE}
     <h2 id="t-maint">Site en maintenance</h2>
     <p>${esc(m.message || "Le site est momentanément fermé.")}</p>
@@ -1863,9 +1872,9 @@ function vuePorte() {
   const u = C.utilisateur(), refus = u ? C.refusAcces() : null;
   vue.innerHTML = `<div class="porte-page">
     <section class="porte-intro" aria-labelledby="t-porte">
-      <span class="marque" aria-hidden="true"><span class="marque-eo">EO</span><span class="marque-nom">Pour les nuls</span></span>
-      <h1 id="t-porte">Révisez l'ostéopathie, de la P1 à la P5</h1>
-      <p>Cours structurés, QCM corrigés, techniques animées et répétition espacée. L'accès est réservé aux membres : connectez-vous ou créez votre compte pour continuer.</p>
+      <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
+      <h1 id="t-porte">Révisions en ostéopathie</h1>
+      <p>Fiches, QCM et techniques animées de la P1 à la P5.</p>
       <ul class="hero-points">
         <li>${ICONES.livre}<span><b>Cours structurés</b><small>Fiches, cartes et schémas, rangés par année et par matière</small></span></li>
         <li>${ICONES.qcm}<span><b>QCM corrigés</b><small>Annales et variantes, avec l'explication de chaque proposition</small></span></li>
@@ -1893,7 +1902,7 @@ function formulaireConnexion() {
   const ins = modeInscription;
   return `<section class="carte connexion" aria-labelledby="t-connexion">
     <h2 id="t-connexion">${ins ? "Créer un compte" : "Se connecter"}</h2>
-    <p>${ins ? "Votre progression, vos favoris et vos révisions vous suivront sur tous vos appareils." : "Retrouvez votre progression, vos favoris et vos révisions sur tous vos appareils."}</p>
+    <p class="connexion-aide">${ins ? "Votre progression, vos favoris et vos révisions vous suivront sur tous vos appareils." : "Retrouvez votre progression, vos favoris et vos révisions sur tous vos appareils."}</p>
     <button class="btn btn-plein btn-google" type="button" id="btn-google">${LOGO_GOOGLE}Continuer avec Google</button>
     ${!C.appliAndroid() && navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
     <div class="sep">ou</div>
@@ -1998,7 +2007,7 @@ function contenuInvite() {
 function dessinerInvite(el) {
   const c = contenuInvite();
   el.classList.toggle("avec-fleche", !!c.fleche);
-  el.innerHTML = `<img class="inv-icone" src="icones/icone-192.png" alt="" width="52" height="52">
+  el.innerHTML = `<img class="inv-icone" src="icones/icone-192.png?v=2" alt="" width="52" height="52">
     <div class="inv-corps">
       <b>Installer EOPour les nuls sur votre téléphone</b>
       <p>${c.texte}</p>
@@ -2117,7 +2126,7 @@ const ACTIONS = {
       if (p === "default") p = await Notification.requestPermission();
       if (p !== "granted") return toast("Notifications bloquées : les autoriser dans les réglages du navigateur (Paramètres du site ▸ Notifications)");
       const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, non) => setTimeout(() => non(new Error("sw")), 8000))]);
-      await reg.showNotification("Il reste 10 min", { body: "Exemple · fin à 12 h 30", tag: "essai", renotify: true, icon: "icones/icone-192.png", badge: "icones/badge-96.png", vibrate: [120, 80, 120] });
+      await reg.showNotification("Il reste 10 min", { body: "Exemple · fin à 12 h 30", tag: "essai", renotify: true, icon: "icones/icone-192.png?v=2", badge: "icones/badge-96.png", vibrate: [120, 80, 120] });
       toast("Aperçu envoyé : si rien n'apparaît, vérifier les notifications de l'appli dans les paramètres Android (catégories et mode Ne pas déranger)");
     } catch (e) { toast("Aperçu impossible : " + (e && e.name === "Error" && e.message === "sw" ? "service de l'appli pas prêt, recharger la page" : (e && e.message) || "erreur")); }
   },
@@ -2220,7 +2229,7 @@ function vueReglages() {
     <div class="groupe">
       <a class="ligne" href="#a-propos"><span class="ligne-ico" aria-hidden="true">${ICONES.info}</span>${texte("À propos du site", "Fonctionnement, contenus, données et confidentialité")}<span class="chevron" aria-hidden="true">›</span></a>
       <div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span>${texte("Vos données", "Sans compte, tout reste sur cet appareil. Avec un compte, la progression est enregistrée dans une base hébergée à Paris et seul l'administrateur du site voit la liste des membres. Tout peut être effacé depuis cette page.")}</div>
-      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><span class="marque-eo marque-eo-mini">EO</span></span>${texte("EOPour les nuls", "Version 19 · plateforme de révision entre étudiants")}</div>
+      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><img class="marque-eo marque-eo-mini" src="icones/eop.svg" alt=""></span>${texte("EOPour les nuls", "Version 19 · plateforme de révision entre étudiants")}</div>
     </div>
   </div></div></div>`;
 
@@ -2739,7 +2748,7 @@ async function formAnnonce(predef = {}) {
     const apercu = () => {
       const t = titre.value.trim(), x = texteA.value.trim() || "Texte de l'annonce", u = lien(), bt = ($("#fn-bouton", m).value.trim() || "Ouvrir");
       const img = E.imageUrl ? `<img class="env-pimg" src="${esc(E.imageUrl)}" alt="">` : "";
-      const notif = `<div class="env-notif"><div class="env-notif-t"><img src="icones/icone-192.png" alt="" width="16" height="16"><span>EOPour les nuls · ${E.prog && quandMs() ? esc(quandAnnonce(quandMs())) : "maintenant"}</span></div><b>${esc(t || "EOPour les nuls")}</b><p>${esc(x)}</p>${img}${u ? `<span class="env-notif-btn">${esc(bt)}</span>` : ""}</div>`;
+      const notif = `<div class="env-notif"><div class="env-notif-t"><img src="icones/icone-192.png?v=2" alt="" width="16" height="16"><span>EOPour les nuls · ${E.prog && quandMs() ? esc(quandAnnonce(quandMs())) : "maintenant"}</span></div><b>${esc(t || "EOPour les nuls")}</b><p>${esc(x)}</p>${img}${u ? `<span class="env-notif-btn">${esc(bt)}</span>` : ""}</div>`;
       const site = `<div class="annonce-site env-site${E.imageUrl ? " avec-img" : ""}">${E.imageUrl ? `<img class="annonce-hero" src="${esc(E.imageUrl)}" alt="">` : ""}<span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · À l'instant</span>${t ? `<b>${esc(t)}</b>` : ""}<p>${esc(x)}</p>${u ? `<span class="annonce-lien">${esc(bt)}</span>` : ""}</div></div>`;
       $("#fn-apercu", m).innerHTML = (E.notif ? `<small class="env-lib">Notification</small>${notif}` : "") + (E.popup || E.accueil ? `<small class="env-lib">${E.popup && E.accueil ? "Pop-up et bandeau" : E.popup ? "Pop-up" : "Bandeau"}</small>${site}` : "") || `<p class="sub">Aucun affichage choisi.</p>`;
     };
