@@ -2398,8 +2398,9 @@ async function allerAdmin(section, filtre) {
 /** Comptes et membres réunis : une ligne par personne { uid, nom, email, vu, compte, admin, membre }. */
 function personnesDe(d) {
   const moi = C.utilisateur(), uids = new Set([...d.membres.map((m) => m.uid), ...Object.keys(d.comptes)]);
+  const index = new Map(d.membres.map(m => [m.uid, m]));
   return [...uids].map((uid) => {
-    const m = d.membres.find((x) => x.uid === uid) || {}, c = d.comptes[uid] || null;
+    const m = index.get(uid) || {}, c = d.comptes[uid] || null;
     return { uid, nom: m.nom || (c && c.nom) || "Sans nom", email: (c && c.email) || m.email || "", vu: enMs(m.vuLe), compte: c, admin: !!moi && uid === moi.uid, membre: m };
   });
 }
@@ -2412,17 +2413,58 @@ async function vueAdmin() {
     return;
   }
   if (r !== rendu) return;
+  if (!$("#style-admin")) {
+    const css = document.createElement("link");
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=1";
+    document.head.append(css);
+  }
   let d = null, erreur = "";
   try { d = await donneesAdmin(); } catch (e) { erreur = C.messageErreur(e) || e.code || "lecture impossible"; }
   if (r !== rendu) return;
   const lignes = d ? personnesDe(d) : [];
-  const attente = d ? lignes.filter((l) => etatAcces(l, d.mode)[0] === "attente").length : 0;
-  vue.innerHTML = `<div class="adm"><header class="adm-tete"><h1 class="titre-vue">Administration</h1>
-    <nav class="adm-nav" aria-label="Sections de l'administration">${SECTIONS_ADMIN.map(([k, nom, ico]) => `<button type="button" data-section="${k}"${ongletAdmin === k ? ' aria-current="page"' : ""}>${ico}<span>${nom}</span>${k === "personnes" && attente ? `<b class="adm-nav-n" aria-label="${pluriel(attente, "inscription")} en attente">${attente}</b>` : ""}</button>`).join("")}</nav></header>
-    <div class="adm-corps reglages" id="adm-corps"></div></div>`;
+  const attente = d ? lignes.filter((l) => !aLaCorbeille(l) && etatAcces(l, d.mode)[0] === "attente").length : 0;
+  const nomSection = { apercu: "Vue d’ensemble", contenus: "Contenus", personnes: "Personnes", site: "Réglages du site" }[ongletAdmin];
+  const heure = d && cacheAdmin ? new Date(cacheAdmin.t).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) : "";
+  const retour = `<a class="adm-retour" href="#accueil">${ICONE.retour}<span>Retour au site</span></a>`;
+  vue.innerHTML = `<div class="adm" data-page="${ongletAdmin}">
+    <aside class="adm-rail" aria-label="Administration">
+      <div class="adm-identite"><img src="icones/eop.svg" width="36" height="36" alt="EOP"><strong>Administration</strong></div>
+      <nav class="adm-nav" aria-label="Sections de l'administration">${SECTIONS_ADMIN.map(([k, nom, ico]) => `<button type="button" data-section="${k}"${ongletAdmin === k ? ' aria-current="page"' : ""}>${ico}<span>${nom}</span>${k === "personnes" && attente ? `<b class="adm-nav-n" aria-label="${pluriel(attente, "inscription")} en attente">${attente}</b>` : ""}</button>`).join("")}</nav>
+      <div class="adm-liens"><h2>Raccourcis</h2>
+        <button type="button" data-rac="creer">${ICONE.user}Créer un compte</button>
+        <button type="button" data-rac="outil">${ICO.plus}Créer un outil</button>
+        <a href="#accueil">${ICONES.calendrier}Calendrier</a>
+        <button type="button" data-rac="annonce">${ICONES.megaphone}Annonce</button>
+      </div>
+      <div class="adm-fin">${C.BETA ? `<button type="button" data-rac="beta">${ICONE_BETA}Publier sur le site</button>` : `<a href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}Version bêta</a>`}${retour}</div>
+    </aside>
+    <div class="adm-espace">
+      <div class="adm-mobile">${retour}<strong><img src="icones/eop.svg" width="26" height="26" alt="EOP">Administration</strong></div>
+      <header class="adm-entete"><div><h1>${nomSection}</h1>
+        <p>${C.BETA ? "<b>Version bêta</b>" : ""}<span>${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></p></div>
+        <div class="adm-actions"><button type="button" id="stats-maj" aria-label="Actualiser les données" title="Actualiser les données">${ICONE_REVOIR}<span>${heure ? "Mis à jour à "+heure : "Actualiser"}</span></button>
+        <button type="button" id="adm-ajouter" aria-label="Actions" aria-expanded="false" aria-controls="adm-menu">${ICO.plus}<span>Actions</span></button></div>
+      </header>
+      <div id="adm-menu" hidden></div>
+      <div class="adm-corps reglages" id="adm-corps"></div>
+    </div></div>`;
+  const menu = $("#adm-menu"), ajouter = $("#adm-ajouter");
+  menu.innerHTML = $(".adm-liens", vue).innerHTML + $(".adm-fin", vue).firstElementChild.outerHTML;
+  const bascule = (ouvert) => { menu.hidden = !ouvert; ajouter.setAttribute("aria-expanded", String(ouvert)); };
+  ajouter.onclick = () => bascule(menu.hidden);
+  $(".adm", vue).onkeydown = e => { if (e.key === "Escape" && !menu.hidden) { bascule(false); ajouter.focus(); } };
+  vue.querySelectorAll("[data-rac]").forEach(x => x.onclick = () => {
+    if (!menu.hidden) { bascule(false); ajouter.focus(); }
+    if (x.dataset.rac === "creer") return creerCompteModal();
+    if (x.dataset.rac === "annonce") return formAnnonce();
+    if (x.dataset.rac === "beta") return ouvrirBeta();
+    const a = anneeDe(anneeAdmin) || CAT.annees[0];
+    if (a) formNouvelOutil(a.id, null); else toast("Créer d'abord une année (Contenus)");
+  });
+  $("#stats-maj").onclick = e => { e.currentTarget.disabled = true; rafraichirAdmin(); };
   vue.querySelectorAll("[data-section]").forEach((b) => (b.onclick = () => allerAdmin(b.dataset.section)));
   const z = $("#adm-corps");
-  if (admHaut) { admHaut = false; scrollTo(0, 0); }
+  if (admHaut) { admHaut = false; scrollTo(0, 0); $('.adm-nav [aria-current]', vue).focus({preventScroll:true}); }
   else if (deja) requestAnimationFrame(() => scrollTo(0, y)); // un réglage enregistré ne fait pas remonter la page
   if (ongletAdmin === "contenus") return sectionContenus(z);
   if (ongletAdmin === "site") return sectionSite(z, d);
@@ -2431,9 +2473,62 @@ async function vueAdmin() {
   return sectionApercu(z, d, lignes);
 }
 
-/* ---------- Admin ▸ Vue d'ensemble : à traiter, raccourcis, activité ---------- */
+/* Le graphique exploite les données déjà chargées. Le curseur natif permet aussi
+   de lire chaque jour au clavier, au toucher et avec un lecteur d'écran. */
+let mesureAdmin = "parties", periodeAdmin = 14;
+function graphiqueAdmin(zone, jours, parties, actifs) {
+  const graphe = $(".adm-trace", zone), date = $(".adm-jour", zone);
+  const format = (j, long) => j.toLocaleDateString("fr-FR", long ? { weekday:"short",day:"numeric",month:"short" } : {day:"numeric",month:"short"});
+  function tracer() {
+    const valeurs = (mesureAdmin === "parties" ? parties : actifs).slice(-periodeAdmin);
+    const dates = jours.slice(-periodeAdmin);
+    const max = Math.max(1, ...valeurs);
+    const pas = 10 ** Math.floor(Math.log10(max / 4));
+    const plafond = Math.ceil(max / (Math.max(1,pas) * 4)) * Math.max(1,pas) * 4;
+    const x = i => 100 * i / (valeurs.length - 1), y = v => 100 - 100 * v / plafond;
+    const points = valeurs.map((v,i) => x(i) + "," + y(v)).join(" ");
+    graphe.innerHTML = `
+      <div class="adm-axes" aria-hidden="true">${[0,1,2,3,4].map(i => `<span style="bottom:${i*25}%">${+(plafond*i/4).toFixed(1)}</span>`).join("")}</div>
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        <polygon points="0,100 ${points} 100,100" fill="currentColor" opacity=".09"/>
+        <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+      </svg>
+      <div class="adm-dates" aria-hidden="true">${[0,Math.floor(valeurs.length/3),Math.floor(valeurs.length*2/3),valeurs.length-1].map(i => `<span style="left:${x(i)}%">${format(dates[i],false)}</span>`).join("")}</div>
+      <span class="adm-repere" aria-hidden="true"></span>
+      <input type="range" min="0" max="${valeurs.length-1}" value="${valeurs.length-1}" step="1" aria-label="Activité quotidienne">`;
+    const choix = $("input", graphe);
+    function montrer() {
+      const i = choix.valueAsNumber, v = valeurs[i];
+      graphe.style.setProperty("--jour-x", x(i)+"%");
+      graphe.style.setProperty("--jour-y", y(v)+"%");
+      const lib = mesureAdmin === "parties" ? pluriel(v, "partie") : v + (v > 1 ? " membres actifs" : " membre actif");
+      date.innerHTML = `<span>${format(dates[i],true)}</span><b>${lib}</b>`;
+      choix.setAttribute("aria-valuetext", format(dates[i],true) + ", " + lib);
+    }
+    choix.oninput = montrer;
+    choix.onpointermove = e => {
+      if (e.pointerType !== "mouse" || e.buttons) return;
+      const rect = graphe.getBoundingClientRect();
+      choix.value = Math.round((e.clientX-rect.left)/rect.width*(valeurs.length-1));
+      montrer();
+    };
+    montrer();
+  }
+  const boutons = zone.querySelectorAll("[data-mesure]");
+  for (const b of boutons) b.onclick = () => {
+    mesureAdmin = b.dataset.mesure;
+    boutons.forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+    tracer();
+  };
+  const duree = $("select", zone);
+  duree.value = periodeAdmin;
+  duree.onchange = () => { periodeAdmin = +duree.value; tracer(); };
+  tracer();
+}
+
+/* ---------- Admin ▸ Vue d'ensemble ---------- */
 function sectionApercu(z, d, lignes) {
-  const liste = d.membres, etat = (l) => etatAcces(l, d.mode)[0];
+  const liste = d.membres, etat = (l) => aLaCorbeille(l) ? "corbeille" : etatAcces(l, d.mode)[0];
   const jours = joursRecents(14);
   const cles = jours.map((x) => C.jourCle(x));
   const auj = cles[cles.length - 1], sept = cles.slice(-7);
@@ -2463,61 +2558,69 @@ function sectionApercu(z, d, lignes) {
   const noms = (l) => l.slice(0, 3).map((x) => x.nom).join(", ") + (l.length > 3 ? "…" : "");
   const taches = [
     attente.length && [ICONE.user, `${pluriel(attente.length, "inscription")} en attente de validation`, noms(attente), "Valider", "attente"],
-    finProche.length && [ICO_HEURE, `${finProche.length} accès temporaire${finProche.length > 1 ? "s se terminent" : " se termine"} dans la semaine`, noms(finProche), "Voir", "temporaire"],
+    finProche.length && [ICO_HEURE, `${finProche.length} accès à échéance sous 7 jours`, noms(finProche), "Voir", "echeance"],
     expires.length && [ICO_HEURE, `${expires.length} accès expiré${expires.length > 1 ? "s" : ""}`, "Prolonger un accès le rend aussitôt.", "Voir", "expire"],
     C.etatMaintenance() && [ICONE_MAINT, "Maintenance active", "Les membres voient l'écran de maintenance.", "Régler", "maintenance"],
   ].filter(Boolean);
-  const chiffre = (n, l, s = "") => `<div class="adm-chiffre"><b>${n}</b><span>${l}</span>${s ? `<small>${s}</small>` : ""}</div>`;
+  const chiffre = (n, l, s) => `<div><dt>${l}</dt><dd>${n}</dd><dd>${s}</dd></div>`;
+  const outils = top.map(([id, s], i) => {
+    const p = Math.round(s.b / s.t * 100);
+    return `<tr><td>${i+1}</td><th scope="row">${esc(titreOutil(id).titre)}</th><td>${s.n}</td><td><span class="adm-taux"><i style="width:${Math.max(0,Math.min(p,100))}%"></i></span>${p} %</td></tr>`;
+  }).join("");
   z.innerHTML = `
-    <h2>À traiter</h2>
-    <div class="groupe">${taches.length ? taches.map(([ico, titre, sous, act, cle]) => `<button class="ligne adm-tache" type="button" data-tache="${cle}"><span class="adm-tache-ico" aria-hidden="true">${ico}</span>
-      <span class="ligne-txt"><b>${esc(titre)}</b><small>${esc(sous)}</small></span><span class="adm-tache-act">${act}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
-      : `<div class="ligne adm-tache"><span class="adm-tache-ico ok" aria-hidden="true">${ICO_COCHE}</span><span class="ligne-txt"><b>Rien à traiter</b><small>Aucune inscription en attente, aucun accès sur le point d'expirer.</small></span></div>`}</div>
-    <h2>En ligne maintenant</h2>
-    <div class="groupe" id="adm-enligne"><div class="ligne"><span class="ligne-txt"><small>Chargement…</small></span></div></div>
-    <div class="adm-raccourcis" role="group" aria-label="Raccourcis">
-      <button class="btn" type="button" data-rac="creer">${ICO.plus}<span>Créer un compte</span></button>
-      <a class="btn" href="#accueil">${ICONES.calendrier}<span>Modifier le calendrier</span></a>
-      <button class="btn" type="button" data-rac="outil">${ICONES.qcm}<span>Créer un outil</span></button>
-      ${C.BETA ? `<button class="btn" type="button" data-rac="beta">${ICONE_BETA}<span>Publier sur le site</span></button>` : `<a class="btn" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}<span>Version bêta</span></a>`}
-    </div>
-    <h2>Activité</h2>
-    <div class="groupe adm-chiffres">
-      ${chiffre(enLigne, "en ligne maintenant", "vus il y a moins de 5 min")}
-      ${chiffre(vus24, "vus en 24 h", liste.length ? `${Math.round((vus24 / liste.length) * 100)} % des membres` : "")}
-      ${chiffre(liste.length, "membres", nouveaux ? `+${nouveaux} cette semaine` : "aucun nouveau cette semaine")}
-      ${chiffre(actifsAuj, "actifs aujourd'hui", "au moins une partie")}
-      ${chiffre(actifs7, "actifs sur 7 jours", liste.length ? `${Math.round((actifs7 / liste.length) * 100)} % des membres` : "")}
-      ${chiffre(parties7, "parties sur 7 jours", t ? `réussite moyenne ${Math.round((b / t) * 100)} %` : "")}
-    </div>
-    <div class="adm-grille">
-      <section><h2>Parties par jour</h2><div class="groupe stat-bloc">${barresJours(parJour, jours, "parties")}</div></section>
-      <section><h2>Membres actifs par jour</h2><div class="groupe stat-bloc">${barresJours(actifsParJour, jours, "membres actifs")}</div></section>
-      <section><h2>Outils les plus joués</h2><div class="groupe">${top.length ? top.map(([id, s]) => { const o = titreOutil(id); const p = Math.round((s.b / s.t) * 100); return `<div class="ligne stat-outil">
-        <span class="ligne-ico" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-        <span class="ligne-txt"><b>${esc(o.titre)}</b><small>${pluriel(s.n, "membre")} · réussite moyenne ${p} %</small><span class="jauge"><i style="width:${p}%"></i></span></span></div>`; }).join("")
-        : `<div class="ligne"><span class="ligne-txt"><small>Aucun score enregistré pour l'instant.</small></span></div>`}</div></section>
-      <section><h2>Plus longues séries</h2><div class="groupe">${series.length ? series.map(({ l, s }) => `<button class="ligne" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
-        <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${s} jour${s > 1 ? "s" : ""} d'affilée</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
-        : `<div class="ligne"><span class="ligne-txt"><small>Aucune série en cours.</small></span></div>`}</div></section>
-    </div>
-    <p class="note"><button class="lien" type="button" id="stats-maj">Actualiser</button></p>`;
+    <dl class="adm-mesures">
+      ${chiffre(liste.length, "Membres", nouveaux ? "+"+nouveaux+" en 7 jours" : "Aucun nouveau en 7 jours")}
+      ${chiffre(actifs7, "Actifs sur 7 jours", actifsAuj+" aujourd’hui")}
+      ${chiffre(parties7, "Parties sur 7 jours", pluriel(parJour.at(-1), "partie")+" aujourd’hui")}
+      ${chiffre(t ? Math.round(b / t * 100)+" %" : "—", "Réussite", "Meilleurs scores cumulés")}
+    </dl>
+    <div class="adm-apercu">
+      <div class="adm-col">
+      <section class="adm-panneau adm-activite">
+        <div class="adm-panneau-titre"><h2>Activité</h2><select aria-label="Période du graphique"><option value="7">7 derniers jours</option><option value="14">14 derniers jours</option></select></div>
+        <div class="adm-courbe-choix" role="group" aria-label="Indicateur">${[["parties","Parties"],["actifs","Membres actifs"]].map(([cle,lib]) => `<button type="button" data-mesure="${cle}" aria-pressed="${mesureAdmin===cle}">${lib}</button>`).join("")}</div>
+        <div class="adm-jour"></div>
+        <div class="adm-trace"></div>
+      </section>
+      <section class="adm-panneau adm-classement"><h2>Outils les plus utilisés</h2>
+        ${top.length ? `<table><thead><tr><th aria-label="Rang">N°</th><th>Outil</th><th>Membres</th><th>Réussite</th></tr></thead><tbody>${outils}</tbody></table>` : `<p class="adm-detail">Aucun score enregistré.</p>`}
+      </section>
+      </div>
+      <div class="adm-col">
+      <section class="adm-panneau adm-priorites">
+        <h2>À traiter</h2>
+        <div class="groupe">${taches.length ? taches.map(([ico, titre, sous, act, cle]) => `<button class="ligne adm-tache" type="button" data-tache="${cle}"><span class="adm-tache-ico" aria-hidden="true">${ico}</span>
+          <span class="ligne-txt"><b>${esc(titre)}</b><small>${esc(sous)}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
+          : `<div class="ligne adm-tache"><span class="adm-tache-ico ok" aria-hidden="true">${ICO_COCHE}</span><span class="ligne-txt"><b>Tout est à jour</b><small>Aucune demande en attente ni échéance proche.</small></span></div>`}</div>
+      </section>
+      <section class="adm-panneau adm-presence">
+        <div class="adm-panneau-titre"><h2>Présence</h2><button class="lien" type="button" id="adm-tous">Toutes les personnes</button></div>
+        <p class="adm-detail">${enLigne} sur les 5 dernières minutes, ${vus24} en 24 h</p>
+        <div class="groupe" id="adm-enligne"><p class="adm-detail">Chargement…</p></div>
+      </section>
+      <section class="adm-panneau adm-series"><h2>Séries en cours</h2><div class="groupe">${series.length ? series.map(({ l, s }) => `<button class="ligne" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
+        <span class="ligne-txt"><b>${esc(l.nom)}</b></span><span class="adm-jours">${pluriel(s,"jour")}</span>${CHEVRON}</button>`).join("") : `<p class="adm-detail">Aucune série en cours.</p>`}</div></section>
+      </div>
+    </div>`;
+  graphiqueAdmin($(".adm-activite", z), jours, parJour, actifsParJour);
+  $("#adm-tous", z).onclick = () => allerAdmin("personnes", "tous");
   z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : allerAdmin("personnes", x.dataset.tache))));
   remplirEnLigne(z, lignes, d.mode);
   z.querySelectorAll("[data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
-  $('[data-rac="creer"]', z).onclick = creerCompteModal;
-  $('[data-rac="outil"]', z).onclick = () => { const a = anneeDe(anneeAdmin) || CAT.annees[0]; if (a) formNouvelOutil(a.id, null); else toast("Créer d'abord une année (Contenus)"); };
-  $('[data-rac="beta"]', z)?.addEventListener("click", ouvrirBeta);
-  $("#stats-maj", z).onclick = rafraichirAdmin;
 }
 
 /* ---------- Admin ▸ Personnes : comptes et membres réunis (recherche, filtres par accès, tri, fiche) ---------- */
-const FILTRES_PERSONNES = [["tous", "Tous"], ["premium", "Premium"], ["attente", "En attente"], ["temporaire", "Temporaires"], ["expire", "Expirés"], ["suspendu", "Suspendus"], ["corbeille", "Corbeille"]];
+const FILTRES_PERSONNES = [["tous", "Tous"], ["premium", "Premium"], ["attente", "En attente"], ["temporaire", "Temporaires"], ["echeance", "Sous 7 jours"], ["expire", "Expirés"], ["suspendu", "Suspendus"], ["corbeille", "Corbeille"]];
 const TRIS_PERSONNES = [["recents", "Récents"], ["nom", "Nom"], ["reussite", "Réussite"], ["serie", "Série"]];
 function sectionPersonnes(z, d, lignes) {
   const cle = (l) => (aLaCorbeille(l) ? "corbeille" : etatAcces(l, d.mode)[0]);
   // « Premium » s'ajoute aux états d'accès : membres Premium hors corbeille
-  const garde = (l, f) => (f === "tous" ? cle(l) !== "corbeille" : f === "premium" ? cle(l) !== "corbeille" && l.compte?.premium === true : cle(l) === f);
+  const garde = (l, f) => {
+    if (f === "echeance") return cle(l) === "temporaire" && l.compte.expire - Date.now() < 7 * 864e5;
+    if (f === "tous") return cle(l) !== "corbeille";
+    if (f === "premium") return cle(l) !== "corbeille" && l.compte?.premium === true;
+    return cle(l) === f;
+  };
   const nb = (f) => lignes.filter((l) => garde(l, f)).length;
   if (filtrePersonnes !== "tous" && !nb(filtrePersonnes)) filtrePersonnes = "tous";
   z.innerHTML = `
@@ -2529,12 +2632,16 @@ function sectionPersonnes(z, d, lignes) {
       <div class="adm-puces-f" role="group" aria-label="Filtrer par accès">${FILTRES_PERSONNES.filter(([f]) => f === "tous" || nb(f)).map(([f, nom]) => `<button class="puce" type="button" data-filtre="${f}" aria-pressed="${filtrePersonnes === f}">${nom}<b>${nb(f)}</b></button>`).join("")}</div>
       <div class="segmente adm-tri" role="group" aria-label="Trier par">${TRIS_PERSONNES.map(([v, l]) => `<button type="button" data-tri="${v}" aria-pressed="${triPersonnes === v}">${l}</button>`).join("")}</div>
     </div>
+    <div class="adm-nb" role="status" id="pers-nb"></div>
+    <div class="adm-colonnes" aria-hidden="true"><span>Personne</span><span>Dernière visite</span><span>Réussite</span><span>Série</span><span>Accès</span></div>
     <div class="groupe" id="pers-liste"></div>`;
   const ligne = (l) => {
     const [cl, lib] = etatAcces(l, d.mode), r = reussiteDe(l.membre), s = C.serieJours(activiteDe(l.membre));
-    const infos = [l.email || "e-mail inconnu", l.vu ? "vu " + depuis(l.vu) : "jamais connecté", r >= 0 ? Math.round(r * 100) + " % de réussite" : "", s ? "série de " + s + " j" : "", l.compte && l.compte.note ? l.compte.note : ""].filter(Boolean);
     return `<button class="ligne adm-pers" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
-      <span class="ligne-txt"><b>${esc(l.nom)}${l.compte?.premium === true ? " " + BADGE_PREMIUM : ""}</b><small>${esc(infos.join(" · "))}</small></span>
+      <span class="ligne-txt"><b>${esc(l.nom)}${l.compte?.premium === true ? " " + BADGE_PREMIUM : ""}</b><small>${esc(l.email || "E-mail inconnu")}</small>${l.compte?.note ? `<small>${esc(l.compte.note)}</small>` : ""}</span>
+      <span class="adm-visite">${l.vu ? depuis(l.vu) : "Jamais"}</span>
+      <span class="adm-valeur"><span class="sr-only">Réussite </span>${r >= 0 ? Math.round(r * 100) + " %" : "—"}</span>
+      <span class="adm-valeur"><span class="sr-only">Série </span>${s ? s+" j" : "—"}</span>
       <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`;
   };
   const dessiner = () => {
@@ -2546,6 +2653,7 @@ function sectionPersonnes(z, d, lignes) {
       serie: (a, b) => C.serieJours(activiteDe(b.membre)) - C.serieJours(activiteDe(a.membre)),
     }[triPersonnes];
     const vus = lignes.filter((l) => garde(l, filtrePersonnes) && (!q || sansAccents(l.nom + " " + l.email).includes(q))).sort(tri);
+    $("#pers-nb", z).textContent = pluriel(vus.length, "personne");
     $("#pers-liste", z).innerHTML = vus.map(ligne).join("") || `<div class="ligne"><span class="ligne-txt"><small>Personne ne correspond à cette recherche.</small></span></div>`;
     z.querySelectorAll("#pers-liste [data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
   };
@@ -2640,6 +2748,11 @@ function sectionSite(z, d) {
       ${ligneLien('data-adm="restaurer" data-id=""', ICO.envoyer, "Restaurer une sauvegarde", "Remplace l'organisation actuelle")}
     </div>
     ${viaEmail ? `<h2>Mon compte</h2><div class="groupe">${ligneLien('data-acte="mon-mdp"', ICO.crayon, "Changer mon mot de passe", esc(moi.email))}</div>` : ""}`;
+  for (const titre of z.querySelectorAll("h2")) {
+    const groupe = titre.nextElementSibling, section = document.createElement("section");
+    titre.before(section);
+    section.append(titre, groupe);
+  }
   z.querySelectorAll("[data-adm]").forEach((x) => (x.onclick = () => actionAdmin(x.dataset.adm, x.dataset.id)));
   z.querySelectorAll("[data-mode]").forEach((x) => (x.onclick = () => {
     if (x.dataset.mode === mode) return;
