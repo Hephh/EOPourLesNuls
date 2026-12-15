@@ -437,3 +437,7 @@ body:has(.beta-bandeau) .adm[data-page=site] .adm-espace { padding-bottom:110px;
 @media(max-width:940px) {
   body:has(.beta-bandeau) .adm[data-page=site] .adm-espace { padding-bottom:calc(180px + env(safe-area-inset-bottom)); }
 }
+
+#adm-parcours { min-height:44px; font-size:.86rem; }
+.adm-classement .adm-panneau-titre { flex-wrap:wrap; gap:0 12px; }
+#parcours-rapport { white-space:pre-line; overflow-wrap:anywhere; font-size:.9rem; font-variant-numeric:tabular-nums; line-height:1.75; padding-bottom:16px; }

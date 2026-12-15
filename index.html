@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=81">
+<link rel="stylesheet" href="style.css?v=82">
 </head>
 <body class="app">
 
@@ -598,63 +598,33 @@ function programmeDuJour(evs) {
     (e.date > auj || (e.date === auj && (!e.debut || finEv(e) > m))));
   const actuel = prochains.find(e => e.date === auj && e.debut && minutes(e.debut) <= m);
   const premier = actuel || prochains[0];
-  const examen = prochains.find(e => e !== premier && typeEv(e).examen);
-  const second = examen || prochains.find(e => e !== premier);
-  const ligne = (e, lib) => {
-    const jour = fmtDate(e.date,{day:"numeric"}), mois = fmtDate(e.date,{month:"short"});
-    const date = e.date === auj ? "Aujourd’hui" : e.date === decaler(auj,1) ? "Demain" : majuscule(fmtDate(e.date,{weekday:"long"}));
-    return `<button class="jour-rdv" type="button" data-ev="${esc(e.id)}">
-      <time datetime="${esc(e.date)}"><b>${esc(jour)}</b>${esc(mois)}</time>
-      <span class="jour-info"><small>${lib} ${badgeEv(e)}</small><b>${esc(nomEv(e))}</b>
-      <span>${esc([date, horaire(e), e.salle?.replace(/ /g, "\u00a0")].filter(Boolean).join(" · "))}</span></span>${CHEVRON}</button>`;
-  };
-  if (!premier) return `<div class="jour-libre"><b>Aucun événement à venir</b><span>Les prochains cours et examens apparaîtront ici.</span></div>`;
-  return ligne(premier, actuel ? "En cours" : typeEv(premier).examen ? "Prochain examen" : "À venir") +
-    (second ? ligne(second, examen ? "Prochain examen" : "Ensuite") : "");
+  if (!premier) return "";
+  const e = premier;
+  const date = e.date === auj ? "" : e.date === decaler(auj,1) ? "Demain" : majuscule(fmtDate(e.date,{weekday:"short",day:"numeric",month:"short"}));
+  return `<button class="jour-rdv" type="button" data-ev="${esc(e.id)}">
+    <span><b>${actuel ? "En cours" : "À venir"} · ${esc(nomEv(e))}</b> ${badgeEv(e)}</span>
+    <span>${esc([date,horaire(e),e.salle].filter(Boolean).join(" · "))}</span>${CHEVRON}</button>`;
 }
 
 function accueilEtudiant(evs) {
-  const dernier = dernierOutilVisible();
-  const favoris = C.favorisLocaux();
-  const raccourcis = outilsVisibles().filter(o => o.id !== dernier?.id && favoris.has(o.id)).slice(0,2);
-  const annees = CAT.annees.filter(a => ouverte(a) && outilsAnnee(a).length);
-  const raccourci = (o, recent) => {
-    const p = place(o), an = anneeDe(p.annee);
-    const contexte = [recent && "Dernier outil", an?.nom, p.matiere?.nom !== o.titre && p.matiere?.nom].filter(Boolean).join(" · ");
-    return `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}">
-      ${recent ? ICO.horloge : ICONE.coeur}
-      <span><b>${esc(o.titre)}</b><small>${esc(contexte)}</small></span>${CHEVRON}</a>`;
-  };
+  const d = new Date(), dernier = dernierOutilVisible();
   return `<header class="jour-entete">
-    <h1>${esc(dateDuJour())}</h1>
-    <button class="jour-chercher" type="button" aria-haspopup="dialog">${ICONE.loupe} Chercher un cours ou un outil</button>
-  </header>
-  <div class="jour-ouverture">
-    <section class="jour-cours">
-      <div class="jour-rubrique"><h2><a href="#cours">Mes cours ${CHEVRON}</a></h2>
-        <a href="#favoris">Mes favoris</a>
-      </div>
-      <nav class="jour-liens" aria-label="Accès rapide">
-        ${dernier ? raccourci(dernier,true) : ""}
-        ${raccourcis.map(o => raccourci(o,false)).join("")}
-        ${!dernier && !raccourcis.length ? `<a href="#cours">${ICONES.livre}<span><b>Parcourir les matières</b><small>Accéder aux fiches, QCM et outils</small></span>${CHEVRON}</a>` : ""}
-      </nav>
-      ${annees.length ? `<nav class="jour-annees" aria-label="Accès par année">${annees.map(a => `<a href="#${esc(a.id)}">${esc(a.nom)} ${CHEVRON}</a>`).join("")}</nav>` : ""}
-    </section>
-    <section>
-      <div class="jour-rubrique"><h2>À l’agenda</h2><button type="button" data-agenda>Calendrier ${esc(nomCal(calId()))} ↓</button></div>
+    <time datetime="${C.jourCle()}" aria-hidden="true">${esc(d.toLocaleDateString("fr-FR",{weekday:"short"}))}<b>${d.getDate()}</b></time>
+    <div><small>${esc(dateDuJour())}</small><h1>Calendrier ${esc(nomCal(calId()))}</h1>
       <div class="jour-agenda">${programmeDuJour(evs)}</div>
-    </section>
-  </div>`;
+    </div>
+  </header>
+  <nav class="jour-liens" aria-label="Accès rapide">
+    ${dernier ? `<a class="jour-reprendre" href="${esc(dernier.fichier)}" data-outil="${esc(dernier.id)}">${ICO.horloge}<span><small>Reprendre</small><b>${esc(dernier.titre)}</b></span>${CHEVRON}</a>` : ""}
+    <a href="#cours">${ICONES.livre} Mes cours</a>
+    <button class="jour-chercher" type="button" aria-haspopup="dialog">${ICONE.loupe} Chercher un outil</button>
+  </nav>`;
 }
 
 function enteteAgenda(mois) {
-  return `<div class="jour-titre" tabindex="-1"><h2>Emploi du temps</h2>
-    <button class="jour-filtrer" type="button" aria-controls="cal-recherche" aria-expanded="${!!CAL.q || !!CAL.f.size}">${ICONE.loupe} Recherche et filtres</button>
-    ${jeSuisAdmin ? `<div class="jour-admin"><button class="btn btn-sm" type="button" data-ajout-jour data-ajout="${mois ? CAL.choisi : C.jourCle()}">${ICO_PLUS}<span>Ajouter<span class="cal-long"> un événement</span></span></button>
+  return jeSuisAdmin ? `<div class="jour-admin"><button class="btn btn-sm" type="button" data-ajout-jour data-ajout="${mois ? CAL.choisi : C.jourCle()}">${ICO_PLUS}<span>Ajouter<span class="cal-long"> un événement</span></span></button>
       <button class="btn btn-sm doux" type="button" data-import>${ICO_AGENDA}<span>Importer<span class="cal-long"> un emploi du temps</span></span></button>
-      <button class="btn btn-sm doux" type="button" data-calendriers>${ICONES.calendrier}<span><span class="cal-long">Calendriers · </span>${esc(nomCal(CAL.cal))}</span></button></div>` : ""}
-  </div>`;
+      <button class="btn btn-sm doux" type="button" data-calendriers>${ICONES.calendrier}<span><span class="cal-long">Calendriers · </span>${esc(nomCal(CAL.cal))}</span></button></div>` : "";
 }
 
 function vueMoisCal(evs) {
@@ -843,7 +813,9 @@ function dessinerCalendrier() {
     ${accueilEtudiant(evs)}
     ${enteteAgenda(mois)}
     <section class="carte cal" aria-label="Calendrier">
-      <div class="cal-barre" id="cal-barre"></div>
+      <div class="cal-commandes"><div class="cal-barre" id="cal-barre"></div>
+        <button class="jour-filtrer" type="button" aria-label="Recherche et filtres du calendrier" title="Recherche et filtres du calendrier" aria-controls="cal-recherche" aria-expanded="${!!CAL.q || !!CAL.f.size}">${ICONE.loupe}</button>
+      </div>
       <div class="cal-cherche" id="cal-recherche" role="search"${CAL.q || CAL.f.size ? "" : " hidden"}>
         <label class="cal-champ">${ICONE.loupe}<input id="cal-q" type="search" placeholder="Matière, enseignant, salle, CC…" autocomplete="off" enterkeyhint="search" aria-label="Rechercher dans le calendrier" value="${esc(CAL.q)}"><kbd class="cal-kbd" aria-hidden="true">/</kbd></label>
         <div class="cal-filtres" id="cal-filtres" role="group" aria-label="Filtres"></div>
@@ -880,12 +852,6 @@ function dessinerCalendrier() {
     const b = ev.target.closest("button");
     if (!b) return;
     const d = b.dataset;
-    if ("agenda" in d) {
-      const cible = $(".jour-titre", page);
-      cible.focus({ preventScroll:true });
-      cible.scrollIntoView({ block:"start" });
-      return;
-    }
     if (d.ev) return ouvrirEvenement(d.ev);
     if (d.ajout) return formEvenement(null, { date: d.ajout });
     if ("import" in d) return formImportCal();
@@ -2497,7 +2463,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=4";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=5";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -2664,7 +2630,7 @@ function sectionApercu(z, d, lignes) {
         <div class="adm-jour"></div>
         <div class="adm-trace"></div>
       </section>
-      <section class="adm-panneau adm-classement"><h2>Outils les plus utilisés</h2>
+      <section class="adm-panneau adm-classement"><div class="adm-panneau-titre"><h2>Scores par outil</h2><button class="lien" type="button" id="adm-parcours">Analyser les visites</button></div>
         ${top.length ? `<table><thead><tr><th aria-label="Rang">N°</th><th>Outil</th><th>Membres</th><th>Réussite</th></tr></thead><tbody>${outils}</tbody></table>` : `<p class="adm-detail">Aucun score enregistré.</p>`}
       </section>
       </div>
@@ -2685,6 +2651,7 @@ function sectionApercu(z, d, lignes) {
       </div>
     </div>`;
   graphiqueAdmin($(".adm-activite", z), jours, parJour, actifsParJour);
+  $("#adm-parcours", z).onclick = () => bilanParcours(lignes);
   $("#adm-tous", z).onclick = () => allerAdmin("personnes", "tous");
   z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : allerAdmin("personnes", x.dataset.tache))));
   remplirEnLigne(z, lignes, d.mode);
@@ -3418,6 +3385,106 @@ function visitesJournal(l) {
     else v.push({ debut: e.le, fin: e.le, entrees: [e] });
   }
   return v;
+}
+/** Admin uniquement. Les URL du journal ne contiennent pas la chaîne de requête.
+    Un même fichier peut donc représenter plusieurs outils. */
+function statistiquesParcours() {
+  const fichiers = new Map(), compteurs = new Map(), suites = new Map(), appareils = new Map();
+  const pages = new Map([["accueil","Accueil"],["cours","Cours"],["recherche","Recherche"],["favoris","Favoris"],["revoir","À revoir"],["erreurs","Mes erreurs"],["profil","Profil"],["reglages","Réglages"]]);
+  for (const o of OUTILS) {
+    const fichier = o.fichier?.split(/[?#]/)[0].split("/").pop();
+    if (fichier && ID_BASE.has(o.id)) fichiers.set(fichier, ORIG.get(o.id).titre);
+  }
+  fichiers.set("tog.html","T.O.G. (toutes années)");
+  fichiers.set("revision.html","Séances de révision");
+  fichiers.set("contenu.html","Outils créés sur le site");
+  const nom = page => {
+    const [f, cle = "accueil"] = page.split("#");
+    if (f !== "index.html") return fichiers.get(f) || "Autres pages";
+    return pages.get(cle || "accueil") || (anneeDe(cle.split("/")[0]) ? "Années et matières" : "Autres pages");
+  };
+  let membres = 0, visites = 0, accueil = 0, accesCourts = 0, versOutil = 0;
+  const plus = (m,k) => m.set(k,(m.get(k) || 0)+1);
+  function ajouter(entrees) {
+    const frequences = new Map();
+    for (const v of visitesJournal(entrees)) {
+      const vues = v.entrees.filter(e => e.type === "page" && e.page).reverse();
+      if (!vues.length) continue;
+      visites++;
+      const appareil = (vues[0].app || "").split(" · ")[0];
+      plus(appareils,["Ordinateur","Tablette","Téléphone"].includes(appareil) ? appareil : "Inconnu");
+      const parcours = vues.map(e => nom(e.page));
+      const pos = parcours.indexOf("Accueil");
+      if (pos >= 0) {
+        accueil++;
+        const suivant = parcours.findIndex((p,i) => i>pos && p !== "Accueil");
+        plus(suites,parcours[suivant] || "Aucune autre page enregistrée");
+        if (suivant >= 0 && fichiers.has(vues[suivant].page.split("#")[0])) {
+          versOutil++;
+          if (vues[suivant].le - vues[pos].le <= 10000) accesCourts++;
+        }
+      }
+      for (const p of new Set(parcours)) plus(frequences,p);
+    }
+    if (!frequences.size) return;
+    membres++;
+    for (const [p,n] of frequences) {
+      const c = compteurs.get(p) || { nb:0, visites:0, retours:0 };
+      c.nb++; c.visites += n; if (n > 1) c.retours++;
+      compteurs.set(p,c);
+    }
+  }
+  function rapport() {
+    const tri = m => [...m].sort((a,b) => b[1]-a[1]).map(([p,n]) => p+" — "+n);
+    const lignes = [...compteurs].sort((a,b) => b[1].nb-a[1].nb || b[1].visites-a[1].visites)
+      .map(([p,c]) => [p,c.nb,c.visites,c.retours].join("  ·  "));
+    const absents = [...new Set([...pages.values(), ...fichiers.values()])].filter(p => !compteurs.has(p));
+    return [pluriel(membres,"membre")+" avec pages enregistrées · "+pluriel(visites,"visite"),
+      ...tri(appareils),"","Après le premier accueil de chaque visite ("+accueil+")",...tri(suites),
+      "Accueil suivi directement d’un outil : "+versOutil+" visites, dont "+accesCourts+" en 10 s ou moins.",
+      "","Page  ·  Membres  ·  Visites  ·  Membres revenus",...lignes,
+      ...(visites && absents.length ? ["","Sans visite enregistrée dans cet échantillon",absents.join(", ")] : []),
+      "","Une visite est séparée de la précédente par plus de 30 min. Chaque page compte au plus une fois par visite. Une page sans visite enregistrée peut aussi être inaccessible ou absente du journal. Les clics et le temps de lecture ne sont pas mesurés."].join("\n");
+  }
+  return { ajouter, rapport };
+}
+
+async function bilanParcours(lignes) {
+  const fin = Date.now(), debut = fin - 30*864e5;
+  const actifs = lignes.filter(l => !l.admin && !aLaCorbeille(l) && l.vu >= debut).sort((a,b) => b.vu-a.vu);
+  const echantillon = actifs.slice(0,100);
+  ouvrirModal(`<h3>Parcours des membres</h3>
+    <p>30 derniers jours · ${echantillon.length} comptes les plus récemment vus sur ${actifs.length} actifs, hors admin et corbeille. Jusqu’à 100 entrées par compte.</p>
+    <p id="parcours-etat" role="status">Lecture en cours…</p>
+    <div id="parcours-rapport" hidden></div>
+    <div class="modal-btns"><button type="button" class="btn btn-primary" data-copier hidden>Copier le bilan</button><button type="button" class="btn" data-fermer>Fermer</button></div>`,
+    m => m.classList.add("modal-hist"));
+  const bloc = $("#parcours-rapport"), info = $("#parcours-etat"), copie = $("[data-copier]",modal);
+  const stats = statistiquesParcours();
+  let erreurs = 0, tronques = 0;
+  for (let i=0;i<echantillon.length;i+=4) {
+    if (!modal.open || !bloc.isConnected) return;
+    await Promise.all(echantillon.slice(i,i+4).map(async l => {
+      try {
+        // Un curseur explicite évite la purge automatique de journalMembre.
+        const { entrees, suite } = await C.journalMembre(l.uid,{avant:fin,n:100});
+        if (suite && entrees.at(-1)?.le >= debut) tronques++;
+        stats.ajouter(entrees.filter(e => e.le >= debut).map(({type,page,le,app}) => ({type,page,le,app})));
+      } catch { erreurs++; }
+    }));
+    info.textContent = Math.min(i+4,echantillon.length)+" / "+echantillon.length+" comptes examinés";
+  }
+  if (!modal.open || !bloc.isConnected) return;
+  info.textContent = "Historiques partiels ou limités à 100 entrées : "+tronques+" · Échecs de lecture : "+erreurs;
+  if (erreurs && erreurs === echantillon.length) return;
+  bloc.textContent = stats.rapport();
+  bloc.hidden = copie.hidden = false;
+  copie.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(["EOP · 30 derniers jours · "+echantillon.length+" comptes sur "+actifs.length+" actifs",info.textContent,bloc.textContent].join("\n"));
+      copie.textContent = "Bilan copié";
+    } catch { copie.textContent = "Sélectionne le bilan pour le copier"; }
+  };
 }
 const lieuJournal = (e) => [e.ville, e.pays].filter(Boolean).join(", ");
 const appareilJournal = (e) => [e.app, e.nav, e.os].filter(Boolean).join(" · ");
