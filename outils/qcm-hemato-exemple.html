@@ -8,7 +8,7 @@
 <script src="../reglages.js?v=40"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png">
-<link rel="stylesheet" href="../style.css?v=72">
+<link rel="stylesheet" href="../style.css?v=73">
 <style>
   .qcm { max-width: 560px; margin: 0 auto; padding: max(8px, env(safe-area-inset-top)) 14px 0; }
   /* Barre segmentée façon stories : un segment par question */
@@ -102,10 +102,11 @@
     </a>
   </header>
 
+  <main>
   <div id="jeu">
     <section class="carte">
       <p class="consigne" id="consigne"></p>
-      <p id="question"></p>
+      <h1 id="question"></h1>
       <div id="options"></div>
       <p id="verdict" class="verdict" role="status" hidden></p>
       <p id="explication" hidden></p>
@@ -127,6 +128,7 @@
     </div>
     <section id="revue" hidden></section>
   </section>
+  </main>
 </div>
 
 <script type="module">

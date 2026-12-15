@@ -189,7 +189,7 @@
 .opt[aria-pressed=true]:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
 .opt[aria-pressed=true]:not(:disabled) .k{background:var(--accent);color:var(--accent-text)}
 .opt.manque{border-color:var(--ok);border-style:dashed}
-.opt.manque .k{background:var(--ok);color:#fff}
+.opt.manque .k{background:var(--ok-plein);color:#fff}
 .opt .et{font-size:.8rem;font-weight:700}
 .fb p{margin:6px 0 0}
 .fb b:first-child{font:700 1.05rem var(--titre)}

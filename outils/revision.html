@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=72">
+<link rel="stylesheet" href="../style.css?v=73">
 <style>
   /* Révision : « À revoir » (répétition espacée) et « Mes erreurs », toutes sources mélangées */
   .rv-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -79,7 +79,7 @@
   <div class="rv-segments" id="rv-segments" aria-hidden="true"></div>
   <span class="rv-compte" id="rv-compte"></span>
 </header>
-<div id="rv-page"><p class="rv-etat-page">Chargement…</p></div>
+<main id="rv-page"><p class="rv-etat-page">Chargement…</p></main>
 
 <script type="module">
 import * as C from "../compte.js?v=85";
@@ -169,7 +169,7 @@ function afficher() {
   quand = null;
   segments();
   $("#rv-page").innerHTML = `<div class="rv-corps">
-    <main class="rv-main">
+    <div class="rv-main">
       <div class="rv-puces"><span class="src">${esc(it.source)}</span><span>${esc(it.outilNom)}${it.chNom ? " · " + esc(it.chNom) : ""}</span></div>
       ${it.contexte ? `<p class="rv-contexte">${esc(it.contexte)}</p>` : ""}
       <h1 id="rv-question">${esc(it.q)}</h1>
@@ -178,7 +178,7 @@ function afficher() {
       <div class="rv-opts" id="rv-opts">${it.opts.map((o, k) => `<button class="rv-opt" type="button" data-k="${k}" aria-pressed="false">
         <span class="rv-lettre">${"ABCDEFGH"[k]}</span><span class="rv-opt-txt"><span>${esc(o.texte)}</span><span class="rv-pourquoi" hidden>${esc(o.pourquoi)}</span></span><span class="rv-etat" aria-hidden="true"></span></button>`).join("")}</div>
       <div id="rv-correction"></div>
-    </main>
+    </div>
     <aside class="rv-aside">
       <section class="carte"><span class="rail-titre">${MODE === "erreurs" ? "Mes erreurs" : "À revoir"}</span>
         <span id="rv-bilan">${texteBilan()}</span>

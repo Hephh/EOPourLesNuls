@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=73">
 </head>
 <body class="app">
 
@@ -569,12 +569,12 @@ function vueSemaineCal(evs) {
     ${journee ? `<div class="cal-g-ligne cal-g-journee"><span class="cal-g-lab">Journée</span>${jours.map((j) => `<div>${du(j).filter((e) => !e.debut).map((e) => `<button class="cal-mini${classeEv(e)}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">${typeEv(e).examen ? `<b>${typeEv(e).nom}</b> ` : ""}${esc(nomEv(e))}</button>`).join("")}</div>`).join("")}</div>` : ""}
     <div class="cal-g-ligne cal-g-corps">
       <div class="cal-g-heures" aria-hidden="true">${Array.from({ length: h1 - h0 - 1 }, (_, k) => `<span style="--k:${k + 1}">${h0 + k + 1}h</span>`).join("")}</div>
-      ${jours.map((j) => `<div class="cal-g-col${j === auj ? " auj" : ""}${j < auj ? " passe" : ""}" aria-label="${esc(dateLongue(j))}">${placerJour(du(j)).map((x) => blocEv(x, h0)).join("")}${j === auj && ligneNow ? `<i class="cal-maintenant" style="--d:${m - h0 * 60}"></i>` : ""}</div>`).join("")}
+      ${jours.map((j) => `<div class="cal-g-col${j === auj ? " auj" : ""}${j < auj ? " passe" : ""}" role="group" aria-label="${esc(dateLongue(j))}">${placerJour(du(j)).map((x) => blocEv(x, h0)).join("")}${j === auj && ligneNow ? `<i class="cal-maintenant" style="--d:${m - h0 * 60}"></i>` : ""}</div>`).join("")}
     </div></div>`;
   const choisi = du(CAL.choisi);
   const bande = `<div class="cal-bande" role="group" aria-label="Jours de la semaine">${tous.map((j, i) => {
     const n = du(j);
-    return `<button class="cal-bj${j === auj ? " auj" : ""}" type="button" data-jour="${j}" aria-pressed="${j === CAL.choisi}" aria-label="${esc(dateLongue(j))}${n.length ? ", " + pluriel(n.length, "événement") : ""}"><span>${JOURS_COURTS[i].slice(0, 3)}</span><b>${dateDe(j).getDate()}</b><span class="cal-points">${n.slice(0, 3).map((e) => `<i class="${typeEv(e).examen ? "examen" : ""}" style="--h:${teinteEv(e)}"></i>`).join("")}</span></button>`;
+    return `<button class="cal-bj${j === auj ? " auj" : ""}" type="button" data-jour="${j}" aria-pressed="${j === CAL.choisi}"><span aria-hidden="true">${JOURS_COURTS[i].slice(0, 3)}</span><b aria-hidden="true">${dateDe(j).getDate()}</b><span class="sr-only">${esc(dateLongue(j))}${n.length ? ", " + pluriel(n.length, "événement") : ""}</span><span class="cal-points">${n.slice(0, 3).map((e) => `<i class="${typeEv(e).examen ? "examen" : ""}" style="--h:${teinteEv(e)}"></i>`).join("")}</span></button>`;
   }).join("")}</div>
   <div class="cal-agenda"><div class="cal-jour-tete"><h3>${esc(dateLongue(CAL.choisi))}</h3>${jeSuisAdmin ? `<button class="btn btn-sm" type="button" data-ajout="${CAL.choisi}">${ICO_PLUS}Ajouter</button>` : ""}</div>
     ${choisi.length ? `<div class="cal-ag-liste">${(() => {
@@ -622,7 +622,7 @@ function vueMoisCal(evs) {
     ${cases.map((j) => {
       const liste = du(j), n = liste.length;
       return `<div class="cal-case${j.startsWith(mois) ? "" : " hors"}${j === auj ? " auj" : ""}${j === CAL.choisi ? " choisi" : ""}">
-        <button class="cal-num" type="button" data-jour="${j}" aria-pressed="${j === CAL.choisi}" aria-label="${esc(dateLongue(j))}${n ? ", " + pluriel(n, "événement") : ""}"><span>${dateDe(j).getDate()}</span></button>
+        <button class="cal-num" type="button" data-jour="${j}" aria-pressed="${j === CAL.choisi}"><span aria-hidden="true">${dateDe(j).getDate()}</span><span class="sr-only">${esc(dateLongue(j))}${n ? ", " + pluriel(n, "événement") : ""}</span></button>
         <div class="cal-case-ev">${liste.slice(0, 3).map((e) => `<button class="cal-mini${classeEv(e)}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">${typeEv(e).examen ? `<b>${typeEv(e).nom}</b> ` : ""}${e.debut ? heure(e.debut) + " " : ""}${esc(nomEv(e))}</button>`).join("")}${n > 3 ? `<button class="cal-encore" type="button" data-jour="${j}">+${n - 3}</button>` : ""}</div>
         <span class="cal-points" aria-hidden="true">${liste.slice(0, 4).map((e) => `<i class="${typeEv(e).examen ? "examen" : ""}" style="--h:${teinteEv(e)}"></i>`).join("")}</span>
       </div>`;

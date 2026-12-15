@@ -381,7 +381,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone
   agrandie par `padding-block` + `margin-block` négatif (même place à l'écran) ; seuls les liens dans le texte font exception.
 - Couleurs : variables de `style.css` uniquement (contraste AA vérifié avec axe : `--accent` sombre `#585ced` ; fond rouge avec texte blanc :
-  `--ko-plein`, plus foncé en sombre). Jamais le logo, le nom, les icônes ni les couleurs d'Instagram.
+  `--ko-plein`, fond vert avec texte blanc : `--ok-plein`, tous deux plus foncés en sombre). Texte réservé aux lecteurs d'écran : classe `.sr-only` de style.css
+  (audit d'accessibilité du 15/12/2026, axe : préférer un texte `.sr-only` à un `aria-label` différent du texte affiché). Jamais le logo, le nom, les icônes ni les couleurs d'Instagram.
 - Données venant des membres (noms, avatars, photos…) : toujours échappées avec `esc()`, jamais injectées brutes en HTML.
 - Progression et comptes : passer par `compte.js`, ne pas écrire dans Firestore depuis une page.
 - `synchroniser()` (compte.js) réécrit tout le document du membre : tout nouveau champ doit y être ajouté,

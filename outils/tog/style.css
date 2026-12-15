@@ -145,7 +145,7 @@ main:focus{outline:none}
 .opt:hover:not(:disabled){border-color:var(--accent)}
 .opt:disabled{cursor:default}
 .opt.juste{border-color:var(--ok);background:var(--ok-soft)}
-.opt.juste .k{background:var(--ok);color:#fff}
+.opt.juste .k{background:var(--ok-plein);color:#fff}
 .opt.fausse{border-color:var(--ko);background:var(--ko-soft)}
 .opt.fausse .k{background:var(--ko-plein,var(--ko));color:#fff}
 .opt.terne{opacity:.6}

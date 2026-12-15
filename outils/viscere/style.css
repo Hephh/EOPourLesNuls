@@ -326,7 +326,7 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .chint{font-size:.875rem;color:var(--muted)}
 .judge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
 .judge .rev{border-color:var(--ko);color:var(--ko);background:var(--surface)}
-.judge .kn{background:var(--ok);border-color:var(--ok);color:#fff}
+.judge .kn{background:var(--ok-plein);border-color:var(--ok-plein);color:#fff}
 .cdone{padding:24px;border-radius:20px;background:var(--ok-soft)}
 .cdone h3{margin-bottom:8px}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
@@ -340,7 +340,7 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .opt:hover:not(:disabled){border-color:var(--accent)}
 .opt:disabled{cursor:default}
 .opt.juste{border-color:var(--ok);background:var(--ok-soft)}
-.opt.juste .k{background:var(--ok);color:#fff}
+.opt.juste .k{background:var(--ok-plein);color:#fff}
 .opt.fausse{border-color:var(--ko);background:var(--ko-soft)}
 .opt.fausse .k{background:var(--ko-plein,var(--ko));color:#fff}
 .opt.terne{opacity:.6}

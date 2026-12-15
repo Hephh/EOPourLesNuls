@@ -337,7 +337,7 @@
 .tr-boutons{display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
 .tr-boutons .btn{min-height:52px}
 .tr-boutons .rev{border-color:var(--ko);background:var(--surface);color:var(--ko)}
-.tr-boutons .kn{border-color:var(--ok);background:var(--ok);color:#fff}
+.tr-boutons .kn{border-color:var(--ok-plein);background:var(--ok-plein);color:#fff}
 .tr-flip{width:52px;padding:0}
 .tr-flip svg{width:22px;height:22px}
 .tr-aide{margin:10px 0 0;text-align:center;font-size:.8rem;color:var(--muted)}
@@ -449,3 +449,4 @@
   .c3-rond,.cr-bulle{animation:none}
 }
 .cr-cle .cr-vide{margin:4px 0 6px;color:var(--muted);font-size:.9rem}
+.pl-cadre>span[aria-hidden]{display:contents}

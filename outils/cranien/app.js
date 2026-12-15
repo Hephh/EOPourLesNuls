@@ -307,7 +307,7 @@
           <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Crâne 3D</a>
             <span class="cr-modes"><label class="cr-inter" title="Mode rappel : réponses masquées"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Rappel</label>
             <label class="cr-inter" title="Mode lexique : définitions au toucher"><input type="checkbox" data-chg="lexique"${lex ? " checked" : ""}>Lexique</label></span></div>
-          <nav class="cr-som" aria-label="Points clés">${H.cles.map(([k], j) => `<button type="button" data-act="aller" data-k="${k}" aria-label="${j + 1}. ${esc(H.cles[j][1])}"><span>${j + 1}</span>${COURT[k] || esc(H.cles[j][1])}</button>`).join("")}</nav>
+          <nav class="cr-som" aria-label="Points clés">${H.cles.map(([k], j) => `<button type="button" data-act="aller" data-k="${k}" ><span aria-hidden="true">${j + 1}</span>${COURT[k] || esc(H.cles[j][1])}<b class="sr-only">, point clé ${j + 1}${COURT[k] && COURT[k] !== H.cles[j][1] ? " : " + esc(H.cles[j][1]) : ""}</b></button>`).join("")}</nav>
           <ol class="cr-cles">${H.cles.map(([k, nom], j) => cle(t, k, nom, j)).join("")}</ol>
           ${t.rem ? `<section class="cr-note"><h3>Remarques</h3>${liste(t.rem)}</section>` : ""}
           ${t.v ? `<section class="cr-note verif"><h3>À vérifier</h3>${liste(t.v)}</section>` : ""}
@@ -472,7 +472,7 @@
         ${b.rouges.length ? `<p class="pl-l"><i class="pl-rouge"></i>En rouge : ${esc(b.rouges.join(", "))}</p>` : ""}`;
     return `<figure class="pl" id="cr-pl">
       ${a && b ? `<div class="seg pl-seg" role="group" aria-label="Image de la technique"><button type="button" data-act="pl" data-o="trait" aria-pressed="${choix === "trait"}">Planche</button><button type="button" data-act="pl" data-o="servier" aria-pressed="${choix === "servier"}">Servier</button></div>` : ""}
-      <a class="pl-cadre" href="#3d/${t.n}" aria-label="Ouvrir la technique ${t.n} sur le crâne 3D">${(choix === "trait" ? a : b).svg}<span class="pl-3d">${IC.cube}3D</span></a>
+      <a class="pl-cadre" href="#3d/${t.n}"><span aria-hidden="true">${(choix === "trait" ? a : b).svg}</span><span class="pl-3d">${IC.cube}3D<b class="sr-only"> : ouvrir la technique ${t.n} sur le crâne</b></span></a>
       ${(choix === "trait" ? a : b).liste}<figcaption>${leg}</figcaption></figure>`;
   }
 
@@ -652,8 +652,8 @@
       <div class="meter"><i style="width:${Math.round(i / n * 100)}%"></i></div>
       <div class="tr-pile">
         ${ensuite ? `<div class="tr-carte dessous" aria-hidden="true"><div class="tr-int"><div class="tr-face tr-recto">${recto(ensuite)}</div></div></div>` : ""}
-        <div class="tr-carte haut${TR.flip ? " retournee" : ""}" id="tr-carte" tabindex="0" role="button" aria-label="${TR.flip ? "Verso" : "Recto"} de la carte ${i + 1}. Appuyer pour retourner.">
-          <div class="tr-int"><div class="tr-face tr-recto"${TR.flip ? ' aria-hidden="true"' : ""}>${recto(t)}</div><div class="tr-face tr-verso"${TR.flip ? "" : ' aria-hidden="true"'}>${verso(t)}</div></div>
+        <div class="tr-carte haut${TR.flip ? " retournee" : ""}" id="tr-carte" tabindex="0" role="group" aria-roledescription="carte" aria-label="${TR.flip ? "Verso" : "Recto"} de la carte ${i + 1}">
+          <div class="tr-int"><div class="tr-face tr-recto"${TR.flip ? " inert" : ""}>${recto(t)}</div><div class="tr-face tr-verso"${TR.flip ? "" : " inert"}>${verso(t)}</div></div>
           <span class="tr-tampon su" aria-hidden="true">Su</span><span class="tr-tampon rev" aria-hidden="true">À revoir</span>
         </div>
       </div>
@@ -666,9 +666,9 @@
     if (!el) return;
     TR.flip = !TR.flip;
     el.classList.toggle("retournee", TR.flip);
-    el.setAttribute("aria-label", (TR.flip ? "Verso" : "Recto") + " de la carte " + (TR.i + 1) + ". Appuyer pour retourner.");
-    $(".tr-recto", el).toggleAttribute("aria-hidden", TR.flip);
-    $(".tr-verso", el).toggleAttribute("aria-hidden", !TR.flip);
+    el.setAttribute("aria-label", (TR.flip ? "Verso" : "Recto") + " de la carte " + (TR.i + 1));
+    $(".tr-recto", el).toggleAttribute("inert", TR.flip);
+    $(".tr-verso", el).toggleAttribute("inert", !TR.flip);
     if (TR.flip) $(".tr-verso", el).scrollTop = 0;
   }
   function brancherCarte(el) {
