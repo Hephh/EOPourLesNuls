@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=79">
 </head>
 <body class="app">
 
@@ -367,10 +367,12 @@ function cartesAnnees() {
     ${autres.length ? `<section class="annees-autres" aria-labelledby="annees-t"><h2 class="annees-t" id="annees-t">${autres.every((a) => a.verrou) ? "Bientôt" : "Autres années"}</h2><div class="annees-tuiles">${autres.map(tuile).join("")}</div></section>` : ""}`;
 }
 /** « Reprendre » : le dernier outil ouvert (localStorage dernier-outil), s'il est toujours visible pour ce compte. */
-function repriseCours() {
+function dernierOutilVisible() {
   let id = "";
   try { id = localStorage.getItem("dernier-outil") || ""; } catch {}
-  const o = id && outilsVisibles().find((x) => x.id === id);
+  return id && outilsVisibles().find((x) => x.id === id);
+}
+function repriseCours(o = dernierOutilVisible()) {
   if (!o) return "";
   const p = place(o), an = anneeDe(p.annee), mm = Number(localStorage.getItem("maitrise:" + o.id));
   return `<a class="cours-reprise" href="${esc(o.fichier)}" data-outil="${esc(o.id)}">
@@ -588,24 +590,63 @@ function vueSemaineCal(evs) {
 }
 
 /** En-tête : date du jour, cours du jour et prochain cours. */
-function heroCalendrier(evs, mois) {
-  const auj = C.jourCle(), m = maintenant(), d = new Date();
-  const ajd = evs.filter((e) => e.date === auj);
-  const actifs = ajd.filter((e) => e.etat !== "annule"), annules = ajd.length - actifs.length;
-  const enCours = ajd.find((e) => e.etat !== "annule" && e.debut && minutes(e.debut) <= m && m < finEv(e));
-  const suivant = ajd.find((e) => e.etat !== "annule" && e.debut && minutes(e.debut) > m) || evs.find((e) => e.etat !== "annule" && e.date > auj);
-  const lieu = (e) => (e.salle ? ", " + esc(e.salle) : "");
-  const resume = enCours ? `<b>En cours :</b> ${esc(nomEv(enCours))} jusqu'à ${enCours.fin ? heure(enCours.fin) : heure(enCours.debut)}${lieu(enCours)}`
-    : suivant ? `<b>Prochain :</b> ${esc(nomEv(suivant))}${suivant.date === auj ? " à " + heure(suivant.debut) : ", " + esc(fmtDate(suivant.date, { weekday: "long", day: "numeric", month: "long" })) + (suivant.debut ? " à " + heure(suivant.debut) : "")}${lieu(suivant)}`
-    : "Aucun événement à venir.";
-  return `<section class="cal-hero">
-    <div class="cal-hero-date" aria-hidden="true"><span>${esc(d.toLocaleDateString("fr-FR", { weekday: "long" }))}</span><b>${d.getDate()}</b><span>${esc(d.toLocaleDateString("fr-FR", { month: "long" }))}</span></div>
-    <div class="cal-hero-txt"><span class="cal-hero-sur">${esc(dateDuJour())}</span><h1>Calendrier ${esc(nomCal(calId()))}</h1>
-      <p>${actifs.length ? `Aujourd'hui : ${pluriel(actifs.length, "événement")}` : "Rien de prévu aujourd'hui"}${annules ? ` (${annules} annulé${annules > 1 ? "s" : ""})` : ""}</p><p class="cal-hero-suivant">${resume}</p></div>
-    ${jeSuisAdmin ? `<div class="cal-hero-actions"><button class="btn cal-hero-btn" type="button" data-ajout="${mois ? CAL.choisi : auj}">${ICO_PLUS}<span>Ajouter<span class="cal-long"> un événement</span></span></button>
-      <button class="btn cal-hero-btn doux" type="button" data-import>${ICO_AGENDA}<span>Importer<span class="cal-long"> un emploi du temps</span></span></button>
-      <button class="btn cal-hero-btn doux" type="button" data-calendriers>${ICONES.calendrier}<span><span class="cal-long">Calendriers · </span>${esc(nomCal(CAL.cal))}</span></button></div>` : ""}
-  </section>`;
+
+/** Les événements proches restent visibles même si le calendrier est filtré. */
+function programmeDuJour(evs) {
+  const auj = C.jourCle(), m = maintenant();
+  const prochains = evs.filter(e => e.etat !== "annule" &&
+    (e.date > auj || (e.date === auj && (!e.debut || finEv(e) > m))));
+  const actuel = prochains.find(e => e.date === auj && e.debut && minutes(e.debut) <= m);
+  const premier = actuel || prochains[0];
+  const examen = prochains.find(e => e !== premier && typeEv(e).examen);
+  const second = examen || prochains.find(e => e !== premier);
+  const ligne = (e, lib) => {
+    const date = e.date === auj ? "Aujourd’hui" : e.date === decaler(auj,1) ? "Demain" : fmtDate(e.date,{weekday:"short",day:"numeric",month:"short"});
+    return `<button class="jour-rdv" type="button" data-ev="${esc(e.id)}">
+      <span class="jour-info"><small>${lib} ${badgeEv(e)}</small><b>${esc(nomEv(e))}</b>
+      <span>${esc([date, horaire(e), e.salle].filter(Boolean).join(" · "))}</span></span>${CHEVRON}</button>`;
+  };
+  if (!premier) return `<div class="jour-libre"><b>Aucun événement à venir</b><span>Calendrier ${esc(nomCal(calId()))}</span><button class="lien" type="button" data-agenda>Consulter le calendrier</button></div>`;
+  return ligne(premier, actuel ? "En cours" : typeEv(premier).examen ? "Prochain examen" : "À venir") +
+    (second ? ligne(second, examen ? "Prochain examen" : "Ensuite") : "");
+}
+
+function accueilEtudiant(evs) {
+  const dus = questionsDues(), erreurs = questionsRatees(), serie = C.serieJours();
+  const dernier = dernierOutilVisible(), n = dus.length, ne = erreurs.length;
+  const reprendre = !n && !ne && dernier;
+  const reprise = !reprendre && dernier ? repriseCours(dernier) : "";
+  const titre = n ? pluriel(n,"question") + " à revoir" : ne ? "Revoir mes erreurs" : reprendre ? dernier.titre : "Mes cours";
+  const detail = n ? "Environ " + Math.max(1,Math.round(n/2)) + " min" : ne ? pluriel(ne,"question") + " à retravailler" : reprendre ? "Tes révisions sont à jour." : "Choisis une matière pour commencer.";
+  const url = n ? lienRevision("revoir") : ne ? lienRevision("erreurs") : reprendre ? dernier.fichier : "#cours";
+  return `<header class="jour-entete">
+    <h1>${esc(dateDuJour())}</h1>
+    <button type="button" data-agenda>${ICONES.calendrier} Calendrier ${esc(nomCal(calId()))}</button>
+  </header>
+  <div class="jour-ouverture">
+    <section class="jour-revision">
+      <img src="icones/gravure-mini.webp" width="252" height="240" alt="" decoding="async">
+      <div><small>Révisions du jour</small>
+        <h2>${esc(titre)}</h2><p>${esc(detail)}</p>
+        <a class="btn" href="${esc(url)}"${reprendre ? ` data-outil="${esc(dernier.id)}"` : ""}>${n || ne ? ICONE_JOUER + " Commencer" : reprendre ? "Reprendre" : "Voir mes cours"}</a>
+      </div>
+    </section>
+    <section class="jour-agenda" aria-label="Prochains événements">${programmeDuJour(evs)}</section>
+  </div>
+  <nav class="jour-liens" aria-label="Mes révisions">
+    ${reprise || `<a href="#favoris">${ICONES.livre}<span>Mes favoris</span>${CHEVRON}</a>`}
+    <a href="#revoir">${ICONE_REVOIR}<span>À revoir</span><strong>${n}</strong></a>
+    <a href="#erreurs">${ICONES.liste}<span>Mes erreurs</span><strong>${ne}</strong></a>
+    <a href="#profil">${ICONES.graphique}<span>${serie ? "Série" : "Progression"}</span>${serie ? `<strong>${pluriel(serie,"jour")}</strong>` : CHEVRON}</a>
+  </nav>`;
+}
+
+function enteteAgenda(mois) {
+  return `<div class="jour-titre" tabindex="-1"><h2>Emploi du temps</h2>
+    ${jeSuisAdmin ? `<div class="jour-admin"><button class="btn btn-sm" type="button" data-ajout-jour data-ajout="${mois ? CAL.choisi : C.jourCle()}">${ICO_PLUS}<span>Ajouter<span class="cal-long"> un événement</span></span></button>
+      <button class="btn btn-sm doux" type="button" data-import>${ICO_AGENDA}<span>Importer<span class="cal-long"> un emploi du temps</span></span></button>
+      <button class="btn btn-sm doux" type="button" data-calendriers>${ICONES.calendrier}<span><span class="cal-long">Calendriers · </span>${esc(nomCal(CAL.cal))}</span></button></div>` : ""}
+  </div>`;
 }
 
 function vueMoisCal(evs) {
@@ -791,8 +832,8 @@ function dessinerCalendrier() {
   vue.innerHTML = `<div class="cal-page">
     ${jeSuisAdmin && C.etatMaintenance() ? `<div class="annonce alerte" role="note"><span class="annonce-ico" aria-hidden="true">${ICONE_VERROU}</span><div class="annonce-txt"><b>Maintenance active</b><p>Les membres voient l'écran de maintenance.</p><button class="btn annonce-btn" type="button" id="accueil-maint">Gérer</button></div></div>` : ""}
     ${bandeauAnnonce()}
-    ${heroCalendrier(evs, mois)}
-    ${repriseCours()}
+    ${accueilEtudiant(evs)}
+    ${enteteAgenda(mois)}
     <section class="carte cal" aria-label="Calendrier">
       <div class="cal-barre" id="cal-barre"></div>
       <div class="cal-cherche" role="search">
@@ -808,10 +849,27 @@ function dessinerCalendrier() {
   $("#accueil-maint")?.addEventListener("click", formMaintenance);
   brancherBandeau();
   const page = $(".cal-page"), champ = $("#cal-q"), corps = $("#cal-corps");
+  // Actualiser seulement les prochains rendez-vous, sans perdre la recherche.
+  clearInterval(dessinerCalendrier.horloge);
+  const jourAffiche = C.jourCle();
+  let programme = programmeDuJour(evs);
+  dessinerCalendrier.horloge = setInterval(() => {
+    if (!page.isConnected) return clearInterval(dessinerCalendrier.horloge);
+    if (document.hidden) return;
+    if (C.jourCle() !== jourAffiche) return dessinerCalendrier();
+    const bloc = $(".jour-agenda", page), html = programmeDuJour(evs);
+    if (!bloc.contains(document.activeElement) && programme !== html) { bloc.innerHTML = html; programme = html; }
+  }, 60000);
   page.addEventListener("click", (ev) => {
     const b = ev.target.closest("button");
     if (!b) return;
     const d = b.dataset;
+    if ("agenda" in d) {
+      const cible = $(".jour-titre", page);
+      cible.focus({ preventScroll:true });
+      cible.scrollIntoView({ block:"start" });
+      return;
+    }
     if (d.ev) return ouvrirEvenement(d.ev);
     if (d.ajout) return formEvenement(null, { date: d.ajout });
     if ("import" in d) return formImportCal();
@@ -860,6 +918,8 @@ function dessinerCalendrier() {
 function dessinerCorps(n) {
   const corps = $("#cal-corps");
   if (!corps) return;
+  const ajout = $("[data-ajout-jour]");
+  if (ajout) ajout.dataset.ajout = CAL.vue === "mois" ? CAL.choisi : C.jourCle();
   const evs = evenementsCal(C.calendrierLocal(calId())), cherche = !!CAL.q.trim(), mois = CAL.vue === "mois";
   $("#cal-barre").innerHTML = `<div class="cal-nav"${cherche ? " hidden" : ""}><button class="icon-btn" type="button" data-nav="-1" aria-label="${mois ? "Mois précédent" : CAL.vue === "liste" ? "Quinzaine précédente" : "Semaine précédente"}">${ICONE.retour}</button>
       <h2 class="cal-titre"><button class="cal-titre-btn" type="button" data-date title="Aller à une date">${esc(titrePeriode())}</button><input id="cal-date" class="cal-date" type="date" tabindex="-1" aria-hidden="true" value="${CAL.choisi}"></h2>
@@ -4376,7 +4436,7 @@ async function enregistrerBrouillon() {
 /* ---------- Navigation ---------- */
 const VUES = { accueil: vueAccueil, cours: vueCours, revoir: vueRevoir, erreurs: vueErreurs, recherche: vueRecherche, favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
 const LARGEUR_VUE = { profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
-const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
+const TITRES_VUE = { accueil: "Aujourd’hui", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
  *  (pas quand la même page est redessinée, par ex. à l'arrivée du catalogue : elle clignoterait). */

@@ -1606,34 +1606,76 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-badge { display: inline-flex; align-items: center; padding: 1px 8px; border-radius: 6px; background: var(--ko-plein); color: #fff; font-size: .7rem; font-weight: 800; letter-spacing: .06em; line-height: 1.5; text-transform: uppercase; white-space: nowrap; }
 .cal-badge.doux { background: var(--surface); color: var(--ev-encre, var(--accent-ink)); box-shadow: inset 0 0 0 1px var(--ev-trait, var(--line)); }
 
-/* En-tête : date du jour, prochain cours */
-.cal-hero { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 20px; overflow: hidden; border-radius: 22px; background: var(--grad); color: #fff; box-shadow: var(--ombre); }
-.cal-hero::after { content: ""; position: absolute; right: -60px; top: -80px; width: 240px; height: 240px; border-radius: 50%; background: rgba(255, 255, 255, .12); pointer-events: none; }
-.cal-hero-date { flex: none; display: grid; justify-items: center; width: 92px; padding: 10px 6px 12px; border-radius: 18px; background: rgba(255, 255, 255, .95); color: #15171c; line-height: 1.1; box-shadow: 0 6px 18px rgba(0, 0, 0, .15); }
-.cal-hero-date span { font-size: .72rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
-.cal-hero-date span:first-child { color: var(--ko); }
-.cal-hero-date b { font-family: var(--titre); font-size: 2.6rem; line-height: 1.05; }
-.cal-hero-txt { position: relative; z-index: 1; flex: 1 1 220px; min-width: 0; }
-.cal-hero-sur { font-size: .8rem; font-weight: 600; opacity: .85; }
-.cal-hero h1 { margin: 2px 0 6px; font-family: var(--titre); font-size: clamp(1.6rem, 4.5vw, 2.1rem); font-weight: 700; line-height: 1.1; }
-.cal-hero p { margin: 0; font-size: .95rem; opacity: .95; }
-.cal-hero-suivant { margin-top: 4px !important; overflow-wrap: anywhere; }
-.cal-hero-btn { position: relative; z-index: 1; border: 0; background: #fff; color: #15171c; box-shadow: 0 4px 12px rgba(0, 0, 0, .15); }
-.cal-hero-actions { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; }
-.cal-hero-btn.doux { background: rgba(255, 255, 255, .18); color: #fff; box-shadow: none; }
-/* Téléphone : en-tête du calendrier compact (le calendrier doit être visible dès l'ouverture) */
-@media (max-width: 640px) {
-  .cal-hero { gap: 10px; padding: 14px 16px; border-radius: 18px; }
-  .cal-hero::after { width: 160px; height: 160px; right: -50px; top: -60px; }
-  .cal-hero-date { display: none; }
-  .cal-hero-sur { font-size: .75rem; }
-  .cal-hero h1 { margin: 0 0 4px; font-size: 1.3rem; }
-  .cal-hero p { font-size: .88rem; line-height: 1.35; }
-  .cal-hero-suivant { margin-top: 2px !important; }
-  .cal-hero-actions { flex-direction: row; width: 100%; gap: 6px; }
-  .cal-hero-btn { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; gap: 6px; font-size: .85rem; }
-  .cal-hero-btn > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cal-hero-btn svg { flex: none; width: 17px; height: 17px; }
+/* Accueil étudiant */
+.cal-page { container:jour / inline-size; }
+.jour-entete,.jour-titre,.jour-admin { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.jour-entete h1,.jour-titre h2 { font:700 clamp(1.45rem,3.3cqw,2rem)/1.15 var(--titre); letter-spacing:-.04em; margin:0; }
+.jour-entete button,.jour-rdv { color:var(--text); background:none; border:0; font:inherit; padding:0; cursor:pointer; display:flex; align-items:center; gap:8px; text-align:left; min-height:44px; }
+.jour-entete button { color:var(--accent-ink); font-size:.88rem; font-weight:600; overflow-wrap:anywhere; }
+.jour-entete button:hover { text-decoration:underline; }
+.jour-entete svg,.jour-rdv>svg,.jour-liens svg { width:18px; height:18px; flex:none; }
+.jour-ouverture { display:grid; grid-template-columns:1.32fr 1fr; overflow:hidden; border-radius:15px; background:var(--surface); border:1px solid var(--line); }
+.jour-revision { display:flex; align-items:center; position:relative; isolation:isolate; overflow:hidden; background:#20213e; color:#fff; padding:24px 28px; }
+.jour-revision img { position:absolute; width:39%; height:96%; object-fit:contain; top:2%; right:0; z-index:-1; opacity:.92; }
+.jour-revision>div { max-width:65%; overflow-wrap:anywhere; }
+.jour-revision small { font-size:.85rem; color:#c3c6ff; font-weight:600; }
+.jour-revision h2 { font:650 clamp(1.35rem,2.7cqw,1.95rem)/1.13 var(--titre); letter-spacing:-.04em; color:white; margin:6px 0; }
+.jour-revision p { margin:0; font-size:.88rem; color:#e0e1f3; }
+.jour-revision .btn { margin-top:18px; background:#fff; color:#20213e; border:0; border-radius:8px; min-height:44px; font-size:.9rem; }
+.jour-revision .btn:hover { background:#e4e6ff; }
+.jour-agenda { display:grid; padding:0 20px; min-width:0; }
+.jour-rdv,.jour-libre { padding:13px 0; justify-content:space-between; }
+.jour-rdv+.jour-rdv { border-top:1px solid var(--line); }
+.jour-rdv:hover b { color:var(--accent-ink); }
+.jour-rdv>svg { color:var(--muted); }
+.jour-info,.jour-libre { display:grid; align-content:center; gap:4px; overflow-wrap:anywhere; }
+.jour-info small { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:.79rem; font-weight:650; color:var(--accent-ink); }
+.jour-info b,.jour-libre b { font-size:1.05rem; line-height:1.2; }
+.jour-info>span,.jour-libre span { font-size:.83rem; color:var(--muted); }
+.jour-libre button { min-height:44px; justify-self:start; }
+.jour-liens { display:grid; grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)); align-items:center; border-bottom:1px solid var(--line); padding-bottom:14px; }
+.jour-liens>a { min-width:0; display:flex; align-items:center; gap:8px; min-height:44px; padding:0 14px; text-decoration:none; color:var(--text); font-size:.91rem; font-weight:550; border:0; background:none; border-radius:0; box-shadow:none; }
+.jour-liens>a:first-child { padding-left:0; }
+.jour-liens>a+a { border-left:1px solid var(--line); }
+.jour-liens>a:hover { color:var(--accent-ink); }
+.jour-liens strong,.jour-liens svg { color:var(--accent-ink); }
+.jour-liens strong { margin-left:auto; }
+.jour-liens .lo-emoji { width:40px; height:40px; font-size:1.2rem; }
+.jour-liens .cours-reprise-t b { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.jour-liens .jauge { display:none; }
+.jour-titre { scroll-margin-top:80px; }
+.jour-titre h2 { font-size:1.25rem; }
+.jour-admin .btn { min-height:44px; border-radius:8px; }
+.cal-page .carte.cal { border-radius:12px; box-shadow:none; margin:0; }
+@container jour (max-width:900px) {
+  .jour-revision { padding:18px; }
+  .jour-liens>a { padding-inline:8px; font-size:.84rem; }
+  .jour-liens>a:not(:first-child)>svg { display:none; }
+  .jour-admin .cal-long { display:none; }
+}
+@container jour (max-width:675px) {
+  .jour-entete h1 { font-size:1.24rem; }
+  .jour-entete button { font-size:.8rem; }
+  .jour-entete { gap:0 6px; }
+  .jour-revision h2 { font-size:clamp(1.16rem,5.9cqw,1.42rem); }
+  .jour-ouverture { grid-template-columns:minmax(0,1fr); }
+  .jour-revision { padding:16px; }
+  .jour-revision .btn { margin-top:10px; padding-inline:12px; font-size:.84rem; }
+  .jour-agenda { padding:0 14px; }
+  .jour-info { gap:2px; }
+  .jour-info b { font-size:.95rem; }
+  .jour-rdv { padding:9px 0; }
+  .jour-liens { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px 0; padding-bottom:10px; }
+  .jour-liens>a:first-child { grid-column:1/-1; padding-right:0; }
+  .jour-liens>a:nth-child(2) { border:0; }
+  .jour-liens>a:not(:first-child) { flex-direction:column; justify-content:center; gap:2px; padding:0; font-size:.79rem; text-align:center; }
+  .jour-liens strong { margin:0; }
+  .jour-admin { width:100%; gap:4px; }
+  .jour-admin .btn { flex:1; min-width:0; font-size:.8rem; padding:0 4px; gap:4px; }
+  .jour-admin .btn>span { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+}
+@media (max-width:640px) {
+  .cal-page { padding:8px 12px; gap:12px; }
   .cal-long { display: none; }
   /* alerte de maintenance (admin) sur une ligne */
   .annonce.alerte { align-items: center; gap: 10px; padding: 8px 8px 8px 12px; border-radius: 14px; }
@@ -2270,14 +2312,7 @@ dialog.modal.modal-env { width: min(600px, calc(100vw - 32px)); }
 
 /* Bibliothèque et calendrier */
 .cours-tete { display:flex; align-items:baseline; flex-wrap:wrap; gap:4px 18px; }
-.cours-tete h1,.cal-hero h1 { font-size:clamp(1.65rem,3vw,2.1rem); letter-spacing:-.035em; }
-.cal-hero { background:var(--surface); color:var(--text); border-radius:12px; box-shadow:none; border:1px solid var(--line); }
-.cal-hero::after { display:none; }
-.cal-hero-date { background:var(--accent-soft); color:var(--accent-ink); box-shadow:none; border-radius:8px; }
-.cal-hero-date span:first-child { color:inherit; }
-.cal-hero-sur { color:var(--muted); opacity:1; }
-.cal-hero .cal-hero-btn { color:var(--accent-text); background:var(--accent); box-shadow:none; }
-.cal-hero .cal-hero-btn.doux { color:var(--text); background:var(--bg); border:1px solid var(--line); }
+.cours-tete h1 { font-size:clamp(1.65rem,3vw,2.1rem); letter-spacing:-.035em; }
 .cours-reprise { border-inline-start:3px solid var(--accent); box-shadow:none; border-radius:10px; }
 .cours-reprise-t small { color:var(--accent-ink); }
 .annee-sec { border-radius:12px; border-top:1px solid var(--line); box-shadow:none; }
