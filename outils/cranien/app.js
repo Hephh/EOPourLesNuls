@@ -153,25 +153,23 @@
   function ligneTech(t) {
     const st = S.tech[t.id], e = st ? (st.e === 1 ? "su" : "revoir") : "neuf";
     const lib = { su: "Su", revoir: "À revoir", neuf: "Pas encore évalué" }[e];
-    return `<li><a class="cr-ligne" href="#techniques/${t.n}">${PL && PL.t[t.n] ? `<img class="cr-mini" src="cranien/img/t${t.n}-mini.webp" alt="" width="380" height="250" loading="lazy" decoding="async">` : ""}<span class="cr-num">${t.n}</span><span class="cr-lt">${esc(t.titre)}</span>`
+    return `<li><a class="cr-ligne" href="#techniques/${t.n}"><span class="cr-num">${t.n}</span>${PL && PL.t[t.n] ? `<img class="cr-mini" src="cranien/img/t${t.n}-mini.webp" alt="" width="380" height="250" loading="lazy" decoding="async">` : ""}<span class="cr-lt">${esc(t.titre)}<small class="cr-suivi ${e === "neuf" ? "cr-sr" : e}">${lib}</small></span>`
       + `${aVideo(t) ? `<span class="cr-vid" title="Démonstration (Premium)">${IC.lire}<span class="cr-sr">Vidéo Premium</span></span>` : ""}`
-      + `<span class="cr-etat ${e}" title="${lib}"><span class="cr-sr">${lib}</span></span><span class="cr-chev">${IC.droite}</span></a></li>`;
+      + `</a><a class="cr-acces3d" href="#3d/${t.n}" aria-label="3D de la technique ${t.n}, ${esc(t.titre)}">${IC.cube}3D</a></li>`;
   }
   function vueTechniques(rest) {
     if (rest[0]) return vueFiche(rest[0]);
     titre("Techniques");
     const m = maitrise();
     $("#v-techniques").innerHTML = `<div class="etroit cr-techs">
-      <header class="cr-tete cr-intro eop-bandeau">
-        <div class="eop-planche" aria-hidden="true"></div>
-        <div><p class="cr-kicker">P2 · Travaux dirigés</p><h2>Techniques crâniennes</h2>
-        <p class="cr-sous">${nbSues()} sur ${H.techniques.length} maîtrisées <span>7 points par fiche</span></p></div>
-        <div class="cr-score" style="--score:${m}%" role="img" aria-label="Maîtrise du module, techniques et QCM : ${m} %"><b>${m} %</b><small>Module</small></div>
+      <header class="cr-tete cr-intro">
+        <div><h2>Techniques crâniennes</h2>
+        <p class="cr-sous"><span><b>${nbSues()}/${H.techniques.length}</b> maîtrisées</span><span>Progression globale <b>${m} %</b></span></p></div>
         <div class="cr-actions"><a class="btn btn-primary" href="#tirage">${IC.tourne}Tirage au sort</a><a class="btn" href="#3d">${IC.cube}Crâne 3D</a></div>
       </header>
       ${blocAdmin()}
       ${H.groupes.map((g) => `<section class="cr-groupe" aria-labelledby="g-${g.id}"><h3 id="g-${g.id}">${esc(g.nom)}<span>${esc(g.td)}</span></h3><ul class="cr-liste">${H.techniques.filter((t) => t.g === g.id).map(ligneTech).join("")}</ul></section>`).join("")}
-      <p class="cr-sous cr-credit">Crâne adapté de BodyParts3D © 2008 DBCLS · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></p>
+      <p class="cr-sous cr-credit">Crâne adapté de BodyParts3D © 2008 DBCLS, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></p>
     </div>`;
   }
   const liste = (l) => (l && l.length ? `<ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");

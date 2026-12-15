@@ -311,7 +311,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   { mrp, ra, bas, tr } de chaque os, f: flèches }] }` ; flèches attachées à l'os (`app` appui orange, `tr` traction bleue, `mv` déplacement vert calculé),
   couleurs `--fl-*` de cranien/style.css ; lecture en boucle (transition, maintien, retour au repos) ou étape par étape (panneau « Geste de la technique »,
   `blocGeste` d'app.js) ; déplacements amplifiés, pas d'amplitude réelle ; prises de 27 et 33 marquées « démonstration du TD » (mouvements du point 6 seulement).
-  L’accueil affiche les vignettes sur téléphone et distingue la maîtrise du module (techniques et QCM) du nombre de techniques sues.
+  La liste regroupe les fiches par TD. Le lien 3D de chaque ligne ouvre directement le geste correspondant. La progression globale
+  (techniques et QCM) reste distincte du nombre de techniques sues.
   En 3D, les commandes sous la scène permettent de zoomer, de recentrer et de masquer les noms des repères. Les étiquettes évitent
   les flèches projetées. La lecture propose un ralenti à demi-vitesse et un parcours manuel des étapes nommées avec retour au repos.
   La caméra rejoint la vue choisie en 360 ms, immédiatement en mode économie ou mouvement réduit. Le rendu est suspendu hors écran.
