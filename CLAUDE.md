@@ -311,6 +311,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   { mrp, ra, bas, tr } de chaque os, f: flèches }] }` ; flèches attachées à l'os (`app` appui orange, `tr` traction bleue, `mv` déplacement vert calculé),
   couleurs `--fl-*` de cranien/style.css ; lecture en boucle (transition, maintien, retour au repos) ou étape par étape (panneau « Geste de la technique »,
   `blocGeste` d'app.js) ; déplacements amplifiés, pas d'amplitude réelle ; prises de 27 et 33 marquées « démonstration du TD » (mouvements du point 6 seulement).
+  L’accueil affiche les vignettes sur téléphone et distingue la maîtrise du module (techniques et QCM) du nombre de techniques sues.
+  En 3D, les commandes sous la scène permettent de zoomer, de recentrer et de masquer les noms des repères. Les étiquettes évitent
+  les flèches projetées. La lecture propose un ralenti à demi-vitesse et un parcours manuel des étapes nommées avec retour au repos.
+  La caméra rejoint la vue choisie en 360 ms, immédiatement en mode économie ou mouvement réduit. Le rendu est suspendu hors écran.
   Aucune flèche sur un point que le modèle rigide déplace contre le cours (mastoïde en RE, opisthion, sphéno-squameuse). Os du geste opaques, autres os
   en transparence (`G.os`, `fantome`, `OP_FANTOME` 0,16 ; demande : « os concernés opacité normale et le reste en transparent [...] pour qu'on puisse se situer »). Un préréglage
   sans animation remet le crâne au repos (`repos`) ; un à trois os seuls : caméra centrée sur eux (`centrer`). Crédits du modèle 3D et des illustrations Servier

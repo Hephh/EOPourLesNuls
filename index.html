@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=75">
 </head>
 <body class="app">
 
@@ -1213,7 +1213,7 @@ function vueCours() {
   const ouvertes = CAT.annees.filter((a) => !anneeMasquee(a) && !a.verrou && !fermeeParMdp(a));
   const nbM = ouvertes.reduce((n, a) => n + matieresVisibles(a).length, 0), nbO = ouvertes.reduce((n, a) => n + outilsAnnee(a).length, 0);
   vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>Mes cours</h1><p class="sub">${nbM ? `${pluriel(nbM, "matière")} · ${pluriel(nbO, "outil")} de révision` : "Les matières s'ajouteront ici au fil des cours."}</p></header>
+    <header class="page-tete eop-bandeau cours-tete"><h1>Mes cours</h1><p class="sub">${nbM ? `${pluriel(nbM, "matière")} · ${pluriel(nbO, "outil")} de révision` : "Les matières s'ajouteront ici au fil des cours."}</p></header>
     ${repriseCours()}
     ${cartesAnnees()}
   </div></div>`;
@@ -1871,17 +1871,15 @@ function champPersonnes(cible, options) {
 function vuePorte() {
   const u = C.utilisateur(), refus = u ? C.refusAcces() : null;
   vue.innerHTML = `<div class="porte-page">
-    <section class="porte-intro" aria-labelledby="t-porte">
+    <section class="porte-intro eop-bandeau" aria-labelledby="t-porte">
       <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
-      <h1 id="t-porte">Révisions en ostéopathie</h1>
-      <p>Fiches, QCM et techniques animées de la P1 à la P5.</p>
-      <ul class="hero-points">
-        <li>${ICONES.livre}<span><b>Cours structurés</b><small>Fiches, cartes et schémas, rangés par année et par matière</small></span></li>
-        <li>${ICONES.qcm}<span><b>QCM corrigés</b><small>Annales et variantes, avec l'explication de chaque proposition</small></span></li>
-        <li>${ICONE_REVOIR}<span><b>Répétition espacée</b><small>Chaque question revient juste avant d'être oubliée</small></span></li>
-      </ul>
+      <h1 id="t-porte">Révisions en <em>ostéopathie</em></h1>
+      <p>De la P1 à la P5</p>
+      <div class="eop-planche" aria-hidden="true"></div>
+      <div class="porte-formats">Fiches de cours <i></i> QCM corrigés <i></i> Anatomie 3D</div>
     </section>
     <div>${refus ? carteRefus(u, refus) : formulaireConnexion()}</div>
+    <small class="porte-credit">Crâne adapté de BodyParts3D © 2008 DBCLS · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></small>
   </div>`;
   if (refus) $("#btn-sortir-porte").onclick = async () => { await C.deconnexion(); route(); };
   else brancherConnexion(vuePorte);

@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=10", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=11", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -155,20 +155,23 @@
     const lib = { su: "Su", revoir: "À revoir", neuf: "Pas encore évalué" }[e];
     return `<li><a class="cr-ligne" href="#techniques/${t.n}">${PL && PL.t[t.n] ? `<img class="cr-mini" src="cranien/img/t${t.n}-mini.webp" alt="" width="380" height="250" loading="lazy" decoding="async">` : ""}<span class="cr-num">${t.n}</span><span class="cr-lt">${esc(t.titre)}</span>`
       + `${aVideo(t) ? `<span class="cr-vid" title="Démonstration (Premium)">${IC.lire}<span class="cr-sr">Vidéo Premium</span></span>` : ""}`
-      + `<span class="cr-etat ${e}" title="${lib}"><span class="cr-sr">${lib}</span></span></a></li>`;
+      + `<span class="cr-etat ${e}" title="${lib}"><span class="cr-sr">${lib}</span></span><span class="cr-chev">${IC.droite}</span></a></li>`;
   }
   function vueTechniques(rest) {
     if (rest[0]) return vueFiche(rest[0]);
     titre("Techniques");
     const m = maitrise();
     $("#v-techniques").innerHTML = `<div class="etroit cr-techs">
-      <header class="cr-tete"><h2>Techniques crâniennes</h2>
-        <p class="cr-sous">${H.techniques.length} techniques au programme (18 à 34, sans la 22) · 7 points clés par technique</p>
-        <div class="cr-bilan"><div class="meter" role="img" aria-label="Maîtrise du module : ${m} %"><i style="width:${m}%"></i></div><p><b>${m}&nbsp;%</b> de maîtrise · ${nbSues()}&nbsp;/&nbsp;${H.techniques.length} techniques sues</p></div>
-        <div class="cr-actions"><a class="btn btn-primary" href="#tirage">Tirage au sort</a><a class="btn" href="#3d">${IC.cube}Crâne 3D</a></div>
+      <header class="cr-tete cr-intro eop-bandeau">
+        <div class="eop-planche" aria-hidden="true"></div>
+        <div><p class="cr-kicker">P2 · Travaux dirigés</p><h2>Techniques crâniennes</h2>
+        <p class="cr-sous">${nbSues()} sur ${H.techniques.length} maîtrisées <span>7 points par fiche</span></p></div>
+        <div class="cr-score" style="--score:${m}%" role="img" aria-label="Maîtrise du module, techniques et QCM : ${m} %"><b>${m} %</b><small>Module</small></div>
+        <div class="cr-actions"><a class="btn btn-primary" href="#tirage">${IC.tourne}Tirage au sort</a><a class="btn" href="#3d">${IC.cube}Crâne 3D</a></div>
       </header>
       ${blocAdmin()}
       ${H.groupes.map((g) => `<section class="cr-groupe" aria-labelledby="g-${g.id}"><h3 id="g-${g.id}">${esc(g.nom)}<span>${esc(g.td)}</span></h3><ul class="cr-liste">${H.techniques.filter((t) => t.g === g.id).map(ligneTech).join("")}</ul></section>`).join("")}
+      <p class="cr-sous cr-credit">Crâne adapté de BodyParts3D © 2008 DBCLS · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></p>
     </div>`;
   }
   const liste = (l) => (l && l.length ? `<ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
@@ -794,7 +797,13 @@
     if (!g) return "";
     const kinds = new Set(g.etapes.flatMap((e) => (e.f || []).map((f) => f.k)));
     return `<div class="c3-bloc"><p class="c3-t">Geste de la technique</p>
-      <div class="c3-anim"><button type="button" class="btn btn-sm" data-act="c3-geste">${IC.lire}<span>Lire</span></button></div>
+      <div class="c3-lecteur">
+        <button type="button" class="btn" data-act="c3-pas" data-sens="-1" aria-label="Étape précédente" title="Étape précédente">${IC.gauche}</button>
+        <button type="button" class="btn btn-primary" data-act="c3-geste">${IC.lire}<span>Lire</span></button>
+        <button type="button" class="btn" data-act="c3-pas" data-sens="1" aria-label="Étape suivante" title="Étape suivante">${IC.droite}</button>
+        <button type="button" class="btn" data-act="c3-lent" aria-label="Ralenti" aria-pressed="false" title="Ralenti">½×</button>
+      </div>
+      <span class="cr-sr" id="c3-annonce" role="status" aria-atomic="true"></span>
       <ol class="c3-etapes">${g.etapes.map((e, i) => (e.t ? `<li><button type="button" data-act="c3-etape" data-i="${i}">${esc(e.t)}</button></li>` : "")).join("")}</ol>
       <ul class="c3-leg c3-fl">${FL_LEG.filter(([k]) => kinds.has(k)).map(([k, nom]) => `<li><i class="fl-${k}"></i>${nom}</li>`).join("")}</ul>
       <p class="c3-note">Déplacements amplifiés : sens du geste et répercussions sur les sutures, sans amplitude réelle.</p></div>`;
@@ -802,7 +811,12 @@
   function majGesteUI(i, lecture) {
     const b = $("#v-3d [data-act='c3-geste']");
     if (b) { b.innerHTML = (lecture ? IC.pause : IC.lire) + `<span>${lecture ? "Pause" : "Lire"}</span>`; b.setAttribute("aria-pressed", String(!!lecture)); }
-    for (const x of $$("#v-3d [data-act='c3-etape']")) { if (+x.dataset.i === i) x.setAttribute("aria-current", "step"); else x.removeAttribute("aria-current"); }
+    if (i === -2) return;
+    const etapes = $$("#v-3d [data-act='c3-etape']");
+    for (const x of etapes) { if (+x.dataset.i === i) x.setAttribute("aria-current", "step"); else x.removeAttribute("aria-current"); }
+    const rang = etapes.findIndex(x => +x.dataset.i === i), annonce = $("#c3-annonce");
+    const texte = rang < 0 ? "Repos" : `Étape ${rang + 1} sur ${etapes.length}. ${etapes[rang].textContent}`;
+    if (annonce && annonce.textContent !== texte) annonce.textContent = texte;
   }
   const legAxes = (l) => `<ul class="c3-leg">${AXES_LEG.filter(([k]) => l.includes(k)).map(([k, nom]) => `<li><i class="ax-${k}"></i>${esc(nom)}</li>`).join("")}</ul>`;
   function panneau3d(t, pt) {
@@ -830,7 +844,15 @@
     titre(t ? "Technique " + t.n + " en 3D" : "Crâne 3D");
     $("#v-3d").innerHTML = `<div class="c3-page">
       <div class="c3-haut">${t ? `<a class="cr-retour" href="#techniques/${t.n}">${IC.gauche}Technique ${t.n} · ${esc(t.court)}</a>` : pt ? `<a class="cr-retour" href="#theorie/points">${IC.gauche}Points craniométriques</a>` : `<h2>Crâne 3D</h2><p class="cr-sous">Os, sutures, points craniométriques, axes et mouvement du MRP</p>`}</div>
-      <div class="c3-scene" id="c3-hote"></div>
+      <div class="c3-atelier">
+        <div class="c3-scene" id="c3-hote"></div>
+        <div class="c3-commandes" role="group" aria-label="Commandes de la vue 3D" hidden>
+          <button type="button" data-act="c3-zoom" data-z="-1" aria-label="Dézoomer" title="Dézoomer">${SVG('<path d="M5 12h14"/>')}</button>
+          <button type="button" data-act="c3-zoom" data-z="1" aria-label="Zoomer" title="Zoomer">${SVG('<path d="M5 12h14M12 5v14"/>')}</button>
+          <button type="button" data-act="c3-centrer">${SVG('<path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><circle cx="12" cy="12" r="3"/>')}Recentrer</button>
+          <button type="button" data-act="c3-noms" aria-pressed="true" aria-label="Noms des repères" ${(t ? t.d3?.pts?.length : pt || C3.pts) ? "" : "hidden"}>Noms</button>
+        </div>
+      </div>
       <div class="c3-panneau" id="c3-panneau">${panneau3d(t, pt)}</div>
     </div>`;
     crane($("#c3-hote")).then((v) => {
@@ -841,7 +863,8 @@
       else v.preset(presetLibre());
       if (t || pt) $("#c3-panneau").innerHTML = panneau3d(t, pt);   // noms des points (module chargé)
       majAnimUI();
-      if (t) majGesteUI(-1, v.enGeste());
+      $(".c3-commandes").hidden = false;
+      if (t) majGesteUI(v.etapeCourante(), v.enGeste());
     }).catch(() => {});
   }
   function majAnimUI() {
@@ -1134,10 +1157,27 @@
     "tr-nouveau": () => { nouveauTirage(); dessinerTirage(); },
     "c3-geste": () => { if (!V3) return; majGesteUI(-2, V3.gesteLecture(!V3.enGeste())); },
     "c3-etape": (b) => { if (V3) V3.gesteEtape(+b.dataset.i); },
+    "c3-pas": (b) => {
+      if (!V3) return;
+      const indices = [-1, ...$$(".c3-etapes button").map(x => +x.dataset.i)];
+      const i = indices.indexOf(V3.etapeCourante());
+      V3.gesteEtape(indices[(i + +b.dataset.sens + indices.length) % indices.length]);
+    },
+    "c3-lent": (b) => {
+      const lent = b.getAttribute("aria-pressed") !== "true";
+      V3?.ralenti(lent); b.setAttribute("aria-pressed", String(lent));
+    },
+    "c3-zoom": (b) => V3?.zoom(+b.dataset.z),
+    "c3-centrer": () => V3?.recentrer(),
+    "c3-noms": (b) => {
+      const noms = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", String(noms));
+      $("#c3-hote").classList.toggle("sans-noms", !noms);
+    },
     "c3-anim": () => { if (!V3) return; V3.anim(!V3.enAnim()); majAnimUI(); },
     "c3-vue": (b) => {
       C3.vue = b.dataset.vue;
-      if (V3) { V3.vue(C3.vue); if (C3.pts) V3.points(C3.vue === "endo" ? PTS_ENDO : PTS_EXT); }
+      if (V3) { V3.vue(C3.vue, 1, true); if (C3.pts) V3.points(C3.vue === "endo" ? PTS_ENDO : PTS_EXT); }
       for (const x of $$("[data-act='c3-vue']")) x.setAttribute("aria-pressed", String(x === b));
     },
     "c3-os": (b) => {
@@ -1187,7 +1227,10 @@
       C3[k] = el.checked;
       if (!V3) return;
       if (k === "sut") V3.sutures(el.checked);
-      else if (k === "pts") V3.points(el.checked ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : []);
+      else if (k === "pts") {
+        $(".c3-commandes [data-act='c3-noms']").hidden = !el.checked;
+        V3.points(el.checked ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : []);
+      }
       else if (k === "axes") { V3.axes(el.checked ? AXES_LEG.map((a) => a[0]) : []); $("#c3-panneau").innerHTML = panneau3d(null, null); majAnimUI(); }
       else if (k === "face") V3.face(el.checked);
     },

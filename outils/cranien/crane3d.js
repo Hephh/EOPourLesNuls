@@ -581,7 +581,8 @@ export async function creerCrane(hote, opts = {}) {
     if (e.tr) { gT.makeTranslation(e.tr[0], e.tr[1], e.tr[2]); out.premultiply(gT); }
     return out;
   }
-  const lisse = (w) => w * w * (3 - 2 * w);
+  // Vitesse et accélération nulles aux raccords avec les temps de maintien.
+  const lisse = (w) => w * w * w * (10 + w * (6 * w - 15));
   function melange(a, b, w) {   // états a → b (null = repos), poids w
     const r = {};
     for (const k of new Set([...Object.keys(a || {}), ...Object.keys(b || {})])) {
@@ -642,6 +643,8 @@ export async function creerCrane(hote, opts = {}) {
   }
   function chargerGeste(def) {
     viderGeste();
+    G.t0 = G.tg = 0;
+    G.vitesse = 1;
     if (!def) return;
     G.def = def; G.n = def.etapes.length;
     // os concernés par le geste (déplacés ou porteurs d'une flèche) : opaques ; les autres en transparence, pour se situer
@@ -664,8 +667,8 @@ export async function creerCrane(hote, opts = {}) {
     }
   }
   function imageGeste(t) {
-    if (!G.t0) G.t0 = t - G.tg;
-    G.tg = t - G.t0;
+    if (G.t0) G.tg += (t - G.t0) * G.vitesse;
+    G.t0 = t;
     const tot = G.n * SEG + TR0 + TP;
     let u = G.tg % tot;
     if (u < G.n * SEG) {
@@ -706,7 +709,10 @@ export async function creerCrane(hote, opts = {}) {
     for (const k of seul) { const g = os[k].m.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.union(g.boundingBox); }
     b.getCenter(cible);
   }
-  function vue(nom, zoom) {
+  let trajet = null;
+  function vue(nom, zoom, doux = false) {
+    const origine = { ...sph, cible: cible.clone() };
+    trajet = null;
     depart.vue = nom; depart.zoom = zoom || 1;
     const d = new T.Vector3(...(VUES[nom] || VUES["lat-d"])).normalize();
     sph.th = Math.atan2(d.x, d.z); sph.ph = Math.acos(Math.max(-1, Math.min(1, d.y)));
@@ -716,6 +722,25 @@ export async function creerCrane(hote, opts = {}) {
     rendu.clippingPlanes = E.coupe == null ? [] : [plan];
     majContour();
     plan.constant = E.coupe == null ? 0 : E.coupe;
+    if (doux && !reduit() && !leger) {
+      // Trajet court, même quand les angles sont de part et d'autre de ±π.
+      const angle = sph.th - origine.th;
+      trajet = { origine, fin: { ...sph, cible: cible.clone() }, angle: Math.atan2(Math.sin(angle), Math.cos(angle)), debut: performance.now() };
+      Object.assign(sph, { r: origine.r, th: origine.th, ph: origine.ph });
+      cible.copy(origine.cible);
+      demander(true);
+      return;
+    }
+    poserCam();
+  }
+  function avancerVue(t) {
+    const { origine, fin, angle, debut } = trajet;
+    const w = lisse(Math.max(0, Math.min(1, (t - debut) / 360)));
+    sph.th = origine.th + angle * w;
+    sph.ph = origine.ph + (fin.ph - origine.ph) * w;
+    sph.r = origine.r + (fin.r - origine.r) * w;
+    cible.lerpVectors(origine.cible, fin.cible, w);
+    if (w >= 1) trajet = null;
     poserCam();
   }
   function poserCam() {
@@ -730,6 +755,7 @@ export async function creerCrane(hote, opts = {}) {
   let geste = null, appui = null, rappel = null;
   const posPx = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener("pointerdown", (e) => {
+    trajet = null;
     cv.setPointerCapture(e.pointerId);
     pointeurs.set(e.pointerId, posPx(e));
     if (pointeurs.size === 1) appui = { t: performance.now(), p: posPx(e), bouge: 0 };
@@ -782,10 +808,11 @@ export async function creerCrane(hote, opts = {}) {
   cv.addEventListener("pointerleave", cacherSurvol);
   cv.addEventListener("pointerdown", cacherSurvol);
   cv.addEventListener("pointercancel", fin);
-  cv.addEventListener("wheel", (e) => { e.preventDefault(); sph.r *= Math.pow(1.0015, e.deltaY); poserCam(); aide.classList.add("vu"); }, { passive: false });
-  cv.addEventListener("dblclick", () => vue(depart.vue, depart.zoom));
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); trajet = null; sph.r *= Math.pow(1.0015, e.deltaY); poserCam(); aide.classList.add("vu"); }, { passive: false });
+  cv.addEventListener("dblclick", () => vue(depart.vue, depart.zoom, true));
   cv.tabIndex = 0;
   cv.addEventListener("keydown", (e) => {
+    trajet = null;
     const k = { ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.12], ArrowDown: [0, -0.12] }[e.key];
     if (k) { e.preventDefault(); sph.th += k[0]; sph.ph += k[1]; poserCam(); }
     else if (e.key === "+" || e.key === "=") { sph.r /= 1.15; poserCam(); }
@@ -838,16 +865,31 @@ export async function creerCrane(hote, opts = {}) {
   function placerEtiquettes(immobile) {
     if (!E.etiq) return;
     const places = [];
+    // Réserver la projection de la tige et de la pointe avant de placer les noms.
+    for (const g of G.fl[G.vu] || []) {
+      if (!g.visible) continue;
+      v3.set(0, 0, 0).applyMatrix4(g.matrixWorld).project(cam);
+      const x = (1 + v3.x) * largeur / 2, y = (1 - v3.y) * hauteur / 2;
+      v3.set(0, LF, 0).applyMatrix4(g.matrixWorld).project(cam);
+      const u = (1 + v3.x) * largeur / 2, v = (1 - v3.y) * hauteur / 2;
+      const marge = Math.max(8, Math.hypot(u - x, v - y) * .22);
+      places.push([Math.min(x, u) - marge, Math.min(y, v) - marge, Math.abs(x - u) + 2 * marge, Math.abs(y - v) + 2 * marge]);
+    }
     const liste = Object.entries(pts).map(([k, p]) => { v3.copy(p.m.position).project(cam); return [k, p, (v3.x + 1) / 2 * largeur, (1 - v3.y) / 2 * hauteur, v3.z]; })
       .sort((a, b) => a[3] - b[3]);
     for (const [k, p, x, y, z] of liste) {
       if (!p.w) { p.w = p.lab.offsetWidth; p.h = p.lab.offsetHeight; }
-      let lx = Math.min(Math.max(4, x + 7), largeur - p.w - 4), ly = y - p.h - 5, essais = 0;
-      while (essais < 4 && places.some((r) => lx < r[0] + r[2] && lx + p.w > r[0] && ly < r[1] + r[3] && ly + p.h > r[1])) { ly += p.h + 2; essais++; }
-      const hors = z > 1 || x < 0 || x > largeur || y < 0 || y > hauteur || essais >= 4;
-      p.lab.style.transform = `translate(${Math.round(lx)}px,${Math.round(Math.max(2, ly))}px)`;
-      p.lab.classList.toggle("off", hors || !!p.cache);
-      if (!hors) places.push([lx, ly, p.w, p.h]);
+      let place = false;
+      if (!p.cache && z <= 1 && x >= 0 && x <= largeur && y >= 0 && y <= hauteur) {
+        for (const [lx, ly] of [[x+7,y-p.h-5],[x-p.w-7,y-p.h-5],[x+7,y+5],[x-p.w-7,y+5],[x-p.w/2,y-p.h-8],[x-p.w/2,y+8]]) {
+          if (lx < 2 || ly < 2 || lx + p.w > largeur - 2 || ly + p.h > hauteur - 2) continue;
+          if (places.some(([a,b,w,h]) => lx < a+w+2 && lx+p.w+2 > a && ly < b+h+2 && ly+p.h+2 > b)) continue;
+          p.lab.style.transform = `translate(${Math.round(lx)}px,${Math.round(ly)}px)`;
+          places.push([lx, ly, p.w, p.h]);
+          place = true; break;
+        }
+      }
+      p.lab.classList.toggle("off", !place);
     }
     if (immobile) {
       clearTimeout(attenteVisi);
@@ -889,6 +931,7 @@ export async function creerCrane(hote, opts = {}) {
   document.addEventListener("visibilitychange", actualiserVisibilite);
   function image(t) {
     attente = 0;
+    if (trajet) avancerVue(t);
     if (E.anim) {
       if (!anim0) anim0 = t - tAnim;
       tAnim = t - anim0;
@@ -908,7 +951,8 @@ export async function creerCrane(hote, opts = {}) {
     phaseEl.hidden = false;
     const insp = ds >= 0;
     phaseEl.className = "c3-phase " + (insp ? "insp" : "exp");
-    phaseEl.textContent = insp ? "Inspir MRP · flexion, RE" : "Expir MRP · extension, RI";
+    const texte = insp ? "Inspir MRP · flexion, RE" : "Expir MRP · extension, RI";
+    if (phaseEl.textContent !== texte) phaseEl.textContent = texte;
     void s;
   }
 
@@ -918,7 +962,9 @@ export async function creerCrane(hote, opts = {}) {
     largeur = Math.max(1, el.clientWidth); hauteur = Math.max(1, el.clientHeight);
     rendu.setSize(largeur, hauteur, false);
     cam.aspect = largeur / hauteur; cam.updateProjectionMatrix();
-    sph.r *= distanceVue(depart.zoom) / avant;
+    const ratio = distanceVue(depart.zoom) / avant;
+    sph.r *= ratio;
+    if (trajet) { trajet.origine.r *= ratio; trajet.fin.r *= ratio; }
     poserCam();
     for (const p of Object.values(pts)) p.w = 0;
     demander(true);
@@ -935,6 +981,10 @@ export async function creerCrane(hote, opts = {}) {
   const V = {
     el,
     vue,
+    zoom(sens) { trajet = null; sph.r *= Math.pow(1.18, -sens); poserCam(); aide.classList.add("vu"); },
+    recentrer() { vue(depart.vue, depart.zoom, true); montrerInfo("", ""); },
+    ralenti(actif) { G.vitesse = actif ? .5 : 1; },
+    etapeCourante() { return G.vu < 0 || !G.def ? -1 : texteEtape(G.vu)[0]; },
     preset(d = {}) {
       E.seul = d.seul || null; E.face = !!d.face; E.paires = d.sut || []; E.sutures = !!d.sutures; E.pts = d.pts || []; E.etiq = d.etiq !== false; E.axes = d.axes || []; E.sel = null;
       E.coupeForcee = d.coupe ?? null; E.gravCoul = !!d.coul; E.axeEp = d.axeEp || 1;   // coul : sutures de la légende en couleur sur la planche (vignettes de la fiche)
@@ -952,7 +1002,7 @@ export async function creerCrane(hote, opts = {}) {
     paires(l) { E.paires = l || []; peindre(); },
     points(l, etiq = true) { E.pts = l || []; E.etiq = etiq; majPoints(); demander(true); },
     axes(l) { E.axes = l || []; majAxes(); },
-    seul(l) { E.seul = l || null; peindre(); centrer(depart.vue); poserCam(); for (const p of Object.values(pts)) p.w = 0; demander(true); },
+    seul(l) { trajet = null; E.seul = l || null; peindre(); centrer(depart.vue); poserCam(); for (const p of Object.values(pts)) p.w = 0; demander(true); },
     anim(b) {
       E.anim = !!b;
       if (E.anim) { anim0 = 0; demander(); }
