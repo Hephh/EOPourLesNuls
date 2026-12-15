@@ -907,34 +907,18 @@ img.media-absente { display: none; }
 .badge-nouveau { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 99px; background: var(--grad); color: #fff; font-size: .68rem; font-weight: 800; vertical-align: 2px; }
 .badge-mini { display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 99px; background: var(--bg-2); color: var(--muted); font-size: .68rem; font-weight: 700; vertical-align: 2px; }
 /* Membres Premium : contenu réservé, compte Premium (marque, profil, admin) */
-/* badge « luxe » (14/12/2026 : « plus joli, qui fasse vraiment premium, classe, luxe, imposant ») : onyx, liseré doré en dégradé,
-   couronne dorée (masque SVG), capitales espacées, reflet qui passe toutes les 6 s ; identique en clair et en sombre (or sur onyx, contraste > 10:1) */
+/* Premium reprend la couleur d’accent du compte. */
 .badge-premium, .marque-premium {
-  --or-1: #fff1c1; --or-2: #e9c46a; --or-3: #b8862b; --onyx: #17130c;
-  position: relative; display: inline-flex; align-items: center; gap: .42em; overflow: hidden; isolation: isolate;
-  padding: .3em .78em .3em .62em; border: 1px solid transparent; border-radius: 99px;
-  background: linear-gradient(160deg, #2b2216, var(--onyx) 55%, #0d0a06) padding-box,
-              linear-gradient(115deg, var(--or-3), var(--or-1) 38%, var(--or-2) 55%, var(--or-3)) border-box;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .28), 0 0 0 1px rgba(233, 196, 106, .08), inset 0 1px 0 rgba(255, 241, 193, .14);
-  color: #f4d78a; font: 750 .64rem/1 var(--titre); letter-spacing: .16em; text-transform: uppercase; white-space: nowrap;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, .45); vertical-align: 1px;
+  display:inline-flex; align-items:center; gap:.3em; padding:.25em .52em;
+  color:var(--accent-ink); background:var(--accent-soft); border-radius:5px;
+  font:650 .7rem/1.2 var(--titre); letter-spacing:normal; text-transform:none;
+  vertical-align:middle; white-space:nowrap;
 }
-.badge-premium { margin-left: 5px; }
+.badge-premium { margin-left:5px; }
 .badge-premium::before, .marque-premium::before {
-  content: ""; flex: none; width: 1.25em; height: 1.05em;
-  background: linear-gradient(180deg, var(--or-1), var(--or-2) 50%, var(--or-3));
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 6.5l5.2 4.3L12 2l4.8 8.8L22 6.5 20 16H4z'/%3E%3Crect x='4' y='17.2' width='16' height='2.3' rx='1'/%3E%3C/svg%3E") center / contain no-repeat;
-          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 6.5l5.2 4.3L12 2l4.8 8.8L22 6.5 20 16H4z'/%3E%3Crect x='4' y='17.2' width='16' height='2.3' rx='1'/%3E%3C/svg%3E") center / contain no-repeat;
+  content:""; width:1.15em; height:1.15em; flex:none; background:currentColor;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M2 9l5-6h10l5 6-10 12zM2 9h20M12 3 8 9l4 12 4-12z'/%3E%3C/svg%3E") center/contain no-repeat;
 }
-.badge-premium::after, .marque-premium::after {
-  content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none;
-  background: linear-gradient(105deg, transparent 35%, rgba(255, 241, 193, .28) 50%, transparent 65%);
-  transform: translateX(-120%); animation: premium-reflet 6s ease-in-out 1.2s infinite;
-}
-@keyframes premium-reflet { 0%, 72% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
-@media (prefers-reduced-motion: reduce) { .badge-premium::after, .marque-premium::after { animation: none; display: none; } }
-:root[data-anim="off"] .badge-premium::after, :root[data-anim="off"] .marque-premium::after,
-:root[data-leger] .badge-premium::after, :root[data-leger] .marque-premium::after { animation: none; display: none; }
 .marque-premium { display: none; font-size: 10.5px; padding: .38em .85em .38em .7em; }
 :root[data-premium] .marque-premium { display: inline-flex; }
 .profil-premium { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

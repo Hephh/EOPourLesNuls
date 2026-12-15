@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=76">
+<link rel="stylesheet" href="style.css?v=77">
 </head>
 <body class="app">
 
@@ -2415,7 +2415,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=1";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=2";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -2423,7 +2423,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   const lignes = d ? personnesDe(d) : [];
   const attente = d ? lignes.filter((l) => !aLaCorbeille(l) && etatAcces(l, d.mode)[0] === "attente").length : 0;
-  const nomSection = { apercu: "Vue d’ensemble", contenus: "Contenus", personnes: "Personnes", site: "Réglages du site" }[ongletAdmin];
+  const nomSection = { apercu: "Tableau de bord", contenus: "Contenus", personnes: "Personnes", site: "Réglages du site" }[ongletAdmin];
   const heure = d && cacheAdmin ? new Date(cacheAdmin.t).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) : "";
   const retour = `<a class="adm-retour" href="#accueil">${ICONE.retour}<span>Retour au site</span></a>`;
   vue.innerHTML = `<div class="adm" data-page="${ongletAdmin}">
@@ -2485,31 +2485,31 @@ function graphiqueAdmin(zone, jours, parties, actifs) {
     const max = Math.max(1, ...valeurs);
     const pas = 10 ** Math.floor(Math.log10(max / 4));
     const plafond = Math.ceil(max / (Math.max(1,pas) * 4)) * Math.max(1,pas) * 4;
-    const x = i => 100 * i / (valeurs.length - 1), y = v => 100 - 100 * v / plafond;
-    const points = valeurs.map((v,i) => x(i) + "," + y(v)).join(" ");
+    const x = i => 100 * (i + .5) / valeurs.length, y = v => 100 - 100 * v / plafond;
     graphe.innerHTML = `
       <div class="adm-axes" aria-hidden="true">${[0,1,2,3,4].map(i => `<span style="bottom:${i*25}%">${+(plafond*i/4).toFixed(1)}</span>`).join("")}</div>
-      <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-        <polygon points="0,100 ${points} 100,100" fill="currentColor" opacity=".09"/>
-        <polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-      </svg>
-      <div class="adm-dates" aria-hidden="true">${[0,Math.floor(valeurs.length/3),Math.floor(valeurs.length*2/3),valeurs.length-1].map(i => `<span style="left:${x(i)}%">${format(dates[i],false)}</span>`).join("")}</div>
-      <span class="adm-repere" aria-hidden="true"></span>
+      <div class="adm-barres" aria-hidden="true">${valeurs.map(v => `<i style="height:${100-y(v)}%"></i>`).join("")}</div>
+      <div class="adm-dates" aria-hidden="true">${[0,Math.floor(valeurs.length/3),Math.floor(valeurs.length*2/3),valeurs.length-1].map(i => `<span style="left:${i===0?0:i===valeurs.length-1?100:x(i)}%">${format(dates[i],false)}</span>`).join("")}</div>
+
       <input type="range" min="0" max="${valeurs.length-1}" value="${valeurs.length-1}" step="1" aria-label="Activité quotidienne">`;
     const choix = $("input", graphe);
     function montrer() {
       const i = choix.valueAsNumber, v = valeurs[i];
-      graphe.style.setProperty("--jour-x", x(i)+"%");
-      graphe.style.setProperty("--jour-y", y(v)+"%");
+      graphe.querySelectorAll(".adm-barres i").forEach((barre,j) => barre.classList.toggle("choisie",j===i));
       const lib = mesureAdmin === "parties" ? pluriel(v, "partie") : v + (v > 1 ? " membres actifs" : " membre actif");
       date.innerHTML = `<span>${format(dates[i],true)}</span><b>${lib}</b>`;
       choix.setAttribute("aria-valuetext", format(dates[i],true) + ", " + lib);
     }
     choix.oninput = montrer;
+    choix.onpointerdown = e => {
+      const rect = graphe.getBoundingClientRect();
+      choix.value = Math.floor((e.clientX-rect.left)/rect.width*valeurs.length);
+      montrer();
+    };
     choix.onpointermove = e => {
       if (e.pointerType !== "mouse" || e.buttons) return;
       const rect = graphe.getBoundingClientRect();
-      choix.value = Math.round((e.clientX-rect.left)/rect.width*(valeurs.length-1));
+      choix.value = Math.floor((e.clientX-rect.left)/rect.width*valeurs.length);
       montrer();
     };
     montrer();
@@ -2557,9 +2557,9 @@ function sectionApercu(z, d, lignes) {
   const expires = lignes.filter((l) => etat(l) === "expire");
   const noms = (l) => l.slice(0, 3).map((x) => x.nom).join(", ") + (l.length > 3 ? "…" : "");
   const taches = [
-    attente.length && [ICONE.user, `${pluriel(attente.length, "inscription")} en attente de validation`, noms(attente), "Valider", "attente"],
+    attente.length && [ICONE.user, `${pluriel(attente.length, "inscription")} à valider`, noms(attente), "Valider", "attente"],
     finProche.length && [ICO_HEURE, `${finProche.length} accès à échéance sous 7 jours`, noms(finProche), "Voir", "echeance"],
-    expires.length && [ICO_HEURE, `${expires.length} accès expiré${expires.length > 1 ? "s" : ""}`, "Prolonger un accès le rend aussitôt.", "Voir", "expire"],
+    expires.length && [ICO_HEURE, `${expires.length} accès expiré${expires.length > 1 ? "s" : ""}`, "Vérifier les droits de connexion.", "Voir", "expire"],
     C.etatMaintenance() && [ICONE_MAINT, "Maintenance active", "Les membres voient l'écran de maintenance.", "Régler", "maintenance"],
   ].filter(Boolean);
   const chiffre = (n, l, s) => `<div><dt>${l}</dt><dd>${n}</dd><dd>${s}</dd></div>`;
@@ -2633,7 +2633,7 @@ function sectionPersonnes(z, d, lignes) {
       <div class="segmente adm-tri" role="group" aria-label="Trier par">${TRIS_PERSONNES.map(([v, l]) => `<button type="button" data-tri="${v}" aria-pressed="${triPersonnes === v}">${l}</button>`).join("")}</div>
     </div>
     <div class="adm-nb" role="status" id="pers-nb"></div>
-    <div class="adm-colonnes" aria-hidden="true"><span>Personne</span><span>Dernière visite</span><span>Réussite</span><span>Série</span><span>Accès</span></div>
+    <div class="adm-colonnes" aria-hidden="true"><span>Personne</span><span class="adm-mail-titre">E-mail</span><span>Dernière visite</span><span>Réussite</span><span>Série</span><span>Accès</span></div>
     <div class="groupe" id="pers-liste"></div>`;
   const ligne = (l) => {
     const [cl, lib] = etatAcces(l, d.mode), r = reussiteDe(l.membre), s = C.serieJours(activiteDe(l.membre));
@@ -3554,12 +3554,9 @@ function sectionContenus(z) {
 
   z.innerHTML = `
     ${catPublie ? "" : `<p class="note adm-note">Organisation pas encore publiée (outils.js).</p>`}
-    <h2>Calendrier</h2>
-    <div class="groupe">
-      <a class="ligne" href="#accueil"><span class="ligne-ico" aria-hidden="true">${ICONES.calendrier}</span><span class="ligne-txt"><b>Modifier le calendrier</b><small>Sur l'accueil</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></a>
-    </div>
-
-    <h2>Années</h2>
+    <div class="adm-catalogue">
+    <section class="adm-organisation">
+    <div class="adm-panneau-titre"><h2>Années</h2><a href="#accueil" class="lien" aria-label="Modifier le calendrier sur l’accueil">Calendrier ↗</a></div>
     <div class="stories adm-annees" role="group" aria-label="Choisir l'année à organiser">
       ${CAT.annees.map((x) => `<button class="story${x.id === anneeAdmin ? " actif" : ""}" type="button" data-adm="voir-annee" data-id="${esc(x.id)}" aria-pressed="${x.id === anneeAdmin}">
         <span class="story-ring"><span class="story-bulle adm-bulle">${x.image ? `<img class="visuel" data-media="${esc(x.image)}" alt="">` : esc(x.nom)}</span></span><span class="story-nom">${x.verrou ? ICONE_VERROU : ""}${esc(x.nom)}</span></button>`).join("")}
@@ -3580,14 +3577,15 @@ function sectionContenus(z) {
       <button class="ligne" type="button" data-adm="nouvel-outil" data-id="${esc(a.id)}"><span class="ligne-ico" aria-hidden="true">${ICONES.qcm}</span><span class="ligne-txt"><b>Créer un outil en ${esc(a.nom)}</b><small>QCM, fiche ou schéma</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
     </div>` : ""}
 
-    <h2>Outils · ${presents.length}</h2>
+    </section>
+    <section class="adm-inventaire"><h2>Outils · ${presents.length}</h2>
     <div class="adm-barre"><input class="champ" id="out-cherche" type="search" placeholder="Chercher un outil ou une matière" aria-label="Chercher un outil" autocomplete="off"></div>
     <div class="adm-filtres"><div class="adm-puces-f" role="group" aria-label="Filtrer les outils">${filtres.filter(([f]) => !f || nb(f)).map(([f, nom]) => `<button class="puce" type="button" data-foutil="${esc(f)}" aria-pressed="${filtreOutils === f}">${esc(nom)}<b>${nb(f)}</b></button>`).join("")}</div></div>
     <div class="groupe adm-outils" id="out-liste"></div>
     ${jetes.length ? `<h2>Corbeille des outils</h2>
     <div class="groupe">${jetes.map((o) => `<div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${esc(o.emoji || "📝")}</span>
       <span class="ligne-txt"><b>${esc(o.titre)}</b><small>Supprimé</small></span>
-      <button class="btn btn-sm" type="button" data-restaurer="${esc(o.id)}">Restaurer</button></div>`).join("")}</div>` : ""}`;
+      <button class="btn btn-sm" type="button" data-restaurer="${esc(o.id)}">Restaurer</button></div>`).join("")}</div>` : ""}</section></div>`;
 
   const dessinerOutils = () => {
     const q = sansAccents(chercheOutils.trim());
