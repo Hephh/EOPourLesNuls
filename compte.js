@@ -85,6 +85,8 @@ export const imageSure = (p) => (typeof p === "string" && p.length <= 90000 && /
 let fb = null;            // { auth, db, A, F } une fois Firebase chargé
 let courant = null;       // { uid, nom, email, photo, avatar } ou null
 let creeAuth = 0;         // date de création du compte connecté (Firebase Auth, ms) : alerte « nouvel inscrit »
+/** Date de création du compte connecté (ms, 0 si inconnue) : guide de démarrage de l'accueil. */
+export const inscritLe = () => creeAuth;
 let adminCache = null;
 let nomEnAttente = null;  // prénom saisi à l'inscription, appliqué dès la création du compte
 const abonnes = new Set();

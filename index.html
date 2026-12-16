@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="style.css?v=78">
 </head>
 <body class="app">
 
@@ -48,7 +48,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
-import * as C from "./compte.js?v=85";
+import * as C from "./compte.js?v=86";
 
 const R = window.Reglages;
 
@@ -883,6 +883,49 @@ document.addEventListener("keydown", (ev) => {
   else if (ev.key === "t" && !CAL.q.trim()) naviguerCal(0);
 });
 
+/* Contrôle → modules de sa matière (demande du 16/12/2026, comparatif des applis de révision) : dans la fiche d'un CC ou d'un
+   partiel à venir, les modules visibles de la même matière (de l'année du calendrier en priorité) avec la séance adaptée :
+   modules « apprendre » : Matin le jour même, Veille la veille, séance guidée avant ; sinon Annales, puis QCM ou Quiz. */
+const nomPlat = (s) => sansAccents(s).replace(/[^a-z0-9]/g, "");
+/** Même matière : noms identiques ou l'un prolonge l'autre (« Physio » / « Physiologie ») ; pour un nom court du catalogue,
+    un mot de l'événement suffit (« Ostéopathie crânienne » / « Crânien »). Nom complet : nom entier seulement. */
+function memeMatiere(ev, nom, complet) {
+  const x = nomPlat(ev), y = nomPlat(nom);
+  if (!x || !y) return false;
+  if (x === y || (Math.min(x.length, y.length) >= 4 && (x.startsWith(y) || y.startsWith(x)))) return true;
+  return !complet && y.length >= 4 && sansAccents(ev).split(/[^a-z0-9]+/).some((w) => w.length >= 4 && (w.startsWith(y) || y.startsWith(w)));
+}
+function modulesDuControle(e) {
+  if (!e.matiere) return [];
+  const tous = outilsVisibles().filter((o) => { const m = place(o).matiere; return [[o.matiere], [m?.nom], [m?.complet, true]].some(([n, c]) => n && memeMatiere(e.matiere, n, c)); });
+  const an = String(e.annee || nomCal(calId()).match(/P\d/i)?.[0] || "").toLowerCase();
+  const meme = tous.filter((o) => place(o).annee === an);
+  return (meme.length ? meme : tous).slice(0, 4);
+}
+function seanceDuControle(o, e) {
+  const j = Math.round((dateDe(e.date) - dateDe(C.jourCle())) / 864e5), sep = o.fichier.includes("?") ? "&" : "?";
+  const a = (id) => (o.onglets || []).some(([x]) => x === id);
+  if (o.apprendre && a("apprendre")) {
+    if (j === 0) return { href: o.fichier + sep + "seance=matin#apprendre", quoi: "Séance Matin · 15 min" };
+    if (j === 1) return { href: o.fichier + sep + "seance=veille#apprendre", quoi: "Séance Veille · 45 min" };
+    return { href: o.fichier + "#apprendre", quoi: "Séance guidée" };
+  }
+  if (a("annales")) return { href: o.fichier + "#annales", quoi: "Annales" };
+  const q = (o.onglets || []).find(([x]) => x === "qcm" || x === "quiz");
+  return q ? { href: o.fichier + "#" + q[0], quoi: q[1] } : { href: o.fichier, quoi: "Ouvrir le module" };
+}
+function blocRevisionControle(e) {
+  if (!typeEv(e).examen || e.etat === "annule" || e.date < C.jourCle()) return "";
+  const mods = modulesDuControle(e);
+  if (!mods.length) return "";
+  const j = Math.round((dateDe(e.date) - dateDe(C.jourCle())) / 864e5);
+  const quand = j === 0 ? "Aujourd'hui" : j === 1 ? "Demain" : `Dans ${j} jours`;
+  return `<section class="cal-reviser" aria-labelledby="cal-rev-t"><p class="cal-rev-tete"><b id="cal-rev-t">Réviser ce contrôle</b><span>${quand}</span></p>
+    <div class="cal-mods">${mods.map((o) => { const s = seanceDuControle(o, e), mm = maitriseModule(o.id);
+      return `<a class="cal-mod" href="${esc(s.href)}"><span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
+        <span class="cal-mod-txt"><b>${esc(o.titre)}</b><small>${esc(s.quoi)} · ${esc(anneeDe(place(o).annee)?.nom || place(o).annee.toUpperCase())}${mm != null ? ` · maîtrise ${mm} %` : ""}</small></span>${ICO_SUIVANT}</a>`; }).join("")}</div></section>`;
+}
+
 /** Fiche d'un événement ; « Ajouter à l'agenda » pour tous, Modifier / Dupliquer / Supprimer pour l'admin. */
 function ouvrirEvenement(id) {
   const e = C.calendrierLocal(calId())[id];
@@ -896,6 +939,7 @@ function ouvrirEvenement(id) {
         ${ligne(ICONES.calendrier, esc(dateLongue(e.date, true)))}${ligne(ICO_HEURE, horaire(e))}
         ${ligne(ICONE.user, esc(e.prof))}${ligne(ICO_LIEU, esc(e.salle))}${ligne(ICONES.info, esc(e.note))}
       </ul></div>
+    ${blocRevisionControle(e)}
     <div class="modal-btns">
       <button class="btn" type="button" data-ics>${ICO_AGENDA}Ajouter à l'agenda</button>
       ${jeSuisAdmin ? `<button class="btn btn-primary" type="button" data-modif>${ICONES.crayon}Modifier</button><button class="btn" type="button" data-dupli>Dupliquer</button><button class="btn btn-danger" type="button" data-suppr>${ICONES.poubelle}Supprimer</button>` : ""}
@@ -2304,6 +2348,7 @@ function vueAPropos() {
       <div class="carte ap-texte">
         <p>Chaque réponse est enregistrée. Une question manquée revient le lendemain et s'ajoute à « Mes erreurs » ; une question réussie revient après 2, 4, 7, 15 puis 30 jours.</p>
         <p>Après chaque correction, les choix « Bientôt », « Dans quelques jours » et « Je la connais » ajustent ce rythme. Les pages « À revoir » et « Mes erreurs » rassemblent les questions à reprendre.</p>
+        <p><button class="btn" type="button" data-guide>Revoir le guide de prise en main</button></p>
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-contenus"><h2 id="t-ap-contenus" class="ap-h2">Contenus</h2>
       <div class="carte ap-texte">
@@ -2326,6 +2371,7 @@ function vueAPropos() {
       </div></section>
     <p class="note ap-version">EOPour les nuls · version 19</p>
   </div></div>`;
+  $("[data-guide]", vue).onclick = () => ouvrirGuide();
 }
 
 /* ---------- Admin ---------- */
@@ -4433,7 +4479,7 @@ C.surChangement(async (u) => {
   marquerPremium();
   route();
   $('.tab[data-vue="admin"]').hidden = !jeSuisAdmin;
-  if (u && !jeSuisAdmin && !C.observation()) proposerCalendrier();
+  if (u && !jeSuisAdmin && !C.observation()) { proposerGuide(); proposerCalendrier(); }
   if (u && !C.observation()) proposerInstallation(); // seulement une fois connecté (juste après la création du compte pour un nouveau membre)
 });
 
@@ -4466,6 +4512,44 @@ async function choisirCalendrier(liste, premiere) {
       route();
     }));
   });
+}
+
+/* Guide de démarrage (demande du 16/12/2026, comparatif des applis de révision : la prise en main est le premier reproche fait à Anki) :
+   4 écrans à la première connexion d'un compte créé depuis moins de 14 jours, une fois par appareil (localStorage guide-vu),
+   jamais pour l'admin ni en observation ; À propos ▸ « Revoir le guide ». */
+function etapesGuide() {
+  const tel = matchMedia("(max-width: 999px)").matches;
+  return [
+    [ICONES.calendrier, "Aujourd'hui", "Emploi du temps du groupe, contrôles et partiels en rouge. La fiche d'un contrôle propose les modules de sa matière et la séance adaptée : séance guidée, Veille, Matin ou annales."],
+    [ICONES.livre, "Mes cours", `Modules rangés par année puis par matière : fiches, cartes, QCM, annales et jeux. ${tel ? "Onglet Cours de la barre du bas" : "Barre latérale"}, avec « Reprendre » pour rouvrir le dernier module.`],
+    [ICONE_REVOIR, "À revoir et Mes erreurs", "Chaque réponse est enregistrée. Une question manquée revient le lendemain, une question réussie à intervalles croissants, 20 questions par jour au plus."],
+    [ICONE.loupe, "Recherche et réglages", `${tel ? "Onglet Recherche" : "Ctrl K"} : modules, matières, chapitres et définitions du lexique. Profil ▸ Réglages : thème, taille du texte, notifications de fin de cours.`],
+  ];
+}
+function ouvrirGuide(i = 0) {
+  const etapes = etapesGuide(), n = etapes.length, [ico, titre, texte] = etapes[i], fin = i === n - 1;
+  ouvrirModal(`<div class="guide" role="group" aria-roledescription="étape" aria-label="Étape ${i + 1} sur ${n}">
+      <p class="guide-sur">Prise en main · ${i + 1} / ${n}</p>
+      <span class="guide-ico" aria-hidden="true">${ico}</span>
+      <h3>${esc(titre)}</h3><p>${esc(texte)}</p>
+      <span class="guide-points" aria-hidden="true">${etapes.map((_, k) => `<i${k === i ? ' class="on"' : ""}></i>`).join("")}</span>
+    </div>
+    <div class="modal-btns guide-btns">
+      <button class="btn btn-primary" type="button" data-g="suite">${fin ? "Commencer" : "Suivant"}</button>
+      ${i ? `<button class="btn" type="button" data-g="avant">Précédent</button>` : `<button class="btn" type="button" data-fermer>Passer</button>`}
+    </div>`, (m) => {
+    m.classList.add("modal-guide");
+    $("[data-g=suite]", m).onclick = () => (fin ? fermerModal() : ouvrirGuide(i + 1));
+    $("[data-g=avant]", m)?.addEventListener("click", () => ouvrirGuide(i - 1));
+    $("[data-g=suite]", m).focus();
+  });
+}
+function proposerGuide() {
+  const cree = C.inscritLe(); // 0 tant que Firebase Auth n'a pas répondu : on attend l'appel suivant
+  if (!cree) return;
+  try { if (localStorage.getItem("guide-vu")) return; localStorage.setItem("guide-vu", "1"); } catch { return; }
+  if (Date.now() - cree > 14 * 864e5 || modal.open) return;
+  ouvrirGuide();
 }
 
 // Images de la médiathèque : remplies dès qu'elles apparaissent dans la page ou une fenêtre

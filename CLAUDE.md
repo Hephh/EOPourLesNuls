@@ -17,6 +17,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
   de outils.js, `ongletsDe` (demande du 09/12/2026 : « affiche plutôt les onglets que les thèmes » ; plus de liste des catégories ni de carte « Catégories »). Pages d'outils : `data-fil` et `data-retour` suivent la place
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
+- **Guide de prise en main** (16/12/2026, premier reproche fait à Anki) : 4 écrans (Aujourd'hui, Mes cours, À revoir et Mes erreurs, Recherche et réglages ;
+  `etapesGuide`, `ouvrirGuide`, `proposerGuide` d'index.html) à la première connexion d'un compte créé depuis moins de 14 jours (`C.inscritLe()` = date de
+  création Firebase Auth), une fois par appareil (localStorage `guide-vu`), jamais pour l'admin ni en observation ; À propos ▸ « Revoir le guide de prise en main ».
+  Tout changement de navigation se répercute dans `etapesGuide`.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
   (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; hématologie : `H.questions()` de `cas.js` ; outils créés dans l'admin :
   `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon.
@@ -618,6 +622,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   supplémentaire (`proposerCalendrier` → `choisirCalendrier`), puis Réglages ▸ Calendrier ; `users/{uid}.cal = { id, t }` (synchronisé,
   localStorage `calendrier-choix`). L'admin corrige par « Comptes » (`comptes/{uid}.calendrier` + `calendrierLe`) : le plus récent l'emporte.
   L'ancienne annonce de l'accueil n'est plus affichée (Admin ▸ Organisation renvoie au calendrier).
+  **Réviser ce contrôle** (16/12/2026, comparatif des applis de révision) : la fiche d'un CC ou d'un partiel à venir, non annulé, liste jusqu'à 4 modules
+  visibles de la même matière (`blocRevisionControle`, `modulesDuControle`, `memeMatiere` : noms identiques ou l'un prolonge l'autre, un mot de l'événement suffit
+  pour un nom court du catalogue ; année du calendrier en priorité, d'après `e.annee` ou le nom du calendrier) avec la séance adaptée (`seanceDuControle` :
+  modules `apprendre` = Matin le jour même, Veille la veille, séance guidée avant ; sinon Annales, puis QCM ou Quiz). Partiel sans matière : rien.
 - Social (membres connectés seulement, tout passe par `compte.js`) :
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour
     par `synchroniser()`, `changerNom()`, `majAvatar()`, effacé avec le compte.

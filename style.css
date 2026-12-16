@@ -2295,3 +2295,31 @@ dialog.modal.modal-env { width: min(600px, calc(100vw - 32px)); }
 
 /* texte lu par les lecteurs d'écran, invisible à l'écran */
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Fiche d'un contrôle : réviser ce contrôle (modules de la matière, séance adaptée ; 16/12/2026) */
+.cal-reviser { margin: 0 0 14px; }
+.cal-rev-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px !important; }
+.cal-rev-tete b { color: var(--text); font-size: .95rem; }
+.cal-rev-tete span { color: var(--ko); font-size: .82rem; font-weight: 600; }
+.cal-mods { display: grid; gap: 8px; }
+.cal-mod { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 10px 8px 8px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--text); text-decoration: none; transition: border-color .15s, background .15s; }
+.cal-mod:hover, .cal-mod:focus-visible { border-color: var(--accent); background: var(--accent-soft); }
+.cal-mod .lo-emoji { width: 42px; height: 42px; border-radius: 11px; font-size: 1.3rem; }
+.cal-mod-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.cal-mod-txt b { font-size: .95rem; overflow-wrap: anywhere; }
+.cal-mod-txt small { color: var(--muted); font-size: .8rem; }
+.cal-mod > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+
+/* Guide de prise en main (première connexion ; À propos ▸ Revoir le guide) */
+dialog.modal.modal-guide { width: min(420px, calc(100vw - 32px)); }
+.guide { display: grid; justify-items: center; gap: 4px; padding-top: 4px; text-align: center; }
+.modal .guide-sur { margin: 0 0 10px; color: var(--muted); font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.guide-ico { display: grid; place-items: center; width: 64px; height: 64px; margin-bottom: 8px; border-radius: 18px; background: var(--accent-soft); color: var(--accent-ink); }
+.guide-ico svg { width: 30px; height: 30px; }
+.modal .guide h3 { font-family: var(--titre); font-size: 1.3rem; }
+.modal .guide p:not(.guide-sur) { max-width: 34ch; min-height: 6.2em; font-size: .95rem; line-height: 1.5; }
+.guide-points { display: flex; gap: 6px; margin: 2px 0 12px; }
+.guide-points i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); transition: width .2s, background .2s; }
+.guide-points i.on { width: 20px; border-radius: 4px; background: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .guide-points i, .cal-mod { transition: none; } }
+:root[data-anim="off"] .guide-points i, :root[data-anim="off"] .cal-mod { transition: none; }
