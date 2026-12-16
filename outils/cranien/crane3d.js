@@ -282,6 +282,10 @@ export async function creerCrane(hote, opts = {}) {
   const hemi = new T.HemisphereLight(0xfffaf0, 0x4a4038, 0.6); scene.add(hemi);
   // lumières attachées à la caméra, cible comprise (sinon elles éclairent dans l'axe de la vue et aplatissent tout)
   const lum = new T.DirectionalLight(0xffffff, 2.8); lum.position.set(-0.7, 0.9, 0.3); cam.add(lum, lum.target); lum.target.position.set(0, 0, -1);
+  // Contre-jour froid pour détacher les bords fins du fond de l’atlas.
+  const contour = new T.DirectionalLight(0xc9e1ff, 1.15);
+  contour.position.set(.9, .65, -1.9); contour.target.position.set(0, 0, -1);
+  cam.add(contour, contour.target);
   const lum2 = new T.DirectionalLight(0xdfe8ff, 0.6); lum2.position.set(0.9, -0.3, 0.2); cam.add(lum2, lum2.target); lum2.target.position.set(0, 0, -1);
 
   /* ----- maillages ----- */
@@ -480,7 +484,7 @@ export async function creerCrane(hote, opts = {}) {
     }
     for (const o of Object.values(os)) if (grav) o.m.material = b ? grav.toon : o.std;
     // planche : lumière plus douce (sinon les aplats du dessin virent au blanc)
-    hemi.intensity = b ? 1.1 : 0.6; lum.intensity = b ? 1.5 : 2.8; lum2.intensity = b ? 0.2 : 0.6;
+    contour.visible = !b; hemi.intensity = b ? 1.1 : 0.6; lum.intensity = b ? 1.5 : 2.8; lum2.intensity = b ? 0.2 : 0.6;
     majContour();
     peindre();
   }
@@ -488,6 +492,7 @@ export async function creerCrane(hote, opts = {}) {
   /* ----- points ----- */
   const geoPt = new T.SphereGeometry(2.1, 16, 12), geoPick = new T.SphereGeometry(6, 8, 6);
   const pts = {};   // clé → { m, pick, lab, w, h }
+  const matHalo = new T.MeshBasicMaterial({ color:0xffffff, side:T.BackSide });
   const matPick = new T.MeshBasicMaterial({ visible: false });
   function majPoints() {
     for (const [k, p] of Object.entries(pts)) if (!E.pts.includes(k)) { groupe.remove(p.m, p.pick); p.lab.remove(); delete pts[k]; }
@@ -501,7 +506,18 @@ export async function creerCrane(hote, opts = {}) {
       labs.append(lab);
       pts[k] = { m, pick, lab, w: 0, h: 0 };
     }
-    for (const p of Object.values(pts)) p.lab.hidden = !E.etiq;
+    for (const p of Object.values(pts)) {
+      p.lab.hidden = !E.etiq;
+      p.m.scale.setScalar(E.balise ? 2.45 : 1);
+      if (E.balise && !p.halo) {
+        const anneau = new T.Mesh(geoPt, matHalo);
+        anneau.scale.setScalar(1.34);
+        p.m.add(anneau);
+        p.halo = anneau;
+      }
+      if (p.halo) p.halo.visible = E.balise;
+      p.m.material.color.copy(E.balise ? new T.Color(0xe50063) : couleurs.point);
+    }
     placerPoints();
   }
   const v3 = new T.Vector3();
@@ -880,7 +896,7 @@ export async function creerCrane(hote, opts = {}) {
     for (const [k, p, x, y, z] of liste) {
       if (!p.w) { p.w = p.lab.offsetWidth; p.h = p.lab.offsetHeight; }
       let place = false;
-      if (!p.cache && z <= 1 && x >= 0 && x <= largeur && y >= 0 && y <= hauteur) {
+      if ((E.coupe == null || p.m.position.y <= E.coupe) && !p.cache && z <= 1 && x >= 0 && x <= largeur && y >= 0 && y <= hauteur) {
         for (const [lx, ly] of [[x+7,y-p.h-5],[x-p.w-7,y-p.h-5],[x+7,y+5],[x-p.w-7,y+5],[x-p.w/2,y-p.h-8],[x-p.w/2,y+8]]) {
           if (lx < 2 || ly < 2 || lx + p.w > largeur - 2 || ly + p.h > hauteur - 2) continue;
           if (places.some(([a,b,w,h]) => lx < a+w+2 && lx+p.w+2 > a && ly < b+h+2 && ly+p.h+2 > b)) continue;
@@ -970,7 +986,7 @@ export async function creerCrane(hote, opts = {}) {
     demander(true);
   });
   ro.observe(el);
-  const mo = new MutationObserver(() => { lireCouleurs(); peindre(); for (const p of Object.values(pts)) p.m.material.color.copy(couleurs.point); for (const k of Object.keys(axesObj)) { groupe.remove(axesObj[k]); delete axesObj[k]; } majAxes(); });
+  const mo = new MutationObserver(() => { lireCouleurs(); peindre(); if (!E.balise) for (const p of Object.values(pts)) p.m.material.color.copy(couleurs.point); for (const k of Object.keys(axesObj)) { groupe.remove(axesObj[k]); delete axesObj[k]; } majAxes(); });
   mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-nuance"] });
 
   lireCouleurs();
@@ -981,11 +997,26 @@ export async function creerCrane(hote, opts = {}) {
   const V = {
     el,
     vue,
+    tourner(dir) {
+      aide.classList.add("vu");
+      const angle = dir * Math.PI / 6;
+      if (reduit() || leger) { trajet = null; sph.th += angle; poserCam(); return; }
+      const origine = { ...sph, cible: cible.clone() };
+      trajet = { origine, fin: origine, angle, debut: performance.now() };
+      demander(true);
+    },
+    profondeur(y) {
+      if (depart.vue !== "endo") return;
+      plan.constant = E.coupe = y;
+      montrerInfo("", "");
+      demander(true);
+    },
     zoom(sens) { trajet = null; sph.r *= Math.pow(1.18, -sens); poserCam(); aide.classList.add("vu"); },
     recentrer() { vue(depart.vue, depart.zoom, true); montrerInfo("", ""); },
     ralenti(actif) { G.vitesse = actif ? .5 : 1; },
     etapeCourante() { return G.vu < 0 || !G.def ? -1 : texteEtape(G.vu)[0]; },
     preset(d = {}) {
+      E.balise = !!d.balise;
       E.seul = d.seul || null; E.face = !!d.face; E.paires = d.sut || []; E.sutures = !!d.sutures; E.pts = d.pts || []; E.etiq = d.etiq !== false; E.axes = d.axes || []; E.sel = null;
       E.coupeForcee = d.coupe ?? null; E.gravCoul = !!d.coul; E.axeEp = d.axeEp || 1;   // coul : sutures de la légende en couleur sur la planche (vignettes de la fiche)
       effacerMarques(); montrerInfo("", "");
@@ -1023,7 +1054,7 @@ export async function creerCrane(hote, opts = {}) {
     gesteFraction(w) { if (!G.def) return; G.lecture = false; poserEtat(melange(null, G.def.etapes[0].e, w)); G.vu = -2; majGeste(0, 1); demander(); },
     gesteEtape(i) { if (G.def) etapeGeste(Math.max(-1, Math.min(G.n - 1, i))); },
     enGeste: () => G.lecture,
-    surToucher(fn) { rappel = fn; },
+    surToucher(fn) { rappel = fn; cacherSurvol(); },
     marquer, effacerMarques,
     info: montrerInfo,
     selection(k) { E.sel = k || null; peindre(); },
