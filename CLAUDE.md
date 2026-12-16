@@ -125,7 +125,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Annales (Tableau, Cartes, Rappel, QCM, Sujet = les 15 questions à la suite, rédigées puis comparées aux réponses modèles, note /20 estimée
   d'après les mots-clés et le barème), moitié d'annales dans l'examen blanc, lien « Annales : Question N » sous chaque bloc lié, pages
   transverses Annoncé au partiel, Erreurs corrigées (notes `corr` : erreurs des notes et des corrigés qui circulent), Mnémos, Pièges, À vérifier, Chiffres.
-  **Illustrations Servier en priorité** (demande du 06/12/2026 : « privilégie les illustrations servier [...] plutôt que de toi les faire au risque de te tromper » ; « les erreurs anatomiques sont inexcusables ») : images Servier Medical Art (CC BY-SA 3.0, Wikimedia Commons, jamais Tortora ni Netter) en webp dans `physio-sn/img/`, légendées en français par `ILL(fichier, largeur, hauteur, marques [n, x, y, xPoint?, yPoint?], légendes, titre, colonnes?, largeurImage?)` (numéros sur l'image + liste), crédit par `cr: SERVIER` (ligne sous la légende) et dans À propos ▸ Contenus. Chaque numéro est vérifié sur l'image agrandie. Les dessins SVG restent pour ce que Servier ne montre pas (courbes, canaux, réflexes) ; toute retouche anatomique : vérifier le côté (même côté pour un réflexe), l'entrée de la racine dorsale par la corne dorsale, le corps cellulaire sensitif dans le ganglion spinal, la fin de la moelle en L1-L2.
+  **Illustrations Servier en priorité** (demande du 06/12/2026 : « privilégie les illustrations servier [...] plutôt que de toi les faire au risque de te tromper » ; « les erreurs anatomiques sont inexcusables ») : images Servier Medical Art (CC BY-SA 3.0, Wikimedia Commons, jamais Tortora ni Netter) en webp dans `physio-sn/img/`, légendées en français par `ILL(fichier, largeur, hauteur, marques [n, x, y, xPoint?, yPoint?], légendes, titre, colonnes?, largeurImage?)` (numéros sur l'image + liste), crédit dans À propos ▸ Contenus seulement. Chaque numéro est vérifié sur l'image agrandie. Les dessins SVG restent pour ce que Servier ne montre pas (courbes, canaux, réflexes) ; toute retouche anatomique : vérifier le côté (même côté pour un réflexe), l'entrée de la racine dorsale par la corne dorsale, le corps cellulaire sensitif dans le ganglion spinal, la fin de la moelle en L1-L2.
   Schémas : `H.schemas[id] = { o: zones du corps, l, svg, pas? }` ; en étapes : `data-on` (mis en valeur) et `data-seul` (visible à cette étape) ;
   **repère « rayons X »** (demande du 06/12/2026 : « à chaque fois le mettre en xray ») : `H.situer(o)` dessine une silhouette translucide
   (squelette ivoire, système nerveux) avec la zone entourée, affichée à gauche de la légende (`figcaption.cap-ou`) ; zones : encephale, moelle,
@@ -152,7 +152,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   de dessins possibles car la précision anatomique est primordiale ») : 12 planches à légender (`schemas.js` : `H.planches`, `H.svgPlanche`,
   `H.ordrePlanche` ; aussi schémas des fiches) sur des illustrations sous licence libre, légendes d'origine retirées, traits et numéros ajoutés (`img/`,
   plus neurone et glie de `physio-sn/img/`) : Servier Medical Art (CC BY-SA 3.0), Patrick J. Lynch (CC BY 2.5 : base de l'encéphale, nerfs crâniens),
-  Blausen Medical (CC BY 3.0 : ventricules) ; crédit sous chaque planche et dans À propos ▸ Contenus. Les autres images des polycopiés ne sont pas
+  Blausen Medical (CC BY 3.0 : ventricules) ; crédit dans À propos ▸ Contenus seulement. Les autres images des polycopiés ne sont pas
   publiées (site public). Chaque point visé est vérifié sur l'image agrandie ; toute retouche d'une cible : refaire ce contrôle et la mesure (cases
   dans le cadre, sans chevauchement, aucun trait sur une autre case).
   Onglet Jeux (`jeux.js`, `window.creerJeux`) : légender une planche en trois niveaux (Facile : étiquettes à placer ; Moyen : toucher une case affiche
@@ -392,6 +392,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Composant React venant d'un artifact Claude (`.jsx`) : en faire une page autonome
   avec React 18 UMD + Babel standalone en CDN (+ Tailwind CDN s'il utilise des classes Tailwind).
 - Contenu médical : vérifier l'exactitude. Pas de copie intégrale des supports de la fac (le site est public).
+- **Crédits des images et schémas : seulement dans À propos ▸ Contenus** (demande du 16/12/2026 : « retire les crédits, garde-les juste dans À propos ») ; jamais sous une
+  image, une planche ou un jeu. Toute nouvelle illustration sous licence (Servier, Wikimedia…) : son crédit et sa licence s'ajoutent à À propos ▸ Contenus.
 - Avant de finir : relire chaque page modifiée et vérifier qu'aucun lien n'est cassé.
 
 ## Ton et rédaction (demande du propriétaire : « pro, pas familier »)
