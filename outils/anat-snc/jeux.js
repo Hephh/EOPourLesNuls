@@ -109,6 +109,19 @@ const { $, esc, pl, shuf, toast, vibrer, sansAccent, S, save, vu } = o;
 const P = H.planches;
 const animOk = () => document.documentElement.dataset.anim !== "off" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 let G = null; // partie en cours
+/* clavier du téléphone : la planche collée en haut rétrécit à la hauteur visible (--vvh) et le champ reste à l'écran */
+if (window.visualViewport && !window.__vvJeux) {
+  window.__vvJeux = 1;
+  const vv = window.visualViewport;
+  vv.addEventListener("resize", () => {
+    document.documentElement.style.setProperty("--vvh", vv.height + "px");
+    const a = document.activeElement;
+    if (a && a.closest && a.closest(".jx-saisie")) requestAnimationFrame(() => {
+      const bas = vv.offsetTop + vv.height - 12, f = a.closest(".jx-saisie").getBoundingClientRect();
+      if (f.bottom > bas) scrollBy(0, Math.min(f.bottom - bas, f.top - vv.offsetTop - 60));
+    });
+  });
+}
 let niveau = "f";
 try { const n = localStorage.getItem("anat-snc-niveau"); if (/^[fmd]$/.test(n || "")) niveau = n; } catch (e) {}
 const NIV = { f: "Facile", m: "Moyen", d: "Difficile" };
@@ -116,7 +129,9 @@ const AIDE_NIV = { f: "Étiquettes à placer : toucher une étiquette, puis sa c
 
 /* réponse écrite : la cible dont un nom correspond le mieux (nom exact, faute de frappe, nom contenu dans la réponse) ; ex aequo = ambigu */
 const VIDES = /\b(le|la|les|l|du|de|des|d|un|une|et|au|aux|en)\b/g;
-const norm = (s) => sansAccent(s).replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[^a-z0-9]+/g, " ").replace(VIDES, " ").replace(/\s+/g, " ").trim();
+/* abréviations courantes des copies : « bras ant », « corne post », « lat. »… */
+const ABREV = { ant: "anterieur", post: "posterieur", sup: "superieur", inf: "inferieur", lat: "lateral", med: "medial", ext: "externe", int: "interne" };
+const norm = (s) => sansAccent(s).replace(/œ/g, "oe").replace(/æ/g, "ae").replace(/[^a-z0-9]+/g, " ").replace(VIDES, " ").replace(/\b(ant|post|sup|inf|lat|med|ext|int)\b/g, (a) => ABREV[a]).replace(/\s+/g, " ").trim();
 function lev(a, b) {
   if (Math.abs(a.length - b.length) > 2) return 9;
   let p = Array.from({ length: b.length + 1 }, (_, j) => j);
