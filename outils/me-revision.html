@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Révision M.E. · OsteoFlop.fr</title>
 <meta name="theme-color" content="#f7f9fd">
-<script src="../reglages.js?v=41"></script>
+<script src="../reglages.js?v=42"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/osteoflop/icone-192.png">
 <link rel="stylesheet" href="../style.css?v=79">
@@ -35,7 +35,7 @@
 <script src="me-revision/app.js?v=9"></script>
 <script type="module">
 // Comptes du site : score des séries et activité du jour (objectif, série 🔥).
-import * as Compte from "../compte.js?v=88";
+import * as Compte from "../compte.js?v=89";
 window.Compte = Compte;
 // Catégories masquées et images choisies par l'admin (Admin ▸ Organisation)
 new MutationObserver(() => Compte.hydraterMedias(document.body)).observe(document.body, { childList: true, subtree: true });

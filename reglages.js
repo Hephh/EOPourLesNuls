@@ -81,9 +81,10 @@
    tableur. beta.json est relu toutes les 30 s (onglet visible) : une modification arrivée entre-temps affiche « Actualiser »,
    sans recharger la page d'elle-même. Textes insérés par textContent seulement. */
 (function () {
-  if (!/--beta-/.test(location.hostname)) return;
+  var v2 = /--v2-/.test(location.hostname);
+  if (!v2 && !/--beta-/.test(location.hostname)) return;
   var base = document.currentScript ? document.currentScript.src : location.href;
-  var publique = location.protocol + "//" + location.hostname.replace(/--beta-[a-z0-9]+/, "") + "/";
+  var publique = location.protocol + "//" + location.hostname.replace(/--(?:beta|v2)-[a-z0-9]+/, "") + "/";
   document.documentElement.setAttribute("data-beta", "");
   var info = null, charge = null, d, quand, titre, maj, panneau, liste, sous;
   var el = function (tag, cls, txt) { var x = document.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; };
@@ -115,9 +116,9 @@
   var fermer = function () { if (panneau) { panneau.hidden = true; titre.parentElement.setAttribute("aria-expanded", "false"); } };
   var ouvrir = function () {
     if (!panneau) {
-      panneau = el("section", "beta-panneau"); panneau.setAttribute("aria-label", "Modifications de la bêta");
+      panneau = el("section", "beta-panneau"); panneau.setAttribute("aria-label", v2 ? "Modifications de la V2" : "Modifications de la bêta");
       var tete = el("header", "beta-panneau-tete"), tx = el("div"), x = el("button", "beta-x", "Fermer");
-      tx.append(el("h2", "", "Modifications de la bêta"), sous = el("small"));
+      tx.append(el("h2", "", v2 ? "Modifications de la V2" : "Modifications de la bêta"), sous = el("small"));
       x.type = "button"; x.onclick = fermer;
       tete.append(tx, x);
       liste = el("ol", "beta-liste");
@@ -136,7 +137,7 @@
     if (charge === null) charge = (x.changements || []).map(function (c) { return c.commit; }).join(" ");
     titre.textContent = String(x.titre || x.branche || "Branche de développement").slice(0, 120);
     if (nouveau) { maj.hidden = false; d.classList.add("a-jour"); }
-    quand.textContent = (d.classList.contains("a-jour") ? "Nouvelle modification · " : "Bêta · modifiée ") + depuis(x.le);
+    quand.textContent = (d.classList.contains("a-jour") ? "Nouvelle modification · " : v2 ? "V2 · modifiée " : "Bêta · modifiée ") + depuis(x.le);
     d.title = [x.branche, x.commit].filter(Boolean).join(" · ");
     if (panneau && !panneau.hidden) dessinerListe();
   };
@@ -149,7 +150,7 @@
     var ic = el("span", "obs-ic"); ic.setAttribute("aria-hidden", "true");
     ic.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>';
     var t = el("button", "obs-txt beta-ouvrir"); t.type = "button"; t.setAttribute("aria-expanded", "false"); t.title = "Historique des modifications";
-    t.append(quand = el("small", "", "Version bêta · données réelles"), titre = el("b", "", "Branche de développement"));
+    t.append(quand = el("small", "", v2 ? "V2 · données réelles" : "Version bêta · données réelles"), titre = el("b", "", "Branche de développement"));
     t.onclick = function () { if (panneau && !panneau.hidden) fermer(); else ouvrir(); };
     maj = el("button", "beta-maj", "Actualiser"); maj.type = "button"; maj.hidden = true; maj.onclick = function () { location.reload(); };
     var b = el("button", "", "Quitter"); b.type = "button";

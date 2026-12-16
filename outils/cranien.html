@@ -6,7 +6,7 @@
 <title>Ostéopathie crânienne · OsteoFlop.fr</title>
 <meta name="description" content="Révision d'ostéopathie crânienne (P2) : techniques 18 à 34 avec leurs 7 points clés (axes, biseaux, sutures, points craniométriques, technique, rotation, inspir et expir), tirage au sort à balayer, crâne en 3D, théorie, jeux et QCM.">
 <meta name="theme-color" content="#f7f9fd">
-<script src="../reglages.js?v=41"></script>
+<script src="../reglages.js?v=42"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/osteoflop/icone-192.png">
 <link rel="stylesheet" href="../style.css?v=79">
@@ -43,7 +43,7 @@
 <script src="cranien/app.js?v=20"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, Premium (vidéos de l'école), répétition espacée, score, progression synchronisée.
-import * as Compte from "../compte.js?v=88";
+import * as Compte from "../compte.js?v=89";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

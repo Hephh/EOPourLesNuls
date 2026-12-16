@@ -6,7 +6,7 @@
 <title>OsteoFlop.fr</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#f7f9fd">
-<script src="reglages.js?v=41"></script>
+<script src="reglages.js?v=42"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/osteoflop/icone-192.png">
 <link rel="apple-touch-icon" href="icones/osteoflop/apple-touch-icon.png">
@@ -47,7 +47,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
-import * as C from "./compte.js?v=88";
+import * as C from "./compte.js?v=89";
 
 const R = window.Reglages;
 
@@ -1928,8 +1928,8 @@ function vuePorte() {
   else brancherConnexion(vuePorte);
 }
 function carteRefus(u, r) {
-  if (r.raison === "beta") return `<section class="carte connexion" aria-labelledby="t-refus"><h2 id="t-refus">Version bêta</h2><p>Cette adresse sert à essayer les nouveautés avant leur mise en ligne : elle est réservée à l'administrateur.</p><p class="sub">Compte : ${esc(u.email || u.nom)}</p>
-    <a class="btn btn-plein" href="${esc(location.protocol + "//" + location.hostname.replace(/--beta-[a-z0-9]+/, "") + "/")}">Aller sur le site</a>
+  if (r.raison === "beta") return `<section class="carte connexion" aria-labelledby="t-refus"><h2 id="t-refus">${C.V2 ? "OsteoFlop V2" : "Version bêta"}</h2><p>Cette adresse sert à essayer les nouveautés avant leur mise en ligne : elle est réservée à l'administrateur.</p><p class="sub">Compte : ${esc(u.email || u.nom)}</p>
+    <a class="btn btn-plein" href="${esc(location.protocol + "//" + location.hostname.replace(/--(?:beta|v2)-[a-z0-9]+/, "") + "/")}">Aller sur le site</a>
     <button class="btn" type="button" id="btn-sortir-porte">Se déconnecter</button></section>`;
   const titre = r.raison === "attente" ? "Accès en attente de validation" : r.raison === "suspendu" ? "Accès suspendu" : "Accès temporaire terminé";
   const texte = r.raison === "attente" ? "Votre compte est bien créé : l'admin du site doit maintenant valider votre accès. Réessayez un peu plus tard."
@@ -2471,12 +2471,12 @@ async function vueAdmin() {
         <a href="#accueil">${ICONES.calendrier}Calendrier</a>
         <button type="button" data-rac="annonce">${ICONES.megaphone}Annonce</button>
       </div>
-      <div class="adm-fin">${C.BETA ? `<button type="button" data-rac="beta">${ICONE_BETA}Publier sur le site</button>` : `<a href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}Version bêta</a>`}${retour}</div>
+      <div class="adm-fin">${C.BETA && !C.V2 ? `<button type="button" data-rac="beta">${ICONE_BETA}Publier sur le site</button>` : `<a href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}Version bêta</a>`}${retour}</div>
     </aside>
     <div class="adm-espace">
       <div class="adm-mobile">${retour}<strong><img src="icones/osteoflop/flop-vape.webp" width="26" height="26" alt="">Administration</strong></div>
       <header class="adm-entete"><div><h1>${nomSection}</h1>
-        <p>${C.BETA ? "<b>Version bêta</b>" : ""}<span>${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></p></div>
+        <p>${C.V2 ? "<b>OsteoFlop V2</b>" : C.BETA ? "<b>Version bêta</b>" : ""}<span>${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></p></div>
         <div class="adm-actions"><button type="button" id="stats-maj" aria-label="Actualiser les données" title="Actualiser les données">${ICONE_REVOIR}<span>${heure ? "Mis à jour à "+heure : "Actualiser"}</span></button>
         <button type="button" id="adm-ajouter" aria-label="Actions" aria-expanded="false" aria-controls="adm-menu">${ICO.plus}<span>Actions</span></button></div>
       </header>
@@ -2831,8 +2831,8 @@ function sectionSite(z, d) {
     <h2>Mises en ligne</h2>
     <div class="groupe">
       ${ligneLien('data-acte="journal"', ICONES.liste, "Journal des modifications", "Nouveautés et corrections")}
-      ${C.BETA ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Nouvel onglet</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
-      ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Dernier envoi, mise en ligne")}
+      ${C.BETA && !C.V2 ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Nouvel onglet</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
+      ${C.V2 ? "" : ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Dernier envoi, mise en ligne")}
       ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des mises en ligne", "Revenir à une version précédente")}
     </div>
     <h2>Sauvegarde de l'organisation</h2>
@@ -3537,6 +3537,7 @@ const ICONE_BETA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
     (demande du 06/12/2026 : « ne pas avoir à me connecter à chaque fois pour accéder à la bêta ») ; seule la publication le demande. */
 const ADRESSE_BETA = "https://eopourlesnuls--beta-amsw522w.web.app/";
 async function ouvrirBeta() {
+  if (C.V2) return;
   ouvrirModal(`<h3>Version bêta</h3><p class="cal-import-aide">Connexion au compte Google du projet…</p>`, (m) => m.classList.add("modal-cal"));
   let b;
   try { b = await C.versionBeta(); }

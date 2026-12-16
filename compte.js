@@ -184,7 +184,8 @@ function surAuth() {
    Vérifié ici à chaque connexion (écran adapté) et par firestore.rules (fonction membre()). L'admin entre toujours. */
 let refus = null; // null, ou { raison: "attente" | "suspendu" | "expire" | "beta", expire }
 /** Version bêta (canal de prévisualisation « beta » de Firebase Hosting) : réservée à l'admin. */
-export const BETA = typeof location !== "undefined" && /--beta-/.test(location.hostname);
+export const V2 = typeof location !== "undefined" && /--v2-/.test(location.hostname);
+export const BETA = V2 || typeof location !== "undefined" && /--beta-/.test(location.hostname);
 const cleEtat = (uid) => "acces-compte:" + uid;
 async function verifierCompte() {
   refus = null;
