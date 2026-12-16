@@ -303,7 +303,7 @@
       <a class="cr-retour" href="#techniques">${IC.gauche}Techniques</a>
       <header class="cr-fiche-tete"><span class="cr-num grand">${t.n}</span><div><p class="cr-meta">${esc(g.nom)} · ${esc(g.td)}</p><h2>${esc(t.titre)}</h2></div></header>
       <div class="cr-fiche-grille">
-        <aside class="cr-fiche-cote" aria-label="Planche et vidéo">${figureTech(t, localStorage.getItem("cranien-planche"))}${blocVideo(t)}</aside>
+        <div role="group" class="cr-fiche-cote" aria-label="Planche et vidéo">${figureTech(t, localStorage.getItem("cranien-planche"))}${blocVideo(t)}</div>
         <div class="cr-fiche-corps">
           <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Crâne 3D</a>
             <span class="cr-modes"><label class="cr-inter" title="Mode rappel : réponses masquées"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Rappel</label>
@@ -906,6 +906,7 @@
       <nav class="cr-pn" aria-label="Chapitres voisins">${av ? `<a href="#theorie/${av.id}">${IC.gauche}<span><small>Chapitre précédent</small>${esc(av.nom)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#theorie/${ap.id}"><span><small>Chapitre suivant</small>${esc(ap.nom)}</span>${IC.droite}</a>` : "<span></span>"}</nav></article>`;
   }
   /* q : terme cherché (#theorie/lexique/<terme>, depuis la recherche Ctrl K de l'accueil) */
+  const cleLexique = (texte) => texte.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/œ/g, "oe").replace(/’/g, "'");
   function pageTh([id, nom], q) {
     titre(nom);
     let h = "";
@@ -919,7 +920,7 @@
       h = `<div class="cr-defile"><table class="cr-table"><thead><tr><th>Orifice</th><th>Contenu</th></tr></thead><tbody>${H.foramens.map((f) => `<tr><td><b>${esc(f.nom)}</b><br><span class="cr-gris">${esc(f.os)}</span></td><td>${esc(f.c)}</td></tr>`).join("")}</tbody></table></div>`;
     } else if (id === "lexique") {
       h = `<div class="lexbar"><input type="search" data-chg="lex" placeholder="Rechercher un terme" aria-label="Rechercher dans le lexique" autocomplete="off"></div>
-        <dl class="lex" id="cr-lex">${H.lexique.map(([m, d]) => `<div data-txt="${esc((m + " " + d).toLowerCase())}"><dt>${esc(m)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl><p class="vide-d" id="cr-lex-vide" hidden>Aucun terme</p>`;
+        <dl class="lex" id="cr-lex">${H.lexique.map(([m, d]) => `<div data-txt="${esc(cleLexique(m + " " + d))}"><dt>${esc(m)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl><p class="vide-d" id="cr-lex-vide" hidden>Aucun terme</p>`;
     }
     $("#v-theorie").innerHTML = `<article class="etroit cr-chap"><a class="cr-retour" href="#theorie">${IC.gauche}Théorie</a><h2>${esc(nom)}</h2>${h}</article>`;
     const champ = id === "lexique" && q ? $("#v-theorie .lexbar input") : null;
@@ -1047,16 +1048,27 @@
      QCM
      ===================================================================== */
   const QS = { chs: new Set(), serie: null };
+  const questionsChoisies = () => H.qcm.filter(q => !QS.chs.size || QS.chs.has(q.ch));
+  const erreursChoisies = () => questionsChoisies().filter(q => S.q[q.id] === 0);
+  function majChoixQcm() {
+    const n = Math.min(10, questionsChoisies().length), erreurs = erreursChoisies().length;
+    const go = $("#v-qcm [data-act='qcm-go']"), err = $("#v-qcm [data-act='qcm-err']");
+    go.textContent = "Série de " + n;
+    go.disabled = !n;
+    err.textContent = "Mes erreurs (" + erreurs + ")";
+    err.disabled = !erreurs;
+  }
   function vueQcm() {
     if (QS.serie) return dessinerQcm();
     titre("QCM");
-    const err = H.qcm.filter((q) => S.q[q.id] === 0).length;
     $("#v-qcm").innerHTML = `<div class="etroit"><header class="cr-tete"><h2>QCM</h2><p class="cr-sous">${H.qcm.length} questions · une ou plusieurs réponses exactes</p></header>
       <p class="c3-t">Chapitres <span class="cr-gris">(aucun choisi : tous)</span></p>
       <div class="cr-chips">${H.chQcm.map(([id, nom]) => `<button type="button" class="cr-chip" data-act="qcm-ch" data-ch="${id}" aria-pressed="${QS.chs.has(id)}">${esc(nom)}<span>${H.qcm.filter((q) => q.ch === id).length}</span></button>`).join("")}</div>
-      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go">Série de 10</button><button type="button" class="btn" data-act="qcm-err"${err ? "" : " disabled"}>Mes erreurs (${err})</button></div></div>`;
+      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go"></button><button type="button" class="btn" data-act="qcm-err"></button></div></div>`;
+    majChoixQcm();
   }
   function lancerQcm(l) {
+    if (!l.length) return vueQcm();
     QS.serie = { qs: melanger(l).slice(0, 10).map((q) => ({ q, o: melanger(q.o.map((t) => ({ t: t.replace(/^\*/, ""), ok: t.charAt(0) === "*" }))) })), i: 0, bons: 0, sel: new Set(), fait: false, faux: [] };
     dessinerQcm();
     scrollTo(0, 0);
@@ -1069,16 +1081,22 @@
     let fb = "";
     if (s.fait) {
       const juste = o.every((x, k) => x.ok === s.sel.has(k));
-      fb = `<div class="fb ${juste ? "bien" : "mal"}"><b>${juste ? "Exact" : "Inexact"}</b>${q.e ? " · " + esc(q.e) : ""}</div><button type="button" class="btn btn-primary" data-act="qcm-suiv">${s.i + 1 < s.qs.length ? "Question suivante" : "Résultat"}</button>`;
+      const lettres = (test) => o.map((x, k) => test(x, k) ? "ABCDE"[k] : "").filter(Boolean).join(", ");
+      const correction = juste ? "" : `<div>Votre choix · ${lettres((x, k) => s.sel.has(k))}</div><div>Réponse${multi ? "s" : ""} attendue${multi ? "s" : ""} · ${lettres(x => x.ok)}</div>`;
+      const lien = q.ch === "techniques" ? "#techniques" : "#theorie/" + q.ch;
+      fb = `<div class="fb ${juste ? "bien" : "mal"}" tabindex="-1" role="group" aria-label="Correction"><b>${juste ? "Exact" : "Inexact"}</b>${q.e ? " · " + esc(q.e) : ""}${correction}
+        ${!juste || !q.e ? `<a href="${lien}">Revoir le cours · ${esc(H.chapitres[q.ch])}</a>` : ""}</div><button type="button" class="btn btn-primary" data-act="qcm-suiv">${s.i + 1 < s.qs.length ? "Question suivante" : "Résultat"}</button>`;
     } else if (multi) fb = `<button type="button" class="btn btn-primary" data-act="qcm-valider"${s.sel.size ? "" : " disabled"}>Valider</button>`;
     z.innerHTML = `<div class="etroit qcm">
       <div class="tr-etat"><span>Question <b>${s.i + 1}</b>&nbsp;/&nbsp;${s.qs.length}</span><button type="button" class="btn btn-sm" data-act="qcm-stop">Arrêter</button></div>
       <div class="meter"><i style="width:${Math.round(s.i / s.qs.length * 100)}%"></i></div>
       <p class="cr-meta">${esc(H.chapitres[q.ch] || "")}${multi ? " · plusieurs réponses exactes" : ""}</p>
-      <h2 class="qcm-q">${esc(q.q)}</h2>
+      <h2 class="qcm-q" tabindex="-1">${esc(q.q)}</h2>
       <div class="opts" role="group" aria-label="Propositions">${o.map((x, k) => { const c = !s.fait ? (s.sel.has(k) ? " choisie" : "") : x.ok ? " juste" : s.sel.has(k) ? " fausse" : " terne"; return `<button type="button" class="opt${c}" data-act="qcm-opt" data-k="${k}"${s.fait ? " disabled" : ""}${multi && !s.fait ? ` aria-pressed="${s.sel.has(k)}"` : ""}><span class="k">${"ABCDE"[k]}</span><span>${esc(x.t)}</span></button>`; }).join("")}</div>
       ${fb}</div>`;
-    if (s.fait) $("[data-act='qcm-suiv']", z)?.focus({ preventScroll: true });
+    const cible = $(s.fait ? ".fb" : ".qcm-q", z);
+    cible.focus({ preventScroll: true });
+    cible.scrollIntoView({ block: "nearest" });
   }
   function corrigerQcm() {
     const s = QS.serie, { q, o } = s.qs[s.i], juste = o.every((x, k) => x.ok === s.sel.has(k));
@@ -1094,9 +1112,13 @@
     C()?.enregistrerScore?.(ID, s.bons, n);
     C()?.noterActivite?.();
     QS.serie = null;
+    QS.reprise = s.faux;
     $("#v-qcm").innerHTML = `<div class="etroit"><div class="cr-fin"><h3>Série terminée</h3><p class="cr-sous"><b>${s.bons}&nbsp;/&nbsp;${n}</b> · ${Math.round(s.bons / n * 100)}&nbsp;%</p>
       ${s.faux.length ? `<h4>À reprendre</h4><ul class="cr-faux">${s.faux.map((q) => `<li><b>${esc(q.q)}</b><br>${q.o.filter((t) => t.charAt(0) === "*").map((t) => esc(t.slice(1))).join(" · ")}</li>`).join("")}</ul>` : ""}
-      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go">Nouvelle série</button><button type="button" class="btn" data-act="qcm-retour">Choix des chapitres</button></div></div></div>`;
+      <div class="cr-actions">${s.faux.length ? `<button type="button" class="btn btn-primary" data-act="qcm-reprise">Reprendre mes erreurs (${s.faux.length})</button>` : ""}<button type="button" class="btn" data-act="qcm-go">Nouvelle série</button><button type="button" class="btn" data-act="qcm-retour">Choix des chapitres</button></div></div></div>`;
+    const bilan = $("#v-qcm .cr-fin h3");
+    bilan.tabIndex = -1;
+    bilan.focus();
   }
 
   /* =====================================================================
@@ -1187,20 +1209,23 @@
     "jeu-opt": (b) => repondreJeu(+b.dataset.k),
     "jeu-suiv": () => { JEU.i++; JEU.rep = null; JEU.touche = null; if (V3) { V3.effacerMarques(); V3.selection(null); } dessinerJeu(); },
     "jeu-rejouer": () => lancerJeu(JEU.j),
-    "qcm-ch": (b) => { const c = b.dataset.ch; if (QS.chs.has(c)) QS.chs.delete(c); else QS.chs.add(c); b.setAttribute("aria-pressed", String(QS.chs.has(c))); },
-    "qcm-go": () => lancerQcm(H.qcm.filter((q) => !QS.chs.size || QS.chs.has(q.ch))),
-    "qcm-err": () => lancerQcm(H.qcm.filter((q) => S.q[q.id] === 0)),
+    "qcm-ch": (b) => { const c = b.dataset.ch; if (QS.chs.has(c)) QS.chs.delete(c); else QS.chs.add(c); b.setAttribute("aria-pressed", String(QS.chs.has(c))); majChoixQcm(); },
+    "qcm-go": () => lancerQcm(questionsChoisies()),
+    "qcm-err": () => lancerQcm(erreursChoisies()),
     "qcm-opt": (b) => {
       const s = QS.serie;
       if (!s || s.fait) return;
       const k = +b.dataset.k, multi = s.qs[s.i].o.filter((x) => x.ok).length > 1;
       if (!multi) { s.sel = new Set([k]); corrigerQcm(); return; }
       if (s.sel.has(k)) s.sel.delete(k); else s.sel.add(k);
-      dessinerQcm();
+      b.classList.toggle("choisie", s.sel.has(k));
+      b.setAttribute("aria-pressed", String(s.sel.has(k)));
+      $("#v-qcm [data-act='qcm-valider']").disabled = !s.sel.size;
     },
     "qcm-valider": () => { if (QS.serie?.sel.size) corrigerQcm(); },
     "qcm-suiv": () => { const s = QS.serie; s.i++; s.sel = new Set(); s.fait = false; dessinerQcm(); },
     "qcm-stop": () => { QS.serie = null; vueQcm(); },
+    "qcm-reprise": () => lancerQcm(QS.reprise),
     "qcm-retour": () => vueQcm(),
   };
   const CHG = {
@@ -1235,7 +1260,7 @@
     "c3-phase": (el, e) => { if (e.type !== "input" || !V3) return; V3.phase(+el.value / 100); majAnimUI(); },
     lex: (el, e) => {
       if (e.type !== "input") return;
-      const q = el.value.trim().toLowerCase();
+      const q = cleLexique(el.value);
       let n = 0;
       for (const d of $$("#cr-lex > div")) { const ok = !q || d.dataset.txt.includes(q); d.hidden = !ok; if (ok) n++; }
       $("#cr-lex-vide").hidden = n > 0;
