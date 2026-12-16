@@ -241,7 +241,7 @@ function afficher(focus) {
   ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, jeux: () => J.vueJeux(a), cartes: vueCartes, lexique: vueLexique })[v]();
   majPlanLateral();
   majProgLaterale();
-  document.title = ({ resume: "Anatomie du SNC · P2", fiches: "Fiches", annales: "Annales et CC blanc", qcm: "QCM", jeux: "Jeux", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Anatomie du SNC P2") + " · EOPour les nuls";
+  document.title = ({ resume: "Anatomie du SNC · P2", fiches: "Fiches", annales: "Annales et CC blanc", qcm: "QCM", jeux: "Jeux", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Anatomie du SNC P2") + " · OsteoFlop.fr";
   const cible = (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && !SER.annales && $("cas-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });

@@ -753,7 +753,7 @@ async function jetonNatif(demander) {
   const droit = await (demander ? P.requestPermissions() : P.checkPermissions());
   if (droit.receive !== "granted") {
     try { localStorage.removeItem("notif-natif"); } catch {}
-    if (demander) throw Object.assign(new Error("Notifications refusées : les autoriser dans Paramètres du téléphone ▸ Applications ▸ EOPour les nuls ▸ Notifications."), { code: "notif/refus" });
+    if (demander) throw Object.assign(new Error("Notifications refusées : les autoriser dans Paramètres du téléphone ▸ Applications ▸ OsteoFlop.fr ▸ Notifications."), { code: "notif/refus" });
     return null;
   }
   if (!natifEcoute) {
@@ -841,7 +841,7 @@ function messageNotif(e) {
 /** Active la notification sur cet appareil. permission : résultat de Notification.requestPermission() demandé au clic ;
     etape(texte) : avancement affiché sous l'interrupteur. Erreur : message en français prêt à afficher. */
 export async function activerNotifFin(permission, etape = () => {}, force = { fin: true }) {
-  const MAIN = "Paramètres du téléphone ▸ Applications ▸ EOPour les nuls (ou Chrome) ▸ Notifications ▸ Autoriser ; dans Chrome : ⋮ ▸ Paramètres ▸ Paramètres des sites ▸ Notifications ▸ eopourlesnuls.web.app ▸ Autoriser. Puis réessayer.";
+  const MAIN = "Paramètres du téléphone ▸ Applications ▸ OsteoFlop.fr (ou Chrome) ▸ Notifications ▸ Autoriser ; dans Chrome : ⋮ ▸ Paramètres ▸ Paramètres des sites ▸ Notifications ▸ eopourlesnuls.web.app ▸ Autoriser. Puis réessayer.";
   try {
     exigerComptes();
     if (!courant) throw Object.assign(new Error("Connexion nécessaire."), { code: "notif/connexion" });
@@ -1159,7 +1159,7 @@ export async function envoyerNotifMembre(uid, titre, corps) {
   exigerComptes();
   const { F, db } = fb;
   const ref = await F.addDoc(F.collection(db, "envois"), {
-    uid, titre: String(titre || "").trim().slice(0, 60) || "EOPour les nuls", corps: String(corps || "").trim().slice(0, 180), fait: false, le: F.serverTimestamp(),
+    uid, titre: String(titre || "").trim().slice(0, 60) || "OsteoFlop.fr", corps: String(corps || "").trim().slice(0, 180), fait: false, le: F.serverTimestamp(),
   });
   // remise immédiate par la fonction envoyerNotif ; en cas d'échec, la minuterie (chaque minute) prend le relais
   import(CDN + "firebase-functions.js").then((Fn) => Fn.httpsCallable(Fn.getFunctions(fb.App.getApp(), "europe-west1"), "envoyerNotif")({ id: ref.id })).catch(() => {});
@@ -1171,7 +1171,7 @@ export function suivreEnvoi(id, cb) {
   return F.onSnapshot(F.doc(db, "envois", id), (d) => d.exists() && cb(d.data()), () => {});
 }
 
-const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*EOPour les nuls.*$/i, ""), 80) || "Page";
+const titrePage = () => coupe(document.title.replace(/\s*[·|–-]\s*OsteoFlop\.fr.*$/i, ""), 80) || "Page";
 let dernierePage = "";
 function journalOuverture() {
   let nouvelle = false;
@@ -1719,7 +1719,7 @@ const WEB3FORMS = "https://api.web3forms.com/submit";
 async function envoyerAlerte(cle, sujet, lignes) {
   const r = await fetch(WEB3FORMS, {
     method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ access_key: cle, subject: sujet, from_name: "EOPour les nuls", ...lignes }),
+    body: JSON.stringify({ access_key: cle, subject: sujet, from_name: "OsteoFlop.fr", ...lignes }),
   });
   const j = await r.json().catch(() => ({}));
   if (!r.ok || j.success === false) throw Object.assign(new Error(j.message || "Envoi refusé"), { code: "app/alerte" });
@@ -2760,7 +2760,7 @@ async function verifierVersion(retour) {
 /* « ou » = page ou outil en cours (titre de la page sans le nom du site, 80 caractères), lu par l'admin dans la liste « En ligne maintenant » ;
    renvoyé aussitôt (20 s au plus tôt) quand la personne change de page. */
 let dernierSignal = 0, dernierOu = "";
-const ouEnCours = () => String(document.title || "").replace(/\s*·\s*EOPour les nuls\s*$/i, "").replace(/^EOPour les nuls$/i, "Accueil").trim().slice(0, 80);
+const ouEnCours = () => String(document.title || "").replace(/\s*·\s*OsteoFlop\.fr\s*$/i, "").replace(/^OsteoFlop\.fr$/i, "Accueil").trim().slice(0, 80);
 async function signalPresence() {
   if (!fb || !courant || OBS || document.visibilityState !== "visible") return;
   const page = ouEnCours(), ou = (derniereQ && Date.now() - derniereQAt < 600000 && derniereQ.startsWith(page.slice(0, 28) + " ›") ? derniereQ : page).slice(0, 80), depuis = Date.now() - dernierSignal;

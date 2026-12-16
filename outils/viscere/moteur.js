@@ -514,8 +514,8 @@ function rappelAgenda(seance) {
   const t = (x) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const url = location.origin + location.pathname + (matinSuivant ? '?seance=matin' : '') + '#apprendre';
   const titre = matinSuivant ? 'Le matin même : ' + D.titre + ' (15 min)' : 'Révision ' + D.titre + ' (' + F.nom + ')';
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EOPour les nuls//FR', 'BEGIN:VEVENT', 'UID:' + Date.now() + '-' + ID + '@eopourlesnuls', 'DTSTAMP:' + t(new Date()), 'DTSTART:' + t(debut), 'DTEND:' + t(fin),
-    'SUMMARY:' + titre, 'DESCRIPTION:Séance guidée sur EOPour les nuls : ' + url, 'URL:' + url,
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OsteoFlop.fr//FR', 'BEGIN:VEVENT', 'UID:' + Date.now() + '-' + ID + '@eopourlesnuls', 'DTSTAMP:' + t(new Date()), 'DTSTART:' + t(debut), 'DTEND:' + t(fin),
+    'SUMMARY:' + titre, 'DESCRIPTION:Séance guidée sur OsteoFlop.fr : ' + url, 'URL:' + url,
     'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + titre, 'TRIGGER:-PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));

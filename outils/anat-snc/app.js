@@ -218,7 +218,7 @@ function afficher(focus) {
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
   ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, jeux: () => J.vueJeux(a), cartes: vueCartes, lexique: vueLexique })[v]();
-  document.title = ({ resume: "Anatomie du SNC", fiches: "Fiches", annales: "Annales et CC blanc", qcm: "QCM", jeux: "Jeux", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Anatomie du SNC") + " · EOPour les nuls";
+  document.title = ({ resume: "Anatomie du SNC", fiches: "Fiches", annales: "Annales et CC blanc", qcm: "QCM", jeux: "Jeux", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Anatomie du SNC") + " · OsteoFlop.fr";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && !SER.annales && $("cas-" + a[0])) || (v === "jeux" && a[0] === "nerfs" && !J.enCours() && $("jx-nerfs"));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });

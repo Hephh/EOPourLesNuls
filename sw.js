@@ -84,7 +84,7 @@ self.addEventListener("push", (e) => {
   try { d = e.data ? e.data.json() : {}; } catch { d = { corps: e.data ? e.data.text() : "" }; }
   e.waitUntil(self.registration.showNotification(d.titre || "Il reste 10 min", {
     body: d.corps || "", tag: d.tag || "fin-cours", renotify: true, timestamp: Date.now(),
-    icon: "icones/icone-192.png?v=2", badge: "icones/badge-96.png", vibrate: [120, 80, 120],
+    icon: "icones/osteoflop/icone-192.png", badge: "icones/osteoflop/badge-96.png", vibrate: [120, 80, 120],
     ...(d.image ? { image: d.image } : {}), ...(d.bouton ? { actions: [{ action: "ouvrir", title: String(d.bouton).slice(0, 24) }] } : {}),
     data: { url: new URL(d.url || "./", self.registration.scope).href },
   }));

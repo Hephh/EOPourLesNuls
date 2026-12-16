@@ -3,15 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Révision · EOPour les nuls</title>
-<meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=40"></script>
+<title>Révision · OsteoFlop.fr</title>
+<meta name="theme-color" content="#f7f9fd">
+<script src="../reglages.js?v=41"></script>
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="icon" href="../icones/icone-192.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=78">
+<link rel="icon" href="../icones/osteoflop/icone-192.png">
+<link rel="stylesheet" href="../style.css?v=79">
 <style>
   /* Révision : « À revoir » (répétition espacée) et « Mes erreurs », toutes sources mélangées */
   .rv-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -27,7 +24,7 @@
   .rv-puces { display: flex; flex-wrap: wrap; gap: 8px; }
   .rv-puces span { padding: 5px 12px; border-radius: 99px; background: var(--bg-2); font-size: 13px; font-weight: 600; }
   .rv-puces .src { background: var(--accent-soft); color: var(--accent-ink); }
-  #rv-question { margin: 0; font: 600 clamp(1.2rem, 3.4vw, 1.5rem)/1.35 "Space Grotesk", Inter, sans-serif; }
+  #rv-question { margin: 0; font: 600 clamp(1.2rem, 3.4vw, 1.5rem)/1.35 "Bricolage Grotesque", "DM Sans", sans-serif; }
   .rv-contexte { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--bg-2); line-height: 1.5; }
   .rv-consigne { margin: 0; color: var(--muted); font-size: 14px; }
   #rv-image { display: block; max-width: 100%; max-height: 340px; margin: 0 auto; border-radius: 12px; background: var(--bg-2); object-fit: contain; }
@@ -51,7 +48,7 @@
   .rv-correction { display: flex; flex-direction: column; gap: 10px; padding: 18px 20px; border-radius: 16px; }
   .rv-correction.ok { background: var(--ok-soft); }
   .rv-correction.ko { background: var(--ko-soft); }
-  .rv-verdict { font: 700 1.1rem "Space Grotesk", Inter, sans-serif; }
+  .rv-verdict { font: 700 1.1rem "Bricolage Grotesque", "DM Sans", sans-serif; }
   .rv-correction.ok .rv-verdict { color: var(--ok); }
   .rv-correction.ko .rv-verdict { color: var(--ko); }
   .rv-correction p { margin: 0; line-height: 1.55; white-space: pre-line; }
@@ -70,7 +67,7 @@
   .rv-etat-page h1 { margin: 0 0 8px; }
   .rv-etat-page p { margin: 0 0 18px; color: var(--muted); }
   .rv-etat-page .btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
-  .rv-score { margin: 10px 0; font: 700 3rem/1 "Space Grotesk", Inter, sans-serif; color: var(--accent-ink); }
+  .rv-score { margin: 10px 0; font: 700 3rem/1 "Bricolage Grotesque", "DM Sans", sans-serif; color: var(--accent-ink); }
 </style>
 </head>
 <body>
@@ -82,7 +79,7 @@
 <main id="rv-page"><p class="rv-etat-page">Chargement…</p></main>
 
 <script type="module">
-import * as C from "../compte.js?v=87";
+import * as C from "../compte.js?v=88";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

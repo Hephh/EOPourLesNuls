@@ -140,7 +140,7 @@
 .cr-vg-leg b{flex:none;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#1f5fd1;color:#fff;font-size:.62rem;font-variant-numeric:tabular-nums}
 .cr-vg-leg .cache b{background:none;border:1.5px dashed var(--muted);color:var(--text)}
 .vg-pt circle{fill:#1f5fd1;stroke:#fbf8f1;stroke-width:3}
-.vg-pt text{font:700 18px Inter,system-ui,sans-serif;fill:#fff}
+.vg-pt text{font:700 18px "DM Sans",system-ui,sans-serif;fill:#fff}
 .vg-pt.cache circle{fill:#fbf8f1;stroke:#6f675f;stroke-dasharray:5 4}
 .vg-pt.cache text{fill:#2b2723}
 .cr-vgd{width:min(94vw,760px)}
@@ -157,7 +157,7 @@
 .cr-bis svg{display:block;width:100%;height:auto}
 .cr-bis path,.cr-bis rect{stroke:#2b2723;stroke-width:1;stroke-opacity:.5}
 .cr-bis .bord{fill:none;stroke:var(--os-sel);stroke-width:2.2;stroke-opacity:1}
-.cr-bis text{font:700 16px Inter,system-ui,sans-serif;fill:#1d1b19}
+.cr-bis text{font:700 16px "DM Sans",system-ui,sans-serif;fill:#1d1b19}
 .cr-cle-c .cr-bis p{margin:6px 0 0;font-size:.78rem;line-height:1.3}
 .cr-bis p span{display:block;margin-top:2px;color:var(--muted)}
 .cr-bis figcaption{margin-top:8px;font-size:.74rem;line-height:1.35;color:var(--muted)}
@@ -184,7 +184,7 @@
 .pl-pts .pt.cache{fill:#fbf8f1;stroke:#8a8279;stroke-dasharray:2 2}
 .pl-pts .sut{fill:#2b2723}
 .pl-pts .rouge{fill:#c0281f}
-#duo .pl-svg text{font-family:Inter,system-ui,sans-serif;font-size:inherit;font-weight:600;fill:#2b2723;paint-order:stroke;stroke:#f3eee4;stroke-width:.28em;stroke-linejoin:round}
+#duo .pl-svg text{font-family:"DM Sans",system-ui,sans-serif;font-size:inherit;font-weight:600;fill:#2b2723;paint-order:stroke;stroke:#f3eee4;stroke-width:.28em;stroke-linejoin:round}
 #duo .pl-noms .os{font-weight:700;fill:#5c5249;letter-spacing:.08em;text-transform:uppercase}
 #duo .pl-noms .sut{font-style:italic}
 #duo .pl-noms .rouge{fill:#a8221a}
@@ -409,7 +409,7 @@
 .cr-fig .os-a{fill:color-mix(in srgb,var(--os-occipital) 55%,var(--surface));stroke:var(--text);stroke-width:1.2}
 .cr-fig .os-b{fill:color-mix(in srgb,var(--os-parietal) 60%,var(--surface));stroke:var(--text);stroke-width:1.2}
 .cr-fig .bord{fill:none;stroke:var(--os-sel);stroke-width:2.4}
-.cr-fig text{font:600 12px Inter,system-ui,sans-serif;fill:var(--muted)}
+.cr-fig text{font:600 12px "DM Sans",system-ui,sans-serif;fill:var(--muted)}
 .cr-fig .t-a,.cr-fig .t-b{fill:var(--text);font-weight:700}
 .cr-def{margin:0}
 .cr-def div{padding:12px 0;border-bottom:1px solid var(--line)}

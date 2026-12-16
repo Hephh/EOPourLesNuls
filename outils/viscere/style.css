@@ -193,7 +193,7 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .flag span{display:block;font-size:.875rem;color:var(--muted)}
 
 /* schémas */
-:is(#duo,#defpop) svg text{font:14px Inter,system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
+:is(#duo,#defpop) svg text{font:14px "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--text);paint-order:stroke;stroke:var(--bg);stroke-width:4px;stroke-linejoin:round}
 :is(#duo,#defpop) svg .tm{fill:var(--muted)}
 :is(#duo,#defpop) svg .tb{font-weight:700}
 :is(#duo,#defpop) svg .tc{fill:var(--accent-ink);font-weight:700}
@@ -320,7 +320,7 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .carte-d.retournee{border-color:var(--accent)}
 .ctag{font-size:.85rem;font-weight:700;color:var(--accent-ink);margin:0}
 .cq{font:700 1.45rem/1.2 var(--titre);letter-spacing:-.02em;text-wrap:balance}
-.retournee .cq{font:600 1rem/1.4 Inter,system-ui,sans-serif;color:var(--muted);letter-spacing:0}
+.retournee .cq{font:600 1rem/1.4 "DM Sans",system-ui,sans-serif;color:var(--muted);letter-spacing:0}
 .ca{display:block;line-height:1.6}
 .ct{display:block;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--bg-2);font-size:.9rem}
 .chint{font-size:.875rem;color:var(--muted)}

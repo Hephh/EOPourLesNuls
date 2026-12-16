@@ -225,7 +225,7 @@ function afficher(focus) {
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
   ({ resume: vueResume, fiches: vueFiches, cas: vueCas, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
-  document.title = ({ resume: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Hématologie") + " · EOPour les nuls";
+  document.title = ({ resume: "Hématologie", fiches: "Fiches", cas: "Cas cliniques", qcm: "QCM", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Hématologie") + " · OsteoFlop.fr";
   const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });

@@ -20,7 +20,7 @@
   const reduit = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.anim === "off";
   const groupe = (id) => H.groupes.find((g) => g.id === id);
   const tech = (n) => H.techniques.find((t) => t.id === String(n));
-  const titre = (t) => (document.title = t + " · Ostéopathie crânienne · EOPour les nuls");
+  const titre = (t) => (document.title = t + " · Ostéopathie crânienne · OsteoFlop.fr");
   const duree = (s) => (s ? Math.floor(s / 60) + " min " + String(s % 60).padStart(2, "0") + " s" : "");
 
   const SVG = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;

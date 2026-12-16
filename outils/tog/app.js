@@ -285,7 +285,7 @@ function route() {
   document.querySelectorAll('.mtabs a').forEach((a) => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const f = chFixe();
   $('titre').textContent = f ? f.nom : v === 'tirage' ? 'Tirage au sort' : v === 'apprendre' ? 'Apprendre les techniques' : 'Techniques';
-  document.title = $('titre').textContent + ' · T.O.G. · EOPour les nuls';
+  document.title = $('titre').textContent + ' · T.O.G. · OsteoFlop.fr';
   if (v === 'techniques') rendreTechniques(cible);
   else if (v === 'apprendre') { if (SE) rendreEtape(); else apAccueil(); }
   else rendreTirage();
@@ -940,8 +940,8 @@ function rappelAgenda() {
   const t = (x) => x.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
   const url = location.origin + location.pathname + (idOk(CH_URL) ? '?ch=' + CH_URL : ENTREE ? '?annee=' + ENTREE : '') + '#apprendre';
   const titre = matin ? 'Techniques T.O.G. : rappel du matin (15 min)' : 'Techniques T.O.G. : révision (10 min)';
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//EOPour les nuls//FR', 'BEGIN:VEVENT', 'UID:' + Date.now() + '-tog@eopourlesnuls', 'DTSTAMP:' + t(new Date()), 'DTSTART:' + t(debut), 'DTEND:' + t(fin),
-    'SUMMARY:' + titre, 'DESCRIPTION:Séance guidée sur EOPour les nuls : ' + url, 'URL:' + url, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + titre, 'TRIGGER:-PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//OsteoFlop.fr//FR', 'BEGIN:VEVENT', 'UID:' + Date.now() + '-tog@eopourlesnuls', 'DTSTAMP:' + t(new Date()), 'DTSTART:' + t(debut), 'DTEND:' + t(fin),
+    'SUMMARY:' + titre, 'DESCRIPTION:Séance guidée sur OsteoFlop.fr : ' + url, 'URL:' + url, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + titre, 'TRIGGER:-PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
   a.download = 'revision-techniques.ics';

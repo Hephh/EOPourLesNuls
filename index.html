@@ -3,28 +3,25 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>EOPour les nuls</title>
+<title>OsteoFlop.fr</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
-<meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=40"></script>
+<meta name="theme-color" content="#f7f9fd">
+<script src="reglages.js?v=41"></script>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icones/icone-192.png?v=2">
-<link rel="apple-touch-icon" href="icones/apple-touch-icon.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="icon" href="icones/osteoflop/icone-192.png">
+<link rel="apple-touch-icon" href="icones/osteoflop/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css?v=79">
 </head>
 <body class="app">
 
 <header class="topbar">
-  <a class="marque" href="#accueil" aria-label="EOPourLesNuls, aujourd'hui"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span><span class="marque-premium">Premium</span></a>
+  <a class="marque" href="#accueil" aria-label="OsteoFlop.fr, aujourd'hui"><img class="marque-icone" src="icones/osteoflop/flop-vape.webp" alt="" width="38" height="38"><span class="marque-nom">OsteoFlop<span>.fr</span></span><span class="marque-premium">Premium</span></a>
   <button class="icon-btn topbar-retour" id="ouvrir-retour" type="button" aria-label="Faire un retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M12 8.5v7M8.5 12h7"/></svg></button>
   <button class="icon-btn" id="ouvrir-recherche" type="button" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </header>
 
 <nav class="tabbar" aria-label="Navigation principale">
-  <a class="marque marque-side" href="#accueil" aria-label="EOPourLesNuls, aujourd'hui"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span><span class="marque-premium">Premium</span></a>
+  <a class="marque marque-side" href="#accueil" aria-label="OsteoFlop.fr, aujourd'hui"><img class="marque-icone" src="icones/osteoflop/flop-vape.webp" alt="" width="38" height="38"><span class="marque-nom">OsteoFlop<span>.fr</span></span><span class="marque-premium">Premium</span></a>
   <button class="recherche-k" id="recherche-k" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Rechercher…</span><kbd>Ctrl K</kbd></button>
   <a class="tab" href="#accueil" data-vue="accueil"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="tab-label">Aujourd'hui</span></a>
   <a class="tab tab-ordi" href="#revoir" data-vue="revoir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span class="tab-label">À revoir</span><span class="tab-compte" id="compte-revoir" hidden></span></a>
@@ -40,7 +37,7 @@
 
 <main id="vue" class="vue"></main>
 <footer class="pied" aria-label="Pied de page">
-  <span class="pied-marque">EOPourLesNuls</span>
+  <span class="pied-marque">OsteoFlop.fr</span>
   <span>Révision en ostéopathie, de la P1 à la P5</span>
   <a href="#a-propos">À propos</a>
   <a href="#reglages">Réglages</a>
@@ -50,7 +47,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
-import * as C from "./compte.js?v=87";
+import * as C from "./compte.js?v=88";
 
 const R = window.Reglages;
 
@@ -925,7 +922,7 @@ function veventIcs(id, e) {
 }
 /** Fichier .ics (s'ouvre dans l'agenda du téléphone ou de l'ordinateur) : liste de [id, événement]. */
 function enregistrerIcs(nom, liste) {
-  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//EOPour les nuls//Calendrier " + nomCal(calId()).replace(/[^\w ]/g, "") + "//FR", ...liste.flatMap(([id, e]) => veventIcs(id, e)), "END:VCALENDAR"];
+  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OsteoFlop.fr//Calendrier " + nomCal(calId()).replace(/[^\w ]/g, "") + "//FR", ...liste.flatMap(([id, e]) => veventIcs(id, e)), "END:VCALENDAR"];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([lignes.join("\r\n")], { type: "text/calendar" }));
   a.download = nom + ".ics";
@@ -1803,7 +1800,7 @@ function vueMaintenance() {
     return;
   }
   vue.innerHTML = `<div class="maintenance"><section class="carte acces-mdp" aria-labelledby="t-maint">
-    <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
+    <span class="marque" aria-hidden="true"><img class="marque-icone" src="icones/osteoflop/flop-vape.webp" alt="" width="38" height="38"><span class="marque-nom">OsteoFlop<span>.fr</span></span></span>
     ${m.image ? `<img class="maint-img" src="${esc(m.image)}" alt="">` : C.DESSIN_MAINTENANCE}
     <h2 id="t-maint">Site en maintenance</h2>
     <p>${esc(m.message || "Le site est momentanément fermé.")}</p>
@@ -1921,16 +1918,11 @@ function vuePorte() {
   const u = C.utilisateur(), refus = u ? C.refusAcces() : null;
   vue.innerHTML = `<div class="porte-page">
     <section class="porte-intro" aria-labelledby="t-porte">
-      <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
-      <h1 id="t-porte">Révisions en ostéopathie</h1>
-      <p>Fiches, annales et travaux pratiques de la P1 à la P5.</p>
-      <figure class="porte-planche">
-        <img src="icones/gravure.webp" srcset="icones/gravure-mini.webp 252w, icones/gravure.webp 840w" sizes="(max-width:739px) 78px, 352px" width="840" height="800" alt="Crâne humain de trois quarts" decoding="async">
-        <figcaption>Crâne, vue de trois quarts</figcaption>
-      </figure>
+      <span class="marque"><img class="marque-flop" src="icones/osteoflop/flop-vape.webp" alt="" width="384" height="384"><span class="marque-nom">OsteoFlop<span>.fr</span></span></span>
+      <h1 id="t-porte">L’ostéopathie, <br><span>à votre rythme.</span></h1>
+      <p>Fiches de cours, annales et QCM corrigés pour réviser de la P1 à la P5.</p>
     </section>
     <div>${refus ? carteRefus(u, refus) : formulaireConnexion()}</div>
-    <small class="porte-credit">Crâne adapté de BodyParts3D © 2008 DBCLS · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></small>
   </div>`;
   if (refus) $("#btn-sortir-porte").onclick = async () => { await C.deconnexion(); route(); };
   else brancherConnexion(vuePorte);
@@ -1950,18 +1942,20 @@ function carteRefus(u, r) {
 function formulaireConnexion() {
   const ins = modeInscription;
   return `<section class="carte connexion" aria-labelledby="t-connexion">
-    <h2 id="t-connexion">${ins ? "Créer un compte" : "Se connecter"}</h2>
-    <p class="connexion-aide">${ins ? "Votre progression, vos favoris et vos révisions vous suivront sur tous vos appareils." : "Retrouvez votre progression, vos favoris et vos révisions sur tous vos appareils."}</p>
+    <h2 id="t-connexion">${ins ? "Créer un compte" : "Connexion"}</h2>
+    <p>${ins ? "Un seul compte pour vos révisions sur tous vos appareils." : "Retrouvez vos cours et votre progression."}</p>
     <button class="btn btn-plein btn-google" type="button" id="btn-google">${LOGO_GOOGLE}Continuer avec Google</button>
     ${!C.appliAndroid() && navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
     <div class="sep">ou</div>
     <form id="form-email" novalidate>
       ${ins ? `<label class="champ-lab" for="cx-nom">Prénom ou pseudo</label><input class="champ" id="cx-nom" name="nom" maxlength="40" autocomplete="nickname">` : ""}
       <label class="champ-lab" for="cx-email">Adresse e-mail</label>
-      <input class="champ" id="cx-email" name="email" type="email" placeholder="nom@exemple.fr" autocomplete="email" inputmode="email">
+      <div class="cx-champ">${ICONES.mail}<input class="champ" id="cx-email" name="email" type="email" placeholder="nom@exemple.fr" autocomplete="email" inputmode="email"></div>
       <span class="champ-lab-ligne"><label class="champ-lab" for="cx-mdp">Mot de passe</label>${ins ? "" : `<button class="lien" type="button" id="btn-oubli">Mot de passe oublié ?</button>`}</span>
-      <input class="champ" id="cx-mdp" name="mdp" type="password"${ins ? ` placeholder="6 caractères minimum"` : ""} autocomplete="${ins ? "new-password" : "current-password"}">
-      <button class="btn btn-primary btn-plein" type="submit">${ins ? "Créer mon compte" : "Se connecter"}</button>
+      <div class="cx-champ">${ICONE_VERROU}<input class="champ" id="cx-mdp" name="mdp" type="password" placeholder="${ins ? "6 caractères minimum" : "••••••••"}" autocomplete="${ins ? "new-password" : "current-password"}">
+        <button class="icon-btn" type="button" id="cx-afficher" aria-label="Afficher le mot de passe" aria-pressed="false">${ICO.oeil}</button>
+      </div>
+      <button class="btn btn-primary btn-plein" type="submit">${ins ? "Créer mon compte" : "Se connecter"}${svg('<path d="M4 12h16M14 6l6 6-6 6"/>')}</button>
     </form>
     <p class="erreur" id="erreur" role="alert" hidden></p>
     <p class="bascule">${ins ? "Déjà un compte ?" : "Pas encore de compte ?"}
@@ -1980,6 +1974,11 @@ function brancherConnexion(redessiner = vueProfil) {
   $("#btn-google").onclick = async () => {
     erreur(null);
     try { await C.connexionGoogle(); } catch (e) { erreur(e); }
+  };
+  $("#cx-afficher").onclick = (ev) => {
+    const visible = form.mdp.type === "password";
+    form.mdp.type = visible ? "text" : "password";
+    ev.currentTarget.setAttribute("aria-pressed", String(visible));
   };
   $("#btn-bascule").onclick = () => { modeInscription = !modeInscription; redessiner(); };
   $("#btn-oubli")?.addEventListener("click", async () => {
@@ -2056,9 +2055,9 @@ function contenuInvite() {
 function dessinerInvite(el) {
   const c = contenuInvite();
   el.classList.toggle("avec-fleche", !!c.fleche);
-  el.innerHTML = `<img class="inv-icone" src="icones/icone-192.png?v=2" alt="" width="52" height="52">
+  el.innerHTML = `<img class="inv-icone" src="icones/osteoflop/icone-192.png" alt="" width="52" height="52">
     <div class="inv-corps">
-      <b>Installer EOPour les nuls sur votre téléphone</b>
+      <b>Installer OsteoFlop.fr sur votre téléphone</b>
       <p>${c.texte}</p>
       ${c.etapes ? `<ol class="inv-etapes">${c.etapes.map((e) => `<li>${e}</li>`).join("")}</ol>` : ""}
       <div class="inv-btns">${c.bouton || ""}<button class="btn" type="button" data-inv="plus-tard">Plus tard</button></div>
@@ -2175,11 +2174,11 @@ const ACTIONS = {
       if (p === "default") p = await Notification.requestPermission();
       if (p !== "granted") return toast("Notifications bloquées : les autoriser dans les réglages du navigateur (Paramètres du site ▸ Notifications)");
       const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((_, non) => setTimeout(() => non(new Error("sw")), 8000))]);
-      await reg.showNotification("Il reste 10 min", { body: "Exemple · fin à 12 h 30", tag: "essai", renotify: true, icon: "icones/icone-192.png?v=2", badge: "icones/badge-96.png", vibrate: [120, 80, 120] });
+      await reg.showNotification("Il reste 10 min", { body: "Exemple · fin à 12 h 30", tag: "essai", renotify: true, icon: "icones/osteoflop/icone-192.png", badge: "icones/osteoflop/badge-96.png", vibrate: [120, 80, 120] });
       toast("Aperçu envoyé : si rien n'apparaît, vérifier les notifications de l'appli dans les paramètres Android (catégories et mode Ne pas déranger)");
     } catch (e) { toast("Aperçu impossible : " + (e && e.name === "Error" && e.message === "sw" ? "service de l'appli pas prêt, recharger la page" : (e && e.message) || "erreur")); }
   },
-  partager: () => partager("EOPour les nuls", lienSite()),
+  partager: () => partager("OsteoFlop.fr", lienSite()),
   defauts: () => { R.reinitialiser(); toast("Réglages par défaut rétablis"); route(); },
 };
 
@@ -2278,7 +2277,7 @@ function vueReglages() {
     <div class="groupe">
       <a class="ligne" href="#a-propos"><span class="ligne-ico" aria-hidden="true">${ICONES.info}</span>${texte("À propos du site", "Crédits, données et confidentialité")}<span class="chevron" aria-hidden="true">›</span></a>
       <div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span>${texte("Vos données", "Sans compte, tout reste sur cet appareil. Avec un compte, la progression est enregistrée dans une base hébergée à Paris et seul l'administrateur du site voit la liste des membres. Tout peut être effacé depuis cette page.")}</div>
-      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><img class="marque-eo marque-eo-mini" src="icones/eop.svg" alt=""></span>${texte("EOPour les nuls", "Version 19 · plateforme de révision entre étudiants")}</div>
+      <div class="ligne"><span class="ligne-ico" aria-hidden="true"><img class="marque-icone marque-icone-mini" src="icones/osteoflop/flop-vape.webp" alt=""></span>${texte("OsteoFlop.fr", "Version 19 · plateforme de révision entre étudiants")}</div>
     </div>
   </div></div></div>`;
 
@@ -2450,7 +2449,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=3";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=4";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -2464,7 +2463,7 @@ async function vueAdmin() {
   const retour = `<a class="adm-retour" href="#accueil">${ICONE.retour}<span>Retour au site</span></a>`;
   vue.innerHTML = `<div class="adm" data-page="${ongletAdmin}">
     <aside class="adm-rail" aria-label="Administration">
-      <div class="adm-identite"><img src="icones/eop.svg" width="36" height="36" alt="EOP"><strong>Administration</strong></div>
+      <div class="adm-identite"><img src="icones/osteoflop/flop-vape.webp" width="36" height="36" alt=""><strong>Administration</strong></div>
       <nav class="adm-nav" aria-label="Sections de l'administration">${SECTIONS_ADMIN.map(([k, nom, ico]) => `<button type="button" data-section="${k}"${ongletAdmin === k ? ' aria-current="page"' : ""}>${ico}<span>${nom}</span>${k === "personnes" && attente ? `<b class="adm-nav-n" aria-label="${pluriel(attente, "inscription")} en attente">${attente}</b>` : ""}${k === "retours" && nbRetours.n ? `<b class="adm-nav-n"><span class="sr-only">, </span>${nbRetours.n}<span class="sr-only"> ${nbRetours.n > 1 ? "nouveaux" : "nouveau"}</span></b>` : ""}</button>`).join("")}</nav>
       <div class="adm-liens"><h2>Raccourcis</h2>
         <button type="button" data-rac="creer">${ICONE.user}Créer un compte</button>
@@ -2475,7 +2474,7 @@ async function vueAdmin() {
       <div class="adm-fin">${C.BETA ? `<button type="button" data-rac="beta">${ICONE_BETA}Publier sur le site</button>` : `<a href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}Version bêta</a>`}${retour}</div>
     </aside>
     <div class="adm-espace">
-      <div class="adm-mobile">${retour}<strong><img src="icones/eop.svg" width="26" height="26" alt="EOP">Administration</strong></div>
+      <div class="adm-mobile">${retour}<strong><img src="icones/osteoflop/flop-vape.webp" width="26" height="26" alt="">Administration</strong></div>
       <header class="adm-entete"><div><h1>${nomSection}</h1>
         <p>${C.BETA ? "<b>Version bêta</b>" : ""}<span>${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></p></div>
         <div class="adm-actions"><button type="button" id="stats-maj" aria-label="Actualiser les données" title="Actualiser les données">${ICONE_REVOIR}<span>${heure ? "Mis à jour à "+heure : "Actualiser"}</span></button>
@@ -2955,7 +2954,7 @@ async function formAnnonce(predef = {}) {
     const apercu = () => {
       const t = titre.value.trim(), x = texteA.value.trim() || "Texte de l'annonce", u = lien(), bt = ($("#fn-bouton", m).value.trim() || "Ouvrir");
       const img = E.imageUrl ? `<img class="env-pimg" src="${esc(E.imageUrl)}" alt="">` : "";
-      const notif = `<div class="env-notif"><div class="env-notif-t"><img src="icones/icone-192.png?v=2" alt="" width="16" height="16"><span>EOPour les nuls · ${E.prog && quandMs() ? esc(quandAnnonce(quandMs())) : "maintenant"}</span></div><b>${esc(t || "EOPour les nuls")}</b><p>${esc(x)}</p>${img}${u ? `<span class="env-notif-btn">${esc(bt)}</span>` : ""}</div>`;
+      const notif = `<div class="env-notif"><div class="env-notif-t"><img src="icones/osteoflop/icone-192.png" alt="" width="16" height="16"><span>OsteoFlop.fr · ${E.prog && quandMs() ? esc(quandAnnonce(quandMs())) : "maintenant"}</span></div><b>${esc(t || "OsteoFlop.fr")}</b><p>${esc(x)}</p>${img}${u ? `<span class="env-notif-btn">${esc(bt)}</span>` : ""}</div>`;
       const site = `<div class="annonce-site env-site${E.imageUrl ? " avec-img" : ""}">${E.imageUrl ? `<img class="annonce-hero" src="${esc(E.imageUrl)}" alt="">` : ""}<span class="annonce-pastille" aria-hidden="true">${ICONES.megaphone}</span><div class="annonce-corps"><span class="annonce-sur">Annonce · À l'instant</span>${t ? `<b>${esc(t)}</b>` : ""}<p>${esc(x)}</p>${u ? `<span class="annonce-lien">${esc(bt)}</span>` : ""}</div></div>`;
       $("#fn-apercu", m).innerHTML = (E.notif ? `<small class="env-lib">Notification</small>${notif}` : "") + (E.popup || E.accueil ? `<small class="env-lib">${E.popup && E.accueil ? "Pop-up et bandeau" : E.popup ? "Pop-up" : "Bandeau"}</small>${site}` : "") || `<p class="sub">Aucun affichage choisi.</p>`;
     };
@@ -4457,14 +4456,14 @@ function route() {
   document.body.classList.toggle("porte", etat !== "ok");
   if (etat !== "ok") {
     classeVue("porte", "porte");
-    document.title = (etat === "maintenance" ? "Maintenance" : "Connexion") + " · EOPour les nuls";
+    document.title = (etat === "maintenance" ? "Maintenance" : "Connexion") + " · OsteoFlop.fr";
     if (etat === "attente") { vue.innerHTML = ""; return; }
     return etat === "maintenance" ? vueMaintenance() : vuePorte();
   }
   const nom = location.hash.slice(1) || "accueil";
   if (nom.startsWith("edit-")) {
     classeVue("moyenne", nom);
-    document.title = "Éditeur · EOPour les nuls";
+    document.title = "Éditeur · OsteoFlop.fr";
     majBarreLaterale("admin");
     document.querySelectorAll(".tab").forEach((t) => {
       const actif = t.dataset.vue === "admin";
@@ -4480,7 +4479,7 @@ function route() {
   const cle = annee ? "cours" : Object.prototype.hasOwnProperty.call(VUES, nom) ? nom : "accueil";
   const onglet = cle === "reglages" ? "profil" : cle;
   classeVue(annee ? "large" : LARGEUR_VUE[cle] || "large", nom);
-  document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · EOPour les nuls`;
+  document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · OsteoFlop.fr`;
   majBarreLaterale(annee || cle, matiere && matiere.id);
   if (annee) {
     document.querySelectorAll(".tab").forEach((t) => {
@@ -4524,7 +4523,7 @@ const membrePremium = () => C.estMembrePremium();
 function marquerPremium() {
   const oui = membrePremium();
   document.documentElement.toggleAttribute("data-premium", oui);
-  document.querySelectorAll("a.marque").forEach((a) => a.setAttribute("aria-label", `EOPour les nuls${oui ? " Premium" : ""}, aujourd'hui`));
+  document.querySelectorAll("a.marque").forEach((a) => a.setAttribute("aria-label", `OsteoFlop.fr${oui ? " Premium" : ""}, aujourd'hui`));
 }
 marquerPremium();
 C.surChangement(async (u) => {

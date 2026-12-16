@@ -3,17 +3,17 @@ body.app:has(#vue > .adm) { padding:0; background:var(--bg); }
 body.app:has(#vue > .adm) > :is(.tabbar,.topbar,.pied) { display:none; }
 body.app > #vue:has(> .adm) { max-width:none; padding:0; animation:none; }
 .adm {
-  --rail: #202138;
-  --rail-actif: #393b59;
+  --rail: #141c33;
+  --rail-actif: #263965;
   --rail-texte: #f7f7ff;
   --rail-secondaire:#c1c4dc;
   --rail-trait:#41435b;
-  --selection:#beb7ff;
+  --selection:#b3c6ff;
   --alerte:#ffcf88;
-  --courbe:#5647d6;
+  --courbe:#2e50db;
   --interligne:clamp(16px,2vw,28px);
   --menu:228px;
-  font: normal 14px/1.45 Inter,system-ui,sans-serif;
+  font: normal 14px/1.45 "DM Sans",system-ui,sans-serif;
   font-variant-numeric:tabular-nums;
   min-height:100dvh;
   display:grid;

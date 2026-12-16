@@ -1,23 +1,30 @@
 /* =====================================================================
-   EOPour les nuls — thème partagé
-   Esprit réseau social (fil, bulles, profil en grille) avec une identité
-   propre : dégradé sarcelle → indigo → violet. Réutiliser ces variables.
+   OsteoFlop.fr — thème partagé
+   Palette bleu et encre. Le logo étoilé suit le contraste de chaque thème.
    Thème choisi par reglages.js : data-theme="light" (papier) ou "dark", + data-nuance="oled" (noir pur).
    ===================================================================== */
+@font-face {
+  font-family: "DM Sans"; font-weight: 100 1000; font-style: normal; font-display: swap;
+  src: url("polices/dm-sans.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Bricolage Grotesque"; font-weight: 200 800; font-style: normal; font-display: swap;
+  src: url("polices/bricolage-grotesque.woff2") format("woff2");
+}
 :root {
-  /* Clair (par défaut) : blanc net, gris doux, accent indigo */
-  --bg: #f6f7f9;
-  --bg-2: #eef0f4;
+  /* Clair (par défaut) : blanc net, gris doux, accent bleu */
+  --bg: #f7f9fd;
+  --bg-2: #eef2fa;
   --surface: #ffffff;
-  --text: #15171c;
-  --muted: #5b6270;
-  --line: #dfe3ea;
-  --line-2: #eceff3;
-  --accent: #4f46e5;
-  --accent-ink: #3730a3;
+  --text: #141c33;
+  --muted: #57627a;
+  --line: #dce2ed;
+  --line-2: #eaf0f7;
+  --accent: #3457eb;
+  --accent-ink: #2e50db;
   --accent-text: #ffffff;
-  --accent-soft: #eceafe;
-  --grad: linear-gradient(45deg, #14b8a6 0%, #6366f1 55%, #a855f7 100%);
+  --accent-soft: #eaf0ff;
+  --grad: linear-gradient(112deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #574cb6));
   --like: #e0383e;
   --ok: #15803d;
   --ok-soft: #e5f4ea;
@@ -27,7 +34,7 @@
   --ko-soft: #fdeaea;
   --premium: #8a5a00; /* membres Premium : sur --premium-soft 5,2:1 */
   --premium-soft: #fdf0cf;
-  --ombre: 0 1px 2px rgba(15, 20, 30, .06), 0 4px 14px rgba(15, 20, 30, .05);
+  --ombre: 0 2px 5px #172a5505, 0 8px 26px -16px #172a5512;
   --nav-h: 56px;
   --side-w: 240px;
   color-scheme: light;
@@ -65,16 +72,16 @@
 }
 /* Sombre : gris anthracite en paliers (fond < cartes < éléments levés) pour bien distinguer les blocs */
 :root[data-theme="dark"] {
-  --bg: #16181d;
-  --bg-2: #242730;
-  --surface: #1e2128;
+  --bg: #111625;
+  --bg-2: #222c41;
+  --surface: #192135;
   --text: #eceef2;
   --muted: #a9adb8;
-  --line: #3a3e49;
-  --line-2: #2b2e37;
-  --accent: #585ced; /* texte blanc dessus : 5,0:1 (#6366f1 : 4,47) */
-  --accent-ink: #a5b4fc;
-  --accent-soft: #2a2c55;
+  --line: #35415a;
+  --line-2: #283249;
+  --accent: #3e5ee4;
+  --accent-ink: #a7bdff;
+  --accent-soft: #23345d;
   --ok: #4ade80;
   --ok-soft: #173322;
   --ko: #f87171;
@@ -1047,19 +1054,19 @@ body:has(.invite-install.avec-fleche) .invite-install { bottom: calc(env(safe-ar
 
 /* =====================================================================
    Version 13 : coque « tableau de bord » (barre latérale sur ordinateur, barre du bas sur téléphone),
-   polices Inter + Space Grotesk, pages larges, maîtrise, cartes d'années, Ctrl K.
+   polices DM Sans + Bricolage Grotesque, pages larges, maîtrise, cartes d'années, Ctrl K.
    Ce bloc remplace l'ancienne coque façon fil social : il passe après elle.
    ===================================================================== */
-:root { --side-w: 256px; --nav-h: 62px; --rayon: 16px; --titre: "Space Grotesk", Inter, system-ui, sans-serif; }
-body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+:root { --side-w: 256px; --nav-h: 62px; --rayon: 16px; --titre: "Bricolage Grotesque", "DM Sans", system-ui, sans-serif; }
+body { font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 h1, h2, h3 { font-family: var(--titre); letter-spacing: -.01em; }
-kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font: 600 11px/1.4 Inter, sans-serif; }
+kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted); font: 600 11px/1.4 "DM Sans", sans-serif; }
 
 /* Marque */
 .marque { display: inline-flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-.marque-eo { flex: none; width: 38px; height: 38px; }
-.marque-eo + .marque-nom { margin-inline-start: -8px; }
-.marque-nom { font: 700 17px/1 var(--titre); white-space: nowrap; }
+.marque-icone { flex: none; width: 38px; height: 38px; }
+.marque-nom { font: 800 21px/1 var(--titre); letter-spacing: -.028em; white-space: nowrap; }
+.marque-nom span { color: var(--accent-ink); }
 
 /* Téléphone : barre du haut + barre du bas */
 .topbar { height: calc(58px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 8px 0 14px; border-bottom: 0;
@@ -1068,7 +1075,7 @@ kbd { padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; backg
 .topbar::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--grad); opacity: .55; }
 html[data-observation] .topbar::after { background: var(--ko); opacity: 1; }
 .topbar .marque { min-height: 44px; }
-.topbar .marque-eo { filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--accent) 20%, transparent)); }
+.topbar .marque-icone { filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--accent) 20%, transparent)); }
 .topbar .marque-nom { font-size: 18px; letter-spacing: -.01em; }
 .topbar .icon-btn { border-radius: 14px; background: var(--bg-2); color: var(--text); }
 .topbar .icon-btn:active { background: var(--line); }
@@ -1092,7 +1099,7 @@ html[data-observation] .topbar::after { background: var(--ko); opacity: 1; }
   .tabbar .marque-side { display: inline-flex; padding: 4px 8px 16px; }
   /* Premium : la mention passe sous le nom (la barre n'a pas la place d'une ligne) */
   :root[data-premium] .tabbar .marque-side { display: inline-grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; align-items: center; }
-  :root[data-premium] .tabbar .marque-side .marque-eo { grid-row: span 2; width: 38px; height: 38px; }
+  :root[data-premium] .tabbar .marque-side .marque-icone { grid-row: span 2; width: 38px; height: 38px; }
   :root[data-premium] .tabbar .marque-side .marque-premium { justify-self: start; font-size: 9.5px; }
   .tabbar .recherche-k { display: flex; align-items: center; gap: 10px; min-height: 42px; margin: 0 0 12px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--muted); font-size: 14px; cursor: pointer; }
   .recherche-k svg { width: 17px; height: 17px; }
@@ -1387,7 +1394,7 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 .ligne-ico { display: grid; place-items: center; }
 .ligne-ico svg { width: 20px; height: 20px; color: var(--muted); }
 .ligne.danger .ligne-ico svg { color: var(--ko); }
-.marque-eo-mini { width: 22px; height: 22px; border-radius: 7px; font-size: 9.5px; }
+.marque-icone-mini { width: 22px; height: 22px; border-radius: 7px; font-size: 9.5px; }
 .story-nom svg { width: 12px; height: 12px; margin-right: 3px; vertical-align: -1px; }
 .choix-carte > span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
 .choix-carte > span svg { width: 24px; height: 24px; }
@@ -1475,58 +1482,88 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 
 /* Version 20 : site réservé aux membres connectés (page masquée tant que la connexion n'est pas confirmée, écran de connexion) */
 html[data-acces="attente"] body { visibility: hidden; }
-html[data-acces="attente"] body::before { content: "EOPour les nuls"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font: 600 15px/1 Inter, system-ui, sans-serif; letter-spacing: .02em; animation: acces-attente 1.4s ease-in-out infinite; }
+html[data-acces="attente"] body::before { content: "OsteoFlop.fr"; visibility: visible; position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font: 600 15px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .02em; animation: acces-attente 1.4s ease-in-out infinite; }
 @keyframes acces-attente { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { html[data-acces="attente"] body::before { animation: none; } }
-body.porte .tabbar, body.porte #ouvrir-recherche, body.porte .pied a { display: none; }
-@media (min-width: 1000px) { body.app.porte { padding-left: 0; } }
-/* Page de connexion. La gravure reprend le maillage de Crânien P2. */
-:root { --titre-livre: Georgia, "Times New Roman", serif; }
-body.porte { background:var(--surface); }
-.vue.vue-porte { max-width:1100px; padding:clamp(28px,6vh,72px) 32px 32px; }
-.porte-page { display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr); align-items:center; position:relative; }
-.porte-intro { display:flex; flex-direction:column; align-items:center; text-align:center; border-right:1px solid var(--line); padding-right:8%; }
-.porte-intro .marque { margin-bottom:34px; }
-.porte-intro h1 { font:400 clamp(1.9rem,3.2vw,2.6rem)/1.15 var(--titre-livre); margin:0; letter-spacing:-.035em; text-wrap:balance; }
-.porte-intro > p { margin:10px 0 0; color:var(--muted); font-size:.94rem; line-height:1.55; text-wrap:balance; }
-.porte-planche { margin:24px 0 0; width:min(80%,352px); }
-.porte-planche img { display:block; width:100%; height:auto; }
-.porte-planche figcaption { margin-top:12px; font:italic 1rem/1.4 var(--titre-livre); color:var(--muted); }
-.porte-credit { font-size:.7rem; color:var(--muted); text-align:center; margin:4px 8% 0 0; }
-.porte-credit a { color:inherit; }
-.porte-page .connexion { max-width:398px; width:90%; margin:auto 0 auto auto; padding:12px 0; box-shadow:none; border:0; text-align:left; background:none; }
-.porte-page .connexion h2 { font-size:1.72rem; letter-spacing:-.04em; }
-.porte-page .connexion .btn,.porte-page .connexion .champ { min-height:46px; border-radius:9px; }
-.porte-page .connexion .champ { border:1px solid color-mix(in srgb,var(--muted) 55%,var(--surface)); background:var(--surface); }
-.porte-page .connexion .champ:focus { border-color:var(--accent); }
-.connexion form > label { text-align:left; }
-.connexion .lien { min-height:44px; }
-.connexion .champ::placeholder { color:var(--muted); opacity:1; }
-.connexion .champ-lab-ligne { flex-wrap:wrap; }
-.porte-page .connexion .bascule { text-align:center; margin:14px 0 0; padding-top:10px; }
-@media (max-width:999px) {
-  .porte-intro .marque { display:none; }
-  .porte-page { grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); }
+/* Connexion : fond presque blanc, orbites en filigrane dans la marge basse. */
+body.porte .tabbar, body.porte .topbar, body.porte .pied { display: none; }
+body.app.porte { padding-left: 0; }
+body.app.porte > .vue-porte { max-width: none; display: grid; padding: 0; }
+.porte-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(390px, 465px);
+  align-items: center;
+  gap: clamp(44px, 8vw, 138px);
+  padding: max(42px, env(safe-area-inset-top)) max(6vw, (100vw - 1100px) / 2) max(42px, env(safe-area-inset-bottom));
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 12% 110%, color-mix(in srgb, var(--accent) 15%, transparent), transparent 49%),
+    linear-gradient(120deg, var(--surface), var(--bg));
 }
-@media (max-width:739px) {
-  .vue.vue-porte { max-width:480px; padding:22px 22px 12px; }
-  .porte-page { display:block; }
-  .porte-intro { position:relative; display:block; padding:6px 78px 18px 0; border-right:0; border-bottom:1px solid var(--line); text-align:left; }
-  .porte-intro h1 { font-size:1.55rem; }
-  .porte-intro > p,.porte-planche figcaption { display:none; }
-  .porte-planche { position:absolute; width:78px; top:0; right:0; margin:0; }
-  .porte-credit { display:block; margin:8px 0 0; font-size:.64rem; }
-  .porte-page .connexion { width:100%; margin:auto; padding:18px 0 0; }
-  .porte-page .connexion-aide { display:none; }
-  .porte-page .connexion h2 { font-size:1.25rem; margin-bottom:14px; }
-  .porte-page .connexion .sep { margin:12px 0; }
-  .porte-page .connexion .bascule { margin-top:12px; padding-top:8px; }
+.porte-page::before {
+  content: ""; position: absolute; z-index: -1; pointer-events: none;
+  bottom: -1px; left: 0; width: min(68%, 1100px); height: 34%; max-height: 360px;
+  background: url("icones/orbites.svg") no-repeat bottom left / 100% 100%;
 }
-@media (min-width:740px) and (max-width:999px) {
-  .vue.vue-porte { padding:clamp(36px,10vh,120px) 24px; }
-  .porte-intro h1 { font-size:2rem; }
+.porte-intro { container-type: inline-size; padding-bottom: 48px; }
+.porte-intro .marque { gap: 16px; margin-bottom: clamp(20px, 4vh, 42px); }
+.marque-flop { width: clamp(86px, 9vw, 118px); height: auto; }
+.porte-intro .marque-nom { font-size: clamp(1.65rem, 3vw, 2.4rem); }
+.porte-intro h1 {
+  margin: 0; font-size: clamp(2.6rem, 4.95vw, 4.35rem); overflow-wrap: anywhere;
+  font-size: min(14cqi, clamp(2.6rem, 4.95vw, 4.35rem));
+  font-weight: 680; line-height: 1.06; letter-spacing: -.045em;
 }
-
+.porte-intro h1 span { color: var(--accent-ink); }
+.porte-intro > p { margin: 24px 0 0; max-width: 36ch; color: var(--muted); font-size: 1.15rem; line-height: 1.6; text-wrap: balance; }
+.porte-page .connexion {
+  width: 100%; max-width: none; margin: 0; padding: clamp(28px, 3vw, 42px);
+  text-align: left; background: var(--surface); border-radius: 26px; border: 1px solid var(--line-2);
+  box-shadow: 0 22px 65px -24px #13245724, 0 2px 6px #13245704;
+}
+.porte-page .connexion h2 { font-size: 1.95rem; font-weight: 720; line-height: 1.15; letter-spacing: -.045em; }
+.porte-page .connexion > p:not(.bascule) { margin-bottom: 26px; }
+.porte-page .btn, .porte-page .champ { min-height: 50px; border-radius: 12px; }
+.porte-page .champ { background: var(--surface); }
+.porte-page .champ::placeholder { color: var(--muted); opacity: .9; }
+.porte-page .btn-primary { box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 16%, transparent); }
+.porte-page .btn-primary svg { margin-left: 3px; }
+.porte-page .connexion .sep { text-transform: none; font-weight: 500; font-size: .88rem; margin: 20px 0; }
+.porte-page .connexion .bascule { text-align: center; padding: 0; border: 0; margin-top: 20px; }
+.porte-page .bascule .lien { min-height: 44px; margin-block: -6px; }
+.cx-champ { position: relative; display: flex; align-items: center; }
+.cx-champ > svg { position: absolute; left: 15px; width: 18px; height: 18px; color: var(--muted); pointer-events: none; stroke-width: 1.7; }
+.cx-champ input { padding-left: 44px; }
+#cx-mdp { padding-right: 48px; }
+#cx-afficher { position: absolute; right: 3px; color: var(--muted); }
+#cx-afficher svg { width: 19px; height: 19px; stroke-width: 1.7; }
+#cx-afficher[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent-soft); }
+.connexion .champ-lab-ligne { flex-wrap: wrap; row-gap: 4px; }
+@media (max-width: 62rem) {
+  .porte-page { grid-template-columns: minmax(0, 460px); justify-content: center; align-content: center; gap: 30px; padding: max(28px, env(safe-area-inset-top)) 20px max(34px, env(safe-area-inset-bottom)); }
+  .porte-page::before { width: 100%; height: 16%; }
+  .porte-intro { padding-bottom: 0; text-align: center; }
+  .porte-intro .marque { margin-bottom: 20px; }
+  .porte-intro h1 { font-size: clamp(1.7rem, 5.5vw, 2.4rem); text-wrap: balance; }
+  .porte-intro h1 br { display: none; }
+  .porte-intro > p { margin: 12px auto 0; font-size: .95rem; }
+}
+@media (max-width: 520px) {
+  .porte-page { padding-inline: 14px; gap: 24px; }
+  .porte-intro .marque { margin-bottom: 12px; }
+  .porte-intro .marque-nom { font-size: 1.4rem; }
+  .marque-flop { width: 68px; }
+  .porte-intro h1 { font: 500 .98rem/1.45 "DM Sans", sans-serif; letter-spacing: -.02em; color: var(--muted); }
+  .porte-intro h1 span { color: inherit; }
+  .porte-intro > p { display: none; }
+  .porte-page .connexion { padding: 26px 20px; border-radius: 20px; }
+  .porte-page .connexion h2 { font-size: 1.6rem; }
+  .porte-page .connexion > p:not(.bascule) { margin-bottom: 18px; }
+  .porte-page .connexion .sep, .porte-page .connexion .bascule { margin-top: 14px; }
+  .porte-page .connexion .sep { margin-bottom: 14px; }
+}
 /* Version 20 : Admin ▸ Comptes */
 .adm-acces { gap: 8px; align-items: stretch; }
 .adm-acces small { color: var(--muted); }

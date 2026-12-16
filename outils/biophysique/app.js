@@ -191,7 +191,7 @@ function afficher(focus) {
   fermerDef();
   ({ resume: vueResume, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
   if (v !== "lexique" && !SER[v]) lierTout($("v-" + v));
-  document.title = ({ resume: "Biophysique", annales: "Annales · Biophysique", lexique: "Lexique · Biophysique", qcm: "QCM · Biophysique", cartes: "Cartes · Biophysique" })[v] + " · EOPour les nuls";
+  document.title = ({ resume: "Biophysique", annales: "Annales · Biophysique", lexique: "Lexique · Biophysique", qcm: "QCM · Biophysique", cartes: "Cartes · Biophysique" })[v] + " · OsteoFlop.fr";
   const cible = (v === "resume" && a[0] && $("rs-" + a[0])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });

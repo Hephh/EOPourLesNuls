@@ -3,17 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ostéopathie crânienne · EOPour les nuls</title>
+<title>Ostéopathie crânienne · OsteoFlop.fr</title>
 <meta name="description" content="Révision d'ostéopathie crânienne (P2) : techniques 18 à 34 avec leurs 7 points clés (axes, biseaux, sutures, points craniométriques, technique, rotation, inspir et expir), tirage au sort à balayer, crâne en 3D, théorie, jeux et QCM.">
-<meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=40"></script>
+<meta name="theme-color" content="#f7f9fd">
+<script src="../reglages.js?v=41"></script>
 <link rel="manifest" href="../manifest.webmanifest">
-<link rel="icon" href="../icones/icone-192.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=78">
-<link rel="stylesheet" href="viscere/style.css?v=19">
-<link rel="stylesheet" href="cranien/style.css?v=14">
+<link rel="icon" href="../icones/osteoflop/icone-192.png">
+<link rel="stylesheet" href="../style.css?v=79">
+<link rel="stylesheet" href="viscere/style.css?v=20">
+<link rel="stylesheet" href="cranien/style.css?v=15">
 </head>
 <body>
 <div class="app" id="duo">
@@ -42,10 +40,10 @@
 <script src="cranien/donnees.js?v=6"></script>
 <script src="cranien/planches.js?v=3"></script>
 <script src="cranien/vignettes.js?v=2"></script>
-<script src="cranien/app.js?v=19"></script>
+<script src="cranien/app.js?v=20"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, Premium (vidéos de l'école), répétition espacée, score, progression synchronisée.
-import * as Compte from "../compte.js?v=87";
+import * as Compte from "../compte.js?v=88";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
