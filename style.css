@@ -13,15 +13,15 @@
 }
 :root {
   /* Clair (par défaut) : blanc net, gris doux, accent bleu */
-  --bg: #f7f9fd;
+  --bg: #f6f7fb;
   --bg-2: #eef2fa;
   --surface: #ffffff;
   --text: #141c33;
   --muted: #57627a;
   --line: #dce2ed;
   --line-2: #eaf0f7;
-  --accent: #3457eb;
-  --accent-ink: #2e50db;
+  --accent: #1845ed;
+  --accent-ink: #153ccc;
   --accent-text: #ffffff;
   --accent-soft: #eaf0ff;
   --grad: linear-gradient(112deg, var(--accent), color-mix(in srgb, var(--accent) 72%, #574cb6));
@@ -1762,13 +1762,33 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 
 /* Semaine, téléphone : bande des jours + agenda du jour choisi */
 .cal-bande { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.cal-bj { position: relative; display: grid; justify-items: center; gap: 2px; min-height: 64px; padding: 6px 0 14px; border: 0; border-radius: 14px; background: none; color: var(--muted); font: inherit; font-size: .7rem; font-weight: 650; text-transform: uppercase; cursor: pointer; }
-.cal-bj b { color: var(--text); font-family: var(--titre); font-size: 1.15rem; text-transform: none; }
-.cal-bj.auj b { color: var(--accent-ink); }
-.cal-bj[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 35%, transparent); }
-.cal-bj[aria-pressed="true"] b { color: var(--accent-text); }
-.cal-bj .cal-points { bottom: 6px; }
-.cal-bj[aria-pressed="true"] .cal-points i:not(.examen) { background: var(--accent-text); }
+.cal-bj { display:grid; grid-template-rows:auto 36px auto; align-items:center; justify-items:center; gap:4px; padding:4px 0; border:0; background:none; color:var(--muted); font:inherit; font-size:.78rem; font-weight:550; cursor:pointer; }
+.cal-bj b { display:grid; place-items:center; width:min(36px,100%); aspect-ratio:1; border-radius:50%; font-size:1.04rem; color:var(--text); }
+.cal-bj.auj b { color:var(--accent-ink); background:var(--accent-soft); }
+.cal-bj[aria-pressed="true"] b { background:var(--accent); color:var(--accent-text); }
+.repere-exam { background:#fff0dd; color:#973800; font-size:clamp(10px,2.7vw,12px); line-height:1.6; font-weight:750; border-radius:5px; padding-inline:3px; }
+.cal-semaine-tel .cal-ag:not(.examen) .cal-ag-corps { background:none; border-left:2px solid var(--line); border-radius:0; }
+.cal-semaine-tel .cal-ag:not(.examen) .cal-nom { color:var(--text); }
+.cal-semaine-tel .cal-ag-corps:has(.cal-encours) { border-left-color:var(--accent); }
+.cal-semaine-tel .cal-ev-haut:empty { display:none; }
+.cal-semaine-tel .cal-ag-corps .cal-ag-det { color:var(--muted); font-size:.8rem; font-weight:500; }
+.cal-semaine-tel .cal-ag { padding-block:8px; border-top:1px solid var(--line-2); }
+.cal-semaine-tel .cal-ag-liste { gap:0; }
+.cal-semaine-tel .cal-ag-now { display:none; }
+.rev-liens { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:18px; }
+.rev-liens a { padding:10px 12px; font-size:.9rem; font-weight:650; color:var(--accent-ink); background:var(--accent-soft); border-radius:12px; }
+.titre-progres { margin:24px 0 12px; font-size:1.22rem; }
+.page .futur { display:grid; justify-items:center; align-content:center; text-align:center; min-height:60vh; gap:14px; }
+.futur img { border-radius:24px; }
+.futur p { color:var(--accent-ink); font-weight:700; }
+@media (prefers-reduced-motion:no-preference) {
+  .cal-bj b { transition:background-color .18s,color .18s; }
+  .cal-semaine-tel .cal-ag { animation:apparition-agenda .24s ease-out backwards; }
+  .cal-semaine-tel .cal-ag:nth-child(2) { animation-delay:40ms; }
+  .cal-semaine-tel .cal-ag:nth-child(3) { animation-delay:80ms; }
+  @keyframes apparition-agenda { from { opacity:0; transform:translateY(4px); } }
+}
+
 .cal-agenda { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
 .cal-ag-liste { display: flex; flex-direction: column; gap: 8px; }
 .cal-rien-jour { padding: 18px 0; text-align: center; }
