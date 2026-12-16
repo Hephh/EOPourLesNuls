@@ -567,6 +567,7 @@ async function demarrer() {
       await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
       if (u && !OBS) journalOuverture();
+      if (u && !refus && /\/outils\//.test(location.pathname)) installerBoutonRetour();
       if (u) {
         try { await synchroniser(); }
         catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
@@ -2417,6 +2418,193 @@ export async function retirerVideo(tech) {
 
 /* ---------- Social : profils publics, commentaires ----------
    Réservé aux membres connectés. Les pages passent toujours par ces fonctions. */
+/* ---------- Retours des membres (demande du 16/12/2026 : « un moyen sympa rapide [...] de me faire un feedback ») ----------
+   retours/{id} = { uid, nom, type: bug | idee | contenu | erreur, texte (≤ 2000), page, url, app, nav, os, ecran, image?, le, statut: nouveau,
+   reponse?, repLe?, vu? } : créé par le membre (statut « nouveau »), lu par son auteur et l'admin ; l'admin change statut et réponse,
+   l'auteur marque la réponse comme lue (vu). Alerte e-mail à l'admin si Admin ▸ Comptes ▸ Alerte e-mail est active. */
+export const TYPES_RETOUR = {
+  bug: ["Un bug", "Quelque chose ne fonctionne pas", '<path d="M8 9a4 4 0 0 1 8 0v6a4 4 0 0 1-8 0z"/><path d="M12 11v8M4 13h4M16 13h4M5 18l3-1.5M19 18l-3-1.5M5 8l3 1.5M19 8l-3 1.5M9.5 5.5 8 3.5M14.5 5.5 16 3.5"/>',
+    "Ce qui se passe, ce qui était attendu, et comment le reproduire."],
+  idee: ["Une amélioration", "Plus clair, plus pratique", '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    "Ce qui pourrait être plus simple ou plus clair, et comment."],
+  contenu: ["Un contenu à ajouter", "Cours, questions, fiches", '<path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2z"/><path d="M4 17a2 2 0 0 1 2-2h13"/><path d="M12 6.5v5M9.5 9h5"/>',
+    "Matière, chapitre et contenu souhaité (QCM, fiche, schéma, annale…)."],
+  erreur: ["Une erreur de contenu", "Réponse fausse, faute, schéma", '<path d="M5 21V4"/><path d="M5 4h12l-2.5 4.5L17 13H5"/>',
+    "Question ou passage concerné, et la correction proposée (avec la source si possible)."],
+};
+export const STATUTS_RETOUR = { nouveau: "Envoyé", encours: "En cours", fait: "Traité", non: "Non retenu" };
+const LIM_RETOUR = 2000, LIM_IMG_RETOUR = 160000;
+const ICO_RETOUR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M12 8.5v7M8.5 12h7"/></svg>';
+export const iconeRetour = () => ICO_RETOUR;
+const svgRetour = (c) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${c}</svg>`;
+/** Image jointe : réduite jusqu'à tenir dans le document (≤ 160 000 caractères). */
+export async function imagePourRetour(fichier) {
+  for (const [c, q] of [[1100, 0.78], [850, 0.7], [620, 0.62]]) { const d = await compresserImage(fichier, c, q); if (d.length <= LIM_IMG_RETOUR) return d; }
+  throw Object.assign(new Error("Image trop lourde"), { code: "app/image" });
+}
+/** Page en cours, en clair : « Anatomie du SNC · Jeux ». */
+function pageEnCours() {
+  const onglet = document.querySelector('nav [aria-current="page"], nav [aria-selected="true"], [role=tablist] [aria-selected="true"]');
+  const t = onglet ? String(onglet.textContent || "").replace(/\s+/g, " ").trim().slice(0, 30) : "";
+  const base = titrePage();
+  return coupe(t && !base.includes(t) ? base + " · " + t : base, 120);
+}
+export async function envoyerRetour({ type, texte, avecPage = true, image = "" }) {
+  exigerComptes();
+  if (!courant) throw Object.assign(new Error("Connexion requise"), { code: "app/connexion-requise" });
+  if (!TYPES_RETOUR[type]) throw Object.assign(new Error("Type manquant"), { code: "app/retour" });
+  texte = texteSur(texte, LIM_RETOUR);
+  if (!texte) throw Object.assign(new Error("Texte manquant"), { code: "app/retour" });
+  const { F, db } = fb, a = appareil();
+  const page = avecPage ? pageEnCours() : "", url = avecPage ? coupe(decodeURIComponent(location.pathname.replace(/^.*?\/(outils\/)?([^/]*)$/, "$1$2") || "index.html") + location.search + location.hash, 200) : "";
+  const d = { uid: courant.uid, nom: coupe(courant.nom || "Membre", 40), type, texte, page, url, app: coupe(a.app, 40), nav: coupe(a.nav, 30), os: coupe(a.os, 20),
+    ecran: `${innerWidth}×${innerHeight}`, statut: "nouveau", le: F.serverTimestamp() };
+  if (image) d.image = image;
+  await F.addDoc(F.collection(db, "retours"), d);
+  // alerte e-mail de l'admin (facultative, jamais bloquante)
+  (async () => {
+    const snap = await F.getDoc(F.doc(db, "site", "notifications"));
+    const n = snap.exists() ? snap.data() : {};
+    if (!n.actif || !n.cle) return;
+    await envoyerAlerte(n.cle, `Retour : ${TYPES_RETOUR[type][0].toLowerCase()} (${d.nom})`, {
+      Type: TYPES_RETOUR[type][0], Message: texte, Page: page || "—", Appareil: `${a.app} · ${a.os} · ${a.nav}`, Membre: d.nom,
+      Gérer: new URL("index.html#admin", import.meta.url).href + " (Admin ▸ Retours)",
+    });
+  })().catch(() => {});
+}
+const retourSur = (s) => { const d = s.data(); return { id: s.id, ...d, le: d.le?.toMillis?.() || Date.now(), repLe: d.repLe?.toMillis?.() || 0 }; };
+/** Les retours du membre connecté, du plus récent au plus ancien. */
+export async function mesRetours() {
+  if (!fb || !courant) return [];
+  const { F, db } = fb;
+  const r = await F.getDocs(F.query(F.collection(db, "retours"), F.where("uid", "==", courant.uid), F.limit(100)));
+  return r.docs.map(retourSur).sort((a, b) => b.le - a.le);
+}
+export async function marquerRetoursVus(ids) {
+  if (OBS || !fb || !ids.length) return;
+  await Promise.all(ids.map((id) => fb.F.updateDoc(fb.F.doc(fb.db, "retours", id), { vu: true }).catch(() => {})));
+}
+/** Admin : tous les retours (200 derniers) ; nombre de retours non lus. */
+export async function retoursAdmin() {
+  exigerComptes();
+  const { F, db } = fb;
+  return (await F.getDocs(F.query(F.collection(db, "retours"), F.orderBy("le", "desc"), F.limit(200)))).docs.map(retourSur);
+}
+export async function nbRetoursNouveaux() {
+  if (!fb) return 0;
+  const { F, db } = fb;
+  return (await F.getCountFromServer(F.query(F.collection(db, "retours"), F.where("statut", "==", "nouveau")))).data().count;
+}
+/** Admin : statut et réponse ; une réponse nouvelle remet « vu » à faux (pastille chez le membre). */
+export async function majRetour(id, { statut, reponse }) {
+  exigerComptes();
+  const { F, db } = fb, m = {};
+  if (STATUTS_RETOUR[statut]) m.statut = statut;
+  if (reponse !== undefined) { m.reponse = texteSur(reponse, 500); m.repLe = F.serverTimestamp(); m.vu = false; }
+  await F.updateDoc(F.doc(db, "retours", id), m);
+}
+export async function supprimerRetour(id) {
+  exigerComptes();
+  await fb.F.deleteDoc(fb.F.doc(fb.db, "retours", id));
+}
+
+/** Fenêtre « Faire un retour » (toutes les pages) : type, texte, page jointe, capture d'écran ; brouillon gardé dans l'onglet. */
+const CLE_BROUILLON = "retour-brouillon";
+let fbDlg = null;
+export function ouvrirRetour(typeInitial) {
+  if (!document.body) return;
+  if (!courant) { location.href = new URL("index.html#profil", import.meta.url).href; return; }
+  let brouillon = {};
+  try { brouillon = JSON.parse(sessionStorage.getItem(CLE_BROUILLON) || "{}") || {}; } catch {}
+  let type = TYPES_RETOUR[typeInitial] ? typeInitial : TYPES_RETOUR[brouillon.type] ? brouillon.type : "", image = "";
+  const page = pageEnCours();
+  fbDlg?.remove();
+  const d = fbDlg = document.createElement("dialog");
+  d.className = "fb-dlg";
+  d.setAttribute("aria-labelledby", "fb-titre");
+  d.innerHTML = `<form class="fb-corps" novalidate>
+    <header class="fb-tete"><span class="fb-pastille" aria-hidden="true">${ICO_RETOUR}</span><div><h2 id="fb-titre">Faire un retour</h2><p>Chaque retour est lu par l'administrateur du site.</p></div>
+      <button class="fb-x" type="button" data-fb="fermer"><span class="sr-only">Fermer</span>${svgRetour('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header>
+    <fieldset class="fb-types"><legend class="fb-leg">Type de retour</legend>${Object.entries(TYPES_RETOUR).map(([k, [t, s, ico]]) =>
+      `<label class="fb-type"><input type="radio" name="fb-type" value="${k}"${k === type ? " checked" : ""}><span class="fb-type-ico">${svgRetour(ico)}</span><span class="fb-type-t"><b>${t}</b><small>${s}</small></span></label>`).join("")}</fieldset>
+    <label class="fb-champ"><span class="fb-leg">Message</span><textarea name="texte" rows="4" maxlength="${LIM_RETOUR}" placeholder="Choisir d'abord un type de retour."></textarea></label>
+    <div class="fb-extras">
+      ${page ? `<label class="fb-ctx"><input type="checkbox" name="page" checked><span class="fb-ctx-c" aria-hidden="true">${svgRetour('<path d="m5 12.5 4.5 4.5L19 7.5"/>')}</span><span>Joindre la page : <b>${echapper(page)}</b></span></label>` : ""}
+      <div class="fb-img-zone"><button class="fb-img-btn" type="button" data-fb="image">${svgRetour('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/>')}<span>Ajouter une capture</span></button>
+        <div class="fb-img" hidden><img alt="Capture jointe"><button type="button" data-fb="sans-image"><span class="sr-only">Retirer la capture</span>${svgRetour('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div></div>
+    </div>
+    <p class="fb-err" role="alert"></p>
+    <div class="fb-pied"><small class="fb-compte" aria-live="polite"></small><button class="btn btn-primary fb-envoyer" type="submit">${svgRetour('<path d="M21 3 10 14"/><path d="M21 3l-6.5 18-4.5-7-7-4.5z"/>')}<span>Envoyer</span></button></div>
+  </form>`;
+  document.body.append(d);
+  const f = d.querySelector("form"), ta = f.texte, err = d.querySelector(".fb-err"), compte = d.querySelector(".fb-compte"), env = d.querySelector(".fb-envoyer");
+  ta.value = brouillon.texte || "";
+  const maj = () => {
+    if (type) ta.placeholder = TYPES_RETOUR[type][3];
+    const n = ta.value.trim().length;
+    compte.textContent = n > LIM_RETOUR * 0.8 ? `${n} / ${LIM_RETOUR}` : "";
+    env.disabled = !type || !n;
+    try { sessionStorage.setItem(CLE_BROUILLON, JSON.stringify({ type, texte: ta.value })); } catch {}
+  };
+  f.addEventListener("change", (e) => { if (e.target.name === "fb-type") { type = e.target.value; maj(); err.textContent = ""; if (!ta.value) ta.focus({ preventScroll: true }); } });
+  ta.addEventListener("input", maj);
+  // le clavier du téléphone ne recouvre pas la fenêtre (posée en bas de l'écran)
+  const vv = window.visualViewport;
+  const clavier = () => { if (!vv) return; d.style.setProperty("--fb-bas", Math.max(0, innerHeight - vv.height - vv.offsetTop) + "px"); d.style.setProperty("--fb-haut", vv.height + "px"); };
+  vv?.addEventListener("resize", clavier); vv?.addEventListener("scroll", clavier); clavier();
+  const fermer = () => { d.classList.add("sort"); setTimeout(() => { d.close(); d.remove(); }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 180); vv?.removeEventListener("resize", clavier); vv?.removeEventListener("scroll", clavier); };
+  d.addEventListener("cancel", (e) => { e.preventDefault(); fermer(); });
+  d.addEventListener("click", (e) => {
+    if (e.target === d) return fermer(); // clic sur le fond
+    const b = e.target.closest("[data-fb]"); if (!b) return;
+    const a = b.dataset.fb;
+    if (a === "fermer") fermer();
+    else if (a === "sans-image") { image = ""; d.querySelector(".fb-img").hidden = true; d.querySelector(".fb-img-btn").hidden = false; }
+    else if (a === "image") {
+      const i = document.createElement("input"); i.type = "file"; i.accept = "image/*";
+      i.onchange = async () => {
+        const fi = i.files && i.files[0]; if (!fi) return;
+        try { image = await imagePourRetour(fi); const z = d.querySelector(".fb-img"); z.querySelector("img").src = image; z.hidden = false; d.querySelector(".fb-img-btn").hidden = true; err.textContent = ""; }
+        catch (x) { err.textContent = "Image illisible ou trop lourde."; }
+      };
+      i.click();
+    }
+  });
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    if (!type) { err.textContent = "Choisir le type de retour."; return; }
+    if (!ta.value.trim()) { err.textContent = "Écrire le message."; ta.focus(); return; }
+    env.disabled = true; env.classList.add("charge"); err.textContent = "";
+    try {
+      await envoyerRetour({ type, texte: ta.value, avecPage: !!(f.page && f.page.checked), image });
+      try { sessionStorage.removeItem(CLE_BROUILLON); } catch {}
+      f.outerHTML = `<div class="fb-corps fb-merci" tabindex="-1"><span class="fb-ok" aria-hidden="true">${svgRetour('<circle cx="12" cy="12" r="9.5"/><path class="fb-ok-t" d="m7.5 12.5 3 3 6-6.5"/>')}</span>
+        <h2>Retour envoyé</h2><p>Merci. La réponse de l'administrateur apparaîtra dans Profil ▸ Mes retours.</p>
+        <div class="fb-pied"><a class="btn" href="${new URL("index.html#profil", import.meta.url).href}">Mes retours</a><button class="btn btn-primary" type="button" data-fb="fermer">Fermer</button></div></div>`;
+      d.querySelector(".fb-merci").focus();
+      try { if (window.Reglages?.lire().vibrations !== false && navigator.vibrate) navigator.vibrate(30); } catch {}
+    } catch (x) {
+      env.disabled = false; env.classList.remove("charge");
+      err.textContent = MESSAGES[x?.code] || (x?.code === "app/image" ? "Image illisible ou trop lourde." : "Envoi impossible. Vérifier la connexion, puis réessayer.");
+    }
+  };
+  maj();
+  d.showModal();
+  if (!type) d.querySelector(".fb-type input").focus({ preventScroll: true });
+}
+/** Pages d'outils : bouton « Faire un retour » au bout de l'en-tête. */
+function installerBoutonRetour() {
+  if (document.documentElement.hasAttribute("data-porte") || document.querySelector(".fb-ouvrir")) return;
+  const h = document.querySelector("header.top, header.rv-tete, header.qcm-tete");
+  if (!h) return;
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "fb-ouvrir";
+  b.innerHTML = ICO_RETOUR + '<span class="sr-only">Faire un retour</span>';
+  b.title = "Faire un retour";
+  b.onclick = () => ouvrirRetour();
+  h.append(b);
+}
+
 const LIM_COMMENTAIRE = 500;
 const texteSur = (t, max) => String(t || "").replace(/\s+$/g, "").replace(/^\s+/g, "").slice(0, max);
 const profilsCache = new Map();

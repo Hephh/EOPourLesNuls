@@ -513,6 +513,18 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Réglages ▸ Notifications ▸ « Annonces » (réglage `notifAnn`, null = comme la fin de cours) ; `notifs/{id}` porte `fin` et `ann` (absents = les deux) ;
   `desactiverNotif({ fin|ann: false })` garde l'abonnement si l'autre option reste active.
   Abonnement refusé (404 ou 410) : la fonction efface `notifs/{id}` ; `majNotifFin` (à chaque ouverture du site) voit le document absent, supprime l'abonnement mort du navigateur et en crée un neuf. Raison du refus lue par l'admin : `envois/{id}.erreurs`. Durée de garde chez le service de notifications (TTL) : 4 semaines pour les messages de l'admin, 7 jours pour les annonces, 10 min pour les rappels de cours (inutiles en retard) : un appareil éteint ou hors ligne les reçoit à son retour, sans ouvrir le site.
+- **Retours des membres** (demande du 16/12/2026 : « un moyen sympa rapide pour les utilisateurs de me faire un feedback pour améliorer x ou y et fix bug et add content », « et beau ») :
+  bouton « Faire un retour » (icône bulle +) partout : en-tête de chaque page d'outil (ajouté par compte.js, `installerBoutonRetour`, classe `.fb-ouvrir`), barre du haut de
+  l'accueil sur téléphone (`#ouvrir-retour`), barre latérale sur ordinateur (`#tab-retour`), recherche Ctrl K (`#retour`, ouvert par `route()` par-dessus la page précédente), Profil.
+  Fenêtre commune `ouvrirRetour()` de compte.js (`dialog.fb-dlg` : feuille en bas sur téléphone, remontée au-dessus du clavier par visualViewport, fenêtre centrée dès 640 px) :
+  4 types (`TYPES_RETOUR` : bug, idee « amélioration », contenu « à ajouter », erreur « de contenu »), message (≤ 2000, consigne adaptée au type), « Joindre la page » (titre et
+  onglet en cours, coché), capture facultative (`imagePourRetour`, ≤ 160 000 caractères), brouillon gardé dans l'onglet (sessionStorage `retour-brouillon`), écran « Retour envoyé ».
+  `retours/{id}` = `{ uid, nom, type, texte, page, url, app, nav, os, ecran, image?, statut: nouveau | encours | fait | non, le, reponse?, repLe?, vu? }` (règle `match /retours/{id}` :
+  créé par le membre, lu par l'auteur et l'admin, l'auteur ne change que `vu` et retire un retour « nouveau » ; **à republier**) ; alerte e-mail à l'admin par Web3Forms si l'alerte
+  est active. Admin ▸ **Retours** (5e section, pastille = nouveaux, `sectionRetours` : À traiter, Traités, Tous, filtres par type ; carte `carteRetour` avec appareil, Ouvrir, Supprimer,
+  Répondre = statut + réponse ≤ 500, « Prévenir par notification » → `envoyerNotifMembre`) ; Aperçu ▸ À traiter. Profil ▸ **Mes retours** (`remplirMesRetours` : statut, réponse,
+  « Nouvelle réponse » puis `vu`). compte.js : `envoyerRetour`, `mesRetours`, `marquerRetoursVus`, `retoursAdmin`, `nbRetoursNouveaux`, `majRetour`, `supprimerRetour`, `iconeRetour`.
+  Mention dans À propos ▸ Données.
 - **Personnes connectées** (demande du 09/12/2026, dans l'admin seulement ; la pastille de l'accueil a été retirée le 08/12) : `users/{uid}.vuLe`
   réécrit toutes les 3 min tant qu'une page est visible (`signalPresence`, rien en observation) ; Admin ▸ Aperçu ▸ « En ligne maintenant »
   (nombre, et liste `remplirEnLigne` : `C.personnesEnLigne()` = vuLe de moins de 5 min, relu chaque minute) ; sous chaque nom, la page ou l'outil en cours : champ `users/{uid}.ou` (titre de la page, 80 car., renvoyé dans les 20 s après un changement de page ; règle `profilValide`, **à republier**).
