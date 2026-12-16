@@ -50,7 +50,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
-import * as C from "./compte.js?v=86";
+import * as C from "./compte.js?v=87";
 import { lireIcs } from "./calendrier-ics.js?v=1";
 
 const R = window.Reglages;
@@ -1686,7 +1686,7 @@ async function remplirMesRetours() {
   try { l = await C.mesRetours(); } catch { z.innerHTML = `<p class="sub">Lecture impossible pour le moment.</p>`; return; }
   if (!$("#mes-retours")) return;
   z.innerHTML = l.length ? `<div class="rt-liste">${l.map((r) => carteRetour(r, false)).join("")}</div>`
-    : `<div class="rt-vide"><span class="rt-vide-ico" aria-hidden="true">${C.iconeRetour()}</span><p><b>Aucun retour envoyé</b>Un bug, une idée d'amélioration, un contenu à ajouter ou une erreur dans un cours : chaque retour est lu et reçoit une réponse ici.</p></div>`;
+    : `<div class="rt-vide"><span class="rt-vide-ico" aria-hidden="true">${C.iconeRetour()}</span><p><b>Aucun retour envoyé</b>Un bug, une idée d'amélioration, un contenu à ajouter ou une erreur dans un cours : les réponses apparaissent ici.</p></div>`;
   z.querySelectorAll("[data-rt-img]").forEach((b) => (b.onclick = () => voirCapture(b.querySelector("img").src)));
   z.querySelectorAll("[data-rt-sup]").forEach((b) => (b.onclick = () => {
     const id = b.closest("[data-rt]").dataset.rt;

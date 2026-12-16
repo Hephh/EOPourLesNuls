@@ -2523,7 +2523,7 @@ export function ouvrirRetour(typeInitial) {
   d.className = "fb-dlg";
   d.setAttribute("aria-labelledby", "fb-titre");
   d.innerHTML = `<form class="fb-corps" novalidate>
-    <header class="fb-tete"><span class="fb-pastille" aria-hidden="true">${ICO_RETOUR}</span><div><h2 id="fb-titre">Faire un retour</h2><p>Chaque retour est lu par l'administrateur du site.</p></div>
+    <header class="fb-tete"><span class="fb-pastille" aria-hidden="true">${ICO_RETOUR}</span><div><h2 id="fb-titre">Faire un retour</h2></div>
       <button class="fb-x" type="button" data-fb="fermer"><span class="sr-only">Fermer</span>${svgRetour('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header>
     <fieldset class="fb-types"><legend class="fb-leg">Type de retour</legend>${Object.entries(TYPES_RETOUR).map(([k, [t, s, ico]]) =>
       `<label class="fb-type"><input type="radio" name="fb-type" value="${k}"${k === type ? " checked" : ""}><span class="fb-type-ico">${svgRetour(ico)}</span><span class="fb-type-t"><b>${t}</b><small>${s}</small></span></label>`).join("")}</fieldset>
@@ -2579,7 +2579,7 @@ export function ouvrirRetour(typeInitial) {
       await envoyerRetour({ type, texte: ta.value, avecPage: !!(f.page && f.page.checked), image });
       try { sessionStorage.removeItem(CLE_BROUILLON); } catch {}
       f.outerHTML = `<div class="fb-corps fb-merci" tabindex="-1"><span class="fb-ok" aria-hidden="true">${svgRetour('<circle cx="12" cy="12" r="9.5"/><path class="fb-ok-t" d="m7.5 12.5 3 3 6-6.5"/>')}</span>
-        <h2>Retour envoyé</h2><p>Merci. La réponse de l'administrateur apparaîtra dans Profil ▸ Mes retours.</p>
+        <h2>Retour envoyé</h2><p>Merci. La réponse apparaîtra dans Profil ▸ Mes retours.</p>
         <div class="fb-pied"><a class="btn" href="${new URL("index.html#profil", import.meta.url).href}">Mes retours</a><button class="btn btn-primary" type="button" data-fb="fermer">Fermer</button></div></div>`;
       d.querySelector(".fb-merci").focus();
       try { if (window.Reglages?.lire().vibrations !== false && navigator.vibrate) navigator.vibrate(30); } catch {}
