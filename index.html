@@ -1690,7 +1690,7 @@ async function remplirMesRetours() {
   z.querySelectorAll("[data-rt-img]").forEach((b) => (b.onclick = () => voirCapture(b.querySelector("img").src)));
   z.querySelectorAll("[data-rt-sup]").forEach((b) => (b.onclick = () => {
     const id = b.closest("[data-rt]").dataset.rt;
-    confirmer("Retirer ce retour ?", "Il ne sera plus visible par l'administrateur.", "Retirer", async () => {
+    confirmer("Retirer ce retour ?", "Le retour est supprimé définitivement.", "Retirer", async () => {
       try { await C.supprimerRetour(id); toast("Retour retiré"); remplirMesRetours(); } catch (e) { toast(C.messageErreur(e)); }
     });
   }));
