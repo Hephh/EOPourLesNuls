@@ -182,7 +182,7 @@ function figure(id) {
   if (!s) return "";
   /* silhouette « rayons X » à côté de la légende : où se trouve ce qui est dessiné */
   /* crédit d'une illustration sous licence libre (s.cr = { n, u, l, lu }) */
-  const cr = s.cr ? `<small class="fig-cr">Illustration : <a href="${s.cr.u}" target="_blank" rel="noopener">${esc(s.cr.n)}</a>, licence <a href="${s.cr.lu}" target="_blank" rel="noopener">${esc(s.cr.l)}</a>, légendes ajoutées</small>` : "";
+  const cr = ""; // crédits des illustrations : À propos ▸ Contenus seulement (demande du 16/12/2026)
   const cap = s.o && H.situer ? `<figcaption class="cap-ou"><span class="ou" title="Situation dans le corps">${H.situer(s.o)}</span><span>${esc(s.l)}${cr}</span></figcaption>` : `<figcaption>${esc(s.l)}${cr}</figcaption>`;
   if (!s.pas) return `<figure class="fig">${s.svg}${cap}</figure>`;
   return `<div class="etp bgrid" data-sch="${id}" data-pas="1"><figure class="fig">${s.svg}${cap}</figure><div>

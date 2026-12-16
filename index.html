@@ -13,12 +13,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="style.css?v=78">
 </head>
 <body class="app">
 
 <header class="topbar">
   <a class="marque" href="#accueil" aria-label="EOPourLesNuls, aujourd'hui"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span><span class="marque-premium">Premium</span></a>
+  <button class="icon-btn topbar-retour" id="ouvrir-retour" type="button" aria-label="Faire un retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M12 8.5v7M8.5 12h7"/></svg></button>
   <button class="icon-btn" id="ouvrir-recherche" type="button" aria-label="Rechercher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
 </header>
 
@@ -32,6 +33,7 @@
   <a class="tab tab-tel" href="#recherche" data-vue="recherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="tab-label">Recherche</span></a>
   <a class="tab" href="#favoris" data-vue="favoris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-9.3-9.2C1.4 7.4 3.6 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 15.4 12 20 12 20z"/></svg><span class="tab-label">Favoris</span></a>
   <div class="arbre" id="arbre-cours"></div>
+  <button class="tab tab-ordi tab-retour" type="button" id="tab-retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M12 8.5v7M8.5 12h7"/></svg><span class="tab-label">Faire un retour</span></button>
   <a class="tab" href="#admin" data-vue="admin" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span class="tab-label">Admin</span></a>
   <a class="tab tab-profil" href="#profil" data-vue="profil"><span class="tab-avatar" id="tab-avatar"></span><span class="tab-label">Profil<small>Réglages, progression</small></span></a>
 </nav>
@@ -48,7 +50,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
-import * as C from "./compte.js?v=85";
+import * as C from "./compte.js?v=87";
 
 const R = window.Reglages;
 
@@ -1358,6 +1360,7 @@ function ouvrirPalette() {
       { titre: "Réglages", sous: "Page · thème, taille du texte, QCM", href: "#reglages", ico: ICONES.reglages },
       { titre: "Profil", sous: "Page · compte et progression", href: "#profil", ico: ICONE.user },
       { titre: "À propos", sous: "Page · le site, vos données", href: "#a-propos", ico: ICONES.info },
+      { titre: "Faire un retour", sous: "Bug, amélioration, contenu à ajouter, erreur", href: "#retour", ico: C.iconeRetour() },
     ];
     let sel = 0, vus = [];
     const dessiner = () => {
@@ -1661,6 +1664,48 @@ function statsLocales() {
   return { faits: faits.length, reussite: total ? Math.round((best / total) * 100) : null, favoris: C.favorisLocaux().size };
 }
 
+/* ---------- Retours des membres (compte.js : ouvrirRetour, mesRetours, retoursAdmin) ---------- */
+const svgT = (c) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${c}</svg>`;
+const momentCourt = (ms) => { const d = new Date(ms), auj = new Date(); return d.toDateString() === auj.toDateString() ? "aujourd'hui à " + d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" }).replace(":", " h ") : d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", ...(d.getFullYear() !== auj.getFullYear() ? { year: "numeric" } : {}) }); };
+/** Une carte de retour : type, page, date, statut, texte, capture, réponse ; admin = auteur, appareil et actions. */
+function carteRetour(r, admin) {
+  const [t, , ico] = C.TYPES_RETOUR[r.type] || ["Retour", "", ""];
+  const neuf = !admin && r.reponse && r.vu === false;
+  return `<article class="rt${neuf ? " rt-neuf" : ""}" data-rt="${esc(r.id)}">
+    <div class="rt-tete"><span class="rt-ico t-${esc(r.type)}">${svgT(ico)}</span><span class="rt-meta"><b>${admin ? esc(r.nom || "Membre") : esc(t)}</b><small>${admin ? esc(t) + " · " : ""}${esc(momentCourt(r.le))}${r.page ? " · " + esc(r.page) : ""}</small></span>
+      <span class="rt-statut s-${esc(r.statut)}">${esc((admin && r.statut === "nouveau" ? "Nouveau" : C.STATUTS_RETOUR[r.statut]) || r.statut)}</span></div>
+    <p class="rt-txt">${esc(r.texte)}</p>
+    ${r.image ? `<button class="rt-img" type="button" data-rt-img><img src="${esc(r.image)}" alt="Capture jointe" loading="lazy"></button>` : ""}
+    ${r.reponse ? `<div class="rt-rep"><span>${neuf ? '<i class="rt-pt" aria-hidden="true"></i>Nouvelle réponse' : "Réponse"} · ${esc(momentCourt(r.repLe || r.le))}</span><p>${esc(r.reponse)}</p></div>` : ""}
+    ${admin ? `<div class="rt-pied"><small>${esc([r.app, r.os, r.nav, r.ecran].filter(Boolean).join(" · "))}</small><span class="rt-act">
+        ${r.url ? `<a class="btn btn-sm" href="${esc(/^outils\//.test(r.url) ? r.url : "index.html" + r.url.replace(/^index\.html/, ""))}" target="_blank" rel="noopener">Ouvrir</a>` : ""}
+        <button class="btn btn-sm" type="button" data-rt-sup>Supprimer</button><button class="btn btn-sm btn-primary" type="button" data-rt-rep>${r.reponse ? "Modifier" : "Répondre"}</button></span></div>`
+      : r.statut === "nouveau" ? `<div class="rt-pied"><button class="lien" type="button" data-rt-sup>Retirer ce retour</button></div>` : ""}
+  </article>`;
+}
+function voirCapture(src) {
+  ouvrirModal(`<img class="rt-grande" src="${esc(src)}" alt="Capture jointe"><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`);
+  modal.classList.add("modal-capture");
+}
+/** Profil ▸ Mes retours : chargé à part (une lecture), réponses marquées comme lues. */
+async function remplirMesRetours() {
+  const z = $("#mes-retours");
+  if (!z) return;
+  let l = [];
+  try { l = await C.mesRetours(); } catch { z.innerHTML = `<p class="sub">Lecture impossible pour le moment.</p>`; return; }
+  if (!$("#mes-retours")) return;
+  z.innerHTML = l.length ? `<div class="rt-liste">${l.map((r) => carteRetour(r, false)).join("")}</div>`
+    : `<div class="rt-vide"><span class="rt-vide-ico" aria-hidden="true">${C.iconeRetour()}</span><p><b>Aucun retour envoyé</b>Un bug, une idée d'amélioration, un contenu à ajouter ou une erreur dans un cours : les réponses apparaissent ici.</p></div>`;
+  z.querySelectorAll("[data-rt-img]").forEach((b) => (b.onclick = () => voirCapture(b.querySelector("img").src)));
+  z.querySelectorAll("[data-rt-sup]").forEach((b) => (b.onclick = () => {
+    const id = b.closest("[data-rt]").dataset.rt;
+    confirmer("Retirer ce retour ?", "Le retour est supprimé définitivement.", "Retirer", async () => {
+      try { await C.supprimerRetour(id); toast("Retour retiré"); remplirMesRetours(); } catch (e) { toast(C.messageErreur(e)); }
+    });
+  }));
+  C.marquerRetoursVus(l.filter((r) => r.reponse && r.vu === false).map((r) => r.id));
+}
+
 function vueProfil() {
   const u = C.utilisateur();
   const st = statsLocales();
@@ -1686,8 +1731,12 @@ function vueProfil() {
       <div class="profil-id"><b>${esc(u.nom)}</b>${u.email ? `<span>${esc(u.email)}</span>` : ""}${membrePremium() ? `<span class="profil-premium">${BADGE_PREMIUM}Vidéos de l'école et contenus réservés</span>` : ""}${u.expire ? `<span>Accès jusqu'au ${new Date(u.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>` : ""}</div>
       <button class="btn" type="button" id="btn-modifier">${ICONES.crayon}Modifier le profil</button>
     </section>
-    ${stats}${mesQcm}`);
+    ${stats}${mesQcm}
+    <section class="bloc" aria-labelledby="t-mes-retours"><div class="bloc-tete"><h2 id="t-mes-retours">Mes retours</h2><button class="btn btn-sm" type="button" id="btn-retour">${C.iconeRetour()}Faire un retour</button></div>
+      <div id="mes-retours"><p class="sub">Chargement…</p></div></section>`);
   $("#btn-modifier").onclick = modalProfil;
+  $("#btn-retour").onclick = () => C.ouvrirRetour();
+  remplirMesRetours();
   brancherLignes();
 }
 
@@ -2308,7 +2357,7 @@ function vueAPropos() {
     <section class="bloc" aria-labelledby="t-ap-contenus"><h2 id="t-ap-contenus" class="ap-h2">Contenus</h2>
       <div class="carte ap-texte">
         <p>Les fiches et les QCM sont rédigés pour la révision, à partir des cours et des annales. Ils ne remplacent pas les supports officiels : en cas de doute, le cours fait foi.</p>
-        <p>Une erreur repérée ? Un commentaire sous l'outil concerné permet de la signaler.</p>
+        <p>Une erreur repérée : bouton « Faire un retour », en haut de chaque page.</p>
         <p>Planches du Duodénum (appareil digestif, villosités intestinales) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a> ; numéros et légendes françaises ajoutés pour le site.</p>
         <p>Illustrations de la Physiologie du SN (neurone, synapse, nerf, moelle, encéphale, méninges) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; légendes françaises ajoutées pour le site. Les autres schémas sont des dessins originaux.</p>
         <p>Illustrations de l'Anatomie du SNC (planches à légender) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; <a href="https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg" target="_blank" rel="noopener">Patrick J. Lynch</a>, sous licence <a href="https://creativecommons.org/licenses/by/2.5/deed.fr" target="_blank" rel="noopener">CC BY 2.5</a> ; <a href="https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png" target="_blank" rel="noopener">Blausen Medical</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a> (Wikimedia Commons). Légendes d'origine retirées, traits et numéros ajoutés pour le site. Schémas du cours et des sujets de M. Tibessart reproduits avec l'accord de l'enseignant, lettres remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
@@ -2322,6 +2371,7 @@ function vueAPropos() {
         <p>Notifications de fin de cours et annonces (options des Réglages) : l'adresse d'envoi fournie par le navigateur (Google, Apple ou Mozilla) et le calendrier suivi sont enregistrés pour chaque appareil abonné, puis effacés quand les deux options sont désactivées, à la déconnexion ou à la suppression du compte. Les notifications partent de Firebase (Google) ; l'administrateur peut aussi envoyer un message à un compte par ce moyen.</p>
         <p>L'heure de dernière activité de chaque compte (signe de vie toutes les 3 minutes quand le site est ouvert) permet à l'administrateur de voir qui est connecté ; elle est effacée avec le compte.</p>
         <p>Lorsque l'inscription est soumise à validation, le nom et l'adresse e-mail d'une nouvelle inscription sont transmis à l'administrateur par e-mail, via le service Web3Forms, afin qu'il valide l'accès.</p>
+        <p>Retours (bouton « Faire un retour ») : le message, la capture éventuelle, le nom du membre, la page ouverte et le type d'appareil (téléphone ou ordinateur, système, navigateur, taille de l'écran) sont enregistrés pour l'administrateur, qui peut répondre ; une copie peut lui être envoyée par e-mail via Web3Forms. Chaque membre voit ses retours dans Profil ▸ Mes retours et peut retirer ceux qui ne sont pas encore traités.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
     <p class="note ap-version">EOPour les nuls · version 19</p>
@@ -2369,7 +2419,8 @@ function barresJours(valeurs, jours, unite) {
    Personnes (comptes et membres réunis : une fiche par personne avec statistiques et accès), Site (accès au site, maintenance,
    alerte, mises en ligne, sauvegarde). Section gardée sur l'appareil (localStorage admin-onglet). Comptes et membres :
    C.comptesAdmin(), relu au plus une fois par minute (donneesAdmin) ; rafraichirAdmin() après chaque écriture. */
-const SECTIONS_ADMIN = [["apercu", "Aperçu", ICONES.graphique], ["contenus", "Contenus", ICONES.livre], ["personnes", "Personnes", ICONE.user], ["site", "Site", ICONES.reglages]];
+const SECTIONS_ADMIN = [["apercu", "Aperçu", ICONES.graphique], ["contenus", "Contenus", ICONES.livre], ["personnes", "Personnes", ICONE.user], ["retours", "Retours", C.iconeRetour()], ["site", "Site", ICONES.reglages]];
+let nbRetours = { t: 0, n: 0 }, filtreRetours = "atraiter", typeRetours = "";
 const ANCIENS_ONGLETS = { stats: "apercu", organisation: "contenus", comptes: "personnes", membres: "personnes" };
 let ongletAdmin = (() => { let v = ""; try { v = localStorage.getItem("admin-onglet") || ""; } catch {} v = ANCIENS_ONGLETS[v] || v; return SECTIONS_ADMIN.some(([k]) => k === v) ? v : "apercu"; })();
 let anneeAdmin = null;
@@ -2415,7 +2466,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=2";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=3";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -2423,13 +2474,14 @@ async function vueAdmin() {
   if (r !== rendu) return;
   const lignes = d ? personnesDe(d) : [];
   const attente = d ? lignes.filter((l) => !aLaCorbeille(l) && etatAcces(l, d.mode)[0] === "attente").length : 0;
-  const nomSection = { apercu: "Tableau de bord", contenus: "Contenus", personnes: "Personnes", site: "Réglages du site" }[ongletAdmin];
+  if (Date.now() - nbRetours.t > 60000) { try { nbRetours = { t: Date.now(), n: await C.nbRetoursNouveaux() }; } catch {} if (r !== rendu) return; }
+  const nomSection = { apercu: "Tableau de bord", contenus: "Contenus", personnes: "Personnes", retours: "Retours des membres", site: "Réglages du site" }[ongletAdmin];
   const heure = d && cacheAdmin ? new Date(cacheAdmin.t).toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }) : "";
   const retour = `<a class="adm-retour" href="#accueil">${ICONE.retour}<span>Retour au site</span></a>`;
   vue.innerHTML = `<div class="adm" data-page="${ongletAdmin}">
     <aside class="adm-rail" aria-label="Administration">
       <div class="adm-identite"><img src="icones/eop.svg" width="36" height="36" alt="EOP"><strong>Administration</strong></div>
-      <nav class="adm-nav" aria-label="Sections de l'administration">${SECTIONS_ADMIN.map(([k, nom, ico]) => `<button type="button" data-section="${k}"${ongletAdmin === k ? ' aria-current="page"' : ""}>${ico}<span>${nom}</span>${k === "personnes" && attente ? `<b class="adm-nav-n" aria-label="${pluriel(attente, "inscription")} en attente">${attente}</b>` : ""}</button>`).join("")}</nav>
+      <nav class="adm-nav" aria-label="Sections de l'administration">${SECTIONS_ADMIN.map(([k, nom, ico]) => `<button type="button" data-section="${k}"${ongletAdmin === k ? ' aria-current="page"' : ""}>${ico}<span>${nom}</span>${k === "personnes" && attente ? `<b class="adm-nav-n" aria-label="${pluriel(attente, "inscription")} en attente">${attente}</b>` : ""}${k === "retours" && nbRetours.n ? `<b class="adm-nav-n"><span class="sr-only">, </span>${nbRetours.n}<span class="sr-only"> ${nbRetours.n > 1 ? "nouveaux" : "nouveau"}</span></b>` : ""}</button>`).join("")}</nav>
       <div class="adm-liens"><h2>Raccourcis</h2>
         <button type="button" data-rac="creer">${ICONE.user}Créer un compte</button>
         <button type="button" data-rac="outil">${ICO.plus}Créer un outil</button>
@@ -2468,6 +2520,7 @@ async function vueAdmin() {
   else if (deja) requestAnimationFrame(() => scrollTo(0, y)); // un réglage enregistré ne fait pas remonter la page
   if (ongletAdmin === "contenus") return sectionContenus(z);
   if (ongletAdmin === "site") return sectionSite(z, d);
+  if (ongletAdmin === "retours") return sectionRetours(z);
   if (!d) { z.innerHTML = `<p class="erreur vide-mini">Lecture des comptes impossible (${esc(erreur)}).</p>`; return; }
   if (ongletAdmin === "personnes") return sectionPersonnes(z, d, lignes);
   return sectionApercu(z, d, lignes);
@@ -2526,6 +2579,62 @@ function graphiqueAdmin(zone, jours, parties, actifs) {
   tracer();
 }
 
+/* ---------- Admin ▸ Retours des membres ---------- */
+async function sectionRetours(z) {
+  z.innerHTML = `<p class="vide-mini">Chargement…</p>`;
+  let l;
+  try { l = await C.retoursAdmin(); } catch (e) { z.innerHTML = `<p class="erreur vide-mini">Lecture impossible (${esc(C.messageErreur(e))}).</p>`; return; }
+  if (ongletAdmin !== "retours" || !z.isConnected) return;
+  nbRetours = { t: Date.now(), n: l.filter((r) => r.statut === "nouveau").length };
+  const FILTRES = { atraiter: ["À traiter", (r) => r.statut === "nouveau" || r.statut === "encours"], traites: ["Traités", (r) => r.statut === "fait" || r.statut === "non"], tous: ["Tous", () => true] };
+  const dessiner = () => {
+    const vus = l.filter(FILTRES[filtreRetours][1]).filter((r) => !typeRetours || r.type === typeRetours);
+    const nb = (f) => l.filter(FILTRES[f][1]).length;
+    z.innerHTML = `<div class="rt-filtres"><div class="segmente" role="group" aria-label="Retours affichés">${Object.entries(FILTRES).map(([k, [t]]) => `<button type="button" data-rtf="${k}" aria-pressed="${filtreRetours === k}">${t} <b>${nb(k)}</b></button>`).join("")}</div>
+      <div class="rt-types" role="group" aria-label="Type">${Object.entries(C.TYPES_RETOUR).map(([k, [t]]) => `<button class="puce" type="button" data-rtt="${k}" aria-pressed="${typeRetours === k}">${esc(t.replace(/^(Un|Une) /, "").replace(/^./, (c) => c.toUpperCase()))} <b>${l.filter((r) => r.type === k && FILTRES[filtreRetours][1](r)).length}</b></button>`).join("")}</div></div>
+      ${vus.length ? `<div class="rt-liste">${vus.map((r) => carteRetour(r, true)).join("")}</div>`
+        : `<div class="rt-vide"><span class="rt-vide-ico" aria-hidden="true">${ICO_COCHE}</span><p><b>${filtreRetours === "atraiter" ? "Rien à traiter" : "Aucun retour"}</b>${filtreRetours === "atraiter" ? "Tous les retours ont reçu une suite." : "Les retours des membres arriveront ici, avec la page et l'appareil."}</p></div>`}`;
+    z.querySelectorAll("[data-rtf]").forEach((b) => (b.onclick = () => { filtreRetours = b.dataset.rtf; dessiner(); }));
+    z.querySelectorAll("[data-rtt]").forEach((b) => (b.onclick = () => { typeRetours = typeRetours === b.dataset.rtt ? "" : b.dataset.rtt; dessiner(); }));
+    z.querySelectorAll("[data-rt-img]").forEach((b) => (b.onclick = () => voirCapture(b.querySelector("img").src)));
+    z.querySelectorAll("[data-rt]").forEach((c) => {
+      const r = l.find((x) => x.id === c.dataset.rt);
+      $("[data-rt-sup]", c).onclick = () => confirmer("Supprimer ce retour ?", "Le retour disparaît aussi du profil de son auteur.", "Supprimer", async () => {
+        try { await C.supprimerRetour(r.id); l = l.filter((x) => x !== r); toast("Retour supprimé"); dessiner(); } catch (e) { toast(C.messageErreur(e)); }
+      });
+      $("[data-rt-rep]", c).onclick = () => repondreRetour(r, dessiner);
+    });
+  };
+  dessiner();
+}
+function repondreRetour(r, apres) {
+  let statut = r.statut === "nouveau" ? "fait" : r.statut;
+  ouvrirModal(`<h3>Répondre à ${esc(r.nom || "ce membre")}</h3>
+    <p class="rt-cite">${esc(r.texte.length > 220 ? r.texte.slice(0, 220) + "…" : r.texte)}</p>
+    <form id="form-rt">
+      <span class="sub">Statut</span>
+      <div class="segmente rt-st" role="group" aria-label="Statut">${Object.entries(C.STATUTS_RETOUR).map(([k, t]) => `<button type="button" data-st="${k}" aria-pressed="${statut === k}">${k === "nouveau" ? "Nouveau" : t}</button>`).join("")}</div>
+      <label class="sub" for="rt-rep">Réponse visible par le membre (facultatif)</label>
+      <textarea class="champ" id="rt-rep" rows="4" maxlength="500" placeholder="Corrigé dans la version du jour."></textarea>
+      <label class="rt-notif"><input type="checkbox" id="rt-notif" checked> Prévenir par notification</label>
+      <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    $("#rt-rep", m).value = r.reponse || "";
+    m.querySelectorAll("[data-st]").forEach((b) => (b.onclick = () => { statut = b.dataset.st; m.querySelectorAll("[data-st]").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); }));
+    $("#form-rt", m).onsubmit = async (e) => {
+      e.preventDefault();
+      const rep = $("#rt-rep", m).value.trim(), change = rep !== (r.reponse || "");
+      try {
+        await C.majRetour(r.id, { statut, ...(change ? { reponse: rep } : {}) });
+        Object.assign(r, { statut }, change ? { reponse: rep, repLe: Date.now(), vu: false } : {});
+        if (rep && change && $("#rt-notif", m).checked) C.envoyerNotifMembre(r.uid, "Réponse à votre retour", rep).catch(() => {});
+        fermerModal(); toast("Retour mis à jour"); apres();
+      } catch (err) { toast(C.messageErreur(err)); }
+    };
+  });
+}
+
+
 /* ---------- Admin ▸ Vue d'ensemble ---------- */
 function sectionApercu(z, d, lignes) {
   const liste = d.membres, etat = (l) => aLaCorbeille(l) ? "corbeille" : etatAcces(l, d.mode)[0];
@@ -2561,6 +2670,7 @@ function sectionApercu(z, d, lignes) {
     finProche.length && [ICO_HEURE, `${finProche.length} accès à échéance sous 7 jours`, noms(finProche), "Voir", "echeance"],
     expires.length && [ICO_HEURE, `${expires.length} accès expiré${expires.length > 1 ? "s" : ""}`, "Vérifier les droits de connexion.", "Voir", "expire"],
     C.etatMaintenance() && [ICONE_MAINT, "Maintenance active", "Les membres voient l'écran de maintenance.", "Régler", "maintenance"],
+    nbRetours.n && [C.iconeRetour(), `${nbRetours.n} ${nbRetours.n > 1 ? "nouveaux retours" : "nouveau retour"} des membres`, "Bugs, améliorations, contenus à ajouter, erreurs.", "Lire", "retours"],
   ].filter(Boolean);
   const chiffre = (n, l, s) => `<div><dt>${l}</dt><dd>${n}</dd><dd>${s}</dd></div>`;
   const outils = top.map(([id, s], i) => {
@@ -2604,7 +2714,7 @@ function sectionApercu(z, d, lignes) {
     </div>`;
   graphiqueAdmin($(".adm-activite", z), jours, parJour, actifsParJour);
   $("#adm-tous", z).onclick = () => allerAdmin("personnes", "tous");
-  z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : allerAdmin("personnes", x.dataset.tache))));
+  z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : x.dataset.tache === "retours" ? (filtreRetours = "atraiter", allerAdmin("retours")) : allerAdmin("personnes", x.dataset.tache))));
   remplirEnLigne(z, lignes, d.mode);
   z.querySelectorAll("[data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
 }
@@ -4349,7 +4459,11 @@ function classeVue(largeur, nom) {
   vue.classList.add("entree");
 }
 
+let hashPrecedent = "#accueil";
 function route() {
+  // #retour (recherche Ctrl K, liens) : fenêtre « Faire un retour » par-dessus la page précédente
+  if (location.hash === "#retour") { history.replaceState(null, "", hashPrecedent); C.ouvrirRetour(); }
+  hashPrecedent = location.hash || "#accueil";
   rendu++;
   fermerModal();
   arretVue?.();
@@ -4416,6 +4530,8 @@ window.addEventListener("acces", (e) => {
 });
 window.addEventListener("pageshow", (e) => { if (e.persisted) route(); }); // retour d'un QCM : scores à jour
 $("#ouvrir-recherche").onclick = ouvrirPaletteAvecLexique;
+$("#ouvrir-retour").onclick = () => C.ouvrirRetour();
+$("#tab-retour").onclick = () => C.ouvrirRetour();
 $("#recherche-k").onclick = ouvrirPaletteAvecLexique;
 let jeSuisAdmin = false;
 /** Membre Premium (pas l'admin, qui entre partout) : mention « Premium » à côté de la marque et dans le profil,

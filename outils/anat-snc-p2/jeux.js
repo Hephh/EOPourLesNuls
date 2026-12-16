@@ -448,7 +448,7 @@ function menu() {
     <p class="aide">${AIDE_NIV[niveau]}</p>
     <ul class="jx-pls">${pls.map((p) => `<li id="jx-pl-${p.id}"><button type="button" class="jx-pl" data-act="j-leg" data-id="${p.id}"><span class="jx-mini" aria-hidden="true"><img src="${p.img[0]}" alt="" loading="lazy" decoding="async"></span><span class="jx-pl-t"><b>${esc(p.t)}</b><small>${pl(p.cibles.length, "repère")}${(p.an || []).length ? " · sujet d'entraînement" : ""}</small></span>${badge("leg-" + niveau + ":" + p.id)}</button><button type="button" class="jx-rep" data-act="j-rep" data-id="${p.id}" aria-label="Repérer : ${esc(p.t)}">${icone("cible")}<span>Repérer</span>${meilleur("rep:" + p.id) != null ? `<small>${meilleur("rep:" + p.id)} %</small>` : ""}</button></li>`).join("")}</ul>
     <button class="jx-tout" type="button" data-act="j-rep-tout"><span class="jx-g-ic" aria-hidden="true">${icone("cible")}</span><span class="jx-g-t"><b>Repérer sur tous les schémas</b><small>12 questions tirées de toutes les planches${meilleur("rep:tout") != null ? " · meilleur résultat " + meilleur("rep:tout") + " %" : ""}</small></span></button>
-    ${cr ? `<p class="fig-cr jx-credits">Schémas : ${esc(cr.n)}, ${esc(cr.m)}.</p>` : ""}</section>` : ""}
+    </section>` : ""}
   ${section("jx-t2", "Parcours", "", carteJeu("route", "Trajet de l'influx", "Choisir la station suivante : l'influx avance, le croisement se voit sur la carte", { act: "j-inf", paquets: voies.map((x) => [x.id, x.t.replace(/^Voie (.)/, (m, c) => c.toUpperCase()), "inf:" + x.id]) })
     + carteJeu("goutte", "Trajet du sang", "Suivre la goutte, des artères aux sinus, station par station", { act: "j-sang", paquets: sang.map((x) => [x.id, x.t, "sang:" + x.id]) }))}
   ${section("jx-t3", "Raisonnement", "", (DIAG.filter((x) => vu(x.ch)).length >= 6 ? carteJeu("cible", "Diagnostic express", "Une lésion sur la carte, 15 secondes pour prévoir le déficit", { act: "j-diag", k: "diag" }) : "")
@@ -541,7 +541,7 @@ function flash(i, cl) {
   const sv = svgJeu(); if (!sv) return;
   sv.querySelectorAll(`[data-i="${i}"]`).forEach((g) => { g.classList.remove(cl); g.getBoundingClientRect(); g.classList.add(cl); setTimeout(() => g.classList.remove(cl), cl === "indice" ? 2400 : 700); });
 }
-const credit = (p) => { const cr = p.cr; return !cr ? "" : `<small class="fig-cr">${cr.u ? `Illustration : <a href="${cr.u}" target="_blank" rel="noopener">${esc(cr.n)}</a>` : "Schéma : " + esc(cr.n)}${cr.l ? `, licence <a href="${cr.lu}" target="_blank" rel="noopener">${esc(cr.l)}</a>` : ""}${cr.m ? ", " + esc(cr.m) : ""}</small>`; };
+const credit = () => ""; // crédits : À propos ▸ Contenus seulement
 const montrerFb = () => { const fb = document.querySelector("#v-jeux .fb"); if (fb) fb.scrollIntoView({ block: "nearest", behavior: animOk() ? "smooth" : "auto" }); };
 
 /* ---------- 1. schémas à légender ---------- */

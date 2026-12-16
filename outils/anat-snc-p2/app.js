@@ -202,7 +202,7 @@ function choisirFacon(v) {
 /* ---------- planches (schémas des fiches) ----------
    Image sous licence libre, traits et cases numérotées (schemas.js), légende en liste dessous et crédit. Toucher une ligne de la
    légende ou une case met les deux en valeur ; « Masquer les légendes » cache les noms pour s'interroger (toucher une ligne la révèle). */
-const creditHtml = (cr) => (!cr ? "" : `<small class="fig-cr">${cr.u ? `Illustration : <a href="${cr.u}" target="_blank" rel="noopener">${esc(cr.n)}</a>` : "Schéma : " + esc(cr.n)}${cr.l ? `, licence <a href="${cr.lu}" target="_blank" rel="noopener">${esc(cr.l)}</a>` : ""}${cr.m ? ", " + esc(cr.m) : ""}</small>`);
+const creditHtml = () => ""; // crédits : À propos ▸ Contenus seulement (demande du 16/12/2026)
 function figure(id, o) {
   const s = H.schemas[id];
   if (!s) return "";

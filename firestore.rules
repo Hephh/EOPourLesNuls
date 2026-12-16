@@ -342,5 +342,32 @@ service cloud.firestore {
       allow delete: if request.auth != null && (resource.data.de == request.auth.uid || estAdmin());
     }
 
+
+    // Retours des membres (bug, amélioration, contenu, erreur) : créés par le membre pour lui-même (statut « nouveau »),
+    // lus par leur auteur et l'admin ; l'admin change le statut et répond ; l'auteur marque la réponse comme lue (vu) ou retire un retour non traité.
+    match /retours/{id} {
+      allow create: if membre()
+        && request.resource.data.keys().hasOnly(['uid', 'nom', 'type', 'texte', 'page', 'url', 'app', 'nav', 'os', 'ecran', 'image', 'statut', 'le'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.type in ['bug', 'idee', 'contenu', 'erreur']
+        && request.resource.data.texte is string && request.resource.data.texte.size() > 0 && request.resource.data.texte.size() <= 2000
+        && request.resource.data.nom is string && request.resource.data.nom.size() <= 40
+        && request.resource.data.page is string && request.resource.data.page.size() <= 120
+        && request.resource.data.url is string && request.resource.data.url.size() <= 200
+        && request.resource.data.app is string && request.resource.data.app.size() <= 40
+        && request.resource.data.nav is string && request.resource.data.nav.size() <= 30
+        && request.resource.data.os is string && request.resource.data.os.size() <= 20
+        && request.resource.data.ecran is string && request.resource.data.ecran.size() <= 20
+        && (!('image' in request.resource.data) || (request.resource.data.image is string && request.resource.data.image.size() <= 160000
+            && request.resource.data.image.matches('data:image/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+')))
+        && request.resource.data.statut == 'nouveau'
+        && request.resource.data.le == request.time;
+      allow read: if estAdmin() || (request.auth != null && resource.data.uid == request.auth.uid);
+      allow update: if estAdmin()
+        || (request.auth != null && resource.data.uid == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vu']) && request.resource.data.vu == true);
+      allow delete: if estAdmin() || (request.auth != null && resource.data.uid == request.auth.uid && resource.data.statut == 'nouveau');
+    }
+
   }
 }

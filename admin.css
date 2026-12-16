@@ -229,7 +229,7 @@ body.app > #vue:has(> .adm) { max-width:none; padding:0; animation:none; }
   .adm .adm-rail { display:contents; }
   .adm .adm-rail>:not(nav) { display:none; }
   .adm .adm-nav {
-    display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:0;
+    display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0;
     position:fixed; bottom:0; inset-inline:0; padding:5px 4px max(5px,env(safe-area-inset-bottom)); z-index:32;
     border-radius:0; background:var(--rail);
   }

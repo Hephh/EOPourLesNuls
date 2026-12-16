@@ -125,7 +125,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Annales (Tableau, Cartes, Rappel, QCM, Sujet = les 15 questions à la suite, rédigées puis comparées aux réponses modèles, note /20 estimée
   d'après les mots-clés et le barème), moitié d'annales dans l'examen blanc, lien « Annales : Question N » sous chaque bloc lié, pages
   transverses Annoncé au partiel, Erreurs corrigées (notes `corr` : erreurs des notes et des corrigés qui circulent), Mnémos, Pièges, À vérifier, Chiffres.
-  **Illustrations Servier en priorité** (demande du 06/12/2026 : « privilégie les illustrations servier [...] plutôt que de toi les faire au risque de te tromper » ; « les erreurs anatomiques sont inexcusables ») : images Servier Medical Art (CC BY-SA 3.0, Wikimedia Commons, jamais Tortora ni Netter) en webp dans `physio-sn/img/`, légendées en français par `ILL(fichier, largeur, hauteur, marques [n, x, y, xPoint?, yPoint?], légendes, titre, colonnes?, largeurImage?)` (numéros sur l'image + liste), crédit par `cr: SERVIER` (ligne sous la légende) et dans À propos ▸ Contenus. Chaque numéro est vérifié sur l'image agrandie. Les dessins SVG restent pour ce que Servier ne montre pas (courbes, canaux, réflexes) ; toute retouche anatomique : vérifier le côté (même côté pour un réflexe), l'entrée de la racine dorsale par la corne dorsale, le corps cellulaire sensitif dans le ganglion spinal, la fin de la moelle en L1-L2.
+  **Illustrations Servier en priorité** (demande du 06/12/2026 : « privilégie les illustrations servier [...] plutôt que de toi les faire au risque de te tromper » ; « les erreurs anatomiques sont inexcusables ») : images Servier Medical Art (CC BY-SA 3.0, Wikimedia Commons, jamais Tortora ni Netter) en webp dans `physio-sn/img/`, légendées en français par `ILL(fichier, largeur, hauteur, marques [n, x, y, xPoint?, yPoint?], légendes, titre, colonnes?, largeurImage?)` (numéros sur l'image + liste), crédit dans À propos ▸ Contenus seulement. Chaque numéro est vérifié sur l'image agrandie. Les dessins SVG restent pour ce que Servier ne montre pas (courbes, canaux, réflexes) ; toute retouche anatomique : vérifier le côté (même côté pour un réflexe), l'entrée de la racine dorsale par la corne dorsale, le corps cellulaire sensitif dans le ganglion spinal, la fin de la moelle en L1-L2.
   Schémas : `H.schemas[id] = { o: zones du corps, l, svg, pas? }` ; en étapes : `data-on` (mis en valeur) et `data-seul` (visible à cette étape) ;
   **repère « rayons X »** (demande du 06/12/2026 : « à chaque fois le mettre en xray ») : `H.situer(o)` dessine une silhouette translucide
   (squelette ivoire, système nerveux) avec la zone entourée, affichée à gauche de la légende (`figcaption.cap-ou`) ; zones : encephale, moelle,
@@ -152,7 +152,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   de dessins possibles car la précision anatomique est primordiale ») : 12 planches à légender (`schemas.js` : `H.planches`, `H.svgPlanche`,
   `H.ordrePlanche` ; aussi schémas des fiches) sur des illustrations sous licence libre, légendes d'origine retirées, traits et numéros ajoutés (`img/`,
   plus neurone et glie de `physio-sn/img/`) : Servier Medical Art (CC BY-SA 3.0), Patrick J. Lynch (CC BY 2.5 : base de l'encéphale, nerfs crâniens),
-  Blausen Medical (CC BY 3.0 : ventricules) ; crédit sous chaque planche et dans À propos ▸ Contenus. Les autres images des polycopiés ne sont pas
+  Blausen Medical (CC BY 3.0 : ventricules) ; crédit dans À propos ▸ Contenus seulement. Les autres images des polycopiés ne sont pas
   publiées (site public). Chaque point visé est vérifié sur l'image agrandie ; toute retouche d'une cible : refaire ce contrôle et la mesure (cases
   dans le cadre, sans chevauchement, aucun trait sur une autre case).
   Onglet Jeux (`jeux.js`, `window.creerJeux`) : légender une planche en trois niveaux (Facile : étiquettes à placer ; Moyen : toucher une case affiche
@@ -397,6 +397,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Composant React venant d'un artifact Claude (`.jsx`) : en faire une page autonome
   avec React 18 UMD + Babel standalone en CDN (+ Tailwind CDN s'il utilise des classes Tailwind).
 - Contenu médical : vérifier l'exactitude. Pas de copie intégrale des supports de la fac (le site est public).
+- **Crédits des images et schémas : seulement dans À propos ▸ Contenus** (demande du 16/12/2026 : « retire les crédits, garde-les juste dans À propos ») ; jamais sous une
+  image, une planche ou un jeu. Toute nouvelle illustration sous licence (Servier, Wikimedia…) : son crédit et sa licence s'ajoutent à À propos ▸ Contenus.
 - Avant de finir : relire chaque page modifiée et vérifier qu'aucun lien n'est cassé.
 
 ## Ton et rédaction (demande du propriétaire : « pro, pas familier »)
@@ -518,6 +520,18 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Réglages ▸ Notifications ▸ « Annonces » (réglage `notifAnn`, null = comme la fin de cours) ; `notifs/{id}` porte `fin` et `ann` (absents = les deux) ;
   `desactiverNotif({ fin|ann: false })` garde l'abonnement si l'autre option reste active.
   Abonnement refusé (404 ou 410) : la fonction efface `notifs/{id}` ; `majNotifFin` (à chaque ouverture du site) voit le document absent, supprime l'abonnement mort du navigateur et en crée un neuf. Raison du refus lue par l'admin : `envois/{id}.erreurs`. Durée de garde chez le service de notifications (TTL) : 4 semaines pour les messages de l'admin, 7 jours pour les annonces, 10 min pour les rappels de cours (inutiles en retard) : un appareil éteint ou hors ligne les reçoit à son retour, sans ouvrir le site.
+- **Retours des membres** (demande du 16/12/2026 : « un moyen sympa rapide pour les utilisateurs de me faire un feedback pour améliorer x ou y et fix bug et add content », « et beau ») :
+  bouton « Faire un retour » (icône bulle +) partout : en-tête de chaque page d'outil (ajouté par compte.js, `installerBoutonRetour`, classe `.fb-ouvrir`), barre du haut de
+  l'accueil sur téléphone (`#ouvrir-retour`), barre latérale sur ordinateur (`#tab-retour`), recherche Ctrl K (`#retour`, ouvert par `route()` par-dessus la page précédente), Profil.
+  Fenêtre commune `ouvrirRetour()` de compte.js (`dialog.fb-dlg` : feuille en bas sur téléphone, remontée au-dessus du clavier par visualViewport, fenêtre centrée dès 640 px) :
+  4 types (`TYPES_RETOUR` : bug, idee « amélioration », contenu « à ajouter », erreur « de contenu »), message (≤ 2000, consigne adaptée au type), « Joindre la page » (titre et
+  onglet en cours, coché), capture facultative (`imagePourRetour`, ≤ 160 000 caractères), brouillon gardé dans l'onglet (sessionStorage `retour-brouillon`), écran « Retour envoyé ».
+  `retours/{id}` = `{ uid, nom, type, texte, page, url, app, nav, os, ecran, image?, statut: nouveau | encours | fait | non, le, reponse?, repLe?, vu? }` (règle `match /retours/{id}` :
+  créé par le membre, lu par l'auteur et l'admin, l'auteur ne change que `vu` et retire un retour « nouveau » ; **à republier**) ; alerte e-mail à l'admin par Web3Forms si l'alerte
+  est active. Admin ▸ **Retours** (5e section, pastille = nouveaux, `sectionRetours` : À traiter, Traités, Tous, filtres par type ; carte `carteRetour` avec appareil, Ouvrir, Supprimer,
+  Répondre = statut + réponse ≤ 500, « Prévenir par notification » → `envoyerNotifMembre`) ; Aperçu ▸ À traiter. Profil ▸ **Mes retours** (`remplirMesRetours` : statut, réponse,
+  « Nouvelle réponse » puis `vu`). compte.js : `envoyerRetour`, `mesRetours`, `marquerRetoursVus`, `retoursAdmin`, `nbRetoursNouveaux`, `majRetour`, `supprimerRetour`, `iconeRetour`.
+  Mention dans À propos ▸ Données.
 - **Personnes connectées** (demande du 09/12/2026, dans l'admin seulement ; la pastille de l'accueil a été retirée le 08/12) : `users/{uid}.vuLe`
   réécrit toutes les 3 min tant qu'une page est visible (`signalPresence`, rien en observation) ; Admin ▸ Aperçu ▸ « En ligne maintenant »
   (nombre, et liste `remplirEnLigne` : `C.personnesEnLigne()` = vuLe de moins de 5 min, relu chaque minute) ; sous chaque nom, la page ou l'outil en cours : champ `users/{uid}.ou` (titre de la page, 80 car., renvoyé dans les 20 s après un changement de page ; règle `profilValide`, **à republier**).
