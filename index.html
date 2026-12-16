@@ -1359,7 +1359,7 @@ function ouvrirPalette() {
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
       { titre: "Réglages", sous: "Page · thème, taille du texte, QCM", href: "#reglages", ico: ICONES.reglages },
       { titre: "Profil", sous: "Page · compte et progression", href: "#profil", ico: ICONE.user },
-      { titre: "À propos", sous: "Page · le site, vos données", href: "#a-propos", ico: ICONES.info },
+      { titre: "À propos", sous: "Page · crédits, vos données", href: "#a-propos", ico: ICONES.info },
       { titre: "Faire un retour", sous: "Bug, amélioration, contenu à ajouter, erreur", href: "#retour", ico: C.iconeRetour() },
     ];
     let sel = 0, vus = [];
@@ -2276,7 +2276,7 @@ function vueReglages() {
 
     <h2>À propos</h2>
     <div class="groupe">
-      <a class="ligne" href="#a-propos"><span class="ligne-ico" aria-hidden="true">${ICONES.info}</span>${texte("À propos du site", "Fonctionnement, contenus, données et confidentialité")}<span class="chevron" aria-hidden="true">›</span></a>
+      <a class="ligne" href="#a-propos"><span class="ligne-ico" aria-hidden="true">${ICONES.info}</span>${texte("À propos du site", "Crédits, données et confidentialité")}<span class="chevron" aria-hidden="true">›</span></a>
       <div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE_VERROU}</span>${texte("Vos données", "Sans compte, tout reste sur cet appareil. Avec un compte, la progression est enregistrée dans une base hébergée à Paris et seul l'administrateur du site voit la liste des membres. Tout peut être effacé depuis cette page.")}</div>
       <div class="ligne"><span class="ligne-ico" aria-hidden="true"><img class="marque-eo marque-eo-mini" src="icones/eop.svg" alt=""></span>${texte("EOPour les nuls", "Version 19 · plateforme de révision entre étudiants")}</div>
     </div>
@@ -2339,30 +2339,15 @@ function vueReglages() {
 
 /* ---------- À propos : le site, son fonctionnement, les données ---------- */
 function vueAPropos() {
-  const point = (ico, titre, texte) => `<li class="carte ap-point">${ico}<b>${titre}</b><span>${texte}</span></li>`;
   vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>À propos</h1><p class="sub">EOPour les nuls est une plateforme de révision entre étudiants en ostéopathie, de la P1 à la P5, sur téléphone comme sur ordinateur.</p></header>
-    <section class="bloc" aria-labelledby="t-ap-offre"><h2 id="t-ap-offre" class="ap-h2">Ce que propose le site</h2>
-      <ul class="ap-points">
-        ${point(ICONES.livre, "Cours structurés", "Fiches en blocs, cartes de mémorisation, lexique et schémas, rangés par année et par matière.")}
-        ${point(ICONES.qcm, "QCM corrigés", "Annales et variantes, avec l'explication de chaque proposition, en mode entraînement ou examen.")}
-        ${point(ICONE_REVOIR, "Répétition espacée", "Chaque question revient juste avant d'être oubliée, sans dépasser 20 questions par jour.")}
-        ${point(ICONES.graphique, "Suivi de la progression", "Maîtrise par catégorie, meilleurs scores et erreurs à refaire.")}
-      </ul></section>
-    <section class="bloc" aria-labelledby="t-ap-revision"><h2 id="t-ap-revision" class="ap-h2">Fonctionnement de la révision</h2>
+    <header class="page-tete"><h1>À propos</h1></header>
+    <section class="bloc" aria-labelledby="t-ap-contenus"><h2 id="t-ap-contenus" class="ap-h2">Crédits et licences</h2>
       <div class="carte ap-texte">
-        <p>Chaque réponse est enregistrée. Une question manquée revient le lendemain et s'ajoute à « Mes erreurs » ; une question réussie revient après 2, 4, 7, 15 puis 30 jours.</p>
-        <p>Après chaque correction, les choix « Bientôt », « Dans quelques jours » et « Je la connais » ajustent ce rythme. Les pages « À revoir » et « Mes erreurs » rassemblent les questions à reprendre.</p>
-      </div></section>
-    <section class="bloc" aria-labelledby="t-ap-contenus"><h2 id="t-ap-contenus" class="ap-h2">Contenus</h2>
-      <div class="carte ap-texte">
-        <p>Les fiches et les QCM sont rédigés pour la révision, à partir des cours et des annales. Ils ne remplacent pas les supports officiels : en cas de doute, le cours fait foi.</p>
-        <p>Une erreur repérée : bouton « Faire un retour », en haut de chaque page.</p>
         <p>Planches du Duodénum (appareil digestif, villosités intestinales) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a> ; numéros et légendes françaises ajoutés pour le site.</p>
-        <p>Illustrations de la Physiologie du SN (neurone, synapse, nerf, moelle, encéphale, méninges) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; légendes françaises ajoutées pour le site. Les autres schémas sont des dessins originaux.</p>
-        <p>Illustrations de l'Anatomie du SNC (planches à légender) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; <a href="https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg" target="_blank" rel="noopener">Patrick J. Lynch</a>, sous licence <a href="https://creativecommons.org/licenses/by/2.5/deed.fr" target="_blank" rel="noopener">CC BY 2.5</a> ; <a href="https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png" target="_blank" rel="noopener">Blausen Medical</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a> (Wikimedia Commons). Légendes d'origine retirées, traits et numéros ajoutés pour le site. Schémas du cours et des sujets de M. Tibessart reproduits avec l'accord de l'enseignant, lettres remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
-        <p>Schémas de l'Anatomie du SNC de P2 (métamère, faisceaux de la moelle, capsule interne, voies motrices, artères, polygone de Willis, sinus veineux) : schémas du cours de M. Tibessart reproduits avec l'accord de l'enseignant, légendes remplacées par des cases. Ce module ne contient aucun dessin anatomique original.</p>
-        <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site ; planches des fiches dessinées au trait à partir de ce modèle. Illustrations du crâne de <a href="https://smart.servier.com" target="_blank" rel="noopener">Servier Medical Art</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), légendes ajoutées. Vidéos de démonstration de l'école (membres Premium) : lues sur Padlet, jamais copiées.</p>
+        <p>Illustrations de la Physiologie du SN (neurone, synapse, nerf, moelle, encéphale, méninges) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; légendes françaises ajoutées pour le site.</p>
+        <p>Illustrations de l'Anatomie du SNC (planches à légender) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; <a href="https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg" target="_blank" rel="noopener">Patrick J. Lynch</a>, sous licence <a href="https://creativecommons.org/licenses/by/2.5/deed.fr" target="_blank" rel="noopener">CC BY 2.5</a> ; <a href="https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png" target="_blank" rel="noopener">Blausen Medical</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a> (Wikimedia Commons). Légendes d'origine retirées, traits et numéros ajoutés pour le site. Schémas du cours et des sujets de M. Tibessart reproduits avec l'accord de l'enseignant, lettres remplacées par des cases.</p>
+        <p>Schémas de l'Anatomie du SNC de P2 (métamère, faisceaux de la moelle, capsule interne, voies motrices, artères, polygone de Willis, sinus veineux) : schémas du cours de M. Tibessart reproduits avec l'accord de l'enseignant, légendes remplacées par des cases.</p>
+        <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site ; planches des fiches dessinées au trait à partir de ce modèle. Illustrations du crâne de <a href="https://smart.servier.com" target="_blank" rel="noopener">Servier Medical Art</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), légendes ajoutées.</p>
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">
@@ -2374,7 +2359,6 @@ function vueAPropos() {
         <p>Retours (bouton « Faire un retour ») : le message, la capture éventuelle, le nom du membre, la page ouverte et le type d'appareil (téléphone ou ordinateur, système, navigateur, taille de l'écran) sont enregistrés pour l'administrateur, qui peut répondre ; une copie peut lui être envoyée par e-mail via Web3Forms. Chaque membre voit ses retours dans Profil ▸ Mes retours et peut retirer ceux qui ne sont pas encore traités.</p>
         <p>Seul l'administrateur du site voit la liste des membres et leur progression. La progression peut être réinitialisée et le compte supprimé à tout moment, depuis les Réglages.</p>
       </div></section>
-    <p class="note ap-version">EOPour les nuls · version 19</p>
   </div></div>`;
 }
 

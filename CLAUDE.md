@@ -399,6 +399,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Contenu médical : vérifier l'exactitude. Pas de copie intégrale des supports de la fac (le site est public).
 - **Crédits des images et schémas : seulement dans À propos ▸ Contenus** (demande du 16/12/2026 : « retire les crédits, garde-les juste dans À propos ») ; jamais sous une
   image, une planche ou un jeu. Toute nouvelle illustration sous licence (Servier, Wikimedia…) : son crédit et sa licence s'ajoutent à À propos ▸ Contenus.
+- **À propos = l'obligatoire seulement** (demande du 16/12/2026 : « dans à propos ne garde que l'obligatoire ») : deux sections, « Crédits et licences » (auteur, licence et
+  modifications de chaque illustration, accord des enseignants) et « Données et confidentialité » (mentions RGPD) ; pas de présentation du site ni de mode d'emploi.
 - Avant de finir : relire chaque page modifiée et vérifier qu'aucun lien n'est cassé.
 
 ## Ton et rédaction (demande du propriétaire : « pro, pas familier »)
