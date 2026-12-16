@@ -2472,7 +2472,9 @@ async function vueAdmin() {
         <a href="#accueil">${ICONES.calendrier}Calendrier</a>
         <button type="button" data-rac="annonce">${ICONES.megaphone}Annonce</button>
       </div>
-      <div class="adm-fin">${C.BETA ? `<button type="button" data-rac="beta">${ICONE_BETA}Publier sur le site</button>` : `<a href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}Version bêta</a>`}${retour}</div>
+      <div class="adm-fin">${C.BETA ? `<button type="button" data-rac="beta">${ICONE_BETA}Publier sur le site</button>` : `<a href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}Version bêta</a>`}
+        <a href="${ADRESSE_V2}index.html#accueil" target="_blank" rel="noopener">${ICONE_BETA}OsteoFlop V2</a>
+        ${retour}</div>
     </aside>
     <div class="adm-espace">
       <div class="adm-mobile">${retour}<strong><img src="icones/eop.svg" width="26" height="26" alt="EOP">Administration</strong></div>
@@ -2485,7 +2487,7 @@ async function vueAdmin() {
       <div class="adm-corps reglages" id="adm-corps"></div>
     </div></div>`;
   const menu = $("#adm-menu"), ajouter = $("#adm-ajouter");
-  menu.innerHTML = $(".adm-liens", vue).innerHTML + $(".adm-fin", vue).firstElementChild.outerHTML;
+  menu.innerHTML = $(".adm-liens", vue).innerHTML + Array.from(vue.querySelectorAll(".adm-fin > :not(.adm-retour)"), el => el.outerHTML).join("");
   const bascule = (ouvert) => { menu.hidden = !ouvert; ajouter.setAttribute("aria-expanded", String(ouvert)); };
   ajouter.onclick = () => bascule(menu.hidden);
   $(".adm", vue).onkeydown = e => { if (e.key === "Escape" && !menu.hidden) { bascule(false); ajouter.focus(); } };
@@ -2833,6 +2835,7 @@ function sectionSite(z, d) {
     <div class="groupe">
       ${ligneLien('data-acte="journal"', ICONES.liste, "Journal des modifications", "Nouveautés et corrections")}
       ${C.BETA ? "" : `<a class="ligne" href="${ADRESSE_BETA}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir la version bêta</b><small>Nouvel onglet</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>`}
+      <a class="ligne" href="${ADRESSE_V2}index.html#accueil" target="_blank" rel="noopener"><span class="ligne-ico" aria-hidden="true">${ICONE_BETA}</span><span class="ligne-txt"><b>Ouvrir OsteoFlop V2</b><small>Aperçu réservé aux administrateurs</small></span><span class="chevron" aria-hidden="true">${ICO_EXTERNE}</span></a>
       ${ligneLien('data-adm="beta" data-id=""', ICO.envoyer, "Publier la version bêta", "Dernier envoi, mise en ligne")}
       ${ligneLien('data-adm="versions" data-id=""', ICO_HEURE, "Historique des mises en ligne", "Revenir à une version précédente")}
     </div>
@@ -3537,6 +3540,7 @@ const ICONE_BETA = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 /** Adresse fixe du canal de prévisualisation « beta » de Firebase Hosting : l'ouvrir ne demande plus le compte Google du projet
     (demande du 06/12/2026 : « ne pas avoir à me connecter à chaque fois pour accéder à la bêta ») ; seule la publication le demande. */
 const ADRESSE_BETA = "https://eopourlesnuls--beta-amsw522w.web.app/";
+const ADRESSE_V2 = "https://eopourlesnuls--v2-9n8iwt7p.web.app/";
 async function ouvrirBeta() {
   ouvrirModal(`<h3>Version bêta</h3><p class="cal-import-aide">Connexion au compte Google du projet…</p>`, (m) => m.classList.add("modal-cal"));
   let b;
