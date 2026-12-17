@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=12", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=13", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -742,10 +742,22 @@
      Crâne 3D
      ===================================================================== */
   let V3 = null, V3p = null, M3 = null;
-  const C3 = { sut: true, pts: false, axes: false, face: true, vue: "34", seul: null, dessin: false, profondeur: -12 };
+  const C3 = { sut: true, pts: true, details: false, axes: false, face: true, vue: "34", seul: null, dessin: false, profondeur: -12 };
   const PTS_EXT = ["bregma", "lambda", "nasion", "inion", "pterion-d", "pterion-g", "asterion-d", "asterion-g", "pfp-d", "pfp-g", "pop-d", "pop-g", "ss-d", "ss-g", "csm-d", "csm-g", "cae-d", "cae-g", "mastoide-d", "mastoide-g", "basion", "opisthion"];
   const PTS_ENDO = ["selle", "clinoide-ant-d", "clinoide-ant-g", "apex-d", "apex-g", "ssb", "basion", "opisthion"];
   const base = (k) => k.replace(/-(d|g)$/, "");
+  const principaux = PTS_EXT.filter(k => Object.hasOwn(CRANIO, base(k)));
+  function pointsLibres() {
+    if (!C3.pts || C3.seul) return [];
+    if (C3.vue === "endo") return PTS_ENDO;
+    return C3.details ? PTS_EXT : principaux;
+  }
+  function actualiserPoints() {
+    const points = pointsLibres();
+    $(".c3-commandes [data-act='c3-noms']").hidden = !points.length;
+    V3?.points(points);
+    V3?.info("", "");
+  }
   const defPoint = (k) => (H.points.find((p) => base(p.k) === base(k)) || {}).d || "";
   function crane(hote) {
     if (V3) { hote.replaceChildren(V3.el); V3.redessiner(); return Promise.resolve(V3); }
@@ -828,9 +840,21 @@
         ${d.axes && d.axes.length ? `<div class="c3-bloc"><p class="c3-t">Axes</p>${legAxes(d.axes)}</div>` : ""}
 `;
     }
-    if (pt) return `<div class="c3-bloc"><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div>`;
+    if (pt) return `<div class="c3-bloc"><a class="cr-retour" href="#3d">${IC.gauche}Tous les repères</a><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div>`;
     return `<div class="c3-bloc"><p class="c3-t">Afficher</p><div class="c3-bascules">${[["sut", "Sutures"], ["pts", "Points"], ["axes", "Axes"], ["face", "Face"]].map(([k, nom]) => `<label class="cr-inter"><input type="checkbox" data-chg="c3" data-k="${k}"${C3[k] ? " checked" : ""}>${nom}</label>`).join("")}</div>
         ${C3.axes ? legAxes(AXES_LEG.map((a) => a[0])) : ""}</div>
+      <div class="c3-bloc reperes-atlas">
+        <label class="c3-t" for="repere-atlas">Points craniométriques</label>
+        <select id="repere-atlas" data-chg="repere">
+          <option value="">Localiser un point…</option>
+          ${H.points.filter(p => Object.hasOwn(CRANIO, p.id)).map(p => {
+            const pair = p.k.endsWith("-d");
+            return (pair ? ["d","g"] : [""]).map(cote => `<option value="${cote ? p.id + "-" + cote : p.k}">${esc(p.nom)}${cote ? (cote === "d" ? " droit" : " gauche") : ""}</option>`).join("");
+          }).join("")}
+        </select>
+        <label class="cr-inter"><input type="checkbox" data-chg="c3" data-k="details"${C3.details ? " checked" : ""}>Repères supplémentaires</label>
+        <p class="c3-note">Touche un point pour lire sa définition. Choisis la vue de dessous pour comparer basion et opisthion.</p>
+      </div>
       ${blocAnim()}
       <div class="c3-bloc"><p class="c3-t">Vue</p><div class="c3-vues">${NOMS_VUES.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-vue" data-vue="${k}" aria-pressed="${C3.vue === k}">${nom}</button>`).join("")}</div></div>
       <div class="c3-bloc"><p class="c3-t">Os</p><div class="c3-os">${OS_LEG.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-os" data-os="${k}" aria-pressed="${C3.seul === k}"><i class="os-${k}"></i>${nom}</button>`).join("")}</div>
@@ -838,7 +862,7 @@
   }
   function presetLibre() {
     const ol = OS_LEG.find((o) => o[0] === C3.seul);
-    return { vue: C3.vue, gravure: C3.dessin, sutures: C3.sut, pts: C3.pts ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : [], axes: C3.axes ? AXES_LEG.map((a) => a[0]) : [], face: C3.face, seul: ol ? ol[2] : null };
+    return { vue: C3.vue, atlas: true, gravure: C3.dessin, sutures: C3.sut, pts: pointsLibres(), axes: C3.axes ? AXES_LEG.map((a) => a[0]) : [], face: C3.face, seul: ol ? ol[2] : null };
   }
   function vue3d(rest) {
     const pt = rest[0] === "pt" && rest[1] ? rest[1] : null, t = !pt && rest[0] ? tech(rest[0]) : null;
@@ -869,11 +893,12 @@
       if (vueCourante !== "3d") return;
       v.surToucher(null);
       if (t) v.preset(Object.assign({ sutures: true }, t.d3, { anim: false, geste: t.n }));
-      else if (pt) v.preset({ vue: vuePour(pt), pts: [pt], sutures: true, zoom: 1.25 });
+      else if (pt) v.preset({ vue: vuePour(pt), pts: [pt], sutures: true, zoom: 1.07, atlas: true });
       else { v.preset(presetLibre()); if (C3.vue === "endo") v.profondeur(C3.profondeur); }
       if (t || pt) $("#c3-panneau").innerHTML = panneau3d(t, pt);   // noms des points (module chargé)
       majAnimUI();
       $(".c3-commandes").hidden = false;
+      if (!pt && !t) $(".c3-commandes [data-act='c3-noms']").hidden = !pointsLibres().length;
       if (t) majGesteUI(v.etapeCourante(), v.enGeste());
     }).catch(() => {});
   }
@@ -1401,13 +1426,14 @@
       C3.vue = b.dataset.vue;
       $(".coupe-atlas").hidden = C3.vue !== "endo";
       if (C3.vue === "endo") $(".c3-atelier").scrollIntoView({block:"start"});
-      if (V3) { V3.vue(C3.vue, 1, true); if (C3.vue === "endo") V3.profondeur(C3.profondeur); if (C3.pts) V3.points(C3.vue === "endo" ? PTS_ENDO : PTS_EXT); }
+      if (V3) { V3.vue(C3.vue, 1, true); if (C3.vue === "endo") V3.profondeur(C3.profondeur); actualiserPoints(); }
       for (const x of $$("[data-act='c3-vue']")) x.setAttribute("aria-pressed", String(x === b));
     },
     "c3-os": (b) => {
       C3.seul = C3.seul === b.dataset.os ? null : b.dataset.os;
       const ol = OS_LEG.find((o) => o[0] === C3.seul);
       V3?.seul(ol ? ol[2] : null);
+      actualiserPoints();
       for (const x of $$("[data-act='c3-os']")) x.setAttribute("aria-pressed", String(x.dataset.os === C3.seul));
     },
     "jeu-opt": (b) => repondreJeu(+b.dataset.k),
@@ -1457,16 +1483,20 @@
       f.classList.toggle("rappel", el.checked);
       for (const x of $$(".cr-cle.vu", f)) x.classList.remove("vu");
     },
+    repere: (el, e) => {
+      if (e.type === "change" && el.value) location.hash = "3d/pt/" + el.value;
+    },
     c3: (el, e) => {
       if (e.type !== "change") return;
       const k = el.dataset.k;
       C3[k] = el.checked;
+      if (k === "details" && el.checked) {
+        C3.pts = true;
+        $("#v-3d [data-k='pts']").checked = true;
+      }
+      if (k === "pts" || k === "details") return actualiserPoints();
       if (!V3) return;
       if (k === "sut") V3.sutures(el.checked);
-      else if (k === "pts") {
-        $(".c3-commandes [data-act='c3-noms']").hidden = !el.checked;
-        V3.points(el.checked ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : []);
-      }
       else if (k === "axes") { V3.axes(el.checked ? AXES_LEG.map((a) => a[0]) : []); $("#c3-panneau").innerHTML = panneau3d(null, null); majAnimUI(); }
       else if (k === "face") V3.face(el.checked);
     },

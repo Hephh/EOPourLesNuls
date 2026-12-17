@@ -682,3 +682,7 @@
 .passer-jeu{margin:12px 0 20px}
 .passer-jeu .btn{min-height:44px;background:var(--accent-soft);color:var(--accent-ink);border:0}
 .passer-jeu svg{width:16px;height:16px}
+.reperes-atlas{display:grid;gap:10px;min-width:0}
+#repere-atlas{width:100%;min-height:44px;background:var(--surface);color:var(--text);font:inherit;border:1px solid var(--line);border-radius:10px;padding:0 10px}
+.reperes-atlas .c3-note{margin:0}
+.c3-lab.repere-libre::before{content:"";position:absolute;left:var(--point-x);top:var(--point-y);transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid #fff;background:#174bdb;box-shadow:0 1px 3px #10245288;border-radius:50%}

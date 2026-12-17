@@ -37,7 +37,7 @@ const NOMS_REP = {
 export const nomRepere = (k) => {
   const m = /^(.*?)-(d|g)$/.exec(k), n = NOMS_REP[m ? m[1] : k];
   if (!n) return k;
-  return m ? n[0] + (m[2] === "d" ? " droit" : " gauche") + (n[1] ? "e" : "") : n[0];
+  return m ? n[0] + (m[2] === "d" ? (n[1] ? " droite" : " droit") : " gauche") : n[0];
 };
 /* os qui porte le repère (il suit l'os pendant l'animation) */
 const PORTEUR = { lambda: "occipital", basion: "occipital", opisthion: "occipital", inion: "occipital", "ssb-haut": "occipital", selle: "sphenoide" };
@@ -508,14 +508,15 @@ export async function creerCrane(hote, opts = {}) {
     }
     for (const p of Object.values(pts)) {
       p.lab.hidden = !E.etiq;
-      p.m.scale.setScalar(E.balise ? 2.45 : 1);
-      if (E.balise && !p.halo) {
+      p.lab.classList.toggle("repere-libre", E.atlas);
+      p.m.scale.setScalar(E.balise ? 2.45 : E.atlas ? 1.65 : 1);
+      if ((E.balise || E.atlas) && !p.halo) {
         const anneau = new T.Mesh(geoPt, matHalo);
         anneau.scale.setScalar(1.34);
         p.m.add(anneau);
         p.halo = anneau;
       }
-      if (p.halo) p.halo.visible = E.balise;
+      if (p.halo) p.halo.visible = E.balise || E.atlas;
       p.m.material.color.copy(E.balise ? new T.Color(0xe50063) : couleurs.point);
     }
     placerPoints();
@@ -901,6 +902,10 @@ export async function creerCrane(hote, opts = {}) {
           if (lx < 2 || ly < 2 || lx + p.w > largeur - 2 || ly + p.h > hauteur - 2) continue;
           if (places.some(([a,b,w,h]) => lx < a+w+2 && lx+p.w+2 > a && ly < b+h+2 && ly+p.h+2 > b)) continue;
           p.lab.style.transform = `translate(${Math.round(lx)}px,${Math.round(ly)}px)`;
+          if (E.atlas) {
+            p.lab.style.setProperty("--point-x", Math.round(x - lx) + "px");
+            p.lab.style.setProperty("--point-y", Math.round(y - ly) + "px");
+          }
           places.push([lx, ly, p.w, p.h]);
           place = true; break;
         }
@@ -1016,7 +1021,7 @@ export async function creerCrane(hote, opts = {}) {
     ralenti(actif) { G.vitesse = actif ? .5 : 1; },
     etapeCourante() { return G.vu < 0 || !G.def ? -1 : texteEtape(G.vu)[0]; },
     preset(d = {}) {
-      E.balise = !!d.balise;
+      E.balise = !!d.balise; E.atlas = !!d.atlas;
       E.seul = d.seul || null; E.face = !!d.face; E.paires = d.sut || []; E.sutures = !!d.sutures; E.pts = d.pts || []; E.etiq = d.etiq !== false; E.axes = d.axes || []; E.sel = null;
       E.coupeForcee = d.coupe ?? null; E.gravCoul = !!d.coul; E.axeEp = d.axeEp || 1;   // coul : sutures de la légende en couleur sur la planche (vignettes de la fiche)
       effacerMarques(); montrerInfo("", "");
