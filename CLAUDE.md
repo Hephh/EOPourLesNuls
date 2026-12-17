@@ -358,6 +358,12 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `grill-me`, `handoff`…), `web-perf` (Cloudflare) ; ajoutées le 06/12/2026 : `anatomy` (figures isométriques SVG interactives, exemples sans leurs HTML et PDF générés)
   et `diagram-design` (schémas HTML/SVG ; style à caler sur les variables de style.css). Licence d'origine dans chaque dossier. Les règles de ce fichier priment sur elles
   (ton, vouvoiement, pas d'emoji, couleurs de style.css, pas de framework ni de build).
+- `.mcp.json` — serveurs MCP du projet (demande du 17/12/2026 : « te brancher au plus de mcp possible »), lus au début de chaque session Claude Code,
+  non publiés (fichier caché) : `context7` (documentation à jour de Three.js, Firebase, Capacitor, Playwright…), `pubmed` (articles PubMed, pour vérifier un
+  contenu médical), `playwright` (navigateur piloté : parcours, formulaires, captures) et `chrome-devtools` (performance, audit Lighthouse, réseau, console ;
+  statistiques d'usage et envoi des adresses à CrUX coupés). Versions épinglées ; chemins propres au conteneur cloud (`/opt/pw-browsers/chromium`).
+  Pas de serveur Firebase : il exigerait la clé du compte de service dans le conteneur. Connecteurs claude.ai (Google Drive…) : branchés par le propriétaire
+  sur claude.ai/customize/connectors, puis nouvelle session.
 - `.nojekyll` — ne pas supprimer (GitHub Pages sert les fichiers tels quels).
 
 ## Ajouter un outil
