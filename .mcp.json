@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "context7": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    },
+    "pubmed": {
+      "type": "http",
+      "url": "https://pubmed.mcp.claude.com/mcp"
+    },
+    "playwright": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.87", "--browser", "chromium", "--executable-path", "/opt/pw-browsers/chromium", "--headless", "--no-sandbox", "--isolated", "--output-dir", "/tmp/playwright-mcp"]
+    },
+    "chrome-devtools": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@1.16.0", "--headless", "--isolated", "--executablePath", "/opt/pw-browsers/chromium", "--chromeArg=--no-sandbox", "--usageStatistics=false", "--performanceCrux=false", "--no-page-id-routing"]
+    }
+  }
+}
