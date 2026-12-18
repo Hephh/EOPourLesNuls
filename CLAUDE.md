@@ -351,6 +351,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Réglages dans `cranien/vignettes.js` (`window.CRANIEN_VG` : `ax`, `occRE`, `bis`, `su` par technique ; ligne `gen` = tailles et légendes générées) ; images générées hors
   du site par un script Playwright (mode gravure, options `coul` = sutures en couleur et `axeEp` = épaisseur des axes de `preset`) : toute retouche d'une entrée demande de
   les régénérer. Sur téléphone, fiche resserrée (interrupteurs « Rappel » et « Lexique » sur la ligne du bouton « Crâne 3D »).
+  Barre du bas sur téléphone (18/12/2026 : « barre du bas trop moche ») : six colonnes égales, fond translucide flouté (opaque en mode économie), pastille `--accent-soft` derrière l'icône active.
   Mode lexique (`cranien-lexique`) : termes de `H.lexique` soulignés une fois par point clé,
   bulle `#cr-def` (feuille en bas sur téléphone).
 - `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par
