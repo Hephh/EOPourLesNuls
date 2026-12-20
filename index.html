@@ -333,7 +333,7 @@ try { for (const k of Object.keys(localStorage)) if (k.startsWith("plan:")) loca
 
 const COULEURS_ANNEES = ["#3b82f6", "#6366f1", "#14b8a6", "#f59e0b", "#ef6b5b", "#a855f7", "#64748b"];
 const couleurAnnee = (a) => COULEURS_ANNEES[Math.max(0, CAT.annees.indexOf(a)) % COULEURS_ANNEES.length];
-const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
+const pluriel = (n, mot, pluriels) => `${n} ${n > 1 ? pluriels || mot + "s" : mot}`; // pluriels : forme plurielle quand ajouter « s » ne suffit pas
 const lienRevision = (mode, outil) => "outils/revision.html?mode=" + mode + (outil ? "&outil=" + encodeURIComponent(outil) : "");
 const ICONE_REVOIR = svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>');
 const ICONE_ERREUR = svg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>');
@@ -2568,7 +2568,7 @@ async function vueAdmin() {
       <header class="adm-entete"><div><h1>${nomSection}</h1>
         <p>${C.BETA ? "<b>Version bêta</b>" : ""}<span>${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></p></div>
         <div class="adm-actions"><button type="button" id="adm-chercher" data-rac="chercher" aria-label="Rechercher" title="Rechercher">${ICONE.loupe}<span>Rechercher</span></button>
-        <button type="button" id="stats-maj" aria-label="Actualiser les données" title="Actualiser les données">${ICONE_REVOIR}<span>${heure ? "Mis à jour à "+heure : "Actualiser"}</span></button>
+        <button type="button" id="stats-maj" aria-label="${heure ? `Mis à jour à ${heure}, actualiser les données` : "Actualiser les données"}" title="Actualiser les données">${ICONE_REVOIR}<span>${heure ? "Mis à jour à "+heure : "Actualiser"}</span></button>
         <button type="button" id="adm-ajouter" aria-label="Actions" aria-expanded="false" aria-controls="adm-menu">${ICO.plus}<span>Actions</span></button></div>
       </header>
       <div id="adm-menu" hidden></div>
