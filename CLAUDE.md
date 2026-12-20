@@ -7,16 +7,44 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 
 ## Structure
 - `index.html` — l'appli, design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
-  ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
-  téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
+  ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, OsteoMatic (admin), Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
+  téléphone (OsteoMatic à la place de Recherche pour l'admin). Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours` (Mes cours, 13/12/2026 « range mieux » : « Reprendre » le dernier outil ouvert (localStorage `dernier-outil`, maîtrise `maitrise:<id>`),
   une section par année ouverte avec toutes ses matières en lignes (pastille, nombre d'outils, enseignant), années verrouillées, protégées ou vides
   en tuiles compactes ; `cartesAnnees`, `repriseCours`), `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC de P1 et de P2).
+  `#osteomatic` (voir « OsteoMatic » plus bas), `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC de P1 et de P2).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ onglet (`majBarreLaterale`, état gardé sur l'appareil) ;
   sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
   de outils.js, `ongletsDe` (demande du 09/12/2026 : « affiche plutôt les onglets que les thèmes » ; plus de liste des catégories ni de carte « Catégories »). Pages d'outils : `data-fil` et `data-retour` suivent la place
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
+- **OsteoMatic** (créé le 20/12/2026 ; demandes : « section avec toutes les techniques et anamnèse qui permet de diriger vers une technique sous forme de
+  question qu'on swipe gauche ou droite », « en bas voire remplacer recherche, disponible que à moi pour l'instant », « question simple comme douleur dans
+  parties du corps : tête, membres sup, inf, torse, puis d'autres qui suivent ») : vue `#osteomatic` de l'accueil chargée à la demande (`vueOsteomatic`
+  d'index.html → `osteomatic/app.js?v=1`, qui pose `osteomatic/style.css?v=1`). **Réservée à l'administrateur** (`jeSuisAdmin`, dernier état connu gardé sur
+  l'appareil : localStorage `osteomatic`, `majOsteomatic`) : onglet à la place de « Recherche » dans la barre du bas (la recherche reste dans la barre du haut),
+  entrée de la barre latérale et de Ctrl K, badge « Privé » ; un autre compte qui ouvre l'adresse revient à l'accueil. Pour l'ouvrir à tous : retirer ces
+  conditions et le badge, et écarter alors les techniques des années ou chapitres fermés (verrous, `cache` des chapitres T.O.G.).
+  Onglet Anamnèse : une question à la fois ; Oui / Non = carte à balayer (droite oui, gauche non, tampon et teinte pendant le geste) ou boutons, flèches du
+  clavier ; « Je ne sais pas » (suit le non ; les techniques du oui sont rappelées au résultat, « Réponse incertaine »), absent des contre-indications ;
+  « Question précédente » toujours visible (Retour arrière) ; questions à choix en tuiles (zones illustrées par une silhouette pictogramme, chiffres 1 à 9) ;
+  plus de 3 techniques d'installations différentes : question « Position possible pour le patient ? » (`aAffiner`, positions lues dans `pos` et dans
+  l'installation du patient) ; compteur et liste des techniques encore possibles ; réponses neutres (indigo et gris, jamais vert ou rouge). Résultat :
+  raisonnement, alertes (fracture à écarter, arrêt du viscéral), notes, « À vérifier », techniques avec lien direct vers la fiche (T.O.G.
+  `tog.html?annee=&ch=#t-<id>`, crânien `cranien.html#techniques/<n>`, estomac `estomac.html#t-<id>`), autres installations, réponses modifiables
+  (retour à cette question), fiches du cours citées. Onglet Techniques : les 94 techniques par zone (Tête, Membre supérieur, Tronc, Membre inférieur),
+  recherche sans accents. Benchmark retenu : retour arrière toujours visible et gratuit (Rewind de Tinder, la fonction la plus demandée à son lancement),
+  zone du corps au départ (reproche fait à WebMD quand elle avait disparu), « Je ne sais pas » (Ada, Akinator), contre-indications avant l'orientation.
+  Arbre : `osteomatic/arbre.js` (`NOEUDS` : questions Oui / Non `{ q, s, l, src, oui, non, nsp }` ou à choix `{ c, o, nsp }`, résultats `{ titre, x, t, al, n, v,
+  aussi, vide, src }` ; techniques `tog:<id>`, `cr:<numéro>`, `es:<id>` ; `COURS` = fiches citées ; `ESTOMAC` = les 7 techniques, texte repris
+  d'outils/estomac.html, à tenir à jour avec lui ; `ZONES`, `GROUPES`), rédigé d'après les fiches T.O.G. (action, pièges, installation), M.E. (motifs de
+  consultation, dysfonctions), crânien (théorie, remarques) et estomac (indications, contre-indications, tests, mobilité, moyens d'union) ; un lien qui
+  n'est pas écrit dans le cours est signalé « À vérifier » (épicondylite et épitrochléite, supériorité de la tête humérale), jamais présenté comme acquis ;
+  identifiants des nœuds jamais réutilisés (historique). Données : fichiers des modules chargés avec les mêmes `?v=` que leurs pages (`SOURCES` d'app.js :
+  à monter avec ceux de tog.html et cranien.html) et corrections T.O.G. gardées sur l'appareil (`techniquesLocales`, aucune lecture Firestore) ; une
+  technique ajoutée depuis la page T.O.G. apparaît dans la liste, pas dans l'arbre. État de l'onglet (réponses, onglet, recherche) : sessionStorage
+  `osteomatic`. Contrôle : `node --test tests/*.test.mjs` (`tests/osteomatic.test.mjs` : chaque nœud atteint et bien formé, chaque technique et fiche
+  connue, les 94 techniques atteignables) ; toute retouche d'un fichier de `osteomatic/` : monter son `?v=` (import d'index.html, `arbre.js` et la
+  feuille dans app.js).
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
   (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; hématologie : `H.questions()` de `cas.js` ; outils créés dans l'admin :
   `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon.

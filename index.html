@@ -31,6 +31,7 @@
   <a class="tab tab-ordi" href="#erreurs" data-vue="erreurs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></svg><span class="tab-label">Mes erreurs</span><span class="tab-compte discret" id="compte-erreurs" hidden></span></a>
   <a class="tab tab-tel" href="#cours" data-vue="cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6v14H4zM14 5h6v14h-6z"/></svg><span class="tab-label">Cours</span></a>
   <a class="tab tab-tel" href="#recherche" data-vue="recherche"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="tab-label">Recherche</span></a>
+  <a class="tab" href="#osteomatic" data-vue="osteomatic" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/></svg><span class="tab-label">OsteoMatic</span></a>
   <a class="tab" href="#favoris" data-vue="favoris"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-9.3-9.2C1.4 7.4 3.6 4 7 4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8C19.5 15.4 12 20 12 20z"/></svg><span class="tab-label">Favoris</span></a>
   <div class="arbre" id="arbre-cours"></div>
   <button class="tab tab-ordi tab-retour" type="button" id="tab-retour"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 0 1-12.3 7.6L3.5 20.5l1-4.4A8.5 8.5 0 1 1 20.5 12z"/><path d="M12 8.5v7M8.5 12h7"/></svg><span class="tab-label">Faire un retour</span></button>
@@ -1357,6 +1358,7 @@ function ouvrirPalette() {
       { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
+      ...(jeSuisAdmin ? [{ titre: "OsteoMatic", sous: "Page · anamnèse vers les techniques du cours", href: "#osteomatic", ico: svg('<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>') }] : []),
       { titre: "Réglages", sous: "Page · thème, taille du texte, QCM", href: "#reglages", ico: ICONES.reglages },
       { titre: "Profil", sous: "Page · compte et progression", href: "#profil", ico: ICONE.user },
       { titre: "À propos", sous: "Page · crédits, vos données", href: "#a-propos", ico: ICONES.info },
@@ -1643,6 +1645,36 @@ function vueRecherche() {
   champ.addEventListener("input", maj);
   maj();
   if (matchMedia("(pointer: fine)").matches) champ.focus();
+}
+
+/* ---------- OsteoMatic (osteomatic/app.js, chargé à la demande) ----------
+   Anamnèse à balayer qui oriente vers une technique du cours, et liste de toutes les techniques. Réservé à l'administrateur
+   pour l'instant (demande du 20/12/2026 : « disponible que à moi ») : onglet à la place de « Recherche » dans la barre du bas
+   (la recherche reste dans la barre du haut), dans la barre latérale sur ordinateur ; dernier état connu gardé sur l'appareil
+   (localStorage « osteomatic ») pour l'afficher sans attendre la vérification du compte. */
+let moduleOsteomatic = null, adminVerifie = false;
+const osteomaticConnu = () => { try { return localStorage.getItem("osteomatic") === "1"; } catch { return false; } };
+function majOsteomatic() {
+  const oui = adminVerifie ? jeSuisAdmin : osteomaticConnu();
+  $('.tab[data-vue="osteomatic"]').hidden = !oui;
+  $('.tab[data-vue="recherche"]').hidden = oui;
+  if (!adminVerifie) return;
+  try { if (oui) localStorage.setItem("osteomatic", "1"); else localStorage.removeItem("osteomatic"); } catch { /* stockage refusé */ }
+}
+function vueOsteomatic() {
+  if (!(adminVerifie ? jeSuisAdmin : osteomaticConnu())) {
+    if (adminVerifie) location.replace("#accueil");
+    else vue.innerHTML = ""; // droits pas encore vérifiés : la page est redessinée dès la réponse
+    return;
+  }
+  const r = rendu;
+  if (!vue.querySelector(".om")) vue.innerHTML = `<div class="page"><div class="page-corps"><p class="sub">Chargement d'OsteoMatic…</p></div></div>`;
+  (moduleOsteomatic ||= import("./osteomatic/app.js?v=1")).then((m) => {
+    if (r === rendu) m.afficher(vue, { C, arret: (f) => { arretVue = f; } });
+  }, () => {
+    moduleOsteomatic = null;
+    if (r === rendu) vue.innerHTML = `<div class="page"><div class="page-corps">${vide(ICONE.loupe, "OsteoMatic indisponible", "Une connexion est nécessaire au premier chargement.")}</div></div>`;
+  });
 }
 
 /* ---------- Favoris ---------- */
@@ -4426,9 +4458,9 @@ async function enregistrerBrouillon() {
 }
 
 /* ---------- Navigation ---------- */
-const VUES = { accueil: vueAccueil, cours: vueCours, revoir: vueRevoir, erreurs: vueErreurs, recherche: vueRecherche, favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
-const LARGEUR_VUE = { profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
-const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
+const VUES = { accueil: vueAccueil, cours: vueCours, revoir: vueRevoir, erreurs: vueErreurs, recherche: vueRecherche, favoris: vueFavoris, osteomatic: vueOsteomatic, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
+const LARGEUR_VUE = { profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne", osteomatic: "moyenne" };
+const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", osteomatic: "OsteoMatic", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
  *  (pas quand la même page est redessinée, par ex. à l'arrivée du catalogue : elle clignoterait). */
@@ -4530,7 +4562,9 @@ marquerPremium();
 C.surChangement(async (u) => {
   majOngletProfil(u);
   jeSuisAdmin = await C.estAdmin();
+  adminVerifie = !!u;
   marquerPremium();
+  majOsteomatic();
   route();
   $('.tab[data-vue="admin"]').hidden = !jeSuisAdmin;
   if (u && !jeSuisAdmin && !C.observation()) proposerCalendrier();
@@ -4572,6 +4606,7 @@ async function choisirCalendrier(liste, premiere) {
 new MutationObserver(() => C.hydraterMedias(document.body)).observe(document.body, { childList: true, subtree: true });
 appliquerCatalogue(C.catalogueLocal());
 majOngletProfil(null);
+majOsteomatic();
 route();
 C.chargerCatalogue().then((c) => { appliquerCatalogue(c); if (location.hash !== "#admin") route(); });
 
