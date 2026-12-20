@@ -555,7 +555,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   sa progression locale à la synchro suivante (`synchroniser()`, règle `profilValide`). La règle `match /users/{uid}` est indispensable (synchro, scores,
   détection de l'admin) : elle avait disparu par erreur avec la messagerie, ne jamais la retirer.
 - Admin = UID listé dans `estAdmin()` de `firestore.rules`. L'onglet Admin s'affiche quand les règles
-  autorisent la lecture de tous les profils. Il a quatre sections (refonte du 06/12/2026) : Aperçu, Contenus, Personnes et Site (détail plus bas).
+  autorisent la lecture de tous les profils. Il a cinq sections (refonte du 06/12/2026, Retours ajoutés le 16/12) : Aperçu, Contenus, Personnes, Retours et Site (détail plus bas).
 - Admin ▸ Comptes (accès au site et mots de passe) :
   - `comptes/{uid}` = `{ email, nom, statut: actif | suspendu, type: permanent | temporaire, expire (date ou null), note (≤ 120),
     contenus? (accès directs aux contenus restreints), creePar, creeLe, majLe }` : écrit par l'admin seul, lu par le membre concerné. Un compte temporaire perd l'accès à la fin
@@ -651,13 +651,26 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
     photo importée (champ `image`) et pseudo toujours lus dans le profil public (`C.profils`, mis en cache), le commentaire ne garde que nom, photo Google et avatar du moment.
   - Pas de messagerie privée (retirée à la demande du propriétaire).
 - Admin (refonte du 06/12/2026 : « réorganise le panel admin entièrement pour optimiser à fond fonctionnellement et esthétiquement ») :
-  barre de quatre sections `.adm-nav` (`SECTIONS_ADMIN`, section gardée dans localStorage `admin-onglet`, pastille rouge = inscriptions en attente) :
+  barre de cinq sections `.adm-nav` (`SECTIONS_ADMIN`, section gardée dans localStorage `admin-onglet`, pastille = inscriptions en attente, retours nouveaux) :
   **Aperçu** (`sectionApercu` : « À traiter » = inscriptions en attente, accès temporaires qui finissent dans la semaine, accès expirés,
-  maintenance active, chacun mène au bon filtre ; raccourcis ; chiffres d'activité en une bande ; graphiques, outils les plus joués, séries),
+  maintenance active, retours, chacun mène au bon filtre ; chiffres d'activité en une bande ; graphique, outils les plus joués ; présence (fondu quand
+  la liste déborde) ; « Inscriptions récentes » (5 dernières, à la place des séries : mode sobre ; « Toutes » = Personnes triées par inscription)),
   **Contenus** (`sectionContenus` : calendrier, années, matières ; outils en lignes dépliables `ligneOutilAdm` / `brancherOutil`, une seule
   ouverte (`outilDeplie`), recherche et filtres par année, hors accueil, cachés ; corbeille des outils ; « Titre et emoji » = `formOutil`),
-  **Personnes** (`sectionPersonnes` : comptes et membres réunis par `personnesDe`, recherche, filtres par accès : en attente, temporaires,
-  expirés, suspendus, corbeille ; tri ; `fichePersonne` = statistiques + accès + Historique, Observer, réinitialisation, suppression),
+  **Personnes** (`sectionPersonnes` : comptes et membres réunis par `personnesDe`, recherche (nom, e-mail, note), filtres par accès : en attente,
+  temporaires, expirés, suspendus, corbeille (listes déroulantes sur téléphone) ; tri en liste déroulante (`TRIS_PERSONNES` : dernière visite,
+  inscription, nom, réussite, parties sur 7 jours ; colonne « 7 jours » à la place de « Série ») ; badges d'accès sur une ligne (`dateBadge` : année
+  omise à moins de 300 jours) ; « Exporter » = CSV de la liste affichée (`exporterPersonnes` : « ; », BOM, cellules commençant par = + - @ neutralisées) ;
+  **sélection et actions groupées** (20/12/2026, « améliore le panel admin ») : case par ligne (`.adm-pers-l` = `label.adm-sel` + ligne ; pas de case pour
+  l'admin ni la corbeille), Maj + clic = plage, « Tout sélectionner » (état intermédiaire), Échap ; sélection `selPersonnes` gardée d'un filtre à l'autre,
+  vidée au changement de section et après une action ; barre `.adm-lot` collée en bas (au-dessus de la barre du bas sur téléphone, où « Actions » ouvre une
+  feuille) : accès permanent, temporaire (date), suspendre ou réactiver (date de fin gardée), Premium ou le retirer, Notifier (`formAnnonce` avec les uids :
+  « Personnes » ouvert, cases cochées), Exporter ; `confirmerLot` = noms, avancement, écritures une à une (`C.majAcces`, `C.definirPremium`) puis
+  `rafraichirAdmin()` ; filtre « En attente » : bandeau « Tout valider ». `fichePersonne` (`.fiche-perso`) = en-tête, raccourcis Notifier, Historique,
+  Observer, Mot de passe, puis Accès, Activité (jours actifs sur 30 jours, parties sur 14 jours, meilleurs scores), Supprimer ; Enregistrer collé en bas ;
+  focus sur le titre ; panneau à droite dès 941 px (`dialog.modal:has(> .modal-corps > .fiche-perso)` dans admin.css)),
+  **Recherche** (`paletteAdmin`, « / » ou Ctrl K dans l'administration, champ en tête du rail, loupe de l'en-tête sur téléphone) : actions, réglages du site,
+  sections, filtres, personnes (fiche), outils (dépliés dans Contenus), à partir des données déjà chargées ; touches 1 à 5 = sections (aide « ? »),
   **Site** (`sectionSite` : inscription libre ou sur invitation, maintenance, alerte e-mail, version bêta, historique des mises en ligne,
   sauvegarde JSON, mon mot de passe). Comptes et membres : `donneesAdmin()` (C.comptesAdmin, relu au plus une fois par minute) ;
   après toute écriture sur un compte : `rafraichirAdmin()` (le cache est vidé, la position de la page est gardée). Éditeur `#edit-<id>` pour les outils créés ici (import de QCM collés

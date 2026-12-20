@@ -1388,7 +1388,13 @@ function ouvrirPalette() {
   });
 }
 document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); ouvrirPaletteAvecLexique(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if ($(".adm", vue)) paletteAdmin(); else ouvrirPaletteAvecLexique(); }
+});
+/* Administration : « / » ouvre la recherche, 1 à 5 changent de section (hors champ, fenêtre ouverte, Ctrl, Cmd, Alt). */
+document.addEventListener("keydown", (ev) => {
+  if (!$(".adm", vue) || ev.ctrlKey || ev.metaKey || ev.altKey || ev.target.closest?.("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+  if (ev.key === "/") { ev.preventDefault(); paletteAdmin(); }
+  else if (/^[1-5]$/.test(ev.key) && SECTIONS_ADMIN[+ev.key - 1]) { ev.preventDefault(); allerAdmin(SECTIONS_ADMIN[+ev.key - 1][0]); }
 });
 /* Navigation au clavier : « g » puis une lettre ouvre une page, « ? » liste les raccourcis. Inactif dans un champ, une fenêtre ouverte ou avec Ctrl, Cmd, Alt. */
 const RACCOURCIS_PAGES = [["a", "accueil", "Aujourd'hui (calendrier)"], ["c", "cours", "Mes cours"], ["r", "revoir", "À revoir"], ["e", "erreurs", "Mes erreurs"], ["f", "favoris", "Favoris"], ["p", "profil", "Profil"], ["s", "reglages", "Réglages"]];
@@ -1399,9 +1405,11 @@ function aideClavier() {
     <ul class="aide-clavier">
       ${l("<kbd>Ctrl</kbd> <kbd>K</kbd>", "Recherche rapide")}
       ${RACCOURCIS_PAGES.map(([k, , nom]) => l(`<kbd>G</kbd> puis <kbd>${k.toUpperCase()}</kbd>`, nom)).join("")}
-      ${l("<kbd>/</kbd>", "Chercher dans le calendrier")}
+      ${$(".adm", vue) ? `${l("<kbd>/</kbd>", "Rechercher dans l'administration")}
+      ${l("<kbd>1</kbd> à <kbd>5</kbd>", "Aperçu, Contenus, Personnes, Retours, Site")}
+      ${l("<kbd>Maj</kbd> + clic", "Sélectionner une plage de personnes")}` : `${l("<kbd>/</kbd>", "Chercher dans le calendrier")}
       ${l("<kbd>←</kbd> <kbd>→</kbd>", "Période précédente ou suivante")}
-      ${l("<kbd>T</kbd>", "Revenir à aujourd'hui")}
+      ${l("<kbd>T</kbd>", "Revenir à aujourd'hui")}`}
       ${l("<kbd>?</kbd>", "Afficher cette aide")}
       ${l("<kbd>Échap</kbd>", "Fermer une fenêtre")}
     </ul>
@@ -2376,6 +2384,8 @@ function depuis(t) {
   return j < 30 ? `il y a ${j} j` : new Date(t).toLocaleDateString("fr-FR");
 }
 
+/** « Inscription il y a 3 j », ou la date au-delà d'un mois. */
+const quandInscrit = (t) => { const s = depuis(t); return /^(il y a|à l)/.test(s) ? "Inscription " + s : "Inscription le " + dateBadge(t); };
 const activiteDe = (m) => (m && m.activite && typeof m.activite === "object" && !Array.isArray(m.activite) ? m.activite : {});
 const reussiteDe = (m) => {
   const sc = Object.values(m.scores || {}).filter((s) => s && s.total > 0);
@@ -2411,6 +2421,7 @@ let anneeAdmin = null;
 let admHaut = false; // changement de section : page remise en haut
 let cacheAdmin = null; // { t, d } : comptes et membres, relus au plus une fois par minute
 let triPersonnes = "recents", cherchePersonnes = "", filtrePersonnes = "tous";
+let selPersonnes = new Set(), dernierCoche = -1; // Personnes : sélection (actions groupées), gardée d'un filtre à l'autre
 let outilDeplie = "", chercheOutils = "", filtreOutils = "";
 const ICO_EXTERNE = svg('<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>');
 const ICO_COCHE = svg('<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>');
@@ -2424,6 +2435,7 @@ async function donneesAdmin(force) {
 /** Après une écriture (accès, création, suppression) : comptes relus, section redessinée. */
 function rafraichirAdmin() { cacheAdmin = null; if (location.hash === "#admin") vueAdmin(); }
 async function allerAdmin(section, filtre) {
+  if (section !== ongletAdmin) selPersonnes.clear();
   ongletAdmin = section;
   try { localStorage.setItem("admin-onglet", section); } catch {}
   if (filtre) { filtrePersonnes = filtre; cherchePersonnes = ""; }
@@ -2440,6 +2452,82 @@ function personnesDe(d) {
   });
 }
 
+/* Admin ▸ Rechercher (« / » ou Ctrl K dans l'administration, demande du 20/12/2026 « améliore le panel admin ») : actions, réglages du site,
+   sections, filtres, personnes et outils, à partir des données déjà chargées (aucune lecture de plus dans Firestore). Résultats groupés,
+   flèches et Entrée ; une personne ouvre sa fiche, un outil s'ouvre déplié dans Contenus. */
+function paletteAdmin() {
+  const d = cacheAdmin?.d || null, lignes = d ? personnesDe(d) : [], E = [];
+  const ajout = (groupe, titre, sous, ico, faire, mots = "") => E.push({ groupe, titre, sous, ico, faire, mots });
+  const nouvelOutil = () => { const a = anneeDe(anneeAdmin) || CAT.annees[0]; if (a) formNouvelOutil(a.id, null); else toast("Créer d'abord une année (Contenus)"); };
+  ajout("Actions", "Créer un compte", "Identifiants à transmettre", ICONE.user, creerCompteModal, "nouveau membre inscrire");
+  ajout("Actions", "Créer un outil", "QCM, fiche ou schéma", ICO.plus, nouvelOutil, "nouveau qcm fiche");
+  ajout("Actions", "Publier une annonce", "Notification, pop-up, bandeau", ICONES.megaphone, () => formAnnonce(), "notification message envoyer");
+  if (d) ajout("Actions", "Exporter les personnes", "Fichier CSV", ICO.telecharger, () => exporterPersonnes(lignes.filter((l) => !aLaCorbeille(l)), d.mode), "csv excel liste");
+  ajout("Site", "Historique des annonces", "Envois et suppression", ICONES.liste, historiqueAnnonces, "notifications");
+  ajout("Site", "Maintenance", C.etatMaintenance() ? "Active" : "Désactivée", ICONE_MAINT, formMaintenance);
+  ajout("Site", "Alerte e-mail", "À chaque nouvelle inscription", ICONES.mail, () => formAlerte(d?.mode || ""), "web3forms");
+  ajout("Site", "Journal des modifications", "Nouveautés et corrections", ICONES.liste, journalModifs, "logs version");
+  ajout("Site", "Publier la version bêta", "Dernier envoi, mise en ligne", ICO.envoyer, () => actionAdmin("beta", ""), "beta");
+  ajout("Site", "Historique des mises en ligne", "Revenir à une version précédente", ICO_HEURE, () => actionAdmin("versions", ""), "versions restaurer");
+  ajout("Site", "Télécharger l'organisation", "Sauvegarde .json", ICO.telecharger, () => actionAdmin("sauver", ""), "sauvegarde backup");
+  ajout("Site", "Calendrier", "Modifier sur l'accueil", ICONES.calendrier, () => { location.hash = "#accueil"; }, "emploi du temps cours");
+  const clavier = matchMedia("(pointer: fine)").matches;
+  SECTIONS_ADMIN.forEach(([k, nom, ico], i) => ajout("Sections", nom, clavier ? `Touche ${i + 1}` : "Section", ico, () => allerAdmin(k)));
+  if (d) {
+    const etat = (l) => (aLaCorbeille(l) ? "corbeille" : etatAcces(l, d.mode)[0]);
+    const n = { premium: lignes.filter((l) => etat(l) !== "corbeille" && l.compte?.premium === true).length, echeance: lignes.filter((l) => etat(l) === "temporaire" && l.compte.expire - Date.now() < 7 * 864e5).length };
+    for (const [f, nom] of FILTRES_PERSONNES.slice(1)) {
+      const k = n[f] ?? lignes.filter((l) => etat(l) === f).length;
+      if (k) ajout("Filtres", `Personnes : ${nom.toLowerCase()}`, pluriel(k, "personne"), ICONE.user, () => allerAdmin("personnes", f));
+    }
+    for (const l of lignes) E.push({ groupe: "Personnes", titre: l.nom, sous: [l.email, etatAcces(l, d.mode)[1]].filter(Boolean).join(" · "), mots: l.compte?.note || "",
+      ico: `<span class="av-s">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>`, faire: () => fichePersonne(l, d.mode) });
+  }
+  for (const o of OUTILS.filter((x) => !place(x).supprime)) E.push({ groupe: "Outils", titre: o.titre, sous: [o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), ico: esc(o.emoji || "📝"), mots: o.id,
+    faire: async () => {
+      outilDeplie = o.id; chercheOutils = ""; filtreOutils = "";
+      await allerAdmin("contenus");
+      const b = $(`[data-deplier="${CSS.escape(o.id)}"]`);
+      b?.scrollIntoView({ block: "center" });
+      b?.focus({ preventScroll: true });
+    } });
+  const ORDRE = ["Actions", "Personnes", "Outils", "Filtres", "Sections", "Site"], MAX = { Personnes: 8, Outils: 6 };
+  ouvrirModal(`<div class="palette">
+      <label class="palette-champ">${ICONE.loupe}<input id="apal-q" type="search" placeholder="Personne, outil, action…" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="apal-liste" aria-autocomplete="list" aria-label="Rechercher dans l'administration"><kbd>Échap</kbd></label>
+      <div class="palette-liste" id="apal-liste" role="listbox" aria-label="Résultats"></div>
+      <div class="palette-pied" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> choisir</span><span><kbd>Entrée</kbd> ouvrir</span><span><kbd>Échap</kbd> fermer</span></div>
+    </div>`, (m) => {
+    m.classList.add("modal-palette", "adm-pal");
+    const champ = $("#apal-q", m), liste = $("#apal-liste", m);
+    let sel = 0, vus = [];
+    const choisir = (e) => { fermerModal(); e.faire(); };
+    const dessiner = () => {
+      const q = sansAccents(champ.value.trim()), mots = q.split(/\s+/).filter(Boolean);
+      const rang = (e) => { const t = sansAccents(e.titre); return t.startsWith(q) ? 0 : t.split(/[\s'’-]+/).some((w) => w.startsWith(mots[0])) ? 1 : 2; };
+      const trouves = !mots.length ? E.filter((e) => e.groupe === "Actions" || e.groupe === "Sections")
+        : E.filter((e) => mots.every((w) => sansAccents(`${e.titre} ${e.sous} ${e.mots}`).includes(w))).map((e) => ({ e, r: rang(e) })).sort((x, y) => x.r - y.r).map((x) => x.e);
+      const groupes = ORDRE.map((g) => [g, trouves.filter((e) => e.groupe === g).slice(0, MAX[g] || 12)]).filter(([, l]) => l.length);
+      if (mots.length) groupes.sort((x, y) => rang(x[1][0]) - rang(y[1][0])); // le groupe du meilleur résultat d'abord (tri stable)
+      vus = groupes.flatMap(([, l]) => l);
+      sel = Math.min(sel, Math.max(0, vus.length - 1));
+      let i = 0;
+      liste.innerHTML = vus.length ? groupes.map(([g, l]) => `<div role="group" aria-labelledby="apal-g-${g}"><div class="palette-groupe" id="apal-g-${g}">${g}</div>${l.map((e) => { const k = i++; return `<button type="button" class="palette-item${k === sel ? " sel" : ""}" role="option" id="apal-o${k}" aria-selected="${k === sel}" data-i="${k}" tabindex="-1">
+        <span class="palette-ico" aria-hidden="true">${e.ico}</span><span class="palette-txt"><b>${esc(e.titre)}</b><small>${esc(e.sous)}</small></span></button>`; }).join("")}</div>`).join("")
+        : `<p class="vide-mini">Aucun résultat.</p>`;
+      champ.setAttribute("aria-activedescendant", vus.length ? "apal-o" + sel : "");
+      liste.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => choisir(vus[+b.dataset.i])));
+      liste.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
+    };
+    champ.oninput = () => { sel = 0; dessiner(); };
+    champ.onkeydown = (ev) => {
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { sel = (sel + (ev.key === "ArrowDown" ? 1 : -1) + vus.length) % Math.max(1, vus.length); dessiner(); ev.preventDefault(); }
+      else if (ev.key === "Enter" && vus[sel]) { ev.preventDefault(); choisir(vus[sel]); }
+    };
+    dessiner();
+    champ.focus();
+  });
+}
+
 async function vueAdmin() {
   const r = rendu, deja = !!$(".adm", vue), y = scrollY;
   if (!deja) vue.innerHTML = `<h1 class="titre-vue">Administration</h1><p class="vide-mini">Chargement…</p>`;
@@ -2450,7 +2538,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=3";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=4";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -2465,6 +2553,7 @@ async function vueAdmin() {
   vue.innerHTML = `<div class="adm" data-page="${ongletAdmin}">
     <aside class="adm-rail" aria-label="Administration">
       <div class="adm-identite"><img src="icones/eop.svg" width="36" height="36" alt="EOP"><strong>Administration</strong></div>
+      <button type="button" class="adm-cherche" data-rac="chercher" aria-keyshortcuts="/ Control+K">${ICONE.loupe}<span>Rechercher</span><kbd aria-hidden="true">/</kbd></button>
       <nav class="adm-nav" aria-label="Sections de l'administration">${SECTIONS_ADMIN.map(([k, nom, ico]) => `<button type="button" data-section="${k}"${ongletAdmin === k ? ' aria-current="page"' : ""}>${ico}<span>${nom}</span>${k === "personnes" && attente ? `<b class="adm-nav-n" aria-label="${pluriel(attente, "inscription")} en attente">${attente}</b>` : ""}${k === "retours" && nbRetours.n ? `<b class="adm-nav-n"><span class="sr-only">, </span>${nbRetours.n}<span class="sr-only"> ${nbRetours.n > 1 ? "nouveaux" : "nouveau"}</span></b>` : ""}</button>`).join("")}</nav>
       <div class="adm-liens"><h2>Raccourcis</h2>
         <button type="button" data-rac="creer">${ICONE.user}Créer un compte</button>
@@ -2478,7 +2567,8 @@ async function vueAdmin() {
       <div class="adm-mobile">${retour}<strong><img src="icones/eop.svg" width="26" height="26" alt="EOP">Administration</strong></div>
       <header class="adm-entete"><div><h1>${nomSection}</h1>
         <p>${C.BETA ? "<b>Version bêta</b>" : ""}<span>${new Date().toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></p></div>
-        <div class="adm-actions"><button type="button" id="stats-maj" aria-label="Actualiser les données" title="Actualiser les données">${ICONE_REVOIR}<span>${heure ? "Mis à jour à "+heure : "Actualiser"}</span></button>
+        <div class="adm-actions"><button type="button" id="adm-chercher" data-rac="chercher" aria-label="Rechercher" title="Rechercher">${ICONE.loupe}<span>Rechercher</span></button>
+        <button type="button" id="stats-maj" aria-label="Actualiser les données" title="Actualiser les données">${ICONE_REVOIR}<span>${heure ? "Mis à jour à "+heure : "Actualiser"}</span></button>
         <button type="button" id="adm-ajouter" aria-label="Actions" aria-expanded="false" aria-controls="adm-menu">${ICO.plus}<span>Actions</span></button></div>
       </header>
       <div id="adm-menu" hidden></div>
@@ -2491,6 +2581,7 @@ async function vueAdmin() {
   $(".adm", vue).onkeydown = e => { if (e.key === "Escape" && !menu.hidden) { bascule(false); ajouter.focus(); } };
   vue.querySelectorAll("[data-rac]").forEach(x => x.onclick = () => {
     if (!menu.hidden) { bascule(false); ajouter.focus(); }
+    if (x.dataset.rac === "chercher") return paletteAdmin();
     if (x.dataset.rac === "creer") return creerCompteModal();
     if (x.dataset.rac === "annonce") return formAnnonce();
     if (x.dataset.rac === "beta") return ouvrirBeta();
@@ -2642,7 +2733,7 @@ function sectionApercu(z, d, lignes) {
     o.n++; o.b += s.best || 0; o.t += s.total;
   }
   const top = Object.entries(parOutil).sort((x, y) => y[1].n - x[1].n).slice(0, 6);
-  const series = lignes.map((l) => ({ l, s: C.serieJours(activiteDe(l.membre)) })).filter((x) => x.s > 0).sort((x, y) => y.s - x.s).slice(0, 5);
+  const recents = lignes.filter((l) => !l.admin && !aLaCorbeille(l) && enMs(l.membre.creeLe)).sort((x, y) => enMs(y.membre.creeLe) - enMs(x.membre.creeLe)).slice(0, 5);
   const titreOutil = (id) => OUTILS.find((o) => o.id === id) || { titre: id, emoji: "📝" };
   // À traiter : ce qui attend une décision de l'admin
   const attente = lignes.filter((l) => etat(l) === "attente");
@@ -2692,20 +2783,31 @@ function sectionApercu(z, d, lignes) {
         <p class="adm-detail">${enLigne} sur les 5 dernières minutes, ${vus24} en 24 h</p>
         <div class="groupe" id="adm-enligne"><p class="adm-detail">Chargement…</p></div>
       </section>
-      <section class="adm-panneau adm-series"><h2>Séries en cours</h2><div class="groupe">${series.length ? series.map(({ l, s }) => `<button class="ligne" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
-        <span class="ligne-txt"><b>${esc(l.nom)}</b></span><span class="adm-jours">${pluriel(s,"jour")}</span>${CHEVRON}</button>`).join("") : `<p class="adm-detail">Aucune série en cours.</p>`}</div></section>
+      <section class="adm-panneau adm-inscrits">
+        <div class="adm-panneau-titre"><h2>Inscriptions récentes</h2><button class="lien" type="button" id="adm-inscrits">Toutes</button></div>
+        <div class="groupe">${recents.length ? recents.map((l) => { const [cl, lib] = etatAcces(l, d.mode); return `<button class="ligne" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
+          <span class="ligne-txt"><b>${esc(l.nom)}</b><small>${esc(quandInscrit(enMs(l.membre.creeLe)))}</small></span><span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`; }).join("") : `<p class="adm-detail">Aucune inscription pour l'instant.</p>`}</div>
+      </section>
       </div>
     </div>`;
   graphiqueAdmin($(".adm-activite", z), jours, parJour, actifsParJour);
   $("#adm-tous", z).onclick = () => allerAdmin("personnes", "tous");
+  $("#adm-inscrits", z).onclick = () => { triPersonnes = "inscription"; allerAdmin("personnes", "tous"); };
   z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : x.dataset.tache === "retours" ? (filtreRetours = "atraiter", allerAdmin("retours")) : allerAdmin("personnes", x.dataset.tache))));
   remplirEnLigne(z, lignes, d.mode);
   z.querySelectorAll("[data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
 }
 
-/* ---------- Admin ▸ Personnes : comptes et membres réunis (recherche, filtres par accès, tri, fiche) ---------- */
+/* ---------- Admin ▸ Personnes : comptes et membres réunis (recherche, filtres par accès, tri, sélection, fiche) ----------
+   Sélection (cases à cocher, Maj + clic pour une plage, Échap pour tout désélectionner), gardée d'un filtre à l'autre : barre
+   d'actions groupées en bas de la liste (accès permanent ou temporaire, suspension, Premium, notification, export CSV), confirmation
+   avec les noms, écritures une à une (C.majAcces, C.definirPremium) puis rafraichirAdmin(). Admin et corbeille : pas de case. */
 const FILTRES_PERSONNES = [["tous", "Tous"], ["premium", "Premium"], ["attente", "En attente"], ["temporaire", "Temporaires"], ["echeance", "Sous 7 jours"], ["expire", "Expirés"], ["suspendu", "Suspendus"], ["corbeille", "Corbeille"]];
-const TRIS_PERSONNES = [["recents", "Récents"], ["nom", "Nom"], ["reussite", "Réussite"], ["serie", "Série"]];
+const TRIS_PERSONNES = [["recents", "Dernière visite"], ["inscription", "Inscription"], ["nom", "Nom"], ["reussite", "Réussite"], ["activite", "Parties sur 7 jours"]];
+const ICO_COURONNE = svg('<path d="M4 8.5 8 12l4-6 4 6 4-3.5L18.5 18h-13z"/><path d="M6 21h12"/>');
+const ICO_PAUSE = svg('<circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/>');
+/** Parties jouées sur les jours donnés (clés AAAA-MM-JJ). */
+const partiesSur = (m, cles) => { const a = activiteDe(m); return cles.reduce((s, k) => s + (Number(a[k]) || 0), 0); };
 function sectionPersonnes(z, d, lignes) {
   const cle = (l) => (aLaCorbeille(l) ? "corbeille" : etatAcces(l, d.mode)[0]);
   // « Premium » s'ajoute aux états d'accès : membres Premium hors corbeille
@@ -2717,51 +2819,183 @@ function sectionPersonnes(z, d, lignes) {
   };
   const nb = (f) => lignes.filter((l) => garde(l, f)).length;
   if (filtrePersonnes !== "tous" && !nb(filtrePersonnes)) filtrePersonnes = "tous";
+  if (!TRIS_PERSONNES.some(([v]) => v === triPersonnes)) triPersonnes = "recents";
+  const cles7 = joursRecents(7).map((j) => C.jourCle(j));
+  const act = new Map(lignes.map((l) => [l.uid, partiesSur(l.membre, cles7)]));
+  const modifiable = (l) => !l.admin && !aLaCorbeille(l);
+  for (const uid of [...selPersonnes]) { const l = lignes.find((x) => x.uid === uid); if (!l || !modifiable(l)) selPersonnes.delete(uid); }
+  const filtresVus = FILTRES_PERSONNES.filter(([f]) => f === "tous" || nb(f));
+  const attente = filtrePersonnes === "attente" ? lignes.filter((l) => garde(l, "attente")) : [];
   z.innerHTML = `
     <div class="adm-barre">
-      <input class="champ" id="pers-cherche" type="search" placeholder="Chercher un nom ou un e-mail" aria-label="Chercher une personne" autocomplete="off">
+      <input class="champ" id="pers-cherche" type="search" placeholder="Chercher un nom, un e-mail, une note" aria-label="Chercher une personne" autocomplete="off">
+      <button class="btn adm-exporter" type="button" id="pers-export" aria-label="Exporter la liste affichée (CSV)" title="Exporter la liste affichée (CSV)">${ICO.telecharger}<span>Exporter</span></button>
       <button class="btn btn-primary" type="button" id="pers-creer">${ICO.plus}<span>Créer un compte</span></button>
     </div>
     <div class="adm-filtres">
-      <div class="adm-puces-f" role="group" aria-label="Filtrer par accès">${FILTRES_PERSONNES.filter(([f]) => f === "tous" || nb(f)).map(([f, nom]) => `<button class="puce" type="button" data-filtre="${f}" aria-pressed="${filtrePersonnes === f}">${nom}<b>${nb(f)}</b></button>`).join("")}</div>
-      <div class="segmente adm-tri" role="group" aria-label="Trier par">${TRIS_PERSONNES.map(([v, l]) => `<button type="button" data-tri="${v}" aria-pressed="${triPersonnes === v}">${l}</button>`).join("")}</div>
+      <div class="adm-puces-f" role="group" aria-label="Filtrer par accès">${filtresVus.map(([f, nom]) => `<button class="puce" type="button" data-filtre="${f}" aria-pressed="${filtrePersonnes === f}">${nom}<b>${nb(f)}</b></button>`).join("")}</div>
+      <label class="adm-choix-f adm-choix-acces"><span>Accès</span><select class="champ" id="pers-filtre">${filtresVus.map(([f, nom]) => `<option value="${f}"${filtrePersonnes === f ? " selected" : ""}>${nom} (${nb(f)})</option>`).join("")}</select></label>
+      <label class="adm-choix-f adm-choix-tri"><span>Trier par</span><select class="champ" id="pers-tri">${TRIS_PERSONNES.map(([v, t]) => `<option value="${v}"${triPersonnes === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
     </div>
-    <div class="adm-nb" role="status" id="pers-nb"></div>
-    <div class="adm-colonnes" aria-hidden="true"><span>Personne</span><span class="adm-mail-titre">E-mail</span><span>Dernière visite</span><span>Réussite</span><span>Série</span><span>Accès</span></div>
-    <div class="groupe" id="pers-liste"></div>`;
+    ${attente.length ? `<div class="adm-bandeau"><span>${pluriel(attente.length, "inscription")} en attente</span><button class="btn btn-primary" type="button" id="pers-valider">${ICO_COCHE}<span>Tout valider</span></button></div>` : ""}
+    <div class="adm-nb"><label class="adm-tout"><input type="checkbox" id="pers-tout"><span>Tout sélectionner</span></label><span id="pers-nb" role="status"></span></div>
+    <div class="adm-colonnes" aria-hidden="true"><span>Personne</span><span class="adm-mail-titre">E-mail</span><span>Dernière visite</span><span>Réussite</span><span>7 jours</span><span>Accès</span></div>
+    <div class="groupe adm-pers-liste" id="pers-liste"></div>
+    <div class="adm-lot" id="pers-lot" role="region" aria-label="Actions sur la sélection" hidden></div>`;
   const ligne = (l) => {
-    const [cl, lib] = etatAcces(l, d.mode), r = reussiteDe(l.membre), s = C.serieJours(activiteDe(l.membre));
-    return `<button class="ligne adm-pers" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
+    const [cl, lib] = etatAcces(l, d.mode), r = reussiteDe(l.membre), p = act.get(l.uid), ok = modifiable(l), choisie = ok && selPersonnes.has(l.uid);
+    return `<div class="adm-pers-l${choisie ? " choisie" : ""}">${ok ? `<label class="adm-sel"><input type="checkbox" data-sel="${esc(l.uid)}"${choisie ? " checked" : ""}><span class="sr-only">Sélectionner ${esc(l.nom)}</span></label>` : `<span class="adm-sel" aria-hidden="true"></span>`}
+      <button class="ligne adm-pers" type="button" data-uid="${esc(l.uid)}"><span class="av-s" aria-hidden="true">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>
       <span class="ligne-txt"><b>${esc(l.nom)}${l.compte?.premium === true ? " " + BADGE_PREMIUM : ""}</b><small>${esc(l.email || "E-mail inconnu")}</small>${l.compte?.note ? `<small>${esc(l.compte.note)}</small>` : ""}</span>
       <span class="adm-visite">${l.vu ? depuis(l.vu) : "Jamais"}</span>
       <span class="adm-valeur"><span class="sr-only">Réussite </span>${r >= 0 ? Math.round(r * 100) + " %" : "—"}</span>
-      <span class="adm-valeur"><span class="sr-only">Série </span>${s ? s+" j" : "—"}</span>
-      <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`;
+      <span class="adm-valeur"><span class="sr-only">Parties sur 7 jours </span>${p || "—"}</span>
+      <span class="acces-badge acces-${cl}">${esc(lib)}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button></div>`;
   };
+  const tout = $("#pers-tout", z), lot = $("#pers-lot", z);
+  const choisis = () => lignes.filter((l) => selPersonnes.has(l.uid));
+  const qui = (liste) => (liste.length === 1 ? liste[0].nom : pluriel(liste.length, "personne"));
+  /** Cases, « Tout sélectionner » (état intermédiaire) et barre d'actions suivent la sélection. */
+  const majLot = () => {
+    const cases = [...z.querySelectorAll("#pers-liste [data-sel]")];
+    for (const c of cases) { c.checked = selPersonnes.has(c.dataset.sel); c.closest(".adm-pers-l").classList.toggle("choisie", c.checked); }
+    const n = cases.filter((c) => c.checked).length;
+    tout.checked = !!cases.length && n === cases.length;
+    tout.indeterminate = n > 0 && n < cases.length;
+    tout.disabled = !cases.length;
+    const liste = choisis();
+    lot.hidden = !liste.length;
+    if (!liste.length) return;
+    const susp = liste.every((l) => l.compte?.statut === "suspendu"), prem = liste.every((l) => l.compte?.premium === true);
+    const b = (k, ico, t) => `<button type="button" data-lot="${k}">${ico}<span>${t}</span></button>`;
+    lot.innerHTML = `<div class="adm-lot-n"><button class="adm-lot-x" type="button" data-lot="vider" aria-label="Tout désélectionner" title="Tout désélectionner (Échap)">${ICONE.fermer}</button><span><b>${liste.length}</b> ${liste.length > 1 ? "sélectionnées" : "sélectionnée"}</span></div>
+      <div class="adm-lot-act">${b("permanent", ICO_COCHE, "Accès permanent")}${b("temporaire", ICO_HEURE, "Temporaire")}${susp ? b("reactiver", ICONE_REVOIR, "Réactiver") : b("suspendre", ICO_PAUSE, "Suspendre")}${prem ? b("sans-premium", ICO_COURONNE, "Retirer Premium") : b("premium", ICO_COURONNE, "Premium")}${b("notifier", ICO.cloche, "Notifier")}${b("exporter", ICO.telecharger, "Exporter")}</div>
+      <button class="adm-lot-menu" type="button" data-lot="menu" aria-haspopup="dialog">Actions</button>`;
+    lot.querySelectorAll("[data-lot]").forEach((x) => (x.onclick = () => actionLot(x.dataset.lot)));
+  };
+  /** Feuille des actions (téléphone) : les mêmes que la barre, avec une ligne d'explication. */
+  const menuLot = (liste) => {
+    const susp = liste.every((l) => l.compte?.statut === "suspendu"), prem = liste.every((l) => l.compte?.premium === true);
+    const items = [["permanent", ICO_COCHE, "Accès permanent"], ["temporaire", ICO_HEURE, "Accès temporaire", "Jusqu'à une date"],
+      susp ? ["reactiver", ICONE_REVOIR, "Réactiver l'accès"] : ["suspendre", ICO_PAUSE, "Suspendre l'accès", "Données gardées"],
+      prem ? ["sans-premium", ICO_COURONNE, "Retirer Premium"] : ["premium", ICO_COURONNE, "Membre Premium", "Vidéos de l'école et contenus Premium"],
+      ["notifier", ICO.cloche, "Notifier", "Notification, pop-up, bandeau"], ["exporter", ICO.telecharger, "Exporter", "Fichier CSV"]];
+    ouvrirModal(`<h3>${liste.length > 1 ? liste.length + " personnes sélectionnées" : esc(liste[0].nom)}</h3>
+      <div class="groupe adm-lot-feuille">${items.map(([k, ico, t, s]) => `<button class="ligne" type="button" data-k="${k}"><span class="ligne-ico" aria-hidden="true">${ico}</span><span class="ligne-txt"><b>${t}</b>${s ? `<small>${s}</small>` : ""}</span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")}</div>
+      <div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+      m.querySelectorAll("[data-k]").forEach((x) => (x.onclick = () => { if (x.dataset.k === "exporter") fermerModal(); actionLot(x.dataset.k); }));
+    });
+  };
+  const actionLot = (k) => {
+    if (k === "vider") { selPersonnes.clear(); majLot(); return tout.focus(); }
+    const liste = choisis();
+    if (!liste.length) return;
+    if (k === "menu") return menuLot(liste);
+    if (k === "exporter") return exporterPersonnes(liste, d.mode);
+    if (k === "notifier") return formAnnonce({ pour: { uids: liste.map((l) => l.uid) }, ...(liste.length === 1 ? { nom: liste[0].nom } : {}) });
+    const q = qui(liste), acces = (l, o) => C.majAcces(l.uid, { email: l.email, nom: l.nom, ...o });
+    const enAttente = liste.some((l) => cle(l) === "attente") ? "Les inscriptions en attente reçoivent un accès permanent." : "";
+    const A = {
+      permanent: { titre: `Accès permanent pour ${q} ?`, libelle: "Valider", ok: () => `Accès permanent pour ${q}`, faire: (l) => acces(l, { statut: "actif", expire: null }) },
+      temporaire: { titre: `Accès temporaire pour ${q}`, date: true, libelle: "Enregistrer", ok: (fin) => `Accès jusqu'au ${dateBadge(fin)} pour ${q}`, faire: (l, fin) => acces(l, { statut: "actif", expire: fin }) },
+      suspendre: { titre: `Suspendre l'accès de ${q} ?`, texte: "Données gardées.", libelle: "Suspendre", danger: true, ok: () => `Accès suspendu pour ${q}`, faire: (l) => acces(l, { statut: "suspendu", expire: l.compte?.expire || null }) },
+      reactiver: { titre: `Réactiver l'accès de ${q} ?`, libelle: "Réactiver", ok: () => `Accès réactivé pour ${q}`, faire: (l) => acces(l, { statut: "actif", expire: l.compte?.expire || null }) },
+      premium: { titre: `Statut Premium pour ${q} ?`, texte: enAttente, libelle: "Rendre Premium", ok: () => `Premium pour ${q}`, faire: (l) => (l.compte?.premium === true ? null : C.definirPremium(l, true)) },
+      "sans-premium": { titre: `Retirer Premium à ${q} ?`, libelle: "Retirer Premium", danger: true, ok: () => `Premium retiré à ${q}`, faire: (l) => (l.compte?.premium === true ? C.definirPremium(l, false) : null) },
+    }[k];
+    if (A) confirmerLot(liste, A);
+  };
+  let vus = [];
   const dessiner = () => {
-    const q = sansAccents(cherchePersonnes.trim());
+    const mots = sansAccents(cherchePersonnes.trim()).split(/\s+/).filter(Boolean);
     const tri = {
       recents: (a, b) => b.vu - a.vu,
+      inscription: (a, b) => enMs(b.membre.creeLe) - enMs(a.membre.creeLe),
       nom: (a, b) => a.nom.localeCompare(b.nom, "fr"),
       reussite: (a, b) => reussiteDe(b.membre) - reussiteDe(a.membre),
-      serie: (a, b) => C.serieJours(activiteDe(b.membre)) - C.serieJours(activiteDe(a.membre)),
+      activite: (a, b) => act.get(b.uid) - act.get(a.uid) || b.vu - a.vu,
     }[triPersonnes];
-    const vus = lignes.filter((l) => garde(l, filtrePersonnes) && (!q || sansAccents(l.nom + " " + l.email).includes(q))).sort(tri);
+    vus = lignes.filter((l) => garde(l, filtrePersonnes) && mots.every((m) => sansAccents(`${l.nom} ${l.email} ${l.compte?.note || ""}`).includes(m))).sort(tri);
     $("#pers-nb", z).textContent = pluriel(vus.length, "personne");
     $("#pers-liste", z).innerHTML = vus.map(ligne).join("") || `<div class="ligne"><span class="ligne-txt"><small>Personne ne correspond à cette recherche.</small></span></div>`;
     z.querySelectorAll("#pers-liste [data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
+    const cases = [...z.querySelectorAll("#pers-liste [data-sel]")];
+    dernierCoche = -1;
+    cases.forEach((c, i) => (c.onclick = (e) => {
+      const plage = e.shiftKey && dernierCoche >= 0 ? cases.slice(Math.min(i, dernierCoche), Math.max(i, dernierCoche) + 1) : [c];
+      for (const x of plage) { if (c.checked) selPersonnes.add(x.dataset.sel); else selPersonnes.delete(x.dataset.sel); }
+      dernierCoche = i;
+      majLot();
+    }));
+    majLot();
   };
   const champ = $("#pers-cherche", z);
   champ.value = cherchePersonnes;
   champ.oninput = () => { cherchePersonnes = champ.value; dessiner(); };
   $("#pers-creer", z).onclick = creerCompteModal;
-  z.querySelectorAll("[data-filtre]").forEach((x) => (x.onclick = () => { filtrePersonnes = x.dataset.filtre; sectionPersonnes(z, d, lignes); }));
-  z.querySelectorAll("[data-tri]").forEach((x) => (x.onclick = () => {
-    triPersonnes = x.dataset.tri;
-    z.querySelectorAll("[data-tri]").forEach((y) => y.setAttribute("aria-pressed", String(y === x)));
-    dessiner();
+  $("#pers-export", z).onclick = () => exporterPersonnes(vus, d.mode);
+  const filtrer = (f, focus) => { filtrePersonnes = f; sectionPersonnes(z, d, lignes); $(focus, z)?.focus(); };
+  z.querySelectorAll("[data-filtre]").forEach((x) => (x.onclick = () => filtrer(x.dataset.filtre, `[data-filtre="${x.dataset.filtre}"]`)));
+  $("#pers-filtre", z).onchange = (e) => filtrer(e.target.value, "#pers-filtre");
+  $("#pers-tri", z).onchange = (e) => { triPersonnes = e.target.value; dessiner(); };
+  tout.onchange = () => {
+    for (const c of z.querySelectorAll("#pers-liste [data-sel]")) { if (tout.checked) selPersonnes.add(c.dataset.sel); else selPersonnes.delete(c.dataset.sel); }
+    majLot();
+  };
+  z.onkeydown = (e) => { if (e.key === "Escape" && selPersonnes.size && !document.querySelector("dialog[open]")) { selPersonnes.clear(); majLot(); } };
+  $("#pers-valider", z)?.addEventListener("click", () => confirmerLot(attente, {
+    titre: `Valider ${attente.length > 1 ? "les " + pluriel(attente.length, "inscription") : "l'inscription de " + attente[0].nom} ?`, texte: "Accès permanent.", libelle: "Valider",
+    ok: () => (attente.length > 1 ? `${attente.length} inscriptions validées` : "Inscription validée"),
+    faire: (l) => C.majAcces(l.uid, { statut: "actif", expire: null, email: l.email, nom: l.nom }),
   }));
   dessiner();
+}
+/** Confirmation d'une action groupée (noms des personnes, date pour un accès temporaire), puis écritures une à une avec l'avancement. */
+function confirmerLot(liste, A) {
+  const noms = liste.slice(0, 6).map((l) => l.nom).join(", ") + (liste.length > 6 ? ` et ${pluriel(liste.length - 6, "autre")}` : "");
+  const date = A.date ? `<label class="champ-lab" for="lot-fin">Jusqu'au (inclus)</label><input class="champ" type="date" id="lot-fin" value="${jourIso(Date.now() + 30 * 864e5)}" min="${jourIso(Date.now())}">
+    <div class="duree-raccourcis">${[[7, "+1 semaine"], [30, "+1 mois"], [90, "+3 mois"], [365, "+1 an"]].map(([n, t]) => `<button class="btn btn-sm" type="button" data-plus="${n}">${t}</button>`).join("")}</div>` : "";
+  ouvrirModal(`<h3>${esc(A.titre)}</h3>${liste.length > 1 ? `<p class="lot-noms">${esc(noms)}</p>` : ""}${A.texte ? `<p class="sub">${esc(A.texte)}</p>` : ""}
+    <form id="f-lot" novalidate>${date}
+      <p class="sub lot-etat" id="lot-etat" role="status" aria-live="polite"></p>
+      <div class="modal-btns"><button class="btn ${A.danger ? "btn-danger" : "btn-primary"}" type="submit">${esc(A.libelle)}</button><button class="btn" type="button" data-fermer>Annuler</button></div>
+    </form>`, (m) => {
+    const champ = $("#lot-fin", m), etat = $("#lot-etat", m);
+    m.querySelectorAll("[data-plus]").forEach((b) => (b.onclick = () => { champ.value = jourIso(Date.now() + Number(b.dataset.plus) * 864e5); }));
+    $("#f-lot", m).onsubmit = async (e) => {
+      e.preventDefault();
+      const fin = champ && champ.value ? finDuJour(champ.value) : null;
+      if (champ && !(fin > Date.now())) { champ.focus(); etat.textContent = "Choisir une date à venir."; return; }
+      m.querySelectorAll("button, input").forEach((x) => (x.disabled = true));
+      let fait = 0;
+      try {
+        for (const l of liste) { etat.textContent = `Enregistrement… ${fait + 1} sur ${liste.length}`; await A.faire(l, fin); fait++; }
+        fermerModal();
+        toast(A.ok(fin));
+      } catch (err) { fermerModal(); toast(`Interrompu après ${fait} sur ${liste.length} : ${C.messageErreur(err) || "enregistrement impossible"}`); }
+      selPersonnes.clear();
+      rafraichirAdmin();
+    };
+  });
+}
+/** Export CSV (séparateur « ; », BOM pour Excel) ; une cellule qui commence par = + - @ est neutralisée (injection de formule). */
+function exporterPersonnes(liste, mode) {
+  if (!liste.length) return toast("Aucune personne à exporter");
+  const cles7 = joursRecents(7).map((j) => C.jourCle(j));
+  const cellule = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
+  const lignes = [["Nom", "E-mail", "Accès", "Premium", "Dernière visite", "Inscription", "Réussite (%)", "Parties sur 7 jours", "Note"],
+    ...liste.map((l) => {
+      const r = reussiteDe(l.membre), cree = enMs(l.membre.creeLe);
+      return [l.nom, l.email, aLaCorbeille(l) ? "Supprimé" : etatAcces(l, mode, true)[1], l.compte?.premium === true ? "Oui" : "Non",
+        l.vu ? new Date(l.vu).toLocaleString("fr-FR") : "", cree ? new Date(cree).toLocaleDateString("fr-FR") : "", r >= 0 ? Math.round(r * 100) : "", partiesSur(l.membre, cles7), l.compte?.note || ""];
+    })];
+  const url = URL.createObjectURL(new Blob(["\ufeff" + lignes.map((x) => x.map(cellule).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+  const a = Object.assign(document.createElement("a"), { href: url, download: `personnes-${jourIso(Date.now())}.csv` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  toast(liste.length > 1 ? `${liste.length} personnes exportées` : "1 personne exportée");
 }
 
 /* ---------- Admin ▸ Site : accès au site, maintenance, alerte, mises en ligne, sauvegarde, mon compte ---------- */
@@ -3007,6 +3241,7 @@ async function formAnnonce(predef = {}) {
       $("#fn-cal", m).onchange = () => { E.cal = $("#fn-cal", m).value; };
       $("#fn-chercher", m).oninput = listeGens;
       $("#fn-liste", m).onchange = (ev) => { const i = ev.target; if (i.type === "checkbox") { i.checked ? E.uids.add(i.value) : E.uids.delete(i.value); nbGens(); } };
+      if (E.cible !== "tous") choisir(E.cible); // destinataires prédéfinis (sélection de Personnes ▸ Notifier) : liste ouverte, cases cochées
     }
 
     /* modèles */
@@ -3089,7 +3324,6 @@ function resultatAnnonce(id, { notif, prog, predef }) {
     relance = setTimeout(lire, 2500);
   });
 }
-/** Fiche d'une personne : statistiques (scores, parties sur 14 jours) puis accès (durée, contenus, suspension, note) et actions. */
 /* Admin ▸ Aperçu ▸ En ligne maintenant (demande du 09/12/2026) : signe de vie de moins de 5 min (C.personnesEnLigne), relu chaque minute. */
 async function remplirEnLigne(z, lignes, mode) {
   const bloc = $("#adm-enligne", z);
@@ -3103,6 +3337,9 @@ async function remplirEnLigne(z, lignes, mode) {
       <span class="ligne-txt"><b>${esc(l.nom)}${l.admin ? " (vous)" : ""}</b><small>${p.ou ? esc(p.ou) + " · " : ""}${Date.now() - p.le < 150000 ? "actif en ce moment" : "actif " + depuis(p.le)}</small></span><span class="point-enligne" aria-hidden="true"></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>`).join("")
     : `<div class="ligne"><span class="ligne-txt"><small>Personne d'autre en ligne pour l'instant.</small></span></div>`;
   bloc.querySelectorAll("[data-enligne]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.enligne), mode)));
+  // liste plus haute que son cadre : fondu en bas tant que la fin n'est pas atteinte
+  const fondu = () => bloc.classList.toggle("deborde", bloc.scrollHeight - bloc.clientHeight - bloc.scrollTop > 4);
+  bloc.onscroll = fondu; fondu();
   clearTimeout(remplirEnLigne.t);
   remplirEnLigne.t = setTimeout(() => { if (bloc.isConnected) remplirEnLigne(z, lignes, mode); }, 60000);
 }
@@ -3110,30 +3347,39 @@ async function remplirEnLigne(z, lignes, mode) {
 /* Notification à une personne (fiche d'une personne ▸ Notifier) : le même formulaire que les annonces, destinataire déjà choisi, sans bandeau sur l'accueil. */
 const formNotif = (l) => formAnnonce({ pour: { uids: [l.uid] }, nom: l.nom });
 
+/* Fiche d'une personne (refonte du 20/12/2026) : en-tête (nom, e-mail, dates, badges), raccourcis (Notifier, Historique, Observer,
+   Mot de passe), accès (durée, contenus, Premium, suspension, note), activité (QCM, réussite, jours actifs sur 30 jours, favoris,
+   parties sur 14 jours, meilleurs scores), suppression ; Enregistrer reste visible en bas. Ordinateur : panneau à droite
+   (admin.css, dialog:has(.fiche-perso)) ; le titre reçoit le focus à l'ouverture. */
 function fichePersonne(l, mode) {
   if (!l) return;
-  const m = l.membre, a = activiteDe(m), jours = joursRecents(14), [cl, lib] = etatAcces(l, mode);
+  const m = l.membre, a = activiteDe(m), jours = joursRecents(14), [cl, lib] = etatAcces(l, mode, true);
   const scores = Object.entries(m.scores || {}).filter(([, s]) => s && s.total > 0)
     .map(([id, s]) => ({ o: OUTILS.find((x) => x.id === id) || { titre: id, emoji: "📝" }, s }))
     .sort((x, y) => y.s.best / y.s.total - x.s.best / x.s.total);
   const r = reussiteDe(m), cree = enMs(m.creeLe);
+  const actifs30 = joursRecents(30).filter((j) => Number(a[C.jourCle(j)]) > 0).length;
   const tete = `<div class="fiche-tete">${avatar({ nom: l.nom, photo: m.photo, avatar: m.avatar, image: m.image })}
-      <div><h3>${esc(l.nom)}</h3><small>${esc(l.email || "e-mail inconnu")}</small><small>${cree ? `Inscription le ${new Date(cree).toLocaleDateString("fr-FR")}` : "Date d'inscription inconnue"} · ${l.vu ? "vu " + depuis(l.vu) : "jamais connecté"}</small><span class="fiche-badges"><span class="acces-badge acces-${cl}">${esc(lib)}</span>${l.compte?.premium === true ? BADGE_PREMIUM : ""}</span></div></div>`;
-  const stats = `<div class="stat-tuiles petites">
+      <div><h3 tabindex="-1" autofocus>${esc(l.nom)}</h3><small>${esc(l.email || "E-mail inconnu")}</small><small>${cree ? `Inscription le ${new Date(cree).toLocaleDateString("fr-FR")}` : "Date d'inscription inconnue"} · ${l.vu ? "vu " + depuis(l.vu) : "jamais connecté"}</small><span class="fiche-badges"><span class="acces-badge acces-${cl}">${esc(lib)}</span>${l.compte?.premium === true ? BADGE_PREMIUM : ""}</span></div></div>`;
+  const rapide = (id, ico, t) => `<button class="btn fiche-rapide" type="button" id="${id}">${ico}<span>${t}</span></button>`;
+  const rapides = (tous) => `<div class="fiche-rapides" role="group" aria-label="Raccourcis">${rapide("cpt-notif", ICO.cloche, "Notifier")}${rapide("cpt-hist", ICO.horloge, "Historique")}${tous ? rapide("cpt-obs", ICO.oeil, "Observer") + (l.email ? rapide("cpt-mdp", ICO.cle, "Mot de passe") : "") : ""}</div>`;
+  const stats = `<h4 class="fiche-sous">Activité</h4>
+    <div class="stat-tuiles petites">
       <div class="stat-tuile"><b>${scores.length}</b><span>QCM</span></div>
       <div class="stat-tuile"><b>${r < 0 ? "—" : Math.round(r * 100) + " %"}</b><span>réussite</span></div>
-      <div class="stat-tuile"><b>${C.serieJours(a)}</b><span>jours de suite</span></div>
+      <div class="stat-tuile"><b>${actifs30}</b><span>jours actifs sur 30</span></div>
       <div class="stat-tuile"><b>${Array.isArray(m.favoris) ? m.favoris.length : 0}</b><span>favoris</span></div>
     </div>
-    <p class="sub fiche-sous">Parties sur 14 jours</p>
+    <p class="sub fiche-legende">Parties sur 14 jours</p>
     ${barresJours(jours.map((x) => Number(a[C.jourCle(x)]) || 0), jours, "parties")}
     ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
   const hist = () => historiqueMembre({ uid: l.uid, nom: l.nom });
-  if (l.admin) return ouvrirModal(`${tete}${stats}<p class="sub">Compte d'administration.</p>
-    <div class="modal-btns fiche-pied"><button class="btn" type="button" data-notif>Notifier</button><button class="btn" type="button" data-hist>Historique</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => { $("[data-hist]", f).onclick = hist; $("[data-notif]", f).onclick = () => formNotif(l); });
-  if (aLaCorbeille(l)) return ouvrirModal(`${tete}
-    <p class="sub">Progression, favoris et profil effacés ; accès bloqué. « Rendre l'accès » laisse la personne revenir avec le même identifiant, en repartant de zéro. Sa connexion reste visible dans la console Firebase (Authentication).</p>
-    <div class="modal-btns"><button class="btn btn-primary" type="button" data-rendre>Rendre l'accès</button><button class="btn" type="button" data-fermer>Fermer</button></div>`, (f) => {
+  const fiche = (html) => `<div class="fiche-perso">${html}</div>`;
+  if (l.admin) return ouvrirModal(fiche(`${tete}${rapides(false)}${stats}<p class="sub fiche-note">Compte d'administration.</p>
+    <div class="modal-btns fiche-pied"><button class="btn" type="button" data-fermer>Fermer</button></div>`), (f) => { $("#cpt-hist", f).onclick = hist; $("#cpt-notif", f).onclick = () => formNotif(l); });
+  if (aLaCorbeille(l)) return ouvrirModal(fiche(`${tete}
+    <p class="sub fiche-note">Progression, favoris et profil effacés ; accès bloqué. « Rendre l'accès » laisse la personne revenir avec le même identifiant, en repartant de zéro. Sa connexion reste visible dans la console Firebase (Authentication).</p>
+    <div class="modal-btns fiche-pied"><button class="btn btn-primary" type="button" data-rendre>Rendre l'accès</button><button class="btn" type="button" data-fermer>Fermer</button></div>`), (f) => {
     $("[data-rendre]", f).onclick = async () => {
       fermerModal();
       try { await C.majAcces(l.uid, { statut: "actif", expire: null, email: l.email, nom: l.nom, restaurer: true }); toast("Accès rendu"); }
@@ -3142,23 +3388,18 @@ function fichePersonne(l, mode) {
     };
   });
   const c = l.compte || {}, suspendu = c.statut === "suspendu", enAttente = cl === "attente", premium = c.premium === true;
-  ouvrirModal(`${tete}${stats}
+  ouvrirModal(fiche(`${tete}${rapides(true)}
     <form id="f-acces" class="fiche-acces" novalidate>
-      <p class="sub fiche-sous">Accès</p>
+      <h4 class="fiche-sous">Accès</h4>
       ${champDuree(c.expire)}
       <button class="ligne" type="button" id="cpt-contenus"><span class="ligne-txt"><b>Contenus de ce compte</b><small>${esc(resumeCompte(l.compte) || "Par défaut")}</small></span><span class="chevron" aria-hidden="true">${CHEVRON}</span></button>
       <button class="ligne" type="button" role="switch" id="cpt-premium" aria-checked="${premium}"><span class="ligne-txt"><b>Membre Premium</b><small>Vidéos de l'école et contenus Premium</small></span><span class="interrupteur"></span></button>
       <button class="ligne" type="button" role="switch" id="cpt-susp" aria-checked="${suspendu}"><span class="ligne-txt"><b>Suspendre l'accès</b><small>Données gardées</small></span><span class="interrupteur"></span></button>
       <label class="champ-lab" for="cpt-note">Note (visible par l'admin seul)</label><input class="champ" id="cpt-note" maxlength="120" value="${esc(c.note || "")}" placeholder="Ex. stagiaire, binôme de TP…">
-      <div class="fiche-actions" role="group" aria-label="Actions sur ce compte">
-        <button class="btn fiche-act" type="button" id="cpt-notif">${ICO.cloche}<span>Notifier</span></button>
-        <button class="btn fiche-act" type="button" id="cpt-hist">${ICO.horloge}<span>Historique</span></button>
-        <button class="btn fiche-act" type="button" id="cpt-obs">${ICO.oeil}<span>Observer</span></button>
-        ${l.email ? `<button class="btn fiche-act" type="button" id="cpt-mdp">${ICO.cle}<span>Mot de passe</span></button>` : ""}
-        <button class="btn fiche-act fiche-suppr" type="button" id="cpt-suppr">${ICO.poubelle}<span>Supprimer le compte</span></button>
-      </div>
+      ${stats}
+      <button class="btn fiche-suppr" type="button" id="cpt-suppr">${ICO.poubelle}<span>Supprimer le compte</span></button>
       <div class="modal-btns fiche-pied"><button class="btn btn-primary" type="submit">${enAttente ? "Valider l'accès" : "Enregistrer"}</button><button class="btn" type="button" data-fermer>Fermer</button></div>
-    </form>`, (f) => {
+    </form>`), (f) => {
     const duree = brancherDuree(f), susp = $("#cpt-susp", f), prem = $("#cpt-premium", f);
     $("#cpt-contenus", f).onclick = () => (mode === "invitation" && !l.compte ? toast("Compte en attente : valider d'abord son accès") : contenusCompte(l));
     susp.onclick = () => susp.setAttribute("aria-checked", String(susp.getAttribute("aria-checked") !== "true"));
@@ -3195,17 +3436,19 @@ function fichePersonne(l, mode) {
    firestore.rules. Firebase ne permet pas de lire ni d'imposer le mot de passe d'un autre membre : à la création, l'admin le
    choisit et le transmet ; ensuite, un e-mail de réinitialisation est envoyé au membre. */
 const dateCourte = (ms) => new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" });
+/** Date d'un badge d'accès : sans l'année quand elle est à moins de 300 jours (badge sur une ligne), complète sinon ou si `longue`. */
+const dateBadge = (ms, longue) => (longue || Math.abs(ms - Date.now()) > 300 * 864e5 ? dateCourte(ms) : new Date(ms).toLocaleDateString("fr-FR", { day: "numeric", month: "short" }));
 const finDuJour = (j) => { const [y, m, d] = String(j).split("-").map(Number); return new Date(y, m - 1, d, 23, 59, 59).getTime(); };
 const jourIso = (ms) => new Date(ms).toLocaleDateString("sv-SE");
 /** Compte supprimé (données effacées, accès bloqué) : Admin ▸ Comptes ▸ Corbeille. Anciennes suppressions : suspendu et sans profil. */
 const aLaCorbeille = (l) => !l.admin && !!l.compte && (!!l.compte.supprimeLe || (l.compte.statut === "suspendu" && !(l.membre && l.membre.uid)));
-function etatAcces(r, mode) {
+function etatAcces(r, mode, longue) {
   if (r.admin) return ["admin", "Admin"];
-  if (aLaCorbeille(r)) return ["suspendu", r.compte.supprimeLe ? "Supprimé le " + dateCourte(r.compte.supprimeLe) : "Supprimé"];
+  if (aLaCorbeille(r)) return ["suspendu", r.compte.supprimeLe ? "Supprimé le " + dateBadge(r.compte.supprimeLe, longue) : "Supprimé"];
   if (!r.compte) return mode === "invitation" ? ["attente", "En attente"] : ["libre", "Accès libre"];
   if (r.compte.statut === "suspendu") return ["suspendu", "Suspendu"];
-  if (r.compte.expire && r.compte.expire <= Date.now()) return ["expire", "Expiré le " + dateCourte(r.compte.expire)];
-  if (r.compte.expire) return ["temporaire", "Jusqu'au " + dateCourte(r.compte.expire)];
+  if (r.compte.expire && r.compte.expire <= Date.now()) return ["expire", "Expiré le " + dateBadge(r.compte.expire, longue)];
+  if (r.compte.expire) return ["temporaire", "Jusqu'au " + dateBadge(r.compte.expire, longue)];
   return ["permanent", "Permanent"];
 }
 function motDePasseAuHasard() {
