@@ -98,7 +98,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 
 ## Règles communes aux modules de révision
 - Identifiants (questions, cartes, blocs, techniques) = clés de progression : jamais changés ni réutilisés. État gardé dans localStorage et envoyé par `enregistrerModule(id, etat)`
-  (`etat.t` = date en ms) ; maîtrise dans localStorage `maitrise:<id>` ; réponses par `noterReponse(outil, id, juste, { ch, t })`.
+  (`etat.t` = date en ms) ; maîtrise écrite dans localStorage `maitrise:<id>` avant cet appel : compte.js la fait suivre d'un appareil à l'autre (module `maitrises`, `releverMaitrises`, `reunirMaitrises`) ; réponses par `noterReponse(outil, id, juste, { ch, t })`.
 - **Écart entre le cours et une source fiable : note « À vérifier » ou « Corrigé » à côté, avec un lien vers la source (DOI, texte officiel) ; la réponse attendue à l'examen reste celle
   du cours.** Relecture complète le 22/12/2026 (1 248 questions, 71 techniques) : aucune réponse à changer.
 - Textes au style nominal, sans tutoiement. Schémas : sous licence libre, ou du cours avec l'accord de l'enseignant ; toute cible d'une planche se vérifie sur l'image agrandie.

@@ -58,6 +58,16 @@ export function fusionModule(base, local, compte) {
   const r = fusion3(estObjet(base) ? sans(base) : undefined, sans(local), sans(compte), tl >= tc);
   return { ...r, t: egal(r, sans(local)) ? tl : Math.max(tl, tc) + 1 };
 }
+/** Pourcentages de maîtrise, { <outil>: [%, date de la dernière réponse prise en compte] } : pour chaque outil, le plus récent des deux ; à date
+    égale, celui qui a changé depuis la base (dernier état commun). Antérieur à la remise à zéro de l'outil (remise(id), ms) : retiré. */
+export function fusionMaitrises(base, a, b, remise = () => 0) {
+  const r = {}, bon = (x, id) => (Array.isArray(x) && x.length === 2 && x.every(Number.isFinite) && x[0] >= 0 && x[0] <= 100 && x[1] >= remise(id) ? x : null);
+  for (const id of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = bon(a[id], id), y = bon(b[id], id), v = !x ? y : !y ? x : x[1] !== y[1] ? (x[1] > y[1] ? x : y) : egal(x, base[id]) ? y : x;
+    if (v) r[id] = v;
+  }
+  return r;
+}
 /** Ce qui a changé depuis la base : [[chemin, "poser" | "retirer" | "ajouter" | "oter", valeur]]. Seules ces valeurs partent vers le compte :
     une écriture ne touche jamais ce qu'un autre appareil a modifié ailleurs dans le même module. */
 export function correctif(base, etat, chemin = []) {

@@ -2,7 +2,7 @@
 // Une erreur ici = de la progression effacée chez un membre.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fusion3, fusionModule, correctif, egal, repeter } from "../progression.js";
+import { fusion3, fusionModule, correctif, egal, repeter, fusionMaitrises } from "../progression.js";
 
 const dans = (auj) => (n) => { const d = new Date(auj + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 test("révision espacée : réussie à chaque échéance, une question revient après 2, 4, 7, 15 puis 30 jours", () => {
@@ -100,4 +100,15 @@ test("hasard : deux appareils qui n'ajoutent que du nouveau ne perdent jamais ri
     for (const s of [x, y]) { for (const i of s.b) assert.ok(r.b.includes(i)); for (const [i, v] of Object.entries(s.f)) assert.deepEqual(r.f[i], v); for (const [i, v] of Object.entries(s.q)) assert.equal(r.q[i], v); }
     assert.ok(egal({ ...fusionModule(B, y, x), t: 0, b: 0 }, { ...r, t: 0, b: 0 }), "même résultat des deux côtés");
   }
+});
+
+test("maîtrise : le pourcentage tiré de l'état le plus récent, sauf remise à zéro ou valeur illisible", () => {
+  const tel = { "physio-sn": [60, 200], tog: [30, 50] }, pc = { "physio-sn": [40, 100], cranien: [12, 80], tog: [35, 90] };
+  assert.deepEqual(fusionMaitrises({}, tel, pc), { "physio-sn": [60, 200], tog: [35, 90], cranien: [12, 80] });
+  assert.deepEqual(fusionMaitrises({}, pc, tel), { "physio-sn": [60, 200], tog: [35, 90], cranien: [12, 80] }); // même résultat dans les deux sens
+  assert.deepEqual(fusionMaitrises({}, tel, pc, (id) => (id === "tog" ? 100 : 0)), { "physio-sn": [60, 200], cranien: [12, 80] });
+  assert.deepEqual(fusionMaitrises({}, { a: [150, 3], b: "x", c: [5] }, { d: [NaN, 1], e: [0, 1] }), { e: [0, 1] });
+  // même date (carte devenue à revoir avec le temps) : la valeur recalculée gagne, les deux appareils s'accordent
+  assert.deepEqual(fusionMaitrises({ a: [40, 9] }, { a: [40, 9] }, { a: [38, 9] }), { a: [38, 9] });
+  assert.deepEqual(fusionMaitrises({ a: [40, 9] }, { a: [38, 9] }, { a: [40, 9] }), { a: [38, 9] });
 });

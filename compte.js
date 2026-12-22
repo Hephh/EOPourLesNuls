@@ -6,7 +6,7 @@
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
 import { FIREBASE_CONFIG } from "./firebase-config.js?v=dbaa6a46";
-import { egal, fusion3, fusionModule, correctif, repeter, INTERVALLES } from "./progression.js?v=1653c366";
+import { egal, fusion3, fusionModule, fusionMaitrises, correctif, repeter, INTERVALLES } from "./progression.js?v=a7c80b3c";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -680,10 +680,13 @@ async function fusionnerCompte() {
   let change = effacee || raz.size > 0; // l'appareil reçoit du nouveau (ou une remise à zéro) : les pages ouvertes doivent le relire
   lotModules = {};    // ce qui attendait est dans l'état de l'appareil, donc dans la fusion ; l'envoyer ensuite effacerait l'apport du compte
   const dm = objet(distant.modules);
+  const remiseModule = (cle) => Object.entries(rz).filter(([o]) => cleModuleDe(o) === cle).reduce((x, [, m]) => Math.max(x, Number(m) || 0), 0);
+  releverMaitrises();
   for (const id of new Set([...Object.keys(dm), ...listeModules()])) {
     if (!idModuleValide(id)) continue;
     if (id === "reinit") { const t = Math.max(Number(etatModule(id)?.t) || 0, Number(dm[id]?.t) || 0); modules[id] = { t, o: rz }; ecrire(id, modules[id]); continue; }
-    const mz = Object.entries(rz).filter(([o]) => cleModuleDe(o) === id).reduce((x, [, m]) => Math.max(x, Number(m) || 0), 0);
+    if (id === "maitrises") { modules[id] = reunirMaitrises(objet(etatModule(id)), objet(dm[id]), remiseModule, () => { change = true; }); continue; }
+    const mz = remiseModule(id);
     const apresRz = (e) => (e && typeof e === "object" && !Array.isArray(e) && !(mz && (Number(e.t) || 0) < mz) ? e : null);
     const l = apresRz(etatModule(id)), d = apresRz(dm[id]);
     if (!l && !d) continue;
@@ -1426,13 +1429,48 @@ export function progressionNonEnvoyee() {
   return envoisEnCours > 0 || !syncFaite || Object.keys(lotRevisions).length > 0
     || listeModules().some((id) => { const e = etatModule(id); return !!e && !egal(e, lire("base:" + id, null)); });
 }
+/* Maîtrise affichée par l'accueil et le profil : chaque module écrit son pourcentage dans « maitrise:<outil> ». Ces pourcentages suivent le compte
+   (module « maitrises » = { t, m: { <outil>: [%, date de la dernière réponse prise en compte] } }) : sans cela, un autre appareil affichait une progression vide ou
+   ancienne tant que chaque module n'y avait pas été ouvert. */
+function releverMaitrises() {
+  const m = { ...objet(objet(etatModule("maitrises")).m) };
+  let change = false, revs = null;
+  for (const cle of Object.keys(localStorage)) {
+    if (!cle.startsWith("maitrise:")) continue;
+    const id = cle.slice(9), pct = Math.round(Number(localStorage.getItem(cle)));
+    if (!(pct >= 0 && pct <= 100) || (m[id] && m[id][0] === pct)) continue;
+    revs = revs || Object.values(revisionsLocales());
+    m[id] = [pct, revs.reduce((t, r) => (r && r.o === id && Number(r.t) > t ? Number(r.t) : t), Number((etatModule(cleModuleDe(id)) || {}).t) || 1)];
+    change = true;
+  }
+  if (!change) return null;
+  const etat = { t: Date.now(), m }, l = listeModules();
+  ecrire("maitrises", etat);
+  if (!l.includes("maitrises")) { l.push("maitrises"); ecrire("modules", l); }
+  return etat;
+}
+/** Réunit les pourcentages de l'appareil (l) et du compte (d), et les écrit pour l'accueil. */
+function reunirMaitrises(l, d, remiseModule, change) {
+  const lm = objet(l.m), dm = objet(d.m), m = fusionMaitrises(objet(objet(lire("base:maitrises", null)).m), lm, dm, (id) => remiseModule(cleModuleDe(id)));
+  const etat = d.t && egal(m, dm) ? d : l.t && egal(m, lm) ? l : { t: Math.max(Number(l.t) || 0, Number(d.t) || 0) + 1, m };
+  for (const id of new Set([...Object.keys(lm), ...Object.keys(m)])) {
+    const v = m[id] ? String(m[id][0]) : null;
+    if (localStorage.getItem("maitrise:" + id) === v) continue;
+    try { if (v === null) localStorage.removeItem("maitrise:" + id); else localStorage.setItem("maitrise:" + id, v); } catch {}
+    change();
+  }
+  if (!egal(l, etat)) ecrire("maitrises", etat);
+  return etat;
+}
 /** À appeler à chaque sauvegarde d'un module (l'état doit contenir t, date en ms). */
 export function enregistrerModule(id, etat) {
   if (!idModuleValide(id) || !etat || typeof etat !== "object") return;
   const l = listeModules();
   if (!l.includes(id)) { l.push(id); ecrire("modules", l); }
+  const mt = releverMaitrises();
   if (!fb || !courant) return;
   lotModules[id] = JSON.parse(JSON.stringify(etat));
+  if (mt) lotModules.maitrises = mt;
   clearTimeout(minuteurModules);
   minuteurModules = setTimeout(envoyerModules, 2000);
 }
