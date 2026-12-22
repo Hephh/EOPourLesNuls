@@ -354,11 +354,11 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Barre du bas sur téléphone (18/12/2026 : « barre du bas trop moche ») : six colonnes égales, fond translucide flouté (opaque en mode économie), pastille `--accent-soft` derrière l'icône active.
   Mode lexique (`cranien-lexique`) : termes de `H.lexique` soulignés une fois par point clé,
   bulle `#cr-def` (feuille en bas sur téléphone).
-- `.claude/skills/` — skills de Claude Code installées le 05/12/2026 à la demande du propriétaire (non publiées : dossier caché ignoré par
-  firebase.json) : `hallmark` et `impeccable` (design), `ponytail*` (moins de code), skills de Matt Pocock (`diagnosing-bugs`, `tdd`,
-  `grill-me`, `handoff`…), `web-perf` (Cloudflare) ; ajoutées le 06/12/2026 : `anatomy` (figures isométriques SVG interactives, exemples sans leurs HTML et PDF générés)
-  et `diagram-design` (schémas HTML/SVG ; style à caler sur les variables de style.css). Licence d'origine dans chaque dossier. Les règles de ce fichier priment sur elles
-  (ton, vouvoiement, pas d'emoji, couleurs de style.css, pas de framework ni de build).
+- `.claude/skills/` — skills de Claude Code (non publiées : dossier caché ignoré par firebase.json). Revue du 22/12/2026 à la demande du propriétaire (« garde les
+  utiles pertinents ») : gardées `impeccable` (design d'une interface existante ; lit PRODUCT.md), `web-perf` (mesures avec le serveur MCP chrome-devtools),
+  `diagnosing-bugs` (reproduire un bug avant de le corriger), `writing-for-agents` (retouches de ce fichier). Les 34 autres sont retirées (récupérables dans git) :
+  contraires aux règles d'ici (`ponytail*` : demande vague = plus petite version ; `hallmark` : thème tiré au sort), hors sujet (`anatomy` : machines
+  isométriques, `diagram-design` : schémas d'informatique) ou faites pour une équipe avec des tickets. Les règles de ce fichier priment sur les skills.
 - `.mcp.json` — serveurs MCP du projet (demande du 17/12/2026 : « te brancher au plus de mcp possible »), lus au début de chaque session Claude Code,
   non publiés (fichier caché) : `context7` (documentation à jour de Three.js, Firebase, Capacitor, Playwright…), `pubmed` (articles PubMed, pour vérifier un
   contenu médical), `playwright` (navigateur piloté : parcours, formulaires, captures) et `chrome-devtools` (performance, audit Lighthouse, réseau, console ;
