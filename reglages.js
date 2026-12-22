@@ -210,7 +210,6 @@
     if (r.animations === false) d.setAttribute("data-anim", "off"); else d.removeAttribute("data-anim");
     // mode économie : polices du système (rien à télécharger), sans flou d'arrière-plan, 3D allégée ; aucune fonction retirée
     if (r.economie === "on" || (r.economie !== "off" && appareilLeger())) d.setAttribute("data-leger", ""); else d.removeAttribute("data-leger");
-    d.setAttribute("data-fun", "off");   // mode sobre pour tous (mode ludique retiré le 14/12/2026)
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", ({ papier: "#f4efe4", menthe: "#eef6f3", oled: "#000000", nuit: "#0e1726" })[r.theme] || (sombre ? "#16181d" : "#f6f7f9"));
   }

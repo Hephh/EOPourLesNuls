@@ -113,7 +113,6 @@ main:focus{outline:none}
 .ap-q{margin:0 0 6px;font-size:1.3rem}
 .ap-carte>.sub{margin-bottom:12px}
 .ap-conf-t{margin:16px 0 8px;font-weight:650}
-.ap-serie{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-size:.8rem;font-weight:700;white-space:nowrap}
 .ap-prop{margin:4px 0 12px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--accent);background:var(--bg);font-weight:650}
 .ap-vf,.ap-diag{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ap-diag{grid-template-columns:repeat(3,minmax(0,1fr))}

@@ -304,7 +304,7 @@ function vResults(){
  <h3 style="margin-top:24px">Revoir les questions</h3><div class="rlist">${Q.ids.map((id,i)=>{const q=QID[id],r=scoreQ(q,Q.ans[id]),v=r.perfect?'check':r.pts>0?'half':'x';return `<button class="ritem" data-act="review" data-i="${i}"><span style="color:var(--${r.perfect?'ok':r.pts>0?'yel':'red'})">${ic(v)}</span><span>${esc(q.q)}</span><span class="p">${fr(r.pts)} / ${fr(r.max)}</span></button>`}).join('')}</div></div>`}
 function tick(){clearInterval(QS_TIMER);const upd=()=>{const el=$('#tm span');if(!el||!Q||Q.fin){clearInterval(QS_TIMER);return}const s=Math.floor((now()-Q.t0)/1000);el.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};upd();QS_TIMER=setInterval(upd,1000)}
 function finishQuiz(){Q.fin=true;Q.t1=now();if(Q.corr==='end')Q.ids.forEach(id=>record(QID[id],scoreQ(QID[id],Q.ans[id])));Q.rev=null;render();window.scrollTo(0,0);
- /* site : objectif du jour, série 🔥 et meilleur score (bonnes réponses / questions) */
+ /* site : jour d'activité et meilleur score (bonnes réponses / questions) */
  const ok=Q.ids.filter(id=>scoreQ(QID[id],Q.ans[id]).perfect).length,Cpt=window.Compte;
  if(Cpt){try{Cpt.noterActivite();Cpt.enregistrerScore(ID,ok,Q.ids.length)}catch(e){}}}
 

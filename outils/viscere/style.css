@@ -491,7 +491,6 @@ dl.pos dd{margin:0}
 .ap-retour b{display:block}
 .ap-retour span{font-size:.9rem;color:var(--text)}
 .ap-retour .btn svg{width:18px;height:18px}
-.ap-serie{display:inline-block;margin-left:6px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-size:.8rem;font-weight:700;white-space:nowrap}
 .ap-prop{margin:4px 0 12px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--accent);background:var(--bg);font-weight:650}
 .ap-vf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ap-vf .btn{min-height:56px;font-size:1.05rem}

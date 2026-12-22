@@ -353,7 +353,6 @@ const appris = (id) => S.ap.appris.includes(id);
 const cartesDues = () => Object.keys(S.ap.c).filter((k) => visible(CARTE[k].ch) && S.ap.c[k].d <= jour()).sort((a, b) => S.ap.c[a].d.localeCompare(S.ap.c[b].d));
 const catConseillee = () => catsAp().find((ch) => blocsCat(ch).some((id) => !appris(id))) || null;
 const exDe = (b) => [].concat((EX.ordres || []).filter((x) => x.b === b).map((x) => ({ t: 'ordre', ex: x })), (EX.paires || []).filter((x) => x.b === b).map((x) => ({ t: 'paires', ex: x })), (EX.legendes || []).filter((x) => x.b === b).map((x) => ({ t: 'legende', ex: x })));
-const ludique = () => document.documentElement.dataset.fun !== 'off';
 const joursAbsence = () => (S.ap.derniere ? Math.round((new Date(jour()) - new Date(S.ap.derniere)) / 864e5) : null);
 const moment = () => { const h = new Date().getHours(); return h >= 17 || h < 4 ? 'veille' : h < 12 ? 'matin' : null; };
 function maitrisePct() {
@@ -465,17 +464,16 @@ function construireSeance(type) {
     [...dues, ...neuves].forEach((id) => etapes.push({ t: 'carte', id }));
   }
   etapes.push({ t: 'fin' });
-  SE = { type, etapes, i: 0, ok: 0, n: 0, serie: 0, appris: [], oublies: [], faibles: [], remise: type === 'remise', verifies: etapes.filter((x) => x.remise).length, absence: joursAbsence(), avant: maitrisePct(), F, debut: Date.now(), ph: 0, finPh: Date.now() + F.travail[0] * 1000, pauseDue: false, enPause: false, fini: false };
+  SE = { type, etapes, i: 0, ok: 0, n: 0, appris: [], oublies: [], faibles: [], remise: type === 'remise', verifies: etapes.filter((x) => x.remise).length, absence: joursAbsence(), avant: maitrisePct(), F, debut: Date.now(), ph: 0, finPh: Date.now() + F.travail[0] * 1000, pauseDue: false, enPause: false, fini: false };
   razEtape();
   chrono();
 }
 function razEtape() { Object.assign(SE, { rep: null, conf: null, vu: false, ordre: null, ord: null, ordMel: null, ordFini: false, pg: null, pd: null, sel: null, trouve: null, err: 0, flash: null, cibles: null, res: null, vfRep: null }); arreterAudio(); }
-/* note une réponse : score de la séance, série, message de série (mode ludique) */
+/* note une réponse : score de la séance */
 function noter(ok) {
-  SE.n++; if (ok) { SE.ok++; SE.serie++; } else SE.serie = 0;
+  SE.n++; if (ok) SE.ok++;
   vibrer(ok);
 }
-const serieHtml = () => (ludique() && SE.serie >= 3 ? ' <span class="ap-serie">' + SE.serie + ' bonnes réponses de suite</span>' : '');
 /* chronomètre : met à jour l'affichage chaque seconde ; à 0 en travail, la pause est due à la fin de l'étape */
 function chrono() {
   clearInterval(TIC);
@@ -588,7 +586,7 @@ function etapeHtml(e) {
     if (SE.rep != null) {
       const ok = SE.ordre[SE.rep].ok;
       const msg = ok ? (SE.conf === 'hasard' ? '<b>Juste, mais au hasard.</b> Cette question reviendra.' : '<b>Exact.</b>') : (SE.conf === 'sur' ? '<b>Erreur commise avec certitude.</b>' : e.diag ? '<b>Inexact.</b> Ce bloc sera travaillé juste après le diagnostic.' : e.remise ? '<b>Inexact.</b> Ce bloc repasse « à réapprendre ».' : e.matin ? '<b>Inexact.</b>' : '<b>Inexact.</b> Elle reviendra en fin de séance.');
-      h += '<p class="fb ' + (ok ? 'bien' : 'mal') + '">' + msg + ' ' + esc(q.e) + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
+      h += '<p class="fb ' + (ok ? 'bien' : 'mal') + '">' + msg + ' ' + esc(q.e) + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
     }
     return h;
   }
@@ -596,7 +594,7 @@ function etapeHtml(e) {
     let h = pre(e.matin ? 'Échauffement · vrai ou faux' : 'Vrai ou faux') + '<h3 class="ap-q">' + esc(q.q) + '</h3><div class="ap-prop">' + esc(e.prop) + '</div>';
     if (SE.vfRep == null) return h + '<div class="ap-vf"><button class="btn" type="button" data-ap="vf" data-v="1">Vrai</button><button class="btn" type="button" data-ap="vf" data-v="0">Faux</button></div>';
     const ok = (SE.vfRep === 1) === e.vrai;
-    return h + '<p class="fb ' + (ok ? 'bien' : 'mal') + '"><b>' + (ok ? 'Exact' : 'Inexact') + ' : c\'est ' + (e.vrai ? 'vrai' : 'faux') + '.</b> ' + (e.vrai ? '' : 'La bonne réponse : ' + esc(q.o[0]) + '. ') + esc(q.e) + (e.remise && !ok ? ' Ce bloc repasse « à réapprendre ».' : '') + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
+    return h + '<p class="fb ' + (ok ? 'bien' : 'mal') + '"><b>' + (ok ? 'Exact' : 'Inexact') + ' : c\'est ' + (e.vrai ? 'vrai' : 'faux') + '.</b> ' + (e.vrai ? '' : 'La bonne réponse : ' + esc(q.o[0]) + '. ') + esc(q.e) + (e.remise && !ok ? ' Ce bloc repasse « à réapprendre ».' : '') + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
   }
   if (e.t === 'triage') {
     const diag = SE.etapes.filter((x) => x.diag).length, sus = diag - SE.faibles.length;
@@ -627,7 +625,7 @@ function etapeHtml(e) {
         + '<p class="sub petit">Sélectionner les éléments dans l\'ordre ; sélectionner un élément placé pour le retirer.</p><button class="btn btn-primary btn-plein" type="button" data-ap="ord-valider"' + (SE.ord.length < it.length ? ' disabled' : '') + '>Valider</button>';
     }
     const ok = SE.ord.every((i, k) => i === k);
-    return h + '<p class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? '<b>Ordre exact.</b>' : '<b>Pas tout à fait.</b> L\'ordre correct : ' + it.map(esc).join(' → ') + '.') + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
+    return h + '<p class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? '<b>Ordre exact.</b>' : '<b>Pas tout à fait.</b> L\'ordre correct : ' + it.map(esc).join(' → ') + '.') + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
   }
   if (e.t === 'paires') {
     const P = e.ex.paires;
@@ -637,7 +635,7 @@ function etapeHtml(e) {
       + SE.pg.map((i) => '<button type="button" class="ap-pg' + (SE.trouve.includes(i) ? ' trouve' : '') + '" data-ap="p-g" data-i="' + i + '" aria-pressed="' + (SE.sel === i) + '"' + (SE.trouve.includes(i) ? ' disabled' : '') + '>' + esc(P[i][0]) + '</button>').join('') + '</div><div>'
       + SE.pd.map((i) => '<button type="button" class="ap-pd' + (SE.trouve.includes(i) ? ' trouve' : '') + (SE.flash === i ? ' erreur' : '') + '" data-ap="p-d" data-i="' + i + '"' + (SE.trouve.includes(i) ? ' disabled' : '') + '>' + esc(P[i][1]) + '</button>').join('') + '</div></div>';
     if (!fini) return h + '<p class="sub petit">Sélectionner un élément à gauche, puis son correspondant à droite.</p>';
-    return h + '<p class="fb ' + (SE.err ? 'mal' : 'bien') + '"><b>' + (SE.err ? 'Associations terminées avec ' + pl(SE.err, 'erreur') + '.' : 'Toutes les associations sont justes du premier coup.') + '</b>' + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
+    return h + '<p class="fb ' + (SE.err ? 'mal' : 'bien') + '"><b>' + (SE.err ? 'Associations terminées avec ' + pl(SE.err, 'erreur') + '.' : 'Toutes les associations sont justes du premier coup.') + '</b>' + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>';
   }
   if (e.t === 'legende') {
     if (!SE.cibles) { SE.cibles = shuf(e.ex.cibles).slice(0, 3); SE.res = []; }
@@ -647,7 +645,7 @@ function etapeHtml(e) {
     const nbOk = SE.res.filter((r) => r.ok).length;
     return pre('Schéma à légender') + '<h3 class="ap-q">' + (fini ? esc(e.ex.titre) : 'À situer sur le schéma : ' + esc(cur[0])) + '</h3><p class="sub petit">' + (fini ? '' : (SE.res.length + 1) + ' sur ' + SE.cibles.length + ' · les légendes sont masquées') + '</p>'
       + '<div class="ap-leg sans-legende" data-ap="leg">' + fig + '</div>'
-      + (fini ? '<p class="fb ' + (nbOk === SE.cibles.length ? 'bien' : 'mal') + '"><b>' + nbOk + ' sur ' + SE.cibles.length + ' bien situés.</b> Les bonnes positions sont en vert' + (nbOk < SE.cibles.length ? ', les erreurs en rouge' : '') + '.' + serieHtml() + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>' : '');
+      + (fini ? '<p class="fb ' + (nbOk === SE.cibles.length ? 'bien' : 'mal') + '"><b>' + nbOk + ' sur ' + SE.cibles.length + ' bien situés.</b> Les bonnes positions sont en vert' + (nbOk < SE.cibles.length ? ', les erreurs en rouge' : '') + '.' + '</p><button class="btn btn-primary btn-plein" type="button" data-ap="suite">Continuer</button>' : '');
   }
   if (e.t === 'pourquoi') {
     const [qq, rr] = POURQUOI[e.b];

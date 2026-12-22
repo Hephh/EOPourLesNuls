@@ -56,14 +56,6 @@ function elaguer(a) {
   }
   return res;
 }
-/** Jours d'affilée avec au moins un QCM terminé (la série tient jusqu'à hier si rien aujourd'hui). */
-export function serieJours(a = activiteLocale()) {
-  const d = new Date();
-  if (!a[jourCle(d)]) d.setDate(d.getDate() - 1);
-  let n = 0;
-  while (a[jourCle(d)]) { n++; d.setDate(d.getDate() - 1); }
-  return n;
-}
 function viderAppareil() {
   try {
     // progression des modules (duodénum, estomac, T.O.G.…) : elle est dans le compte, on ne la laisse pas à un autre membre

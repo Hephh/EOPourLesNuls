@@ -464,15 +464,14 @@ function tete(titre, sous, prog) {
   return `<div class="jx-tete"><button class="ib" type="button" data-act="j-quitter" aria-label="Retour aux jeux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><div class="jx-tt"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</div><span class="jx-prog" id="jx-prog">${prog || ""}</span></div>`;
 }
 const consigne = (t) => `<p class="sub jx-consigne">${t}</p>`;
-const ludique = () => document.documentElement.dataset.fun !== "off";
-/* bandeau de jeu : vies (cœurs), série en mode ludique, points ; chrono en barre si la partie est minutée */
+/* bandeau de jeu : vies (cœurs), points ; chrono en barre si la partie est minutée */
 function hud() {
   const vies = G.max ? `<span class="jx-vies" role="img" aria-label="${pl(G.vies, "vie")} sur ${G.max}">${Array.from({ length: G.max }, (_, i) => icone("coeur", i < G.vies ? "on" : "")).join("")}</span>` : "<span></span>";
-  return `<div class="jx-hud" id="jx-hud">${vies}<span class="jx-hud-d">${ludique() && G.serie >= 3 ? `<span class="jx-serie">Série ${G.serie}</span>` : ""}${G.minute ? `<span class="jx-chr" id="jx-sec" aria-hidden="true"></span>` : ""}<span class="jx-pts" id="jx-pts"><b>${G.pts}</b> pts</span></span></div>${G.minute ? `<div class="jx-temps" id="jx-temps" role="timer" aria-label="Temps restant"><i></i></div>` : ""}`;
+  return `<div class="jx-hud" id="jx-hud">${vies}<span class="jx-hud-d">${G.minute ? `<span class="jx-chr" id="jx-sec" aria-hidden="true"></span>` : ""}<span class="jx-pts" id="jx-pts"><b>${G.pts}</b> pts</span></span></div>${G.minute ? `<div class="jx-temps" id="jx-temps" role="timer" aria-label="Temps restant"><i></i></div>` : ""}`;
 }
 /* état seulement : l'affichage suit (rendre ou majHud), puis l'effet (plus, choc) */
-function gagner(n) { G.pts += n; G.serie = (G.serie || 0) + 1; }
-function perdre() { G.serie = 0; if (G.max) G.vies = Math.max(0, G.vies - 1); }
+function gagner(n) { G.pts += n; }
+function perdre() { if (G.max) G.vies = Math.max(0, G.vies - 1); }
 function majHud() { const h = $("jx-hud"); if (h) h.outerHTML = hud().replace(/<div class="jx-temps"[\s\S]*$/, ""); }
 function plus(n) { if (!n || !animOk()) return; const p = $("jx-pts"); if (p) p.insertAdjacentHTML("beforeend", `<span class="jx-plus" aria-hidden="true">+${n}</span>`); }
 function choc() { const v = document.querySelector("#v-jeux .jx-vies"); if (v && animOk()) { v.classList.remove("choc"); void v.offsetWidth; v.classList.add("choc"); } }
@@ -777,7 +776,7 @@ function carte(c) {
 function trajet(fam, id) {
   const set = (fam === "inf" ? VOIES : SANG).find((x) => x.id === id);
   if (!set) return;
-  G = { k: "traj", fam, set, fait: 1, vies: 3, max: 3, pts: 0, serie: 0, ok1: 0, faux: [], perdu: false, neuf: false };
+  G = { k: "traj", fam, set, fait: 1, vies: 3, max: 3, pts: 0, ok1: 0, faux: [], perdu: false, neuf: false };
   optsTraj();
   rendre();
 }
@@ -805,7 +804,7 @@ function choisirTraj(k) {
   if (t == null || G.rate.includes(t)) return;
   if (t === n[0]) {
     const premier = !G.rate.length, gain = premier ? 10 : 3;
-    if (premier) { G.ok1++; gagner(gain); } else { G.pts += gain; G.serie = 0; }
+    if (premier) { G.ok1++; gagner(gain); } else G.pts += gain;
     G.fait++; G.neuf = true;
     vibrer(true);
     optsTraj();
@@ -826,7 +825,7 @@ function choisirTraj(k) {
 const DUREE_DIAG = 15000;
 function diagnostic(items) {
   const l = items || shuf(DIAG.filter((x) => vu(x.ch))).slice(0, 10).map((s) => { const m = shuf(s.o.map((x, i) => [x, i])); return { s, o: m.map((x) => x[0]), b: m.findIndex((x) => x[1] === 0) }; });
-  G = { k: "diag", items: l, n: 0, vies: 3, max: 3, pts: 0, serie: 0, ok: 0, rep: null, faux: [], reprise: !!items, reprenable: true, intro: true, minute: true };
+  G = { k: "diag", items: l, n: 0, vies: 3, max: 3, pts: 0, ok: 0, rep: null, faux: [], reprise: !!items, reprenable: true, intro: true, minute: true };
   rendre();
 }
 const nomVoie = (id) => VOIE[id].t.replace(/^Voie /, "voie ");
@@ -865,7 +864,7 @@ const QUI = {
 function quiSuisJe(p, items) {
   if (!QUI[p]) return;
   const tous = QUI[p].l().filter((x) => vu(x.ch));
-  G = { k: "qui", p, tous, items: items || shuf(tous).slice(0, 8), n: 0, pts: 0, serie: 0, ok: 0, faux: [], reprise: !!items, reprenable: true };
+  G = { k: "qui", p, tous, items: items || shuf(tous).slice(0, 8), n: 0, pts: 0, ok: 0, faux: [], reprise: !!items, reprenable: true };
   manche();
   rendre();
 }
@@ -892,7 +891,7 @@ function devinerQui(k) {
   const it = G.items[G.n], x = G.opts[k];
   if (!x || G.rate.includes(k)) return;
   if (x.n === it.n) { G.etat = "trouve"; G.gain = G.pot; gagner(G.pot); G.ok++; vibrer(true); rendre(); plus(G.gain); return; }
-  G.rate.push(k); G.pot -= 2; G.serie = 0; vibrer(false);
+  G.rate.push(k); G.pot -= 2; vibrer(false);
   if (G.pot <= 0) { G.pot = 0; G.etat = "perdu"; G.faux.push({ it, q: it.c.slice(0, 2).map((c) => c[1]).join(" · "), r: it.n }); }
   else if (G.vus < it.c.length) G.vus++;
   rendre();
@@ -903,7 +902,7 @@ function indiceQui() { const it = G.items[G.n]; if (G.etat || G.vus >= it.c.leng
 function triExpress(id, items) {
   const set = CLASSES.find((x) => x.id === id);
   if (!set) return;
-  G = { k: "tri", set, items: items || shuf(set.l).slice(0, set.n || 12), n: 0, vies: 3, max: 3, pts: 0, serie: 0, ok: 0, faux: [], bacs: set.cats.map(() => []), reprise: !!items, reprenable: true, intro: true, minute: true, duree: 8000, rep: null };
+  G = { k: "tri", set, items: items || shuf(set.l).slice(0, set.n || 12), n: 0, vies: 3, max: 3, pts: 0, ok: 0, faux: [], bacs: set.cats.map(() => []), reprise: !!items, reprenable: true, intro: true, minute: true, duree: 8000, rep: null };
   rendre();
 }
 const bacsTri = (fini) => `<div class="jx-bins n${G.set.cats.length}" role="group" aria-label="Catégories">${G.set.cats.map((c, k) => `<button type="button" class="jx-bin${G.rep && G.rep.bon === k ? " bon" : ""}${G.rep && G.rep.choisi === k && G.rep.choisi !== G.rep.bon ? " mauvais" : ""}" data-act="j-bac" data-k="${k}"${fini || G.rep ? " disabled" : ""}><b>${esc(c)}</b><small>${G.bacs[k].length}</small></button>`).join("")}</div>`
@@ -994,7 +993,7 @@ function cartesVF() {
   return shuf(out.filter(Boolean));
 }
 function vraiFaux() {
-  G = { k: "vf", items: cartesVF(), n: 0, nb: 0, pts: 0, serie: 0, ok: 0, faux: [], intro: true, minute: true, rep: null, termine: false };
+  G = { k: "vf", items: cartesVF(), n: 0, nb: 0, pts: 0, ok: 0, faux: [], intro: true, minute: true, rep: null, termine: false };
   rendre();
 }
 function corpsVf() {
@@ -1032,7 +1031,7 @@ function motsMystere() {
   }).filter((x) => /^[\p{L}' -]+$/u.test(x.nom) && x.n >= 5 && x.n <= 24 && x.nom.split(" ").length <= 3 && !/[A-Z].*[A-Z]/.test(x.nom.replace(/^./, "")));
 }
 function motMystere() {
-  G = { k: "mot", items: shuf(motsMystere()).slice(0, 8), n: 0, pts: 0, serie: 0, ok: 0, faux: [] };
+  G = { k: "mot", items: shuf(motsMystere()).slice(0, 8), n: 0, pts: 0, ok: 0, faux: [] };
   nouveauMot();
   rendre();
 }
@@ -1057,7 +1056,7 @@ function lettre(l) {
     if ([...it.lettres].every((x) => G.lettres.has(x))) { G.etat = "trouve"; G.gain = 10 + (MAX_RATES - G.rates); gagner(G.gain); G.ok++; rendre(); plus(G.gain); return; }
   } else {
     G.rates++; vibrer(false);
-    if (G.rates >= MAX_RATES) { G.etat = "perdu"; G.serie = 0; G.faux.push({ q: it.def.length > 110 ? it.def.slice(0, 108) + "…" : it.def, r: it.nom }); }
+    if (G.rates >= MAX_RATES) { G.etat = "perdu"; G.faux.push({ q: it.def.length > 110 ? it.def.slice(0, 108) + "…" : it.def, r: it.nom }); }
   }
   rendre();
 }

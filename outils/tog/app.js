@@ -663,7 +663,7 @@ function construireSeance(type, cible) {
   }
   if (!etapes.length) { toast('Aucune technique dans la sélection'); return; }
   etapes.push({ t: 'fin' });
-  SE = { type, etapes, i: 0, ok: 0, n: 0, serie: 0, faites: [], erreurs: [], reprise: false, diag: {}, faibles: [], avant: maitrise(ts), F,
+  SE = { type, etapes, i: 0, ok: 0, n: 0, faites: [], erreurs: [], reprise: false, diag: {}, faibles: [], avant: maitrise(ts), F,
     debut: Date.now(), ph: 0, finPh: Date.now() + F.travail[0] * 1000, pauseDue: false, enPause: false, fini: false };
   razEtape();
   chrono();
@@ -674,9 +674,7 @@ function razEtape() {
   clearInterval(MENTAL_T);
   taire();
 }
-function noter(ok) { SE.n++; if (ok) { SE.ok++; SE.serie++; } else SE.serie = 0; vibrer(ok); }
-const serieHtml = () => (ludique() && SE && SE.serie >= 3 ? ' <span class="ap-serie">' + SE.serie + ' bonnes réponses de suite</span>' : '');
-const ludique = () => document.documentElement.dataset.fun !== 'off';
+function noter(ok) { SE.n++; if (ok) SE.ok++; vibrer(ok); }
 function chrono() {
   clearInterval(TIC);
   const maj = () => {
@@ -749,7 +747,7 @@ function grilleHtml(sus, attr) {
 function bilanRappel(id, nb, sus, tirage) {
   const manque = ELEMENTS.filter((x, i) => !sus[i]).map((x) => x[1].toLowerCase());
   const e = etat(id);
-  if (nb === 4) return '<div class="fb bien">Les 4 éléments. Prochaine révision : ' + esc(dateFr(e.d)) + '.' + serieHtml() + '</div>';
+  if (nb === 4) return '<div class="fb bien">Les 4 éléments. Prochaine révision : ' + esc(dateFr(e.d)) + '.</div>';
   if (nb === 3) return '<div class="fb mal">Manquant : ' + esc(manque.join(', ')) + '. La technique revient demain.</div>';
   return '<div class="fb mal">À reprendre : ' + esc(manque.join(', ')) + (tirage ? '. La technique revient demain (onglet Apprendre).' : '. Des exercices ciblés suivent, et la technique revient en fin de séance.') + '</div>';
 }
@@ -781,7 +779,7 @@ function etapeHtml(e) {
         + (e.q.cite ? '<blockquote class="cite">« ' + esc(e.q.cite) + ' »</blockquote>' : '') + optionsHtml(e.q.o, SE.rep, ng === 'nom');
       if (SE.rep != null) {
         const ok = e.q.o[SE.rep].ok, choisi = TECHS[e.q.o[SE.rep].id];
-        h += '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Exact.' + serieHtml() : ng ? 'Réponse manquée.' : 'La bonne réponse : ' + esc(e.q.o.find((x) => x.ok).t)) + '</div>';
+        h += '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Exact.' : ng ? 'Réponse manquée.' : 'La bonne réponse : ' + esc(e.q.o.find((x) => x.ok).t)) + '</div>';
         if (ng) h += lienNomGeste(t, ok ? null : choisi);
         h += suite();
       }
@@ -792,7 +790,7 @@ function etapeHtml(e) {
       let h = sur((e.reprise ? 'Erreur reprise · ' : 'Vrai ou faux · ') + esc(t.titre)) + '<p class="ap-prop">' + esc(e.v[0]) + '</p>';
       if (SE.vfRep == null) return h + '<div class="ap-vf"><button class="btn" type="button" data-ap="vf" data-v="1">Vrai</button><button class="btn" type="button" data-ap="vf" data-v="0">Faux</button></div>';
       const ok = SE.vfRep === !!e.v[1];
-      return h + '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Exact : ' : 'Non : c\'est ') + (e.v[1] ? 'vrai' : 'faux') + '. ' + esc(e.v[2] || '') + (ok ? serieHtml() : '') + '</div>' + suite();
+      return h + '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Exact : ' : 'Non : c\'est ') + (e.v[1] ? 'vrai' : 'faux') + '. ' + esc(e.v[2] || '') + '</div>' + suite();
     }
     case 'ordre': {
       if (!e.mel) { let m; do { m = shuf(t.temps.map((x, i) => i)); } while (t.temps.length > 1 && m.every((k, i) => k === i)); e.mel = m; }
@@ -800,7 +798,7 @@ function etapeHtml(e) {
         + '<ol class="ap-ordre">' + SE.ord.map((k, j) => '<li class="' + (SE.ordFini ? (k === j ? 'juste' : 'fausse') : '') + '"><button type="button" data-ap="ord-retirer" data-j="' + j + '"' + (SE.ordFini ? ' disabled' : '') + '>' + esc(t.temps[k]) + '</button></li>').join('') + '</ol>';
       if (!SE.ordFini) return h + '<div class="ap-items">' + e.mel.filter((k) => !SE.ord.includes(k)).map((k) => '<button class="btn" type="button" data-ap="ord" data-k="' + k + '">' + esc(t.temps[k]) + '</button>').join('') + '</div>';
       const ok = SE.ord.every((k, j) => k === j);
-      return h + '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Le bon ordre.' + serieHtml() : 'L\'ordre du cours :<ol>' + t.temps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>') + '</div>' + suite();
+      return h + '<div class="fb ' + (ok ? 'bien' : 'mal') + '">' + (ok ? 'Le bon ordre.' : 'L\'ordre du cours :<ol>' + t.temps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>') + '</div>' + suite();
     }
     case 'pourquoi': {
       e.p = e.p || shuf(t.pq)[0];
