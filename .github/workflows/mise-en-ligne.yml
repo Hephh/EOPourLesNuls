@@ -50,6 +50,10 @@ jobs:
           CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node .github/notifications.js --cles
 
+      - name: Versions des fichiers (?v=) d'après leur contenu
+        if: steps.cle.outputs.ok == '1'
+        run: node .github/versions.js # déjà fait avant le commit en principe ; sans lui, un appareil garderait l'ancien fichier
+
       - name: Publier sur Firebase
         if: steps.cle.outputs.ok == '1' && github.ref == 'refs/heads/main'
         env:

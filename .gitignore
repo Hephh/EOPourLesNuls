@@ -1,0 +1,5 @@
+# écrits à chaque mise en ligne (.github/hors-ligne.js, journal.js, beta-info.js), jamais dans le dépôt
+hors-ligne.json
+journal.json
+beta.json
+node_modules/

@@ -342,6 +342,7 @@ function monterUne(el, id, mode) {
    auto : lecteur tout de suite (après « Dévoiler » au tirage, le clic vient d'avoir lieu). */
 const cadrePadlet = (t) => '<div class="video-cadre"><iframe src="' + esc(lecteurPadlet(t.padletVideo, true)) + '" title="Démonstration : ' + esc(t.titre) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
 function videoEcole(t, auto) {
+  if (auto && window.Compte && window.Compte.horsConnexion()) auto = false; // sans réseau : l'affiche, avec sa phrase
   return '<figure class="pvid">' + (auto ? cadrePadlet(t)
     : '<button type="button" class="pvid-affiche" data-act="pvid" data-id="' + esc(t.id) + '" aria-label="Lire la vidéo de démonstration' + (t.padletDuree ? ' (' + dureeTxt(t.padletDuree) + ')' : '') + '">'
       + '<img src="' + esc(miniature(t.padletVideo)) + '" alt="" decoding="async">'

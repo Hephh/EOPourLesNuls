@@ -5,13 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Révision · EOPour les nuls</title>
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=40"></script>
+<script src="../reglages.js?v=bfe749af"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="../style.css?v=78">
+<link rel="stylesheet" href="../style.css?v=3aa35e61">
 <style>
   /* Révision : « À revoir » (répétition espacée) et « Mes erreurs », toutes sources mélangées */
   .rv-tete { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: max(8px, env(safe-area-inset-top)) 16px 8px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -82,7 +79,7 @@
 <main id="rv-page"><p class="rv-etat-page">Chargement…</p></main>
 
 <script type="module">
-import * as C from "../compte.js?v=87";
+import * as C from "../compte.js?v=8dc5c6d7";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -100,9 +97,9 @@ function charger(src) {
 }
 
 /* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
-const VISCERE = { duodenum: ["duodenum/donnees.js?v=3", "DUODENUM"], estomac: ["estomac/donnees.js?v=3", "ESTOMAC"] };
+const VISCERE = { duodenum: ["duodenum/donnees.js?v=09f354dd", "DUODENUM"], estomac: ["estomac/donnees.js?v=40da8740", "ESTOMAC"] };
 /* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions, variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=3", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=2", "anat-snc/annales.js?v=2", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=1", "anat-snc-p2/annales.js?v=1", "ANATSNC2"], biophysique: ["biophysique/donnees.js?v=3", "biophysique/donnees.js?v=3", "BIOPHY"], cranien: ["cranien/donnees.js?v=6", "cranien/donnees.js?v=6", "CRANIEN"] };
+const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=151b40f3", "hematologie/cas.js?v=987324ed", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=775f5031", "physio-sn/annales.js?v=120d9fd0", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=300235f4", "anat-snc/annales.js?v=1edbf326", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=ccac3a3d", "anat-snc-p2/annales.js?v=6bb7cfa5", "ANATSNC2"], biophysique: ["biophysique/donnees.js?v=617722c6", "biophysique/donnees.js?v=617722c6", "BIOPHY"], cranien: ["cranien/donnees.js?v=65cacf94", "cranien/donnees.js?v=65cacf94", "CRANIEN"] };
 /* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
 async function questions(entrees) {
   const res = new Map();
@@ -111,7 +108,7 @@ async function questions(entrees) {
   for (const o of outils) {
     if (o === "me-revision") {
       window.CONTENT = window.CONTENT || {};
-      if (!window.CONTENT.qcm) { await charger("me-revision/content.js?v=5"); await charger("me-revision/qcm.js?v=5"); }
+      if (!window.CONTENT.qcm) { await charger("me-revision/content.js?v=b5606455"); await charger("me-revision/qcm.js?v=b107ab7d"); }
       const chs = Object.fromEntries((window.CONTENT.chapters || []).map((c) => [c.id, c.short || c.name]));
       for (const q of window.CONTENT.qcm || []) {
         res.set(o + "|" + q.id, { q: q.q, opts: q.o.map(([texte, bonne, pourquoi]) => ({ texte, bonne: !!bonne, pourquoi: pourquoi || "" })), ex: q.ex || "",

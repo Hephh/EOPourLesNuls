@@ -5,12 +5,20 @@
      appareils dans Firestore (un document par membre : users/{uid}).
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
-import { FIREBASE_CONFIG } from "./firebase-config.js?v=34";
-import { egal, fusion3, fusionModule, correctif, repeter, INTERVALLES } from "./progression.js?v=1";
+import { FIREBASE_CONFIG } from "./firebase-config.js?v=dbaa6a46";
+import { egal, fusion3, fusionModule, correctif, repeter, INTERVALLES } from "./progression.js?v=1653c366";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
 export const comptesActifs = Boolean(FIREBASE_CONFIG);
+
+/* ---------- Réseau ----------
+   navigator.onLine ne suffit pas (une appli Android sans l'autorisation « état du réseau » se croit toujours connectée) : une demande au
+   site qui échoue compte aussi (sonderReseau). Événement « reseau » (detail : true = connecté) quand l'état change. */
+let reseauCoupe = typeof navigator !== "undefined" && navigator.onLine === false;
+export const horsConnexion = () => reseauCoupe;
+
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- Stockage local ---------- */
 const cleScore = (id) => `score:outils/${id}.html`; // format d'origine, conservé
@@ -135,6 +143,8 @@ function notifier() {
    membres connectés (firestore.rules). */
 const CLE_SESSION = "session";
 let authConnue = false; // Firebase Auth a répondu (ou ne répondra pas : comptes désactivés, réseau absent)
+/** Appareil d'un membre dont le compte n'a pas encore répondu (réseau lent, absent) : ne pas lui proposer de se connecter. */
+export const compteEnAttente = () => comptesActifs && !courant && sessionConnue() && (!authConnue || !fb);
 const sessionConnue = () => { try { return localStorage.getItem(CLE_SESSION) === "1"; } catch { return false; } };
 /** "ok" : la page peut s'afficher ; "attente" : on ne sait pas encore ; "refuse" : personne n'est connecté ; "maintenance" : site fermé. */
 export function acces() {
@@ -179,9 +189,11 @@ let refus = null; // null, ou { raison: "attente" | "suspendu" | "expire" | "bet
 /** Version bêta (canal de prévisualisation « beta » de Firebase Hosting) : réservée à l'admin. */
 export const BETA = typeof location !== "undefined" && /--beta-/.test(location.hostname);
 const cleEtat = (uid) => "acces-compte:" + uid;
+const refusConnu = () => { try { return JSON.parse(localStorage.getItem(cleEtat(courant.uid))); } catch { return null; } };
 async function verifierCompte() {
   refus = null;
   if (!fb || !courant) return;
+  if (horsConnexion() && !BETA) { refus = refusConnu(); return; } // vérifié au retour du réseau (reprendreSession)
   if (await testerAdmin()) { ecrireDroits(true); return; }
   if (BETA && !OBS) { refus = { raison: "beta" }; return; } // version bêta : admin seulement (ou admin en observation)
   try {
@@ -200,8 +212,7 @@ async function verifierCompte() {
     if (refus && refus.raison === "attente") alerterAttente(courant, true);
     else if (!c.exists() && !refus && creeAuth && Date.now() - creeAuth < 2 * 864e5) alerterAttente(courant, false);
   } catch (e) {
-    // hors ligne ou règles pas encore publiées : dernier état connu sur cet appareil
-    try { refus = JSON.parse(localStorage.getItem(cleEtat(courant.uid))); } catch { refus = null; }
+    refus = refusConnu(); // réseau absent ou règles pas encore publiées : dernier état connu sur cet appareil
   }
 }
 /** Pourquoi un compte connecté n'entre pas (null s'il entre) : { raison: "attente" | "suspendu" | "expire", expire }. */
@@ -351,7 +362,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=47"); } catch { return null; }
+  try { ref = await import("./outils.js?v=5426a370"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -367,7 +378,7 @@ export async function placeOutil(c, id) {
 /** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
 export async function verrousFermes(c, id) {
   try { // outil en validation : « Pas encore ouvert » hors bêta ; outil privé : administrateur seulement (site et bêta)
-    const o = (await import("./outils.js?v=47")).OUTILS.find((x) => x.id === id);
+    const o = (await import("./outils.js?v=5426a370")).OUTILS.find((x) => x.id === id);
     if (o && ((o.beta && !BETA) || (o.prive && !droitsActuels().admin))) return ["b:" + id];
   } catch {}
   if (!c && !Object.keys(droitsActuels().etats).length) return [];
@@ -557,18 +568,13 @@ async function demarrer() {
         adminCache = false;
       }
       if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} drapeauVerrous(catalogueBrut()); }
-      await Promise.all([u ? verifierCompte() : null, maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
+      await Promise.all([u ? verifierCompte() : null, horsConnexion() ? null : maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
       surAuth(); // la page s'affiche sans attendre la synchronisation
-      if (u && !OBS) journalOuverture();
       if (u && !refus && /\/outils\//.test(location.pathname)) installerBoutonRetour();
-      if (u) {
-        try { await synchroniser(); }
-        catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
-      }
-      if (u && !OBS) majNotifFin();
-      if (u && !refus) ecouterAnnonces();
+      if (u && !horsConnexion()) await suiteSession(); // hors connexion : au retour du réseau (reprendreSession)
       finPret();
       notifier();
+      if (u && !refus && !OBS) garderSite();
     });
   } catch (e) {
     console.warn("Comptes indisponibles :", e.message);
@@ -576,6 +582,30 @@ async function demarrer() {
     surAuth();
     finPret();
   }
+}
+/** Une fois le compte vérifié, avec le réseau : journal, synchronisation, notifications, annonces. */
+async function suiteSession() {
+  if (!OBS) journalOuverture();
+  try { await synchroniser(); }
+  catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
+  if (!OBS) majNotifFin();
+  if (!refus) ecouterAnnonces();
+}
+/** Page ouverte hors connexion, réseau revenu : compte vérifié, progression envoyée, page à jour. */
+let reprise = null;
+function reprendreSession() {
+  if (!fb) { // Firebase n'avait pas pu être chargé : l'accueil se recharge ; une page d'outil continue (progression sur l'appareil, envoyée à la page suivante)
+    if (comptesActifs && document.documentElement.hasAttribute("data-porte") && sessionConnue() && !saisieEnCours()) location.reload();
+    return;
+  }
+  if (!courant || syncFaite) { resynchroniser(); return; }
+  reprise ||= (async () => {
+    await verifierCompte();
+    surAuth();
+    await suiteSession();
+    notifier();
+    if (!refus && !OBS) garderSite();
+  })().catch((e) => console.warn("Reprise impossible :", e.code || e.message)).finally(() => { reprise = null; });
 }
 Promise.resolve().then(() => { if (comptesActifs && !authConnue && acces() === "ok") appliquerAcces(); }); // session connue : page affichée tout de suite, puis vérifiée
 demarrer();
@@ -1256,14 +1286,17 @@ export async function enregistrerScore(id, best, total) {
   const ameliore = !ancien || ancien.total !== total || best > ancien.best;
   const score = ameliore ? { best, total } : ancien;
   if (ameliore) ecrire(cleScore(id), score);
-  await pret;
-  if (!fb || !courant) return { score, synchro: null };
+  // réseau absent ou muet : la fin de série s'affiche sans attendre ; le score part avec la synchronisation, au retour du réseau
+  const plusTard = () => ({ score, synchro: courant || sessionConnue() ? false : null });
+  if (horsConnexion()) return plusTard();
+  await Promise.race([pret, pause(3000)]);
+  if (!fb || !courant) return plusTard();
   journaliser("score", titrePage(), best + " / " + total + (ameliore && ancien ? " · nouveau record" : ""));
   if (!ameliore) return { score, synchro: true };
   try {
     const { F, db } = fb;
-    await F.setDoc(F.doc(db, "users", courant.uid), { scores: { [id]: score }, vuLe: F.serverTimestamp() }, { merge: true });
-    return { score, synchro: true };
+    const envoi = F.setDoc(F.doc(db, "users", courant.uid), { scores: { [id]: score }, vuLe: F.serverTimestamp() }, { merge: true }).then(() => true);
+    return { score, synchro: (await Promise.race([envoi, pause(4000)])) === true };
   } catch (e) {
     console.warn("Score non synchronisé :", e.code || e.message);
     return { score, synchro: false };
@@ -1277,6 +1310,7 @@ export async function noterActivite() {
   a[j] = (a[j] || 0) + 1;
   const res = elaguer(a);
   ecrire("activite", res);
+  if (horsConnexion()) return res[j];
   await pret;
   if (fb && courant) {
     const { F, db } = fb;
@@ -1492,7 +1526,6 @@ if (typeof document !== "undefined") {
   const relire = () => { if (aRelire && document.visibilityState === "visible") { aRelire = false; prevenirPages(); } };
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") quitterPage(); else { relire(); resynchroniser(); } });
   addEventListener("pagehide", quitterPage);
-  addEventListener("online", resynchroniser);
   addEventListener("storage", (e) => { if (e.key && e.newValue && listeModules().includes(e.key)) { aRelire = true; relire(); } });
 }
 /** À appeler quand une question est corrigée (juste = toutes les bonnes cases, aucune fausse). info.t = énoncé (pour l'admin). */
@@ -1550,6 +1583,7 @@ export function maitrise(outil) {
 
 /* ---------- Connexion ---------- */
 function exigerComptes() {
+  if (horsConnexion()) throw Object.assign(new Error("Hors connexion"), { code: "app/hors-connexion" });
   if (!fb) throw Object.assign(new Error("Comptes indisponibles"), { code: "app/comptes-indisponibles" });
 }
 // la session (courant) arrive par onAuthStateChanged, juste après la connexion : on l'attend 5 s au plus, sans bloquer
@@ -1925,7 +1959,7 @@ export function chargerCatalogue() {
 }
 async function lireCatalogue() {
   await pret;
-  if (!fb || !courant) return catalogueLocal();
+  if (!fb || !courant || horsConnexion()) return catalogueLocal();
   try {
     const { F, db } = fb;
     const snap = await F.getDoc(F.doc(db, "site", "catalogue"));
@@ -2281,21 +2315,26 @@ export async function supprimerMedia(id) {
   if (!fb || !id) return;
   mediasCache.delete(id);
   try { localStorage.removeItem("media:" + id); } catch {}
+  try { await (await cacheDonnees())?.delete(cleMedia(id)); } catch {}
   try { await fb.F.deleteDoc(fb.F.doc(fb.db, "medias", id)); } catch (e) { console.warn("Image non supprimée :", e.code || e.message); }
 }
+const cacheDonnees = () => ("caches" in window ? caches.open("eo-donnees") : Promise.resolve(null));
+const cleMedia = (id) => new URL("./_media/" + encodeURIComponent(id), import.meta.url).href;
 const mediaSur = (d) => (typeof d === "string" && /^data:image\/(webp|jpeg|png);base64,/.test(d) ? d : null);
-/** Une image de la médiathèque (data URL), ou null. Les petites sont gardées sur l'appareil. */
+/** Une image de la médiathèque (data URL), ou null. Gardée sur l'appareil (une image ne change jamais : nouvel identifiant à chaque envoi),
+    les petites dans localStorage (affichage immédiat), les grandes dans Cache Storage « eo-donnees ». */
 export function media(id) {
   if (!id || typeof id !== "string") return Promise.resolve(null);
   if (!mediasCache.has(id)) {
     mediasCache.set(id, (async () => {
       try { const l = mediaSur(localStorage.getItem("media:" + id)); if (l) return l; } catch {}
+      try { const c = await cacheDonnees(), r = c && (await c.match(cleMedia(id))); if (r) return mediaSur(await r.text()); } catch {}
       await pret;
-      if (!fb) return null;
+      if (!fb || horsConnexion()) { mediasCache.delete(id); return null; }
       try {
         const snap = await fb.F.getDoc(fb.F.doc(fb.db, "medias", id));
         const d = snap.exists() ? mediaSur(snap.data().data) : null;
-        if (d && d.length < 150000) { try { localStorage.setItem("media:" + id, d); } catch {} }
+        if (d) try { if (d.length < 150000) localStorage.setItem("media:" + id, d); else await (await cacheDonnees())?.put(cleMedia(id), new Response(d)); } catch {}
         return d;
       } catch (e) {
         console.warn("Image illisible :", e.code || e.message);
@@ -2325,7 +2364,7 @@ export function hydraterMedias(racine = document) {
 export async function contenu(id) {
   await pret;
   const cle = "contenu:" + id;
-  if (!fb) return lire(cle, null);
+  if (!fb || horsConnexion()) return lire(cle, null);
   try {
     const snap = await fb.F.getDoc(fb.F.doc(fb.db, "contenus", id));
     if (!snap.exists()) return null;
@@ -2388,7 +2427,7 @@ export function techniquesLocales() { return techniquesSures(lire("techniques", 
 /** Corrections, ajouts et vidéos publiés par l'admin. */
 export async function chargerTechniques() {
   await pret;
-  if (!fb || !courant) return techniquesLocales();
+  if (!fb || !courant || horsConnexion()) return techniquesLocales();
   try {
     const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "techniques"));
     const d = techniquesSures(snap.exists() ? snap.data() : null);
@@ -2718,6 +2757,7 @@ export async function profils(uids) {
 const listeCommentaires = (outil) => fb.F.collection(fb.db, "commentaires", outil, "liste");
 /** Suit les commentaires d'un outil en direct. cb(liste du plus ancien au plus récent). Renvoie la fonction d'arrêt. */
 export function ecouterCommentaires(outil, cb, surErreur) {
+  if (horsConnexion()) { surErreur?.({ code: "app/hors-connexion", message: "Connexion internet nécessaire pour lire les commentaires." }); return () => {}; }
   if (!fb || !courant) return () => {};
   const { F } = fb;
   return F.onSnapshot(F.query(listeCommentaires(outil), F.orderBy("le", "asc"), F.limit(300)),
@@ -2794,6 +2834,8 @@ const MESSAGES = {
   "app/cle": "Clé d'accès invalide : la copier telle quelle depuis Web3Forms.",
   "app/alerte": "Envoi refusé par Web3Forms : vérifier la clé d'accès et l'adresse confirmée.",
   "app/comptes-indisponibles": "Les comptes ne sont pas disponibles pour le moment.",
+  "app/hors-connexion": "Connexion internet nécessaire pour cette action.",
+  "unavailable": "Connexion internet indisponible.",
   "app/image": "Ce fichier n'est pas une image lisible (JPEG, PNG ou WebP).",
   "app/image-lourde": "Image trop lourde, même réduite. Choisissez une image plus petite.",
   "app/connexion-requise": "Connectez-vous (onglet Profil) pour commenter.",
@@ -2818,9 +2860,10 @@ export function messageErreur(e) {
 let empreinteSite = null, verifVersion = 0;
 async function empreintePage() {
   try {
-    const r = await fetch(location.pathname + location.search, { method: "HEAD", cache: "no-store" });
+    const arret = new AbortController(), minuteur = setTimeout(() => arret.abort(), 6000); // réseau muet (train, sous-sol) = réseau absent
+    const r = await fetch(location.pathname + location.search, { method: "HEAD", cache: "no-store", signal: arret.signal }).finally(() => clearTimeout(minuteur));
     return r.ok ? r.headers.get("etag") || r.headers.get("last-modified") : null;
-  } catch { return null; }
+  } catch { return undefined; } // réseau absent
 }
 function proposerMiseAJour() {
   if (document.getElementById("maj-version")) return;
@@ -2832,19 +2875,108 @@ function proposerMiseAJour() {
   b.querySelector("button").onclick = () => location.reload();
   document.body.append(b);
 }
+/* ---------- Réseau absent, réseau revenu ----------
+   Signal discret : une icône dans l'en-tête (une ligne dans la barre latérale sur ordinateur) tant que le réseau manque, et un mot
+   en bas de l'écran quand il se coupe ou revient. Au retour : compte vérifié, progression envoyée. */
+const ICO_COUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 5.6A6.5 6.5 0 0 1 18 10a4.5 4.5 0 0 1 2.6 7.6"/><path d="M5.8 9.3A5 5 0 0 0 7.5 19H17"/><path d="m3.5 3.5 17 17"/></svg>';
+let finMot = 0;
+function direReseau(texte, ms = 4500) {
+  let m = document.getElementById("reseau-mot");
+  if (!m) { m = Object.assign(document.createElement("div"), { id: "reseau-mot", className: "reseau-mot" }); m.setAttribute("role", "status"); document.body.append(m); }
+  m.innerHTML = (reseauCoupe ? ICO_COUPE : "") + "<span></span>";
+  m.lastChild.textContent = texte;
+  clearTimeout(finMot);
+  finMot = setTimeout(() => m.remove(), ms);
+}
+const MOT_COUPE = "Hors connexion. La progression sera envoyée au retour du réseau.";
+/** Le mot « Hors connexion » a déjà été dit pour cette coupure (dans cet onglet) ; le premier appel le note. */
+function motDit() { try { const d = sessionStorage.getItem("reseau-dit") === "1"; sessionStorage.setItem("reseau-dit", "1"); return d; } catch { return false; } }
+function signalReseau() {
+  const hote = document.querySelector("header.topbar, header.top, header.rv-tete, header.qcm-tete"), cote = document.querySelector("nav.tabbar .tab-profil");
+  document.querySelectorAll(".reseau-puce").forEach((x) => x.remove());
+  if (!reseauCoupe) return;
+  const puce = (classe, texte) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "reseau-puce " + classe; b.title = "Hors connexion";
+    b.innerHTML = ICO_COUPE + `<span class="${texte ? "tab-label" : "sr-only"}">Hors connexion</span>`;
+    b.onclick = () => direReseau(MOT_COUPE, 6000);
+    return b;
+  };
+  if (hote) hote.insertBefore(puce("icone", false), hote.querySelector(".topbar-retour, .fb-ouvrir"));
+  if (cote) cote.before(puce("tab tab-ordi", true));
+}
+function majReseau(coupe) {
+  if (coupe === reseauCoupe) return;
+  reseauCoupe = coupe;
+  signalReseau();
+  if (!coupe) { try { sessionStorage.removeItem("reseau-dit"); } catch {} direReseau("Connexion rétablie.", 2500); }
+  else if (!motDit()) direReseau(MOT_COUPE);
+  window.dispatchEvent(new CustomEvent("reseau", { detail: !coupe }));
+  if (!coupe) reprendreSession();
+}
+/** Demande légère au site : dit si le réseau répond, et donne l'empreinte de la page en ligne. */
+async function sonderReseau() {
+  const e = await empreintePage();
+  majReseau(e === undefined);
+  return e;
+}
+if (typeof document !== "undefined" && location.protocol !== "file:") {
+  addEventListener("offline", () => majReseau(true));
+  addEventListener("online", sonderReseau);
+  setInterval(() => { if (reseauCoupe && document.visibilityState === "visible") sonderReseau(); }, 20000);
+  // page ouverte hors connexion : l'icône toujours, le mot une seule fois par coupure
+  if (reseauCoupe) Promise.resolve().then(() => { signalReseau(); if (!motDit()) direReseau(MOT_COUPE); });
+  // vidéos de l'école (lecteur de Padlet, jamais recopiées) : sans réseau, une phrase à la place de la vignette cassée, et pas de lecteur vide
+  addEventListener("error", (e) => { const i = e.target; if (i && i.tagName === "IMG" && /^https:\/\/videodelivery\.net\//.test(i.src)) { i.hidden = true; i.parentElement.classList.add("video-coupee"); } }, true);
+  addEventListener("click", (e) => { if (reseauCoupe && e.target.closest && e.target.closest(".pvid-affiche, .cr-affiche")) { e.preventDefault(); e.stopImmediatePropagation(); direReseau("Connexion internet nécessaire pour les vidéos de l'école."); } }, true);
+}
+
+/* ---------- Site gardé hors connexion (hors-ligne.js, sw.js) ----------
+   Fichiers du site : téléchargés par le service worker. Ici, ce que l'admin publie : catalogue, calendrier, techniques, contenus créés
+   dans l'admin et leurs images (une fois par jour, ou quand le site vient d'être mis à jour). */
+async function garderSite() {
+  try {
+    const h = await import("./hors-ligne.js?v=c9798210");
+    await h.entretenir((m) => {
+      if (m.premiere && !document.getElementById("hl-etat")) direReseau("Site disponible hors connexion.", 4000);
+      if (m.nouveaux || Date.now() - lire("hors-ligne-donnees", 0) > 864e5) garderDonnees().catch(() => {});
+    });
+  } catch (e) { console.warn("Copie hors connexion impossible :", e.message); }
+}
+export async function garderDonnees() {
+  await pret;
+  if (!fb || !courant || refus || OBS || horsConnexion()) return;
+  await Promise.all([chargerCatalogue(), chargerCalendrier(), chargerTechniques()]);
+  const c = catalogueLocal() || {}, images = new Set([...(c.annees || []), ...(c.matieres || [])].map((x) => x.image));
+  for (const [id, cats] of Object.entries(objet(c.images))) for (const m of Object.values(objet(cats))) if (!objet(objet(c.outils)[id]).supprime) images.add(m);
+  for (const [id, o] of Object.entries(objet(c.outils))) {
+    if (!o || !o.perso || o.type === "tog" || o.supprime || (await verrousFermes(c, id)).length) continue;
+    const d = await contenu(id);
+    for (const q of (d && d.questions) || []) images.add(q.image);
+    for (const b of (d && d.blocs) || []) if (b.t === "image") images.add(b.v);
+  }
+  for (const m of images) if (m) await media(m);
+  ecrire("hors-ligne-donnees", Date.now());
+}
+
 /* nouvelle version du site : l'accueil se recharge seul ; une page d'outil aussi au retour dans l'appli (demande du 08/12/2026 :
    « force la maj sur les autres comptes »), sauf saisie en cours ou fenêtre ouverte : le bandeau « Mettre à jour » s'affiche alors */
 const saisieEnCours = () => !!document.querySelector("dialog[open]") || [...document.querySelectorAll("textarea, input[type=text], input:not([type])")].some((x) => x.value.trim());
 async function verifierVersion(retour) {
+  if (reseauCoupe && !retour && verifVersion) return; // sonderReseau s'en charge toutes les 20 s
   if (!retour && Date.now() - verifVersion < 30000) return;
   verifVersion = Date.now();
-  const e = await empreintePage();
+  const e = await sonderReseau();
   if (!e) return;
   if (empreinteSite === null) { empreinteSite = e; return; }
-  if (e === empreinteSite) return;
+  if (e !== empreinteSite) nouvelleVersion(retour);
+}
+function nouvelleVersion(retour) {
   if ((document.documentElement.hasAttribute("data-porte") || retour) && !saisieEnCours()) location.reload();
   else proposerMiseAJour();
 }
+// page affichée d'après la copie de l'appareil (réseau lent), alors qu'une version plus récente vient d'arriver (sw.js)
+if (typeof navigator !== "undefined" && "serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", (e) => { if (e.data && e.data.pagePerimee) nouvelleVersion(false); });
 /* Présence : « vuLe » rafraîchi toutes les 3 min tant que la page est visible (Admin ▸ Aperçu : membres en ligne = vus il y a moins de 5 min). */
 /* « ou » = page ou outil en cours (titre de la page sans le nom du site, 80 caractères), lu par l'admin dans la liste « En ligne maintenant » ;
    renvoyé aussitôt (20 s au plus tôt) quand la personne change de page. */

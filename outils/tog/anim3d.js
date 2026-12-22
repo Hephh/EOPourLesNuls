@@ -1,6 +1,6 @@
 /* =====================================================================
    T.O.G. — animations 3D des techniques qui n'ont pas encore la vidéo de l'école (Three.js, chargé à la demande
-   depuis jsDelivr ; sans WebGL ni réseau, le schéma 2D de tog/anim.js s'affiche à la place).
+   depuis outils/3d/ ; sans WebGL, le schéma 2D de tog/anim.js s'affiche à la place).
    Personnages aux proportions d'adulte (bassin, thorax, épaules, mains articulées doigt par doigt, vêtements),
    table à têtière, lumière d'une salle. Les prises suivent le vocabulaire du cours (gâchette, pince pouce-index,
    berceau, main à cheval, talon de la main, éminences thénar et hypothénar), calées sur les vidéos de l'école des
@@ -13,7 +13,7 @@
    ===================================================================== */
 (function () {
 'use strict';
-const URL_THREE = 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+const URL_THREE = '../3d/three.min.js?v=08fd7545'; // Three.js 0.170, hébergé sur le site (disponible hors connexion) ; adresse relative à ce script
 let T = null, chargement = null, R = null, M = null, ENV = null, SPH = null;
 const PI = Math.PI, PI2 = PI * 2;
 const rad = (d) => d * PI / 180;

@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=11", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=f2e7e061", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -750,7 +750,7 @@
     if (!V3p) {
       V3p = import(URL3D).then((m) => {
         M3 = m;
-        return m.creerCrane(document.createElement("div"), { bin: "cranien/crane.bin?v=1", defPoint, surEtape: majGesteUI, surPhase: (s) => { const r = $("#v-3d input[data-chg='c3-phase']"); if (r && document.activeElement !== r) r.value = Math.round(s * 100); } });
+        return m.creerCrane(document.createElement("div"), { bin: "cranien/crane.bin?v=722be481", defPoint, surEtape: majGesteUI, surPhase: (s) => { const r = $("#v-3d input[data-chg='c3-phase']"); if (r && document.activeElement !== r) r.value = Math.round(s * 100); } });
       }).then((v) => (V3 = v));
       V3p.catch(() => (V3p = null));
     }

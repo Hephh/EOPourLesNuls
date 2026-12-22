@@ -175,7 +175,8 @@
     vibrations: true,
     notifFin: false,          // notification « Il reste 10 min » avant la fin des cours (cet appareil)
     notifAnn: null,           // annonces de l'admin en notification (null = comme la fin de cours)
-    economie: "auto"          // mode économie (appareil peu puissant, connexion limitée) : auto | on | off
+    economie: "auto",         // mode économie (appareil peu puissant, connexion limitée) : auto | on | off
+    horsLigne: null           // site gardé sur l'appareil : null (automatique : appli Android ou installée) | true | false
   };
   /* appareil peu puissant ou connexion limitée : économie de données activée, réseau 2G, 2 Go de mémoire ou moins, 2 cœurs ou moins */
   function appareilLeger() {
@@ -238,18 +239,13 @@
   // connexion qui change pendant la visite (passage en 2G, économie de données activée) : mode économie suivi
   if (navigator.connection && navigator.connection.addEventListener) navigator.connection.addEventListener("change", function () { if (lire().economie === "auto") appliquer(); });
 
-  /* mode économie à l'ouverture : feuille des polices web retirée avant qu'elle ne bloque l'affichage (polices de l'appareil) */
-  var r0 = lire();
-  if ((r0.economie === "on" || (r0.economie !== "off" && appareilLeger())) && window.MutationObserver) {
-    var obs = new MutationObserver(function (l) {
-      for (var i = 0; i < l.length; i++) for (var j = 0; j < l[i].addedNodes.length; j++) {
-        var n = l[i].addedNodes[j];
-        if (n.tagName === "LINK" && /fonts\.(googleapis|gstatic)\.com/.test(n.href || "")) n.remove();
-      }
-    });
-    obs.observe(document.documentElement, { childList: true, subtree: true });
-    document.addEventListener("DOMContentLoaded", function () { obs.disconnect(); });
-  }
+  /* polices du site (style.css) préchargées dès l'ouverture ; en mode économie, celles de l'appareil : rien à télécharger */
+  var r0 = lire(), ici = document.currentScript && document.currentScript.src;
+  if (ici && r0.economie !== "on" && (r0.economie === "off" || !appareilLeger())) ["inter-latin", "space-grotesk-latin"].forEach(function (n) {
+    var l = document.createElement("link");
+    l.rel = "preload"; l.as = "font"; l.type = "font/woff2"; l.crossOrigin = "anonymous"; l.href = new URL("polices/" + n + ".woff2", ici).href;
+    document.head.appendChild(l);
+  });
 
   window.Reglages = { DEFAUTS: DEFAUTS, lire: lire, ecrire: ecrire, appliquer: appliquer, reinitialiser: reinitialiser, appareilLeger: appareilLeger };
   appliquer();

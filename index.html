@@ -6,14 +6,11 @@
 <title>EOPour les nuls</title>
 <meta name="description" content="Plateforme de révision pour les études d'ostéopathie, de la P1 à la P5 : cours structurés, QCM corrigés et répétition espacée, sur téléphone comme sur ordinateur.">
 <meta name="theme-color" content="#ffffff">
-<script src="reglages.js?v=40"></script>
+<script src="reglages.js?v=bfe749af"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png?v=2">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png?v=2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap">
-<link rel="stylesheet" href="style.css?v=78">
+<link rel="stylesheet" href="style.css?v=3aa35e61">
 </head>
 <body class="app">
 
@@ -49,8 +46,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=47";
-import * as C from "./compte.js?v=87";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=5426a370";
+import * as C from "./compte.js?v=8dc5c6d7";
 
 const R = window.Reglages;
 
@@ -93,6 +90,8 @@ const ICONES = {
   vibreur: svg('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/>'),
   etoile: svg('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
   installer: svg('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'),
+  telecharger: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
+  coche: svg('<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8L16 9.6"/>'),
   poubelle: svg('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
   info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'),
   mail: svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6.5 8.5 6.5 8.5-6.5"/>'),
@@ -386,7 +385,7 @@ function chargerLexique() {
   if (LEXIQUE) return Promise.resolve(LEXIQUE);
   return new Promise((ok) => {
     const s = document.createElement("script");
-    s.src = "outils/me-revision/content.js?v=5";
+    s.src = "outils/me-revision/content.js?v=b5606455";
     s.onload = () => { LEXIQUE = (window.CONTENT && window.CONTENT.terms) || []; ok(LEXIQUE); };
     s.onerror = () => ok([]);
     document.head.append(s);
@@ -397,35 +396,35 @@ let LEXIQUE_HEM = null;
 function chargerLexiqueHem() {
   if (LEXIQUE_HEM) return Promise.resolve(LEXIQUE_HEM);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/hematologie/donnees.js?v=1").then(() => script("outils/hematologie/lexique.js?v=1")).then(() => (LEXIQUE_HEM = (window.HEMATO && window.HEMATO.lexique) || []));
+  return script("outils/hematologie/donnees.js?v=151b40f3").then(() => script("outils/hematologie/lexique.js?v=4da49b46")).then(() => (LEXIQUE_HEM = (window.HEMATO && window.HEMATO.lexique) || []));
 }
 /* Lexique de physiologie du SN, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
 let LEXIQUE_SN = null;
 function chargerLexiqueSn() {
   if (LEXIQUE_SN) return Promise.resolve(LEXIQUE_SN);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/physio-sn/donnees.js?v=1").then(() => script("outils/physio-sn/lexique.js?v=1")).then(() => (LEXIQUE_SN = (window.PHYSIOSN && window.PHYSIOSN.lexique) || []));
+  return script("outils/physio-sn/donnees.js?v=775f5031").then(() => script("outils/physio-sn/lexique.js?v=021b69a2")).then(() => (LEXIQUE_SN = (window.PHYSIOSN && window.PHYSIOSN.lexique) || []));
 }
 /* Lexique d'anatomie du SNC, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
 let LEXIQUE_SNC = null;
 function chargerLexiqueSnc() {
   if (LEXIQUE_SNC) return Promise.resolve(LEXIQUE_SNC);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/anat-snc/donnees.js?v=2").then(() => script("outils/anat-snc/lexique.js?v=2")).then(() => (LEXIQUE_SNC = (window.ANATSNC && window.ANATSNC.lexique) || []));
+  return script("outils/anat-snc/donnees.js?v=300235f4").then(() => script("outils/anat-snc/lexique.js?v=4bd37c2b")).then(() => (LEXIQUE_SNC = (window.ANATSNC && window.ANATSNC.lexique) || []));
 }
 /* Lexique d'anatomie du SNC de P2 (voies, vascularisation), pour la recherche rapide (seulement si l'outil est visible) */
 let LEXIQUE_SNC2 = null;
 function chargerLexiqueSnc2() {
   if (LEXIQUE_SNC2) return Promise.resolve(LEXIQUE_SNC2);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/anat-snc-p2/donnees.js?v=1").then(() => script("outils/anat-snc-p2/lexique.js?v=1")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
+  return script("outils/anat-snc-p2/donnees.js?v=ccac3a3d").then(() => script("outils/anat-snc-p2/lexique.js?v=0288bdd0")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
 }
 /* Lexique d'ostéopathie crânienne ([terme, définition]), pour la recherche rapide (seulement si l'outil est visible) */
 let LEXIQUE_CRANIEN = null;
 function chargerLexiqueCranien() {
   if (LEXIQUE_CRANIEN) return Promise.resolve(LEXIQUE_CRANIEN);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/cranien/donnees.js?v=6").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
+  return script("outils/cranien/donnees.js?v=65cacf94").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
 }
 /* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE_DUO = null;
@@ -433,7 +432,7 @@ function chargerLexiqueDuo() {
   if (LEXIQUE_DUO) return Promise.resolve(LEXIQUE_DUO);
   return new Promise((ok) => {
     const s = document.createElement("script");
-    s.src = "outils/duodenum/donnees.js?v=3";
+    s.src = "outils/duodenum/donnees.js?v=09f354dd";
     s.onload = () => { LEXIQUE_DUO = (window.DUODENUM && window.DUODENUM.lexique) || []; ok(LEXIQUE_DUO); };
     s.onerror = () => { LEXIQUE_DUO = []; ok(LEXIQUE_DUO); };
     document.head.append(s);
@@ -1122,7 +1121,7 @@ function formImportCal() {
       if (fi) {
         b.disabled = true;
         try {
-          const [{ lireIcs }, texte] = await Promise.all([import("./calendrier-ics.js?v=1"), fi.text()]);
+          const [{ lireIcs }, texte] = await Promise.all([import("./calendrier-ics.js?v=0ed5c30e"), fi.text()]);
           if (f.fichier.files[0] !== fi) return;
           fichier = lireIcs(texte);
         } catch {
@@ -1686,7 +1685,7 @@ function ouvrirCommentaires(o) {
         try { await C.supprimerCommentaire(o.id, b.closest(".com").dataset.id); toast("Commentaire supprimé"); } catch (e) { toast(C.messageErreur(e)); }
       }));
     };
-    arret = C.ecouterCommentaires(o.id, dessiner, (e) => { liste.innerHTML = `<p class="erreur vide-mini">${esc(C.messageErreur(e))}</p>`; });
+    arret = C.ecouterCommentaires(o.id, dessiner, (e) => { liste.innerHTML = e.code === "app/hors-connexion" ? `<div class="com-vide">${ICONE_BULLE}<b>Hors connexion</b><p>${esc(e.message)}</p></div>` : `<p class="erreur vide-mini">${esc(C.messageErreur(e))}</p>`; });
     $("#com-form", m).onsubmit = async (e) => {
       e.preventDefault();
       const t = champ.value.trim();
@@ -1806,9 +1805,9 @@ function vueProfil() {
       <a class="btn" href="#reglages">${ICONES.reglages}Réglages</a></header>`;
   const page = (html) => { vue.innerHTML = `<div class="page"><div class="page-corps">${tete}${html}</div></div>`; };
   if (!u) {
-    page(`${C.comptesActifs ? formulaireConnexion() : `<div class="carte connexion"><h2>Comptes bientôt disponibles</h2><p>En attendant, la progression est enregistrée sur cet appareil.</p></div>`}
+    page(`${C.compteEnAttente() ? `<div class="carte connexion"><h2>${C.horsConnexion() ? "Hors connexion" : "Connexion au compte…"}</h2><p>Votre session est enregistrée sur cet appareil : le compte réapparaît dès que le réseau répond. La progression continue d'être enregistrée ici.</p></div>` : C.comptesActifs ? formulaireConnexion() : `<div class="carte connexion"><h2>Comptes bientôt disponibles</h2><p>En attendant, la progression est enregistrée sur cet appareil.</p></div>`}
       ${stats}${mesQcm}`);
-    if (C.comptesActifs) brancherConnexion();
+    if (C.comptesActifs && !C.compteEnAttente()) brancherConnexion();
     brancherLignes();
     return;
   }
@@ -2275,6 +2274,37 @@ const ACTIONS = {
   defauts: () => { R.reinitialiser(); toast("Réglages par défaut rétablis"); route(); },
 };
 
+/* Réglages ▸ Hors connexion : interrupteur et avancement (hors-ligne.js ; téléchargement dans sw.js) */
+const enMo = (o) => (o / 1e6).toLocaleString("fr-FR", { maximumFractionDigits: 1 }) + " Mo";
+function brancherHorsLigne(H) {
+  const b = $("#hl-inter"), z = $("#hl-etat");
+  if (!b || !z) return;
+  if (!H.possible() || C.observation()) { $("#hors-ligne").previousElementSibling.remove(); $("#hors-ligne").remove(); return; }
+  const quand = (t) => { const d = new Date(t), h = d.toLocaleTimeString("fr-FR", { hour: "numeric", minute: "2-digit" }).replace(":", " h "); return (jourIso(t) === jourIso(Date.now()) ? "aujourd'hui" : "le " + d.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })) + " à " + h; };
+  const dessiner = (e) => {
+    if (!z.isConnected) return;
+    b.setAttribute("aria-checked", String(e.actif));
+    z.hidden = !e.actif;
+    if (!e.actif) return;
+    const bouton = (t) => `<button class="btn btn-sm" type="button" data-hl>${t}</button>`;
+    z.innerHTML = e.phase === "telechargement"
+      ? `<p>${e.total ? `Téléchargement : ${enMo(e.octets)} sur ${enMo(e.total)}` : "Vérification…"}</p><span class="jauge"><i style="width:${e.total ? Math.round(100 * e.octets / e.total) : 4}%"></i></span>`
+      : e.phase === "erreur" ? `<p class="erreur">${esc(/^Connexion/.test(e.message) ? e.message : "Téléchargement interrompu. Il reprendra à la prochaine ouverture.")}</p>${bouton("Réessayer")}`
+      : e.pret ? `<p class="hl-ok">${ICONES.coche}<span><b>Disponible hors connexion</b> · ${enMo(e.taille)}${e.vu ? `<small>À jour, vérifié ${quand(e.vu)}</small>` : ""}</span></p>${bouton("Vérifier")}`
+      : `<p>${e.economie ? "En attente : économie de données activée sur cet appareil." : "Pas encore téléchargé."}</p>${bouton("Télécharger")}`;
+    const t = z.querySelector("[data-hl]");
+    if (t) t.onclick = () => H.telecharger(true);
+  };
+  const fin = H.suivre((e) => (z.isConnected ? dessiner(e) : fin()));
+  H.relireEtat().then(dessiner);
+  b.onclick = () => {
+    const oui = b.getAttribute("aria-checked") !== "true";
+    R.ecrire("horsLigne", oui);
+    dessiner(H.lireEtat());
+    if (oui) H.telecharger(true); else H.effacer().then(() => toast("Copie effacée de l'appareil"));
+  };
+}
+
 let notifEtat = ""; // dernier échec d'activation de la notification de fin de cours, gardé à l'écran
 function vueReglages() {
   const r = R.lire();
@@ -2294,6 +2324,8 @@ function vueReglages() {
       ${jeSuisAdmin ? "" : action("calendrier", ICONES.calendrier, "Calendrier", "Emploi du temps de l'accueil : " + esc(nomCal(C.monCalendrier())))}
       ${action("uid", ICONES.badge, "Identifiant du compte", `${esc(u.uid)} · copier`)}
       ${action("sortir", ICONES.sortie, "Se déconnecter")}`;
+  } else if (C.compteEnAttente()) {
+    compte = `<div class="ligne"><span class="ligne-ico" aria-hidden="true">${ICONE.user}</span>${texte("Compte en attente du réseau", "Session enregistrée sur cet appareil")}</div>`;
   } else if (C.comptesActifs) {
     compte = `<a class="ligne" href="#profil"><span class="ligne-ico" aria-hidden="true">${ICONE.user}</span>${texte("Se connecter ou créer un compte", "Pour retrouver votre progression sur tous vos appareils")}<span class="chevron" aria-hidden="true">›</span></a>`;
   } else {
@@ -2328,6 +2360,13 @@ function vueReglages() {
     <div class="groupe">${compte}</div>
 
     ${notifs}
+
+    <h2>Hors connexion</h2>
+    <div class="groupe" id="hors-ligne">
+      <button class="ligne" type="button" role="switch" id="hl-inter" aria-checked="false">
+        <span class="ligne-ico" aria-hidden="true">${ICONES.telecharger}</span>${texte("Garder le site sur cet appareil", "Cours, fiches, QCM, schémas, crâne 3D et calendrier sans connexion (environ 9 Mo). Les vidéos de l'école demandent une connexion.")}<span class="interrupteur"></span></button>
+      <div class="hl-etat" id="hl-etat" role="status" hidden></div>
+    </div>
 
     <h2>Apparence</h2>
     <div class="groupe">
@@ -2388,6 +2427,7 @@ function vueReglages() {
     R.ecrire(b.dataset.inter, actif);
     b.setAttribute("aria-checked", String(actif));
   }));
+  import("./hors-ligne.js?v=c9798210").then(brancherHorsLigne).catch(() => {});
   const na = $("#notif-ann");
   if (na) na.onclick = async () => {
     if (na.getAttribute("aria-disabled") === "true") return toast(na.querySelector("small").textContent);
@@ -2622,7 +2662,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=4";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=326e13ea";
     document.head.append(css);
   }
   let d = null, erreur = "";

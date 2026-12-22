@@ -7,7 +7,7 @@
    Repères craniométriques calculés sur ces maillages et vérifiés sur images agrandies (14/12/2026).
    Animation MRP : rotations rigides amplifiées autour des axes du cours (schéma, pas une mesure).
    ===================================================================== */
-const URL_THREE = "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+const URL_THREE = "../3d/three.min.js?v=08fd7545"; // Three.js 0.170, hébergé sur le site (disponible hors connexion)
 
 export const REPERES = {
   bregma: [-1.05, 67.81, 29.11], lambda: [-2.16, 25.08, -82.38], nasion: [-0.22, -22.07, 87.87], vertex: [-1.09, 75.9, -4.12],
@@ -261,7 +261,7 @@ export function webglPossible() {
 export async function creerCrane(hote, opts = {}) {
   if (!webglPossible()) throw new Error("webgl");
   promesseThree = promesseThree || import(URL_THREE);
-  const [T, donnees] = await Promise.all([promesseThree, fetch(opts.bin || "cranien/crane.bin?v=1").then((r) => { if (!r.ok) throw new Error("bin"); return r.arrayBuffer(); })]);
+  const [T, donnees] = await Promise.all([promesseThree, fetch(opts.bin || "cranien/crane.bin?v=722be481").then((r) => { if (!r.ok) throw new Error("bin"); return r.arrayBuffer(); })]);
 
   /* ----- DOM ----- */
   const el = document.createElement("div");

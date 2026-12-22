@@ -2,6 +2,7 @@
   "hosting": {
     "site": "eopourlesnuls",
     "public": ".",
+    "predeploy": ["node .github/hors-ligne.js"],
     "ignore": ["firebase.json", "firestore.rules", "CLAUDE.md", "PRODUCT.md", "DESIGN.md", "functions/**", "android-app/**", "**/.*", "**/.*/**", "**/node_modules/**", "**/*.py", "tests/**"],
     "headers": [
       { "source": "/", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] },
