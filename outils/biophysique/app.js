@@ -64,6 +64,7 @@ const aRevoir = (k) => !!(S.f[k] && (S.f[k].b === 0 || S.f[k].d <= jour()));
 function maitrisePct() { const r = reponses(), l = QS.filter((q) => !masques.has(q.ch)); return l.length ? Math.round(100 * l.filter((q) => r[q.id] && r[q.id].j).length / l.length) : 0; }
 function juger(k, n) {
   const e = S.f[k] || { b: 0, d: jour() };
+  if (n === 2 && e.b >= 2 && e.d > jour()) return; // déjà sue et revue avant l'échéance : la prochaine révision ne s'éloigne pas
   e.b = n === 0 ? 0 : n === 1 ? Math.max(1, Math.min(e.b, 2)) : Math.min(5, Math.max(2, e.b + 1));
   e.d = jour(n === 0 ? 1 : n === 1 ? 2 : [1, 2, 4, 8, 16, 32][e.b]);
   S.f[k] = e;

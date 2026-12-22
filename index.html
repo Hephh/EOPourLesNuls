@@ -1399,7 +1399,7 @@ function vueRevoir() {
   const tous = C.revisionsLocales();
   const total = Object.keys(tous).length;
   vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>À revoir</h1><p class="sub">La répétition espacée repropose chaque question juste avant qu'elle ne soit oubliée : le lendemain, puis après 2, 4, 7, 15 et 30 jours tant que la réponse est juste. Au maximum 20 questions par jour.</p></header>
+    <header class="page-tete"><h1>À revoir</h1><p class="sub">La répétition espacée repropose chaque question juste avant qu'elle ne soit oubliée : le lendemain si elle est manquée ; sinon après 2, 4, 7, 15 puis 30 jours, à chaque échéance réussie. Au maximum 20 questions par jour.</p></header>
     ${dus.length ? `<div class="carte bandeau-action"><span><b>${pluriel(dus.length, "question")} pour aujourd'hui</b><small>≈ ${Math.max(1, Math.round(dus.length * 0.5))} min</small></span><a class="btn btn-primary" href="${lienRevision("revoir")}">${ICONE_JOUER}Commencer</a></div>${listeParOutil(dus, "revoir")}`
       : vide(ICONE_REVOIR, "Rien à revoir aujourd'hui", total ? "Tout est à jour." : "Les questions travaillées dans les outils apparaîtront ici à l'échéance prévue.")}
   </div></div>`;

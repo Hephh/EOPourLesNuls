@@ -1,8 +1,25 @@
-// Test de la fusion de la progression entre deux appareils (fusion.js). Lancer : node --test tests/*.test.mjs
+// Test de la répétition espacée et de la fusion entre deux appareils (progression.js). Lancer : node --test tests/*.test.mjs
 // Une erreur ici = de la progression effacée chez un membre.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fusion3, fusionModule, correctif, egal } from "../fusion.js";
+import { fusion3, fusionModule, correctif, egal, repeter } from "../progression.js";
+
+const dans = (auj) => (n) => { const d = new Date(auj + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+test("révision espacée : réussie à chaque échéance, une question revient après 2, 4, 7, 15 puis 30 jours", () => {
+  let e = null, auj = "2026-12-22"; const ecarts = [];
+  for (let i = 0; i < 6; i++) { e = repeter(e, true, auj, dans(auj)); ecarts.push((Date.parse(e.d) - Date.parse(auj)) / 864e5); auj = e.d; }
+  assert.deepEqual(ecarts, [2, 4, 7, 15, 30, 30]);
+});
+test("série refaite plusieurs fois le même jour : l'échéance ne s'éloigne pas", () => {
+  const auj = "2026-12-22"; let e = repeter(null, true, auj, dans(auj));
+  for (let i = 0; i < 4; i++) e = repeter(e, true, auj, dans(auj));
+  assert.deepEqual(e, { b: 1, d: "2026-12-24" });
+});
+test("question manquée : demain, même réussie quelques minutes après ; en retard et réussie : elle avance", () => {
+  const auj = "2026-12-22"; let e = repeter({ b: 4, d: "2026-12-20" }, false, auj, dans(auj)); assert.deepEqual(e, { b: 0, d: "2026-12-23" });
+  e = repeter(e, true, auj, dans(auj)); assert.deepEqual(e, { b: 0, d: "2026-12-23" });
+  assert.deepEqual(repeter({ b: 2, d: "2026-12-01" }, true, auj, dans(auj)), { b: 3, d: "2026-12-29" });
+});
 
 const base = { t: 100, b: ["b1", "b2"], f: { c1: { b: 1, d: "2026-12-20" }, c2: { b: 2, d: "2026-12-22" } }, qbest: 10, ex: [{ d: "2026-12-01", s: 5, n: 10 }] };
 

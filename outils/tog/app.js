@@ -223,7 +223,8 @@ function statut(id) {
 function noterTechnique(id, sus) {
   const nb = sus.filter(Boolean).length, e = etat(id) || { b: 0, n: 0, ok: 0 };
   let b = Number(e.b) || 0, d;
-  if (nb === 4) { b = Math.min(6, b + 1); d = jour(INTERVALLES[b]); }
+  if (nb === 4 && b > 0 && String(e.d) > jour()) d = e.d; // retrouvée en entier avant l'échéance (tirage répété) : elle ne s'éloigne pas
+  else if (nb === 4) { b = Math.min(6, b + 1); d = jour(INTERVALLES[b]); }
   else if (nb === 3) { b = Math.max(1, b); d = jour(1); }
   else { b = 0; d = jour(1); }
   S.k[id] = { b, d, n: (Number(e.n) || 0) + 1, ok: (Number(e.ok) || 0) + (nb === 4 ? 1 : 0), v: Date.now(), e: sus.map((x) => (x ? 1 : 0)) };

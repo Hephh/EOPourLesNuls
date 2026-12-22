@@ -294,12 +294,12 @@ function valider(tempsEcoule = false) {
   const juste = q.opts.every((o, k) => o.bonne === choisis.has(k));
   reponses[i] = { choisis: new Set(choisis), juste };
   if (juste) score++; else erreurs.push(q.source);
-  noterReponse(ID, cleQ(q.source.q), juste, { t: q.source.q });
+  const apres = noterReponse(ID, cleQ(q.source.q), juste, { t: q.source.q });
   if (EXAMEN) return suivant(); // mode examen : rien n'est montré avant la fin
-  montrerCorrection(juste, tempsEcoule);
+  montrerCorrection(juste, tempsEcoule, apres);
 }
 
-function montrerCorrection(juste, tempsEcoule) {
+function montrerCorrection(juste, tempsEcoule, apres) {
   const q = serie[i];
   [...$("#options").children].forEach((b, k) => {
     const o = q.opts[k];
@@ -328,7 +328,7 @@ function montrerCorrection(juste, tempsEcoule) {
   zq.querySelectorAll("[data-quand]").forEach((b) => {
     b.setAttribute("aria-pressed", "false");
     b.onclick = () => {
-      planifierRevision(ID, cleQ(q.source.q), b.dataset.quand);
+      planifierRevision(ID, cleQ(q.source.q), b.dataset.quand, apres);
       zq.querySelectorAll("[data-quand]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     };
   });

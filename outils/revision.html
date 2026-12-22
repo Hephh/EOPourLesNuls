@@ -102,7 +102,7 @@ function charger(src) {
 /* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
 const VISCERE = { duodenum: ["duodenum/donnees.js?v=3", "DUODENUM"], estomac: ["estomac/donnees.js?v=3", "ESTOMAC"] };
 /* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions, variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=3", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=2", "anat-snc/annales.js?v=2", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=1", "anat-snc-p2/annales.js?v=1", "ANATSNC2"], biophysique: ["biophysique/donnees.js?v=3", "biophysique/donnees.js?v=3", "BIOPHY"], cranien: ["cranien/donnees.js?v=1", "cranien/donnees.js?v=1", "CRANIEN"] };
+const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=1", "hematologie/cas.js?v=1", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=1", "physio-sn/annales.js?v=3", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=2", "anat-snc/annales.js?v=2", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=1", "anat-snc-p2/annales.js?v=1", "ANATSNC2"], biophysique: ["biophysique/donnees.js?v=3", "biophysique/donnees.js?v=3", "BIOPHY"], cranien: ["cranien/donnees.js?v=6", "cranien/donnees.js?v=6", "CRANIEN"] };
 /* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
 async function questions(entrees) {
   const res = new Map();
@@ -150,7 +150,7 @@ async function questions(entrees) {
   return res;
 }
 
-let serie = [], i = 0, choisis = new Set(), corrige = false, resultats = [], quand = null;
+let serie = [], i = 0, choisis = new Set(), corrige = false, resultats = [], quand = null, apres = null;
 
 function segments() {
   $("#rv-segments").innerHTML = serie.map((_, k) => `<i class="${resultats[k] === true ? "ok" : resultats[k] === false ? "ko" : k === i ? "cour" : ""}"></i>`).join("");
@@ -182,7 +182,7 @@ function afficher() {
     <aside class="rv-aside">
       <section class="carte"><span class="rail-titre">${MODE === "erreurs" ? "Mes erreurs" : "À revoir"}</span>
         <span id="rv-bilan">${texteBilan()}</span>
-        <small>${MODE === "erreurs" ? "Une question réussie sort de « Mes erreurs »." : "Une question réussie revient plus tard ; ratée, elle revient demain."}</small></section>
+        <small>${MODE === "erreurs" ? "Une question réussie sort de « Mes erreurs »." : "Une question réussie revient plus tard ; manquée, elle revient demain."}</small></section>
     </aside>
   </div>
   <div class="rv-actions"><div class="inner"><button class="btn btn-primary" type="button" id="rv-action" disabled>Valider</button></div></div>`;
@@ -205,7 +205,7 @@ function valider() {
   corrige = true;
   const juste = it.opts.every((o, k) => o.bonne === choisis.has(k));
   resultats[i] = juste;
-  C.noterReponse(it.outil, it.qid, juste, { ch: it.ch, t: it.q });
+  apres = C.noterReponse(it.outil, it.qid, juste, { ch: it.ch, t: it.q });
   const bil = $("#rv-bilan");
   if (bil) bil.textContent = texteBilan();
   if (VIBRER) navigator.vibrate(juste ? 35 : [70, 50, 70]);
@@ -232,7 +232,7 @@ function valider() {
     </section>`;
   document.querySelectorAll("[data-quand]").forEach((b) => (b.onclick = () => {
     quand = b.dataset.quand;
-    C.planifierRevision(it.outil, it.qid, quand);
+    C.planifierRevision(it.outil, it.qid, quand, apres);
     document.querySelectorAll("[data-quand]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
   }));
   segments();

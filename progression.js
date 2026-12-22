@@ -1,4 +1,20 @@
-/* Progression d'un module : fusion entre l'appareil et le compte (utilisée par compte.js). Aucune dépendance ; tests/fusion.test.mjs.
+/* Calculs purs de la progression (compte.js s'en sert) : répétition espacée, puis fusion entre l'appareil et le compte.
+   Aucune dépendance ; testé par tests/progression.test.mjs. */
+
+/* ---------- Répétition espacée ---------- */
+/** Jours avant de revoir une question, selon sa boîte (0 = manquée). */
+export const INTERVALLES = [1, 2, 4, 7, 15, 30];
+/** Boîte et échéance après une réponse. e = état connu { b, d } ou null ; auj = "AAAA-MM-JJ" ; plusJours(n) = date dans n jours.
+    Réponse juste avant l'échéance (série refaite le même jour, question revue en avance) : rien ne bouge. Avant le 22/12/2026, chaque
+    réponse juste montait d'une boîte : trois séries à la suite repoussaient une question d'une semaine sans qu'elle soit retenue. */
+export function repeter(e, juste, auj, plusJours) {
+  if (!juste) return { b: 0, d: plusJours(1) };
+  if (e && e.d > auj) return { b: e.b, d: e.d };
+  const b = Math.min(5, (e ? e.b : 0) + 1);
+  return { b, d: plusJours(INTERVALLES[b]) };
+}
+
+/* ---------- Fusion d'un module entre l'appareil et le compte ----------
    base = dernier état commun à l'appareil et au compte. Chaque côté garde ce qu'il a changé depuis cette base ; si la même valeur a
    changé des deux côtés, la version la plus récente l'emporte. Avant le 22/12/2026, l'état le plus récent remplaçait l'autre en entier :
    un téléphone resté ouvert effaçait la séance faite entre-temps sur ordinateur. */

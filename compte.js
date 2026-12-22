@@ -6,7 +6,7 @@
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
 import { FIREBASE_CONFIG } from "./firebase-config.js?v=34";
-import { egal, fusion3, fusionModule, correctif } from "./fusion.js?v=1";
+import { egal, fusion3, fusionModule, correctif, repeter, INTERVALLES } from "./progression.js?v=1";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -589,7 +589,7 @@ Promise.resolve().then(() => { if (comptesActifs && !authConnue && acces() === "
 demarrer();
 
 /* Fusionne l'appareil et le compte, puis n'écrit que ce qui a changé (ouvrir une page ne renvoie plus toute la progression).
-   Modules et favoris : fusion à trois voies (fusion.js) avec la base « base:<id> », dernier état commun à l'appareil et au compte ;
+   Modules et favoris : fusion à trois voies (progression.js) avec la base « base:<id> », dernier état commun à l'appareil et au compte ;
    ce qui a été fait sur deux appareils est réuni. Rejouée au retour dans l'appli et au retour du réseau (resynchroniser).
    ⚠️ Tout nouveau champ du document doit être ajouté ici (et dans firestore.rules). */
 let syncFaite = false, derniereSync = 0, syncEnCours = null;
@@ -1387,7 +1387,7 @@ export async function reinitialiserProgression() {
 /* ---------- Modules de révision (duodénum, estomac…) ----------
    L'état complet d'un module (blocs compris, cartes, mode apprentissage) est gardé sur l'appareil sous la clé = id du
    module, avec t = date de dernière modification ; la liste des modules est dans « modules ». Connecté, il est aussi
-   enregistré dans users/{uid}.modules.<id> et fusionné avec celui des autres appareils (fusion.js) : on reprend où l'on veut.
+   enregistré dans users/{uid}.modules.<id> et fusionné avec celui des autres appareils (progression.js) : on reprend où l'on veut.
    Une page de module garde son état en mémoire : elle doit le relire sur l'événement « compte-pret » (toujours, même en pleine série). */
 const CLES_RESERVEES = new Set(["modules", "revisions", "activite", "favoris", "catalogue", "reglages", "techniques", "session", "remise"]);
 const idModuleValide = (id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id) && !CLES_RESERVEES.has(id);
@@ -1435,7 +1435,6 @@ async function envoyerModules() {
    revisions = { "<outil>|<question>": { o, q, ch (catégorie), b (boîte 0 à 5), d (jour où la revoir, AAAA-MM-JJ),
    n (essais), ok (justes), j (dernière réponse juste ?), t (date en ms) } }.
    Sur l'appareil (localStorage « revisions ») et dans le compte (users/{uid}.revisions, fusionné par synchroniser()). */
-const INTERVALLES = [1, 2, 4, 7, 15, 30];     // jours avant de revoir une question, selon sa boîte
 const MAX_A_REVOIR = 20;                       // jamais plus de 20 questions par jour (pas de « pile infinie »)
 const MAX_REVISIONS = 2500;
 const plusJours = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return jourCle(d); };
@@ -1510,16 +1509,18 @@ export function noterReponse(outil, question, juste, info = {}) {
   question = String(question);
   suivreQuestion(juste, info.t);
   return majRevision(outil + "|" + question, (e) => {
-    const b = juste ? Math.min(5, (e ? e.b : 0) + 1) : 0;
-    return { o: outil, q: question, ch: info.ch || e?.ch || null, b, d: plusJours(juste ? INTERVALLES[b] : 1),
+    const { b, d } = repeter(e, juste, jourCle(), plusJours);
+    return { o: outil, q: question, ch: info.ch || e?.ch || null, b, d,
       n: (e?.n || 0) + 1, ok: (e?.ok || 0) + (juste ? 1 : 0), j: !!juste, t: Date.now() };
   });
 }
-/** Après la correction, l'élève choisit : « bientot » (demain), « jours » (dans 3 jours) ou « sue » (je la connais). */
-export function planifierRevision(outil, question, choix) {
+/** Après la correction, l'élève choisit : « bientot » (demain), « jours » (dans 3 jours) ou « sue » (je la connais).
+    apres = résultat de noterReponse : changer d'avis repart de là, au lieu de cumuler les choix. */
+export function planifierRevision(outil, question, choix, apres) {
   const cle = outil + "|" + question;
   if (!revisionsLocales()[cle]) return null;
-  return majRevision(cle, (e) => {
+  return majRevision(cle, (actuel) => {
+    const e = apres && apres.o === outil && apres.q === question ? apres : actuel;
     const b = choix === "sue" ? Math.min(5, e.b + 1) : choix === "bientot" ? 0 : Math.max(1, e.b);
     const jours = choix === "bientot" ? 1 : choix === "jours" ? 3 : INTERVALLES[b] * 2;
     return { ...e, b, d: plusJours(jours), j: choix === "sue" ? true : e.j, t: Date.now() };
