@@ -1435,7 +1435,8 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-g-heures span { position: absolute; right: 8px; top: calc(var(--k) * var(--hh)); transform: translateY(-50%); color: var(--muted); font-size: .7rem; font-variant-numeric: tabular-nums; }
 .cal-g-col { position: relative; border-left: 1px solid var(--line-2); background: repeating-linear-gradient(to bottom, transparent 0 calc(var(--hh) - 1px), var(--line-2) calc(var(--hh) - 1px) var(--hh)); }
 .cal-g-col.auj { background-color: color-mix(in srgb, var(--accent-soft) 45%, transparent); }
-.cal-g-col.passe .cal-bloc:not(.examen) { opacity: .7; }
+/* cours passé : couleur éteinte, jamais transparente (le texte garde son contraste) */
+.cal-g-col.passe .cal-bloc:not(.examen), .cal-ag.passe:not(.examen) .cal-ag-corps { filter: saturate(.4); }
 .cal-maintenant { position: absolute; left: -1px; right: 0; top: calc(var(--d) * var(--hh) / 60); height: 2px; background: var(--ko); pointer-events: none; }
 .cal-maintenant::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ko); }
 /* un texte qui ne tient pas passe dans une seconde colonne hors du bloc : jamais de ligne coupée en deux */
@@ -1492,8 +1493,6 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-ag-maint b { flex: none; width: 48px; text-align: right; color: var(--ko); font-size: .78rem; font-variant-numeric: tabular-nums; }
 .cal-ag-maint i { position: relative; flex: 1; height: 2px; background: var(--ko); }
 .cal-ag-maint i::before { content: ""; position: absolute; left: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--ko); }
-.cal-ag.passe { opacity: .7; }
-.cal-ag.passe.examen { opacity: 1; }
 .cal-encours { padding: 1px 8px; border-radius: 99px; background: var(--ok-plein); color: #fff; font-size: .68rem; font-weight: 750; }
 .cal-ev-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .cal-ev-haut:empty { display: none; }
@@ -1514,7 +1513,10 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-mois { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-mois-jour { padding: 2px 0 6px; color: var(--muted); font-size: .72rem; font-weight: 650; letter-spacing: .04em; text-align: center; text-transform: uppercase; }
 .cal-case { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; min-height: 54px; padding: 4px; border-radius: 12px; }
-.cal-case.hors { opacity: .35; }
+/* jour d'un autre mois : chiffre gris, points et cours éteints */
+.cal-case.hors .cal-num span[aria-hidden] { color: var(--muted); font-weight: 500; }
+.cal-case.hors .cal-points { opacity: .45; }
+.cal-case.hors .cal-case-ev { filter: saturate(.3); }
 .cal-case.conge .cal-num span[aria-hidden] { color: var(--muted); }
 .cal-num { position: absolute; inset: 0; display: flex; align-items: flex-start; justify-content: center; padding: 4px 0 0; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; cursor: pointer; }
 .cal-num span[aria-hidden] { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; font-weight: 650; font-variant-numeric: tabular-nums; }
@@ -1528,6 +1530,7 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
   .cal-case { min-height: 112px; border: 1px solid var(--line-2); background: var(--surface); }
   .cal-case:nth-child(7n + 6), .cal-case:nth-child(7n + 7) { background: var(--bg); }
   .cal-case.conge { background: var(--bg-2); }
+  .cal-case.hors:not(.choisi) { border-color: transparent; background: none; }
   .cal-case.choisi { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
   .cal-num { position: static; align-self: flex-start; padding: 0; }
   .cal-case.choisi .cal-num { background: none; }
@@ -1660,7 +1663,8 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 .cal-badge.etat-annule { background: var(--text); color: var(--bg); }
 .cal-badge.etat-modifie { background: var(--accent); color: var(--accent-text); }
 .cal-page .annule .cal-nom, .cal-fiche.annule h3 { text-decoration: line-through; text-decoration-thickness: 1.5px; }
-.cal-bloc.annule, .cal-mini.annule, .cal-ev.annule, .cal-ag.annule .cal-ag-corps { opacity: .6; }
+/* annulé : gris neutre et nom barré ; pas d'opacité, le texte reste lisible (contraste AA) */
+.cal-page .annule[style*="--h"], :root[data-theme="dark"] .cal-page .annule[style*="--h"] { --ev-fond: var(--bg-2); --ev-trait: color-mix(in srgb, var(--muted) 50%, transparent); --ev-encre: var(--muted); color: var(--muted); }
 .cal-ag.modifie .cal-ag-corps, .cal-bloc.modifie { box-shadow: inset 0 0 0 1.5px var(--accent); }
 .cal-fiche-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -1844,6 +1848,7 @@ dialog.modal.modal-hist { width: min(640px, calc(100vw - 32px)); }
 dialog.modal.modal-journal { width: min(640px, calc(100vw - 32px)); }
 .jr-filtres { margin: 8px 0 4px; }
 .jr-filtres small { opacity: .7; font-variant-numeric: tabular-nums; }
+.jr-filtres [aria-pressed="true"] small { opacity: 1; }
 .jr-jour { margin: 18px 0 6px; color: var(--muted); font-size: 13px; font-weight: 700; }
 .jr-jour::first-letter { text-transform: uppercase; }
 .jr-attente { color: var(--accent-ink); }

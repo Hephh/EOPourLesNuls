@@ -311,6 +311,7 @@ dl.cq2{display:grid;align-content:start}
 .config fieldset{margin:0;padding:0;border:0}
 .config legend{padding:0;margin-bottom:8px;font-weight:700}
 .config .lchips button small{margin-left:6px;opacity:.75}
+.config .lchips button[aria-pressed="true"] small{opacity:1}
 .exam-n{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
 .exam-n button{width:40px;height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
 .exam-n button.fait{border-color:var(--accent);background:var(--accent-soft)}
