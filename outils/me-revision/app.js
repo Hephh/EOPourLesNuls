@@ -1,6 +1,6 @@
 /* Révision M.E. (P2, M. Boucherat) : parcours, fiche en blocs, cartes, QCM, lexique.
    Catégories à cocher en haut de chaque onglet : tout l'outil n'affiche que ce qui est choisi.
-   Progression détaillée gardée sur l'appareil (localStorage « me-revision ») ;
+   Progression détaillée gardée sur l'appareil (localStorage « me », synchronisée avec le compte) ;
    le score des séries et l'activité du jour passent par ../compte.js (window.Compte). */
 (function(){
 'use strict';
