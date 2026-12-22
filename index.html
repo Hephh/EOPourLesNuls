@@ -396,35 +396,35 @@ let LEXIQUE_HEM = null;
 function chargerLexiqueHem() {
   if (LEXIQUE_HEM) return Promise.resolve(LEXIQUE_HEM);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/hematologie/donnees.js?v=151b40f3").then(() => script("outils/hematologie/lexique.js?v=4da49b46")).then(() => (LEXIQUE_HEM = (window.HEMATO && window.HEMATO.lexique) || []));
+  return script("outils/hematologie/donnees.js?v=582002c6").then(() => script("outils/hematologie/lexique.js?v=d823411e")).then(() => (LEXIQUE_HEM = (window.HEMATO && window.HEMATO.lexique) || []));
 }
 /* Lexique de physiologie du SN, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
 let LEXIQUE_SN = null;
 function chargerLexiqueSn() {
   if (LEXIQUE_SN) return Promise.resolve(LEXIQUE_SN);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/physio-sn/donnees.js?v=775f5031").then(() => script("outils/physio-sn/lexique.js?v=021b69a2")).then(() => (LEXIQUE_SN = (window.PHYSIOSN && window.PHYSIOSN.lexique) || []));
+  return script("outils/physio-sn/donnees.js?v=0ab79f96").then(() => script("outils/physio-sn/lexique.js?v=021b69a2")).then(() => (LEXIQUE_SN = (window.PHYSIOSN && window.PHYSIOSN.lexique) || []));
 }
 /* Lexique d'anatomie du SNC, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
 let LEXIQUE_SNC = null;
 function chargerLexiqueSnc() {
   if (LEXIQUE_SNC) return Promise.resolve(LEXIQUE_SNC);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/anat-snc/donnees.js?v=300235f4").then(() => script("outils/anat-snc/lexique.js?v=4bd37c2b")).then(() => (LEXIQUE_SNC = (window.ANATSNC && window.ANATSNC.lexique) || []));
+  return script("outils/anat-snc/donnees.js?v=07b18acf").then(() => script("outils/anat-snc/lexique.js?v=4bd37c2b")).then(() => (LEXIQUE_SNC = (window.ANATSNC && window.ANATSNC.lexique) || []));
 }
 /* Lexique d'anatomie du SNC de P2 (voies, vascularisation), pour la recherche rapide (seulement si l'outil est visible) */
 let LEXIQUE_SNC2 = null;
 function chargerLexiqueSnc2() {
   if (LEXIQUE_SNC2) return Promise.resolve(LEXIQUE_SNC2);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/anat-snc-p2/donnees.js?v=ccac3a3d").then(() => script("outils/anat-snc-p2/lexique.js?v=0288bdd0")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
+  return script("outils/anat-snc-p2/donnees.js?v=951986a0").then(() => script("outils/anat-snc-p2/lexique.js?v=cff0fbfb")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
 }
 /* Lexique d'ostéopathie crânienne ([terme, définition]), pour la recherche rapide (seulement si l'outil est visible) */
 let LEXIQUE_CRANIEN = null;
 function chargerLexiqueCranien() {
   if (LEXIQUE_CRANIEN) return Promise.resolve(LEXIQUE_CRANIEN);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/cranien/donnees.js?v=65cacf94").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
+  return script("outils/cranien/donnees.js?v=c0f07c67").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
 }
 /* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
 let LEXIQUE_DUO = null;

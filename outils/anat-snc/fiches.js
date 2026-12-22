@@ -138,7 +138,8 @@ cerveau: { resume: "Hiérarchie des trois cerveaux, mensurations, trois faces et
         ["<b>Paléencéphale</b>", "Reptiles, oiseaux", "Impulsif et automatique : rhinencéphale, partie essentielle du système limbique (émotions, mémoire, motivation)"],
         ["<b>Néencéphale</b>", "Mammifères, surtout l'Homme", "Conscient et rationnel : cortex moteur, sensitif et associatif ; conscience, langage, pensée abstraite"]])
       + `<p>Les centres sous-corticaux dépendent du cortex mais gardent une autonomie relative pour les fonctions automatiques. Le noyau amygdalien commande l'agressivité, la protection et la défense du territoire.</p>`,
-    n: [["verif", "Le cours situe « le cerveau limbique dans le diencéphale » : ses éléments (gyrus cingulaire, hippocampe…) sont surtout télencéphaliques, à la face médiale de l'hémisphère."]] },
+    n: [["verif", "Le cours situe « le cerveau limbique dans le diencéphale » : ses éléments (gyrus cingulaire, hippocampe…) sont surtout télencéphaliques, à la face médiale de l'hémisphère."],
+      ["verif", "Modèle des « trois cerveaux » : demandé au cours, mais abandonné par les neurosciences. Émotions et raisonnement dépendent l'un de l'autre et mobilisent des réseaux communs, et non trois étages superposés (<a href=\"https://doi.org/10.3389/fpsyt.2022.802606\" target=\"_blank\" rel=\"noopener\">Steffen et coll., 2022</a>)."]] },
   { id: "cer-generalites", t: "Situation et mensurations", s: ["sagittal", "cours-sagittal"], an: ["s2q1"],
     h: ul(["Le cerveau repose sur les fosses cérébrales <b>antérieure et moyenne</b> et sur la <b>tente du cervelet</b>.",
       "Deux hémisphères séparés par la <b>scissure interhémisphérique</b>, unis par le <b>corps calleux</b> (substance blanche).",

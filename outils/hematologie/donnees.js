@@ -227,7 +227,7 @@ H.qcm = [
   e: "Ce sont les anticorps du donneur qui ne doivent pas attaquer les globules rouges du receveur." },
 { id: "an10", ch: "anemies", q: "Sécurité transfusionnelle : sont obligatoires", o: [
   ["Deux déterminations du groupe sanguin", 1, ""], ["Une RAI de moins de 3 jours", 1, ""], ["Une ordonnance", 1, ""], ["Un test de compatibilité ultime au laboratoire", 1, ""], ["Une ponction de moelle osseuse", 0, ""]],
-  e: "RAI : recherche d'anticorps irréguliers." },
+  e: "RAI : recherche d'anticorps irréguliers. À vérifier : le contrôle ultime se fait en présence du patient, le cross-match au laboratoire." },
 { id: "an11", ch: "anemies", q: "Allo-immunisation fœto-maternelle classique :", o: [
   ["Mère Rh− et fœtus Rh+", 1, ""], ["Mère Rh+ et fœtus Rh−", 0, ""], ["Mère O et fœtus O", 0, ""], ["Père Rh− et mère Rh+", 0, ""]],
   e: "La mère fabrique des anticorps anti-D." },
@@ -267,7 +267,7 @@ H.qcm = [
   e: "Principe de précaution (Creutzfeldt-Jakob)." },
 { id: "dn9", ch: "dons", q: "Durées d'inaptitude temporaire :", o: [
   ["Tatouage, piercing : 4 mois", 1, ""], ["Infection ou antibiotiques : 2 semaines", 1, ""], ["Soins dentaires invasifs : 7 jours", 1, ""], ["Tatouage : 7 jours", 0, "4 mois."], ["Soin dentaire : 4 mois", 0, "7 jours."]],
-  e: "T4, I2, D7 : Tatouage 4 mois, Infection 2 semaines, Dents 7 jours." },
+  e: "T4, I2, D7 : Tatouage 4 mois, Infection 2 semaines, Dents 7 jours. À vérifier : 2 mois seulement après un tatouage ou un piercing depuis septembre 2025." },
 { id: "dn10", ch: "dons", q: "La qualification biologique d'une poche comprend :", o: [
   ["Le groupe ABO et le phénotype Rhésus", 1, ""], ["La recherche d'anticorps irréguliers (RAI)", 1, ""], ["Le dépistage d'agents infectieux", 1, ""], ["Le dépistage génomique viral par PCR (DGV)", 1, ""], ["Un myélogramme", 0, ""]],
   e: "Le DGV raccourcit la fenêtre sérologique." },

@@ -237,11 +237,11 @@ H.cas = [
   qs: [
   { q: "Durée d'inaptitude après un tatouage ?", d: "Tatouage : combien de temps ?",
     r: "4 mois.", k: ["4 mois"],
-    o: [["4 mois", 1], ["7 jours", 0, "Soins dentaires."], ["2 semaines", 0, "Infection, antibiotiques."], ["Définitive", 0, "Greffe, transfusion."]], e: "", m: "T4." },
+    o: [["4 mois", 1], ["7 jours", 0, "Soins dentaires."], ["2 semaines", 0, "Infection, antibiotiques."], ["Définitive", 0, "Greffe, transfusion."]], e: "Réponse du cours. À vérifier : 2 mois seulement depuis septembre 2025.", m: "T4." },
   { q: "Peut-il donner son sang aujourd'hui ?", d: "Tatouage 2 mois + soin dentaire 3 jours : don possible ?",
     r: "Non : deux contre-indications, tatouage de moins de 4 mois et soin dentaire invasif de moins de 7 jours.", k: ["non", "deux|2"],
-    o: [["Non, deux contre-indications temporaires", 1], ["Non, une seule : le tatouage", 0, "Le soin dentaire aussi (moins de 7 jours)."], ["Oui, le tatouage a plus d'un mois", 0], ["Non, contre-indication définitive", 0, "Elles sont temporaires."]], e: "", m: "T4-I2-D7 : T 2 mois < 4, D 3 jours < 7." } ],
-  mq: { q: "Durées d'inaptitude :", o: [["Endoscopie : 4 mois", 1], ["Antibiotiques : 2 semaines", 1], ["Soins dentaires invasifs : 7 jours", 1], ["Piercing : 7 jours", 0, "4 mois."], ["Infection : 4 mois", 0, "2 semaines."]], e: "" } },
+    o: [["Non, deux contre-indications temporaires", 1], ["Non, une seule : le tatouage", 0, "Le soin dentaire aussi (moins de 7 jours)."], ["Oui, le tatouage a plus d'un mois", 0], ["Non, contre-indication définitive", 0, "Elles sont temporaires."]], e: "Délais du cours. À vérifier : avec le délai en vigueur depuis septembre 2025 (2 mois), le soin dentaire suffit à refuser le don.", m: "T4-I2-D7 : T 2 mois < 4, D 3 jours < 7." } ],
+  mq: { q: "Durées d'inaptitude :", o: [["Endoscopie : 4 mois", 1], ["Antibiotiques : 2 semaines", 1], ["Soins dentaires invasifs : 7 jours", 1], ["Piercing : 7 jours", 0, "4 mois."], ["Infection : 4 mois", 0, "2 semaines."]], e: "Délais du cours. À vérifier : tatouage, piercing et endoscopie, 2 mois depuis septembre 2025." } },
 { id: "c-poids", ch: "dons", t: "Évaluation d'un candidat au don",
   sc: "Femme de 55 ans, souhaite donner son sang total pour la cinquième fois de l'année. Greffe de cornée il y a 10 ans, 48 kg.",
   qs: [

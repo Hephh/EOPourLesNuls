@@ -261,7 +261,8 @@ territoires: { resume: "Ce que vascularise chaque artère cérébrale, en surfac
       + tab(["Territoire", "Structures"], [
         ["<b>Cortical</b>", "Face interne des lobes frontal et pariétal (partie interne de F1, gyrus précentral et post-central : lobule paracentral) ; bord supérieur des lobes frontal et pariétal, et une bande de leur face externe ; partie antérieure et inférieure du lobe frontal ; gyrus cingulaire ; corps calleux"],
         ["<b>Profond</b>", "Tête du noyau caudé, pallidum interne, partie inférieure et antérieure de la capsule interne (minime)"]]),
-    n: [["memo", "ACA = avant et dedans, le long du corps calleux : le membre inférieur (lobule paracentral)."]] },
+    n: [["memo", "ACA = avant et dedans, le long du corps calleux : le membre inférieur (lobule paracentral)."],
+      ["verif", "<b>Pallidum interne</b> : attribué par le cours à l'ACA. Les études anatomiques le rattachent à l'artère <b>choroïdienne antérieure</b> ; l'ACA irrigue la tête du noyau caudé, le bras antérieur de la capsule interne et la partie antérieure du putamen et du pallidum (<a href=\"https://doi.org/10.1016/j.jocn.2015.04.034\" target=\"_blank\" rel=\"noopener\">Djulejić et coll., 2016</a>)."]] },
   { id: "te-acm", t: "Artère cérébrale moyenne (sylvienne)", an: ["qt10"],
     h: ul(["Branche terminale de la carotide interne ; territoire très vaste : toute la face externe des hémisphères.",
       "Trajet : horizontale en dehors jusqu'au lobe de l'insula (origine du sillon latéral), puis oblique en haut et en arrière dans le <b>sillon latéral</b>."])

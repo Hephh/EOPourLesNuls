@@ -203,7 +203,7 @@ H.qcm = [
 /* ---- cerveau : faces et sillons ---- */
 { id: "cv1", ch: "cerveau", q: "L'archencéphale :", o: [
   ["Correspond au niveau des poissons et des amphibiens", 1, ""], ["Est le cerveau instinctif et réflexe", 1, ""], ["Régit la fréquence cardiaque, la respiration, la température", 1, ""],
-  ["Est le siège de la pensée abstraite", 0, "Néencéphale."]], e: "" },
+  ["Est le siège de la pensée abstraite", 0, "Néencéphale."]], e: "Réponse du cours. À vérifier : ce modèle des trois cerveaux est abandonné par les neurosciences." },
 { id: "cv2", ch: "cerveau", q: "Le paléencéphale :", o: [
   ["Correspond au stade des reptiles et des oiseaux", 1, ""], ["Constitue le rhinencéphale", 1, ""], ["Est la partie essentielle du système limbique", 1, ""],
   ["Est le siège du langage", 0, "Néencéphale."]], e: "Cerveau impulsif et automatique." },

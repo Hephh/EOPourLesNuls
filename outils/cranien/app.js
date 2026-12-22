@@ -172,6 +172,8 @@
       <p class="cr-sous cr-credit">Crâne adapté de BodyParts3D © 2008 DBCLS, <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></p>
     </div>`;
   }
+  /* point « À vérifier » : texte, ou { t, src: [[source, adresse]] } */
+  const aVerifier = (v) => (typeof v === "string" ? esc(v) : `${esc(v.t)} (${v.src.map(([s, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(s)}</a>`).join(" ; ")}).`);
   const liste = (l) => (l && l.length ? `<ul>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "");
   const etapes = (l) => (l && l.length ? `<ol>${l.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>` : "");
   function corpsTechnique(t) {
@@ -311,7 +313,7 @@
           <nav class="cr-som" aria-label="Points clés">${H.cles.map(([k], j) => `<button type="button" data-act="aller" data-k="${k}" ><span aria-hidden="true">${j + 1}</span>${COURT[k] || esc(H.cles[j][1])}<b class="sr-only">, point clé ${j + 1}${COURT[k] && COURT[k] !== H.cles[j][1] ? " : " + esc(H.cles[j][1]) : ""}</b></button>`).join("")}</nav>
           <ol class="cr-cles">${H.cles.map(([k, nom], j) => cle(t, k, nom, j)).join("")}</ol>
           ${t.rem ? `<section class="cr-note"><h3>Remarques</h3>${liste(t.rem)}</section>` : ""}
-          ${t.v ? `<section class="cr-note verif"><h3>À vérifier</h3>${liste(t.v)}</section>` : ""}
+          ${t.v ? `<section class="cr-note verif"><h3>À vérifier</h3><ul>${t.v.map((v) => `<li>${aVerifier(v)}</li>`).join("")}</ul></section>` : ""}
           <section class="cr-juge" aria-label="Auto-évaluation"><p id="cr-eval">${evalTxt(t)}</p>
             <div class="judge"><button type="button" class="btn rev" data-act="juger" data-e="0" data-n="${t.n}">À revoir</button><button type="button" class="btn kn" data-act="juger" data-e="1" data-n="${t.n}">Su</button></div></section>
           <nav class="cr-pn" aria-label="Techniques voisines">${av ? `<a href="#techniques/${av.n}">${IC.gauche}<span><small>Technique ${av.n}</small>${esc(av.court)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#techniques/${ap.n}"><span><small>Technique ${ap.n}</small>${esc(ap.court)}</span>${IC.droite}</a>` : "<span></span>"}</nav>
@@ -444,8 +446,10 @@
     const p = PL && PL.t[t.n];
     if (!p) return null;
     const d = t.d3 || {};
+    /* vue inférieure : pariétaux et frontal ne s'aperçoivent qu'à travers le trou occipital et derrière la face, donc jamais nommés */
+    const nomme = ([k]) => NOMS_OS_PL[k] && !(d.vue === "bas" && /^(parietal|frontal)/.test(k));
     const marques = p.p.map(([k, nom, x, y, c]) => ({ t: "pt", nom: nom + (c ? " (autre face)" : ""), x, y, cache: !!c }))
-      .concat(p.o.filter(([k]) => NOMS_OS_PL[k]).map(([k, x, y]) => ({ t: "os", nom: NOMS_OS_PL[k], x, y })));
+      .concat(p.o.filter(nomme).map(([k, x, y]) => ({ t: "os", nom: NOMS_OS_PL[k], x, y })));
     const vue = d.seul && d.seul.length === 1 ? NOMS_OS_PL[d.seul[0]] + ", vue antérieure" : NOMS_VUE_PL[d.vue || "lat-d"] || "";
     const sut = [...new Set((d.sut || []).map(nomSut))];
     return { ...svgLegende({ src: `cranien/img/t${t.n}.webp`, w: PL.w, h: PL.h, mx: 0, marques, alt: `Technique ${t.n}, ${vue} : ${marques.map((m) => m.nom).join(", ")}` }),
@@ -902,7 +906,7 @@
     const i = H.theorie.indexOf(ch), av = H.theorie[i - 1], ap = H.theorie[i + 1];
     if (!S.lu[ch.id]) { S.lu[ch.id] = 1; save(); }
     $("#v-theorie").innerHTML = `<article class="etroit cr-chap"><a class="cr-retour" href="#theorie">${IC.gauche}Théorie</a><h2>${esc(ch.nom)}</h2>
-      ${ch.blocs.map((b) => `<section class="dbloc"><h3>${esc(b.t)}</h3>${b.fig === "biseau" ? FIG_BISEAU : ""}<div class="cr-texte">${typo(b.h)}</div>${b.v ? `<p class="cr-note verif"><b>À vérifier</b> · ${esc(b.v)}</p>` : ""}</section>`).join("")}
+      ${ch.blocs.map((b) => `<section class="dbloc"><h3>${esc(b.t)}</h3>${b.fig === "biseau" ? FIG_BISEAU : ""}<div class="cr-texte">${typo(b.h)}</div>${b.v ? `<p class="cr-note verif"><b>À vérifier</b> · ${aVerifier(b.v)}</p>` : ""}</section>`).join("")}
       <nav class="cr-pn" aria-label="Chapitres voisins">${av ? `<a href="#theorie/${av.id}">${IC.gauche}<span><small>Chapitre précédent</small>${esc(av.nom)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#theorie/${ap.id}"><span><small>Chapitre suivant</small>${esc(ap.nom)}</span>${IC.droite}</a>` : "<span></span>"}</nav></article>`;
   }
   /* q : terme cherché (#theorie/lexique/<terme>, depuis la recherche Ctrl K de l'accueil) */

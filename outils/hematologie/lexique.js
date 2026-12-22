@@ -73,7 +73,7 @@ H.lexique = [
 /* ---------------------------------------------------------------- hématopoïèse */
 { id: "hematopoiese", ch: "hematopoiese", t: "Hématopoïèse", v: ["hématopoïèse"], d: "Formation des cellules du sang : foie et rate chez le fœtus, moelle osseuse à partir de la naissance.", m: "Hémato = sang ; poïèse = fabrication." },
 { id: "csh", ch: "hematopoiese", t: "Cellule souche hématopoïétique (CSH)", v: ["cellules souches hématopoïétiques", "cellule souche hématopoïétique", "cellules souches", "cellule souche", "CSH"], d: "Cellule à l'origine de toutes les cellules du sang. Deux propriétés : auto-renouvellement et multipotence." },
-{ id: "auto-renouvellement", ch: "hematopoiese", t: "Auto-renouvellement", v: ["auto-renouvellement"], d: "Capacité à se multiplier sans vieillir.", c: "Le stock de cellules souches ne s'épuise pas." },
+{ id: "auto-renouvellement", ch: "hematopoiese", t: "Auto-renouvellement", v: ["auto-renouvellement"], d: "Capacité à se multiplier sans vieillir.", c: "Autrement dit : se diviser en restant cellule souche, sans se différencier. Le stock ne s'épuise pas." },
 { id: "multipotence", ch: "hematopoiese", t: "Multipotence", v: ["multipotence"], d: "Capacité à donner toutes les cellules du sang.", m: "Multi = plusieurs destins." },
 { id: "progeniteur", ch: "hematopoiese", t: "Progéniteur", v: ["progéniteur"], d: "Cellule issue de la cellule souche, déjà engagée dans une lignée (myéloïde ou lymphoïde)." },
 { id: "myeloide", ch: "hematopoiese", t: "Lignée myéloïde", v: ["myéloïde"], d: "Lignée qui donne les globules rouges, les plaquettes et la plupart des globules blancs.", c: "Tout, sauf les lymphocytes." },

@@ -39,6 +39,14 @@ window.CRANIEN = (() => {
     par: ["Inspir MRP : RE des pariétaux.", "Expir MRP : RI des pariétaux."],
   };
 
+  /* points « À vérifier » communs à plusieurs fiches : { t: texte, src: [[source, adresse]] } */
+  const V = {
+    ssb: { t: "SSB ossifiée « entre 19 et 25 ans » : valeur du cours. Les études par scanner trouvent une fusion complète plus tôt, vers 17 ans ou entre 18 et 20 ans selon les populations",
+      src: [["Can et coll., 2014", "https://doi.org/10.1097/SCS.0000000000000847"], ["Sinanoglu et coll., 2016", "https://doi.org/10.1016/j.legalmed.2015.11.004"]] },
+    vji: { t: "Veine jugulaire interne, « 95 % du retour veineux » : vrai surtout en position couchée. Debout, les veines vertébrales assurent l'essentiel du drainage de l'encéphale",
+      src: [["Valdueza et coll., 2000", "https://doi.org/10.1016/s0140-6736(99)04804-7"]] },
+  };
+
   /* ---------- 16 techniques (P2) : les 7 points clés ----------
      axes, biseau, sutures, points, technique { patient, praticien, rep (repérage), mains, real, variantes [{ t, l }] }, rotation, inspi ;
      rem : remarques ; v : à vérifier ; manque : ce que les sources ne décrivent pas ; video : vidéo de l'école sur le Padlet (Premium) ;
@@ -69,6 +77,7 @@ window.CRANIEN = (() => {
       rotation: [MV.occ, MV.occRE],
       inspi: IN.occ,
       manque: "Test du paramètre RE/RI de l'occiput : non détaillé dans le Prezi (seulement le principe de la mobilité relative dans le polycopié).",
+      v: [V.ssb],
       cr: ["lambda", "inion", "asterion-d", "basion", "opisthion"],
       d3: { vue: "lat-d", sut: [["occipital", "sphenoide"], ["occipital", "parietal-d"], ["occipital", "temporal-d"]], pts: ["lambda", "asterion-d", "inion", "basion", "opisthion", "csm-d"], axes: ["occ", "sph"] },
     },
@@ -224,6 +233,7 @@ window.CRANIEN = (() => {
       inspi: IN.tmp,
       rem: ["Whiplash : dysfonctions crânio-sacrées OM / TDP citées dans le polycopié."],
       manque: "Prise et réalisation non décrites dans le Prezi ni dans les polycopiés : démonstration du TD.",
+      v: [V.vji],
       cr: [],
       d3: { vue: "bas", zoom: 1.4, sut: [["occipital", "temporal-d", "pj"]], pts: ["jugulaire-d", "csm-d", "apex-d", "basion"]  },
     },
@@ -428,10 +438,10 @@ window.CRANIEN = (() => {
       { t: "Endocrâne et membranes", h: `<ul><li>Protubérance occipitale interne : sinus latéraux horizontalement (grande circonférence de la tente du cervelet sur leurs lèvres) ; sinus longitudinal supérieur vers le haut (faux du cerveau) ; crête occipitale interne vers le bas (faux du cervelet).</li><li>Le sinus longitudinal supérieur se continue le plus souvent (70 %) par le sinus latéral droit.</li><li>Inion (protubérance externe) : ligament cervical postérieur.</li></ul>` },
       { t: "Biseaux", h: `<ul><li>Lambdoïde : de Lambda à la partie moyenne, biseau interne (l'occiput recouvre) ; de la partie moyenne à Astérion, biseau externe (l'occiput est recouvert).</li><li>Occipito-mastoïdienne : d'Astérion au pivot CSM, biseau externe ; du CSM à la surface jugulaire, biseau interne.</li></ul>` },
       { t: "Mobilité", h: `<p>Os de la ligne centrale : flexion/extension et mobilité relative en RE/RI ; coordonne la RE/RI des pariétaux et des temporaux.</p><p><b>Axe de F/E</b> : transversal au niveau du bord supérieur de la SSB, à l'aplomb de l'apophyse jugulaire.</p><p><b>Flexion</b> : apophyse basilaire en avant et en haut, trou occipital qui s'élève, masses latérales en avant, Lambda en bas et légèrement en arrière, écaille en avant et en bas.</p><p><b>RE relative</b> (deux axes verticaux par le centre des fosses occipitales) : angles latéraux en avant et en dehors, diamètre transversal augmenté. Écaille malléable en flexion/RE.</p>` },
-      { t: "Ossification", h: `<ul><li>Nombreux points d'ossification : vulnérabilité aux lésions intra-osseuses de la naissance (techniques pédiatriques : platy-basia, parties condylaires, écaille).</li><li>SSB : ossifiée entre 19 et 25 ans.</li></ul>` },
+      { t: "Ossification", h: `<ul><li>Nombreux points d'ossification : vulnérabilité aux lésions intra-osseuses de la naissance (techniques pédiatriques : platy-basia, parties condylaires, écaille).</li><li>SSB : ossifiée entre 19 et 25 ans.</li></ul>`, v: V.ssb },
     ] },
     { id: "temporal", nom: "Temporal", blocs: [
-      { t: "Description", h: `<ul><li>Écaille, rocher (pyramide pétreuse), région mastoïdienne, os tympanal ; apophyse zygomatique (extrémité antérieure biseautée aux dépens du bord inférieur, articulée avec le malaire).</li><li>Cinq os articulés : occiput, pariétal, sphénoïde, malaire, mandibule (cavité glénoïde et condyle).</li><li>Conduit auditif interne : VII, VII bis, VIII. Trou stylo-mastoïdien : VII.</li><li>Veine jugulaire interne : environ 95 % du retour veineux. Carotide interne : deux tiers du sang de l'encéphale.</li></ul>` },
+      { t: "Description", h: `<ul><li>Écaille, rocher (pyramide pétreuse), région mastoïdienne, os tympanal ; apophyse zygomatique (extrémité antérieure biseautée aux dépens du bord inférieur, articulée avec le malaire).</li><li>Cinq os articulés : occiput, pariétal, sphénoïde, malaire, mandibule (cavité glénoïde et condyle).</li><li>Conduit auditif interne : VII, VII bis, VIII. Trou stylo-mastoïdien : VII.</li><li>Veine jugulaire interne : environ 95 % du retour veineux. Carotide interne : deux tiers du sang de l'encéphale.</li></ul>`, v: V.vji },
       { t: "Articulations et biseaux", h: `<ul><li>Bord libre de l'écaille : biseau aux dépens de la table interne en haut et en arrière (pariétal), de la table externe à l'extrémité antéro-inférieure (grande aile).</li><li><b>Pariéto-squameuse</b> : biseau interne (le temporal recouvre le pariétal).</li><li><b>Occipito-mastoïdienne</b> : au-dessus du CSM, biseau interne ; en dessous, biseau externe.</li><li><b>Sphéno-squameuse</b> : au-dessus du point SS, biseau interne ; en dessous, biseau externe.</li><li><b>Pétro-basilaire</b> : languette occipitale, rainure temporale (rails orientés en avant et en dedans).</li><li><b>Pétro-jugulaire</b> : « boule d'attelage ».</li><li>Avec le sphénoïde : apex pétreux et dos de la selle turcique.</li></ul>` },
       { t: "Mobilité propre : RE/RI", h: `<p>Os de la périphérie dont la RE/RI dépend de l'occiput. Axe oblique en avant, en haut et en dedans, par la surface jugulaire et le sommet de la pyramide pétreuse ; mobilité dépendante des pivots SS et CSM.</p><p>En flexion, l'apophyse basilaire s'élève et amène le temporal en RE par la pétro-basilaire.</p><ul><li>Écaille en RE : en dehors, en avant et en bas.</li><li>Mastoïde en RE : en dedans, en arrière et en haut.</li><li>Axe SS-CSM en RE : en bas, en avant et en dehors (influence la grande aile, le frontal, le malaire, le maxillaire).</li></ul>` },
       { t: "Mobilité relative : RA/RP", h: `<p>Axe transversal passant par le conduit auditif externe.</p><ul><li>RA : mastoïde en arrière, apophyse zygomatique en bas, écaille en avant.</li><li>Présentes pendant la marche, superposées à la RE/RI ; chaînes croisées : iliaque en RA, thorax en RP, temporal en RA.</li></ul><p>Malléabilité : en RE, l'écaille est freinée (voûte, tente du cervelet) ; le rocher va plus vite et la concavité de l'écaille augmente.</p>` },
@@ -482,7 +492,7 @@ window.CRANIEN = (() => {
     Q("q18", "occiput", "Insertions dure-mériennes sur l'occiput :", ["*Faux du cerveau (lèvres du sinus longitudinal supérieur)", "*Grande circonférence de la tente du cervelet (sinus latéraux)", "*Faux du cervelet (crête occipitale interne)", "Tente de l'hypophyse"], ""),
     Q("q19", "occiput", "RE/RI relatives de l'occiput : axes", ["*Deux axes verticaux par le centre des fosses occipitales", "Un axe transversal par la SSB", "Un axe antéro-postérieur par l'inion", "L'axe du rocher"], ""),
     Q("q20", "occiput", "En RE relative de l'occiput :", ["*Les angles latéraux vont en avant et en dehors", "*Le diamètre transversal de l'écaille augmente", "Les angles latéraux se rapprochent", "Lambda monte"], ""),
-    Q("q21", "occiput", "Ossification de la SSB :", ["*Entre 19 et 25 ans", "À la naissance", "Vers 2 ans", "Vers 50 ans"], ""),
+    Q("q21", "occiput", "Ossification de la SSB :", ["*Entre 19 et 25 ans", "À la naissance", "Vers 2 ans", "Vers 50 ans"], "Valeur du cours. À vérifier : fusion complète entre 17 et 20 ans d'après les études par scanner."),
     Q("q22", "occiput", "Le sinus longitudinal supérieur se continue le plus souvent par :", ["*Le sinus latéral droit", "Le sinus latéral gauche", "Le sinus droit", "Le sinus caverneux"], "Environ 70 % des cas."),
     Q("q30", "temporal", "Axe de RE/RI du temporal :", ["*Oblique en avant, en haut et en dedans, de la surface jugulaire au sommet du rocher", "Transversal par le conduit auditif externe", "Vertical par la mastoïde", "Antéro-postérieur par l'apophyse zygomatique"], ""),
     Q("q31", "temporal", "Axe de RA/RP du temporal :", ["*Transversal, par le conduit auditif externe", "Oblique, dans le grand axe du rocher", "Vertical, par la mastoïde", "Par SS et CSM"], ""),
@@ -499,7 +509,7 @@ window.CRANIEN = (() => {
     Q("q42", "temporal", "Chaînes croisées pendant la marche : iliaque en RA →", ["*Thorax en RP et temporal en RA", "Thorax en RA et temporal en RP", "Thorax en RP et temporal en RP", "Aucune relation"], ""),
     Q("q43", "temporal", "En flexion, l'apophyse basilaire amène le temporal en RE par :", ["*La suture pétro-basilaire", "La suture pariéto-squameuse", "La sphéno-squameuse", "Le ligament de Grüber"], ""),
     Q("q44", "temporal", "Point SS : situé", ["*Juste en avant de la racine antérieure de l'apophyse zygomatique", "À Ptérion", "À Astérion", "Sur le conduit auditif externe"], ""),
-    Q("q45", "temporal", "La veine jugulaire interne assure environ :", ["*95 % du retour veineux", "50 %", "70 %", "30 %"], ""),
+    Q("q45", "temporal", "La veine jugulaire interne assure environ :", ["*95 % du retour veineux", "50 %", "70 %", "30 %"], "Valeur du cours. À vérifier : vrai surtout en position couchée ; debout, les veines vertébrales prennent le relais."),
     Q("q46", "temporal", "Pendant la RE, l'axe SS-CSM se déplace :", ["*En bas, en avant et en dehors", "En haut, en arrière et en dedans", "En haut et en dehors", "Il ne bouge pas"], ""),
     Q("q50", "sphenoide", "Axe de flexion/extension du sphénoïde :", ["*Transversal, par le corps, en avant et en bas de la selle turcique", "Transversal, par le bord supérieur de la SSB", "Vertical, par la selle", "Oblique, par les grandes ailes"], "Prezi : à l'aplomb des clinoïdes antérieures, à l'horizontale de la selle."),
     Q("q51", "sphenoide", "Pendant la flexion du sphénoïde :", ["*La synchondrose s'élève", "*La partie antérieure va en bas", "*Les apophyses ptérygoïdes vont en arrière et en dehors", "La selle turcique descend"], "La selle monte."),

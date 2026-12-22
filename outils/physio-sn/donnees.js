@@ -73,7 +73,7 @@ H.qcm = [
 { id: "ce5", ch: "cellules", q: "Les neurones unipolaires se trouvent surtout :", o: [
   ["Dans les ganglions spinaux et crâniens", 1, ""], ["Dans le cortex cérébral", 0, "Surtout des multipolaires."], ["Dans la rétine", 0, "Bipolaires."], ["Dans la corne ventrale de la moelle", 0, "Motoneurones multipolaires."]], e: "Ce sont des neurones sensitifs." },
 { id: "ce6", ch: "cellules", q: "Différences entre gliocytes et neurones :", o: [
-  ["Les gliocytes ne produisent pas de potentiels d'action", 1, ""], ["Les gliocytes peuvent se diviser chez l'adulte", 1, ""], ["Les gliocytes sont 5 à 50 fois plus nombreux", 1, ""], ["Les gliocytes sont plus grands", 0, "Ils sont plus petits."]], e: "Les trois différences demandées en annale." },
+  ["Les gliocytes ne produisent pas de potentiels d'action", 1, ""], ["Les gliocytes peuvent se diviser chez l'adulte", 1, ""], ["Les gliocytes sont 5 à 50 fois plus nombreux", 1, ""], ["Les gliocytes sont plus grands", 0, "Ils sont plus petits."]], e: "Les trois différences demandées en annale. À vérifier : les comptages récents trouvent à peu près autant de gliocytes que de neurones." },
 { id: "ce7", ch: "cellules", q: "Gliocytes du SNC :", o: [
   ["Astrocytes", 1, ""], ["Oligodendrocytes", 1, ""], ["Épendymocytes", 1, ""], ["Cellules satellites", 0, "SNP, dans les ganglions."]], e: "Et la microglie : quatre types dans le SNC." },
 { id: "ce8", ch: "cellules", q: "Gliocytes du SNP :", o: [

@@ -404,7 +404,7 @@ H.qcm = [
   ["Insula", 0, "Artère cérébrale moyenne."]], e: "" },
 { id: "te4", ch: "territoires", q: "Territoire profond de l'artère cérébrale antérieure :", o: [
   ["Tête du noyau caudé", 1, ""], ["Pallidum interne", 1, ""], ["Partie inférieure et antérieure de la capsule interne", 1, "Territoire minime."],
-  ["Putamen", 0, "Artère cérébrale moyenne."], ["Thalamus", 0, "Artère cérébrale postérieure (thalamiques perforantes)."]], e: "" },
+  ["Putamen", 0, "Artère cérébrale moyenne."], ["Thalamus", 0, "Artère cérébrale postérieure (thalamiques perforantes)."]], e: "Réponse du cours. À vérifier : les études anatomiques rattachent le pallidum interne à l'artère choroïdienne antérieure." },
 { id: "te5", ch: "territoires", q: "Occlusion de l'artère cérébrale antérieure droite, déficit prédominant :", o: [
   ["Membre inférieur gauche", 1, ""], ["Face et membre supérieur gauches", 0, "Territoire de l'artère cérébrale moyenne."],
   ["Membre inférieur droit", 0, "La commande est controlatérale."], ["Champ visuel", 0, "Artère cérébrale postérieure."]],

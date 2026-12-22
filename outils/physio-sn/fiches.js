@@ -32,6 +32,7 @@ organisation: { resume: "Une mission, trois fonctions, deux sous-systèmes : la 
         ["Ganglion", "Petite masse de tissu nerveux, surtout des corps cellulaires de neurones, située hors de l'encéphale et de la moelle."],
         ["Récepteur sensoriel", "Dendrite d'un neurone sensitif ou cellule spécialisée (cônes et bâtonnets de la rétine) qui détecte un changement du milieu intérieur ou extérieur."]]),
     n: [["memo", "<b>12</b> paires crâniennes comme les <b>12</b> mois ; <b>31</b> paires spinales comme les <b>31</b> jours d'un long mois."],
+      ["verif", "« 100 milliards » : valeur du cours et des annales. Le comptage de référence donne environ <b>86 milliards</b> de neurones (<a href=\"https://doi.org/10.1002/cne.21974\" target=\"_blank\" rel=\"noopener\">Azevedo et coll., 2009</a>)."],
       ["corr", "Les notes écrivent « 3 de la masse corporelle » et une annale « 3 % du volume » : le livre donne <b>3 % de la masse corporelle</b> (du poids)."],
       ["verif", "Le cours dit que les 12 paires crâniennes émergent du tronc cérébral : c'est vrai pour 10 d'entre elles, les nerfs I (olfactif) et II (optique) naissent plus haut. Réponse attendue à l'examen : 12."]] },
   { id: "org-fonctions", t: "Trois fonctions", s: ["trois-fonctions"], an: ["a6"],
@@ -80,7 +81,8 @@ cellules: { resume: "Deux familles de cellules : les neurones conduisent, les gl
       + `<p><b>Trois différences avec les neurones</b> :</p>`
       + ol(["ils ne produisent ni ne transmettent de <b>potentiels d'action</b> ;", "ils peuvent <b>se diviser</b> et se multiplier chez l'adulte ;", "ils sont <b>plus petits</b> mais <b>5 à 50 fois plus nombreux</b>."])
       + `<p>Après une lésion ou une maladie, des gliocytes comblent la place des neurones disparus.</p>`,
-    n: [["memo", "SNC : « <b>A</b>h <b>O</b>ui, <b>M</b>a <b>É</b>quipe » (Astrocytes, Oligodendrocytes, Microglie, Épendymocytes). SNP : <b>S</b>chwann et <b>S</b>atellites, les deux <b>S</b>."]] },
+    n: [["memo", "SNC : « <b>A</b>h <b>O</b>ui, <b>M</b>a <b>É</b>quipe » (Astrocytes, Oligodendrocytes, Microglie, Épendymocytes). SNP : <b>S</b>chwann et <b>S</b>atellites, les deux <b>S</b>."],
+      ["verif", "« 5 à 50 fois plus nombreux » : valeur du cours et des annales. Le comptage de référence donne à peu près <b>autant de cellules gliales que de neurones</b> : environ 85 milliards de cellules non neuronales pour 86 milliards de neurones (<a href=\"https://doi.org/10.1002/cne.21974\" target=\"_blank\" rel=\"noopener\">Azevedo et coll., 2009</a>)."]] },
   { id: "cel-glie-snc", t: "Gliocytes du SNC", s: ["glie-il"], p: 1, an: ["a5", "a11"],
     h: tab(["Gliocyte", "Aspect", "Fonctions"], [
         ["Astrocyte", "Le plus nombreux et le plus grand ; en étoile, nombreux prolongements qui entourent les capillaires", "Acteur principal de la <b>barrière hémato-encéphalique</b> (protège des substances du sang) ; soutien (microfilaments) ; maintien du milieu chimique propice aux influx ; rôle supposé dans la formation des synapses, l'apprentissage et la mémoire ; chez l'embryon, croissance et migration des neurones"],
