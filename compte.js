@@ -89,9 +89,10 @@ let creeAuth = 0;         // date de création du compte connecté (Firebase Aut
 let adminCache = null;
 let nomEnAttente = null;  // prénom saisi à l'inscription, appliqué dès la création du compte
 const abonnes = new Set();
-let finPret;
-/** Se résout quand on sait si quelqu'un est connecté (immédiat sans Firebase). */
+let finPret, finVerif;
+/** Se résout quand on sait si quelqu'un est connecté et que sa progression est synchronisée (immédiat sans Firebase). */
 export const pret = new Promise((r) => (finPret = r));
+const verifie = new Promise((r) => (finVerif = r)); // compte et droits vérifiés, avant la synchronisation
 
 export const utilisateur = () => courant;
 
@@ -143,6 +144,7 @@ function notifier() {
    membres connectés (firestore.rules). */
 const CLE_SESSION = "session";
 let authConnue = false; // Firebase Auth a répondu (ou ne répondra pas : comptes désactivés, réseau absent)
+let verifEnCours = false; // connexion en cours : droits du compte pas encore vérifiés, rien ne s'affiche avant (sauf session déjà connue ici)
 /** Appareil d'un membre dont le compte n'a pas encore répondu (réseau lent, absent) : ne pas lui proposer de se connecter. */
 export const compteEnAttente = () => comptesActifs && !courant && sessionConnue() && (!authConnue || !fb);
 const sessionConnue = () => { try { return localStorage.getItem(CLE_SESSION) === "1"; } catch { return false; } };
@@ -151,7 +153,7 @@ export function acces() {
   if (!comptesActifs) return "ok";
   const m = maintenanceFerme(); // "" | "site" (tout le monde) | "compte" (ce compte seulement)
   if (m) return authConnue || (m === "site" && maintenanceLue) ? "maintenance" : "attente";
-  if (courant) return refus ? "refuse" : "ok";
+  if (courant) return refus ? "refuse" : verifEnCours && !sessionConnue() ? "attente" : "ok";
   if (!authConnue) return sessionConnue() ? "ok" : "attente";
   if (!fb) return sessionConnue() ? "ok" : "refuse"; // Firebase injoignable (hors ligne) : l'appareil d'un membre reste ouvert
   return "refuse";
@@ -173,14 +175,27 @@ function appliquerAcces() {
 }
 /** Après chaque réponse de Firebase Auth (ou son absence) : session mémorisée, page affichée ou renvoyée à l'accueil. */
 function surAuth() {
+  finVerif();
   authConnue = true;
+  verifEnCours = false;
   try {
     if (courant && !refus) localStorage.setItem(CLE_SESSION, "1");
     else if (fb) localStorage.removeItem(CLE_SESSION);
   } catch {}
   appliquerAcces();
-  if (courant && !refus && outilDeLaPage(null)) chargerCatalogue();
 }
+/** Organisation publiée (places, contenus masqués ou restreints) relue dès que le compte est vérifié, sans attendre la synchronisation.
+    Appareil qui ne l'a jamais reçue (première connexion) : rien ne s'affiche avant de la connaître (5 s au plus), sinon les contenus
+    masqués par l'admin y apparaissent quelques secondes. */
+async function organisationPubliee() {
+  finVerif();
+  if (!fb || !courant || refus || horsConnexion()) return;
+  lectureOuverture = chargerCatalogue();
+  if (!catalogueBrut()) await Promise.race([lectureOuverture, new Promise((r) => setTimeout(r, 5000))]);
+}
+let lectureOuverture = null;
+/** Organisation lue à l'ouverture de la page, sans nouvelle lecture (copie de l'appareil hors connexion). */
+export const catalogueOuverture = async () => (await lectureOuverture) || catalogueLocal();
 /* Accès géré par l'admin (Admin ▸ Comptes) : comptes/{uid} = { email, nom, statut: "actif" | "suspendu",
    type: "permanent" | "temporaire", expire (date ou null), note, creePar, creeLe, majLe } ; site/acces = { mode: "libre" | "invitation" }.
    « libre » : tout compte connecté entre, sauf suspendu ou expiré ; « invitation » : seulement les comptes créés ou validés par l'admin.
@@ -194,11 +209,13 @@ async function verifierCompte() {
   refus = null;
   if (!fb || !courant) return;
   if (horsConnexion() && !BETA) { refus = refusConnu(); return; } // vérifié au retour du réseau (reprendreSession)
+  const { F, db } = fb;
+  const fiche = Promise.all([F.getDoc(F.doc(db, "comptes", courant.uid)), F.getDoc(F.doc(db, "site", "acces"))]);
+  fiche.catch(() => {}); // demandée en même temps que le test d'administration (un aller-retour de moins) ; son erreur est traitée plus bas
   if (await testerAdmin()) { ecrireDroits(true); return; }
   if (BETA && !OBS) { refus = { raison: "beta" }; return; } // version bêta : admin seulement (ou admin en observation)
   try {
-    const { F, db } = fb;
-    const [c, m] = await Promise.all([F.getDoc(F.doc(db, "comptes", courant.uid)), F.getDoc(F.doc(db, "site", "acces"))]);
+    const [c, m] = await fiche;
     const invitation = m.exists() && m.data().mode === "invitation";
     ecrireDroits(false, c.exists() ? c.data() : {});
     if (c.exists()) {
@@ -489,7 +506,7 @@ function ecouterMaintenance() {
         maintenance = snap.exists() ? maintenanceSure(snap.data()) : null;
         try { if (maintenance && maintenance.actif) localStorage.setItem("maintenance", JSON.stringify(maintenance)); else localStorage.removeItem("maintenance"); } catch {}
         fin();
-        if (authConnue) appliquerAcces();
+        if (authConnue && !verifEnCours) appliquerAcces();
       }, fin); // règles pas encore publiées : pas de maintenance
     } catch { fin(); }
   });
@@ -553,6 +570,7 @@ async function demarrer() {
     const maintenancePrete = ecouterMaintenance();
     A.onAuthStateChanged(auth, async (u) => {
       adminCache = null;
+      verifEnCours = !!u;
       creeAuth = u && u.metadata && u.metadata.creationTime ? Date.parse(u.metadata.creationTime) || 0 : 0;
       courant = u ? {
         uid: u.uid,
@@ -569,6 +587,7 @@ async function demarrer() {
       }
       if (!u) { droits = null; try { localStorage.removeItem(CLE_DROITS); } catch {} drapeauVerrous(catalogueBrut()); }
       await Promise.all([u ? verifierCompte() : null, horsConnexion() ? null : maintenancePrete]); // compte suspendu, expiré ou en attente, site fermé : écran adapté
+      await organisationPubliee();
       surAuth(); // la page s'affiche sans attendre la synchronisation
       if (u && !refus && /\/outils\//.test(location.pathname)) installerBoutonRetour();
       if (u && !horsConnexion()) await suiteSession(); // hors connexion : au retour du réseau (reprendreSession)
@@ -601,6 +620,7 @@ function reprendreSession() {
   if (!courant || syncFaite) { resynchroniser(); return; }
   reprise ||= (async () => {
     await verifierCompte();
+    await organisationPubliee();
     surAuth();
     await suiteSession();
     notifier();
@@ -1996,8 +2016,8 @@ export function chargerCatalogue() {
   return catalogueEnCours || (catalogueEnCours = lireCatalogue().finally(() => { catalogueEnCours = null; }));
 }
 async function lireCatalogue() {
-  await pret;
-  if (!fb || !courant || horsConnexion()) return catalogueLocal();
+  await verifie;
+  if (!fb || !courant || refus || horsConnexion()) return catalogueLocal();
   try {
     const { F, db } = fb;
     const snap = await F.getDoc(F.doc(db, "site", "catalogue"));
@@ -2005,7 +2025,9 @@ async function lireCatalogue() {
     garderCatalogue(c);
     situerPage(c).catch(() => {});
     if (acces() === "ok") verifierContenu(c);
-    return avecVerrous(c);
+    const lu = avecVerrous(c);
+    window.dispatchEvent(new CustomEvent("catalogue-lu", { detail: lu })); // l'accueil suit chaque lecture
+    return lu;
   } catch (e) {
     console.warn("Catalogue illisible :", e.code || e.message);
     return catalogueLocal();
@@ -2886,9 +2908,10 @@ const MESSAGES = {
   "auth/admin-restricted-operation": "Création de compte refusée par Firebase (vérifiez que la connexion par e-mail est activée).",
 };
 export function messageErreur(e) {
-  const code = e?.code || "";
+  if (!e) return "";
+  const code = e.code || "";
   if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return "";
-  return MESSAGES[code] || `Erreur inattendue (${code || e?.message || "inconnue"}).`;
+  return MESSAGES[code] || `Erreur inattendue (${code || e.message || "inconnue"}).`;
 }
 
 /* ---------- Nouvelle version du site ----------

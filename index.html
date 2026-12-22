@@ -47,7 +47,7 @@
 
 <script type="module">
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=5426a370";
-import * as C from "./compte.js?v=42f03def";
+import * as C from "./compte.js?v=10bbd4e6";
 
 const R = window.Reglages;
 
@@ -192,8 +192,10 @@ const ID_BASE = new Set(OUTILS.map((o) => o.id));                               
 const ORIG = new Map(OUTILS.map((o) => [o.id, { titre: o.titre, emoji: o.emoji }])); // avant retouche par l'admin
 let CAT = catalogueDeBase();
 let catPublie = false; // true = l'admin a déjà publié une organisation
+let organisation = ""; // organisation affichée, en texte : une lecture identique ne redessine rien
 function appliquerCatalogue(c) {
   catPublie = !!c;
+  organisation = JSON.stringify(c);
   for (let k = OUTILS.length - 1; k >= 0; k--) if (!ID_BASE.has(OUTILS[k].id)) OUTILS.splice(k, 1);
   const base = catalogueDeBase();
   // Outil ajouté dans outils.js après la dernière publication : sa matière apparaît aussi si l'admin ne l'a pas encore créée
@@ -2054,16 +2056,18 @@ function formulaireConnexion() {
 }
 
 function brancherConnexion(redessiner = vueProfil) {
-  const form = $("#form-email");
+  const form = $("#form-email"), google = $("#btn-google"), envoi = form.querySelector('button[type="submit"]');
+  /** Compte reconnu, droits en cours de vérification : bouton touché « Connexion… », jusqu'à l'affichage du site. */
+  const enCours = (bouton, texte = "Connexion…") => { google.disabled = envoi.disabled = true; bouton.lastChild.textContent = texte; };
   const erreur = (e) => {
     const p = $("#erreur");
     const m = C.messageErreur(e);
     p.textContent = m;
     p.hidden = !m;
   };
-  $("#btn-google").onclick = async () => {
+  google.onclick = async () => {
     erreur(null);
-    try { await C.connexionGoogle(); } catch (e) { erreur(e); }
+    try { await C.connexionGoogle(); enCours(google); } catch (e) { erreur(e); }
   };
   $("#btn-bascule").onclick = () => { modeInscription = !modeInscription; redessiner(); };
   $("#btn-oubli")?.addEventListener("click", async () => {
@@ -2075,15 +2079,16 @@ function brancherConnexion(redessiner = vueProfil) {
   form.onsubmit = async (ev) => {
     ev.preventDefault();
     erreur(null);
-    const bouton = form.querySelector('button[type="submit"]');
-    bouton.disabled = true;
+    const libelle = envoi.textContent;
+    enCours(envoi, modeInscription ? "Création du compte…" : undefined);
     try {
       if (modeInscription) await C.inscriptionEmail(form.nom.value, form.email.value.trim(), form.mdp.value);
       else await C.connexionEmail(form.email.value.trim(), form.mdp.value);
       modeInscription = false;
     } catch (e) {
       erreur(e);
-      bouton.disabled = false;
+      google.disabled = envoi.disabled = false;
+      envoi.textContent = libelle;
     }
   };
 }
@@ -4894,14 +4899,11 @@ function marquerPremium() {
   document.querySelectorAll("a.marque").forEach((a) => a.setAttribute("aria-label", `EOPour les nuls${oui ? " Premium" : ""}, aujourd'hui`));
 }
 marquerPremium();
-let catalogueDe = ""; // compte pour lequel l'organisation publiée a été relue après une connexion faite depuis cette page
 /* progression reprise d'un autre appareil (retour dans l'appli) : la page affichée suit, sauf saisie ou fenêtre ouverte */
 let compteVu = false;
 window.addEventListener("compte-pret", () => { if (compteVu && !modal.open && !location.hash.startsWith("#admin") && !location.hash.startsWith("#edit-") && !vue.querySelector("input:focus, textarea:focus")) route(); });
 C.surChangement(async (u) => {
   compteVu = true;
-  if (u && catalogueDe !== u.uid) { const relire = catalogueDe !== ""; catalogueDe = u.uid; if (relire) C.chargerCatalogue().then((c) => { appliquerCatalogue(c); route(); }); }
-  else if (!u) catalogueDe = "-";
   majOngletProfil(u);
   jeSuisAdmin = await C.estAdmin();
   marquerPremium();
@@ -4944,10 +4946,16 @@ async function choisirCalendrier(liste, premiere) {
 
 // Images de la médiathèque : remplies dès qu'elles apparaissent dans la page ou une fenêtre
 new MutationObserver(() => C.hydraterMedias(document.body)).observe(document.body, { childList: true, subtree: true });
+// Organisation publiée par l'admin : dernière copie de l'appareil, puis chaque lecture faite par compte.js une fois le compte vérifié
+// (événement « catalogue-lu ») ; la page affichée n'est redessinée que si l'organisation a changé, jamais l'écran de connexion
 appliquerCatalogue(C.catalogueLocal());
 majOngletProfil(null);
 route();
-C.chargerCatalogue().then((c) => { appliquerCatalogue(c); if (location.hash !== "#admin") route(); });
+window.addEventListener("catalogue-lu", (e) => {
+  if (JSON.stringify(e.detail) === organisation) return;
+  appliquerCatalogue(e.detail);
+  if (location.hash !== "#admin" && !document.body.classList.contains("porte")) route();
+});
 
 // Appli installable + hors-ligne (réseau d'abord)
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

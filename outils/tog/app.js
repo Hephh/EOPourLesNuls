@@ -1563,7 +1563,7 @@ window.addEventListener('compte-pret', async () => {
     try { prendreDist(await Cp.chargerTechniques()); } catch (e) {}
     try { ADMIN = !!(await Cp.estAdmin()); } catch (e) { ADMIN = false; }
     try {
-      const cat = await Cp.chargerCatalogue(), f = new Set();
+      const cat = await Cp.catalogueOuverture(), f = new Set();
       for (const a of ['P1', 'P2', 'P3', 'P4', 'P5']) if (cat && (await Cp.verrousFermes(cat, a === 'P1' ? 'tog-p1' : a === 'P2' ? 'tog' : 'tog-' + a.toLowerCase())).length) f.add(a);
       FERMEES = f;
     } catch (e) {}

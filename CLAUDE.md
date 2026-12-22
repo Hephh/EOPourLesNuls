@@ -203,6 +203,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (`definirEtats`, prioritaire sur le mot de passe), « Rétablir » le lève. Seules les entrées faites après cette version sont notées ; les autres se règlent dans « Pour certaines personnes ». Changer le mot de passe referme pour tous.
   `empreinteMdp`. Les pages d'outils affichent « Accès restreint » (`verifierContenu`, `html[data-verrou]`), une catégorie verrouillée
   est ajoutée aux catégories masquées (`avecVerrous`), `revision.html` écarte ces questions, T.O.G. retire les années fermées.
+  **Rien ne s'affiche avant de connaître les accès** (22/12/2026 : un contenu masqué restait visible 3 à 5 s à la première connexion d'un appareil) : `organisationPubliee()` lit le catalogue
+  dès que le compte est vérifié, sans attendre la synchronisation ; appareil qui ne l'a jamais reçu : la page attend cette lecture (5 s au plus). Nouvelle connexion : `acces()` = « attente » jusqu'à la fin
+  de la vérification. Chaque lecture émet `catalogue-lu` (suivi par l'accueil) ; `catalogueOuverture()` = lecture déjà faite par la page, à préférer à un second `chargerCatalogue()`.
   Année « verrouillée » (bientôt) : ses outils ne s'ouvrent plus non plus par leur adresse. Les contenus écrits dans l'admin
   réservés à des comptes (sans mot de passe) sont aussi bloqués par firestore.rules (`contenuOuvert`). Ancien `annees[].mdp` encore lu.
 

@@ -79,7 +79,7 @@
 <main id="rv-page"><p class="rv-etat-page">Chargement…</p></main>
 
 <script type="module">
-import * as C from "../compte.js?v=42f03def";
+import * as C from "../compte.js?v=10bbd4e6";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -104,7 +104,7 @@ const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=582002c6", "hemato
 async function questions(entrees) {
   const res = new Map();
   const outils = [...new Set(entrees.map((e) => e.o))];
-  const cat = (await C.chargerCatalogue()) || C.catalogueLocal() || { outils: {} };
+  const cat = C.catalogueLocal() || { outils: {} }; // relu par demarrer()
   for (const o of outils) {
     if (o === "me-revision") {
       window.CONTENT = window.CONTENT || {};
