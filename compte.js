@@ -6,6 +6,7 @@
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
 import { FIREBASE_CONFIG } from "./firebase-config.js?v=34";
+import { egal, fusion3, fusionModule, correctif } from "./fusion.js?v=1";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -68,8 +69,8 @@ function viderAppareil() {
     // progression des modules (duodénum, estomac, T.O.G.…) : elle est dans le compte, on ne la laisse pas à un autre membre
     for (const id of listeModules()) localStorage.removeItem(id);
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques" || cle === "droits" || cle === "remise"
-        || cle.startsWith("score:outils/") || cle.startsWith("maitrise:")) localStorage.removeItem(cle);
+      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques" || cle === "droits" || cle === "remise" || cle === "progression-de"
+        || cle.startsWith("score:outils/") || cle.startsWith("maitrise:") || cle.startsWith("base:") || cle.startsWith("reinit-vu:")) localStorage.removeItem(cle);
     }
   } catch {}
 }
@@ -587,18 +588,31 @@ async function demarrer() {
 Promise.resolve().then(() => { if (comptesActifs && !authConnue && acces() === "ok") appliquerAcces(); }); // session connue : page affichée tout de suite, puis vérifiée
 demarrer();
 
-/* Fusionne l'appareil et le compte puis réécrit tout le document du membre.
+/* Fusionne l'appareil et le compte, puis n'écrit que ce qui a changé (ouvrir une page ne renvoie plus toute la progression).
+   Modules et favoris : fusion à trois voies (fusion.js) avec la base « base:<id> », dernier état commun à l'appareil et au compte ;
+   ce qui a été fait sur deux appareils est réuni. Rejouée au retour dans l'appli et au retour du réseau (resynchroniser).
    ⚠️ Tout nouveau champ du document doit être ajouté ici (et dans firestore.rules). */
-async function synchroniser() {
+let syncFaite = false, derniereSync = 0, syncEnCours = null;
+function synchroniser() { return syncEnCours || (syncEnCours = fusionnerCompte().finally(() => { syncEnCours = null; })); }
+/** Les pages ouvertes relisent leur progression sur l'appareil (elles écoutent « compte-pret »). */
+const prevenirPages = () => window.dispatchEvent(new Event("compte-pret"));
+async function fusionnerCompte() {
   const { F, db } = fb;
   const u = courant;
   const ref = F.doc(db, "users", u.uid);
   const snap = await F.getDoc(ref);
+  if (!courant || courant.uid !== u.uid) return; // déconnexion entre-temps
   const distant = snap.exists() ? snap.data() : {};
+
+  // Progression d'un autre compte restée ici (session expirée sans déconnexion) : jamais versée dans celui-ci
+  const proprietaire = lire("progression-de", null);
+  if (proprietaire && proprietaire !== u.uid) { effacerProgressionLocale(); ecrireFavoris(new Set()); try { localStorage.removeItem("base:favoris"); localStorage.removeItem("remise"); } catch {} }
+  ecrire("progression-de", u.uid);
 
   // Progression remise à zéro depuis un autre appareil : la copie de cet appareil est plus ancienne, on l'efface d'abord
   const remise = Number(distant.remise) > 0 ? Math.floor(Number(distant.remise)) : 0;
-  if (remise > (Number(lire("remise", 0)) || 0)) { effacerProgressionLocale(); ecrire("remise", remise); }
+  const effacee = remise > (Number(lire("remise", 0)) || 0);
+  if (effacee) { effacerProgressionLocale(); ecrire("remise", remise); }
 
   // Remises à zéro par outil : union de l'appareil et du compte, appliquée une fois par appareil
   const dz = distant.modules && distant.modules.reinit && distant.modules.reinit.o && typeof distant.modules.reinit.o === "object" ? distant.modules.reinit.o : {};
@@ -618,9 +632,9 @@ async function synchroniser() {
   }
   for (const [id, s] of Object.entries(scores)) ecrire(cleScore(id), s);
 
-  // Favoris : chaque clic est déjà écrit dans le compte (basculerFavori), qui fait donc foi ; ceux de l'appareil
-  // ne servent qu'au premier passage (compte sans favoris). Une union ferait revenir un favori retiré sur un autre appareil.
-  const favoris = new Set(Array.isArray(distant.favoris) ? distant.favoris : favorisLocaux());
+  // Favoris : ajouts et retraits faits de chaque côté depuis la dernière synchronisation (hors ligne compris)
+  const favCompte = Array.isArray(distant.favoris) ? distant.favoris : null, favBase = lire("base:favoris", null);
+  const favoris = new Set(!favCompte ? favorisLocaux() : !favBase ? favCompte : fusion3(favBase, [...favorisLocaux()], favCompte, true));
   ecrireFavoris(favoris);
 
   // Activité : maximum par jour
@@ -639,16 +653,20 @@ async function synchroniser() {
   }
   ecrire("revisions", revisions);
 
-  // Modules de révision (duodénum, estomac…) : l'état le plus récent (champ t) de chaque module gagne
+  // Modules de révision : fusion de l'appareil et du compte ; un état antérieur à une remise à zéro du module est écarté
   const modules = {};
-  const dm = distant.modules && typeof distant.modules === "object" ? distant.modules : {};
+  let change = effacee || raz.size > 0; // l'appareil reçoit du nouveau (ou une remise à zéro) : les pages ouvertes doivent le relire
+  lotModules = {};    // ce qui attendait est dans l'état de l'appareil, donc dans la fusion ; l'envoyer ensuite effacerait l'apport du compte
+  const dm = objet(distant.modules);
   for (const id of new Set([...Object.keys(dm), ...listeModules()])) {
     if (!idModuleValide(id)) continue;
     if (id === "reinit") { const t = Math.max(Number(etatModule(id)?.t) || 0, Number(dm[id]?.t) || 0); modules[id] = { t, o: rz }; ecrire(id, modules[id]); continue; }
-    const l = etatModule(id), d = dm[id] && typeof dm[id] === "object" ? dm[id] : null;
-    const e = !d ? l : !l ? d : ((Number(l.t) || 0) >= (Number(d.t) || 0) ? l : d);
     const mz = Object.entries(rz).filter(([o]) => cleModuleDe(o) === id).reduce((x, [, m]) => Math.max(x, Number(m) || 0), 0);
-    if (e && !(mz && (Number(e.t) || 0) < mz)) { modules[id] = e; ecrire(id, e); }
+    const apresRz = (e) => (e && typeof e === "object" && !Array.isArray(e) && !(mz && (Number(e.t) || 0) < mz) ? e : null);
+    const l = apresRz(etatModule(id)), d = apresRz(dm[id]);
+    if (!l && !d) continue;
+    modules[id] = !d ? l : !l ? d : fusionModule(lire("base:" + id, null), l, d);
+    if (!l || !egal(l, modules[id])) { ecrire(id, modules[id]); change = true; }
   }
   ecrire("modules", Object.keys(modules));
 
@@ -664,34 +682,60 @@ async function synchroniser() {
   u.image = imageSure(distant.image);
   u.nouveau = !snap.exists();
 
-  await F.setDoc(ref, {
-    nom: u.nom,
-    email: u.email ? String(u.email).slice(0, 120) : null,
-    photo: u.photo,
-    avatar: u.avatar,
-    image: u.image,
-    favoris: [...favoris],
-    scores,
-    activite: act,
-    revisions,
-    modules,
-    ...(cal ? { cal } : {}),
-    ...(remise ? { remise } : {}),
-    creeLe: distant.creeLe || F.serverTimestamp(),
-    vuLe: F.serverTimestamp(),
-  });
+  // tout de suite après l'écriture sur l'appareil, sans attendre le compte : une page ouverte ne réécrit jamais un état dépassé
+  if (change) prevenirPages();
+
+  const etat = {
+    nom: u.nom, email: u.email ? String(u.email).slice(0, 120) : null, photo: u.photo, avatar: u.avatar, image: u.image,
+    favoris: [...favoris], scores, activite: act, revisions, ...(cal ? { cal } : {}), ...(remise ? { remise } : {}),
+  };
+  if (!snap.exists()) await F.setDoc(ref, { ...etat, modules, creeLe: F.serverTimestamp(), vuLe: F.serverTimestamp() });
+  else {
+    const args = [];
+    const cartes = { scores: etat.scores, activite: etat.activite, revisions: etat.revisions }; // une entrée par outil, jour ou question
+    for (const [k, v] of Object.entries(etat)) if (!(k in cartes && estCarte(distant[k])) && !egal(v, distant[k])) args.push(k, v);
+    for (const [k, v] of Object.entries(cartes)) if (estCarte(distant[k])) args.push(...champs([k], distant[k], v));
+    for (const id of new Set([...Object.keys(dm), ...Object.keys(modules)])) {
+      if (modules[id] === undefined) args.push(new F.FieldPath("modules", id), F.deleteField());
+      else if (estCarte(dm[id])) args.push(...champs(["modules", id], dm[id], modules[id]));
+      else args.push(new F.FieldPath("modules", id), modules[id]);
+    }
+    for (const k of Object.keys(distant)) if (!CHAMPS_MEMBRE.includes(k)) args.push(new F.FieldPath(k), F.deleteField()); // ancien champ, refusé par les règles
+    if (!distant.creeLe) args.push("creeLe", F.serverTimestamp());
+    await F.updateDoc(ref, "vuLe", F.serverTimestamp(), ...args);
+  }
+  for (const [id, e] of Object.entries(modules)) ecrire("base:" + id, e);
+  ecrire("base:favoris", [...favoris]);
+  syncFaite = true; derniereSync = Date.now();
+  if (Object.keys(lotModules).length) { clearTimeout(minuteurModules); minuteurModules = setTimeout(envoyerModules, 500); } // sauvegardes faites pendant la synchronisation
   await majProfilPublic();
+}
+const estCarte = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+/* champs de users/{uid} acceptés par firestore.rules (profilValide) */
+const CHAMPS_MEMBRE = ["nom", "email", "photo", "avatar", "image", "favoris", "scores", "activite", "revisions", "modules", "cal", "remise", "creeLe", "vuLe", "ou"];
+/** Arguments de updateDoc pour passer une carte de champs de « avant » à « apres » : seulement les valeurs changées. */
+function champs(chemin, avant, apres) {
+  const { F } = fb;
+  return correctif(avant, apres).flatMap(([c, action, v]) => [new F.FieldPath(...chemin, ...c),
+    action === "retirer" ? F.deleteField() : action === "ajouter" ? F.arrayUnion(...v) : action === "oter" ? F.arrayRemove(...v) : v]);
+}
+/* Retour dans l'appli (elle reste ouverte des jours) ou retour du réseau : la progression faite ailleurs est reprise avant de continuer.
+   Au plus une fois par minute ; les pages ne sont redessinées que si quelque chose a changé. */
+async function resynchroniser() {
+  if (!fb || !courant || refus || OBS || !syncFaite || Date.now() - derniereSync < 60000) return;
+  try { await synchroniser(); } catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
 }
 
 /* Profil public (profils/{uid}) : nom et avatar visibles des autres membres connectés,
    pour les commentaires et la messagerie. Rien d'autre (ni e-mail, ni progression). */
 async function majProfilPublic() {
   if (!fb || !courant) return;
-  const { F, db } = fb;
+  const { F, db } = fb, p = { nom: courant.nom, photo: courant.photo || null, avatar: courant.avatar || null, image: courant.image || null };
+  const trace = [courant.uid, p.nom, p.photo, p.avatar, p.image ? p.image.length + p.image.slice(-24) : ""].join("|"); // déjà publié d'ici : rien à écrire
+  if (lire("profil-publie", "") === trace) return;
   try {
-    await F.setDoc(F.doc(db, "profils", courant.uid), {
-      nom: courant.nom, photo: courant.photo || null, avatar: courant.avatar || null, image: courant.image || null, majLe: F.serverTimestamp(),
-    });
+    await F.setDoc(F.doc(db, "profils", courant.uid), { ...p, majLe: F.serverTimestamp() });
+    ecrire("profil-publie", trace);
   } catch (e) {
     console.warn("Profil public non synchronisé :", e.code || e.message);
   }
@@ -1271,7 +1315,7 @@ export function basculerFavori(id, forcer) {
 function effacerProgressionLocale() {
   try {
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/") || cle.startsWith("maitrise:")) localStorage.removeItem(cle);
+      if (cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/") || cle.startsWith("maitrise:") || (cle.startsWith("base:") && cle !== "base:favoris")) localStorage.removeItem(cle);
     }
     for (const id of listeModules()) localStorage.removeItem(id);
     localStorage.removeItem("modules");
@@ -1282,7 +1326,7 @@ function effacerProgressionLocale() {
    « reinit » = { t, o: { <id d'outil>: date en ms } } : progression de cet outil remise à zéro ; chaque appareil l'applique une fois
    (localStorage « reinit-vu:<id> »), et les révisions et états de module plus anciens que la date sont écartés à la synchronisation.
    Les deux sont des « modules » (users/{uid}.modules.valides / .reinit), donc synchronisés sans règle de plus. */
-const cleModuleDe = (id) => (/^tog/.test(id) ? "tog" : id);
+const cleModuleDe = (id) => (/^tog/.test(id) ? "tog" : id === "me-revision" ? "me" : id); // module où l'outil garde son état
 const reinitLocal = () => { const e = etatModule("reinit"); return e && e.o && typeof e.o === "object" ? e.o : {}; };
 export const valides = () => { const e = etatModule("valides"); return new Set(e && Array.isArray(e.l) ? e.l.filter((x) => typeof x === "string") : []); };
 export const estValide = (id) => valides().has(id);
@@ -1299,7 +1343,7 @@ function appliquerReinit(o) {
   for (const [id, m] of Object.entries(o)) {
     if (!(Number(m) > (Number(lire("reinit-vu:" + id, 0)) || 0))) continue;
     try {
-      localStorage.removeItem(cleScore(id)); localStorage.removeItem("maitrise:" + id); localStorage.removeItem(cleModuleDe(id));
+      localStorage.removeItem(cleScore(id)); localStorage.removeItem("maitrise:" + id); localStorage.removeItem(cleModuleDe(id)); localStorage.removeItem("base:" + cleModuleDe(id));
       const r = revisionsLocales();
       for (const k of Object.keys(r)) if (r[k] && r[k].o === id) delete r[k];
       ecrire("revisions", r);
@@ -1318,7 +1362,7 @@ export async function reinitialiserOutils(ids) {
   enregistrerModule("reinit", etat);
   await pret;
   if (fb && courant && !OBS) {
-    try { await synchroniser(); return true; } catch (e) { console.warn("Remise à zéro non synchronisée :", e.code || e.message); }
+    try { if (syncEnCours) await syncEnCours.catch(() => {}); await synchroniser(); return true; } catch (e) { console.warn("Remise à zéro non synchronisée :", e.code || e.message); }
   }
   appliquerReinit(o);
   return false;
@@ -1343,12 +1387,19 @@ export async function reinitialiserProgression() {
 /* ---------- Modules de révision (duodénum, estomac…) ----------
    L'état complet d'un module (blocs compris, cartes, mode apprentissage) est gardé sur l'appareil sous la clé = id du
    module, avec t = date de dernière modification ; la liste des modules est dans « modules ». Connecté, il est aussi
-   enregistré dans users/{uid}.modules.<id> (le plus récent gagne à la synchronisation) : on reprend sur un autre appareil. */
+   enregistré dans users/{uid}.modules.<id> et fusionné avec celui des autres appareils (fusion.js) : on reprend où l'on veut.
+   Une page de module garde son état en mémoire : elle doit le relire sur l'événement « compte-pret » (toujours, même en pleine série). */
 const CLES_RESERVEES = new Set(["modules", "revisions", "activite", "favoris", "catalogue", "reglages", "techniques", "session", "remise"]);
 const idModuleValide = (id) => typeof id === "string" && /^[a-z0-9-]{1,40}$/.test(id) && !CLES_RESERVEES.has(id);
 function listeModules() { const l = lire("modules", []); return Array.isArray(l) ? l.filter(idModuleValide) : []; }
 function etatModule(id) { const e = lire(id, null); return e && typeof e === "object" && !Array.isArray(e) ? e : null; }
-let lotModules = {}, minuteurModules = null;
+let lotModules = {}, minuteurModules = null, envoisEnCours = 0;
+const suivreEnvoiProgression = (p) => { envoisEnCours++; return p.finally(() => { envoisEnCours--; }); };
+/** Des réponses de cet appareil ne sont pas encore dans le compte (hors ligne, envoi en cours) : se déconnecter les effacerait. */
+export function progressionNonEnvoyee() {
+  return envoisEnCours > 0 || !syncFaite || Object.keys(lotRevisions).length > 0
+    || listeModules().some((id) => { const e = etatModule(id); return !!e && !egal(e, lire("base:" + id, null)); });
+}
 /** À appeler à chaque sauvegarde d'un module (l'état doit contenir t, date en ms). */
 export function enregistrerModule(id, etat) {
   if (!idModuleValide(id) || !etat || typeof etat !== "object") return;
@@ -1357,14 +1408,27 @@ export function enregistrerModule(id, etat) {
   if (!fb || !courant) return;
   lotModules[id] = JSON.parse(JSON.stringify(etat));
   clearTimeout(minuteurModules);
-  minuteurModules = setTimeout(async () => {
-    const lot = lotModules;
-    lotModules = {};
-    const maj = {};
-    for (const [k, v] of Object.entries(lot)) maj["modules." + k] = v;
-    try { await fb.F.updateDoc(fb.F.doc(fb.db, "users", courant.uid), maj); }
-    catch (err) { console.warn("Modules non synchronisés :", err.code || err.message); }
-  }, 2000);
+  minuteurModules = setTimeout(envoyerModules, 2000);
+}
+/* Envoie les modules modifiés : les seules valeurs changées depuis la base (correctif), pour ne jamais effacer ce qu'un autre appareil a
+   écrit dans le même module. Avant la première synchronisation de la page, rien : elle s'en charge. */
+async function envoyerModules() {
+  clearTimeout(minuteurModules);
+  if (!fb || !courant || OBS || !syncFaite) return;
+  const { F, db } = fb, lot = lotModules, args = [];
+  lotModules = {};
+  for (const [id, etat] of Object.entries(lot)) {
+    const base = lire("base:" + id, null);
+    if (base) args.push(...champs(["modules", id], base, etat)); else args.push(new F.FieldPath("modules", id), etat);
+  }
+  if (!args.length) return;
+  try {
+    await suivreEnvoiProgression(F.updateDoc(F.doc(db, "users", courant.uid), ...args));
+    for (const [id, etat] of Object.entries(lot)) ecrire("base:" + id, etat);
+  } catch (err) {
+    console.warn("Modules non synchronisés :", err.code || err.message);
+    lotModules = { ...lot, ...lotModules }; // nouvel essai à la prochaine sauvegarde ou synchronisation
+  }
 }
 
 /* ---------- Répétition espacée (« À revoir ») et « Mes erreurs » ----------
@@ -1392,12 +1456,15 @@ function pousserRevision(cle, e) {
   if (!fb || !courant) return;
   lotRevisions[cle] = e;
   clearTimeout(minuteurRevisions);
-  minuteurRevisions = setTimeout(async () => {
-    const lot = lotRevisions;
-    lotRevisions = {};
-    try { await fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { revisions: lot }, { merge: true }); }
-    catch (err) { console.warn("Révisions non synchronisées :", err.code || err.message); }
-  }, 1500);
+  minuteurRevisions = setTimeout(envoyerRevisions, 1500);
+}
+async function envoyerRevisions() {
+  clearTimeout(minuteurRevisions);
+  const lot = lotRevisions;
+  if (!fb || !courant || !Object.keys(lot).length) return;
+  lotRevisions = {};
+  try { await suivreEnvoiProgression(fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { revisions: lot }, { merge: true })); }
+  catch (err) { console.warn("Révisions non synchronisées :", err.code || err.message); }
 }
 function majRevision(cle, f) {
   const toutes = revisionsLocales();
@@ -1427,9 +1494,15 @@ function viderQuestions() {
   if (!t || !t.nb) return;
   journaliser("questions", t.quoi, `${t.nb} question${t.nb > 1 ? "s" : ""} · ${t.ok} juste${t.ok > 1 ? "s" : ""}`, { nb: t.nb, ok: t.ok, qs: t.qs });
 }
+/* Appli quittée ou écran éteint : ce qui attendait (1,5 à 2 s) part tout de suite. */
+function quitterPage() { viderQuestions(); envoyerRevisions(); envoyerModules(); }
 if (typeof document !== "undefined") {
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") viderQuestions(); });
-  addEventListener("pagehide", viderQuestions);
+  let aRelire = false; // un autre onglet a enregistré de la progression : relue ici dès que cet onglet est à l'écran, avant toute action
+  const relire = () => { if (aRelire && document.visibilityState === "visible") { aRelire = false; prevenirPages(); } };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") quitterPage(); else { relire(); resynchroniser(); } });
+  addEventListener("pagehide", quitterPage);
+  addEventListener("online", resynchroniser);
+  addEventListener("storage", (e) => { if (e.key && e.newValue && listeModules().includes(e.key)) { aRelire = true; relire(); } });
 }
 /** À appeler quand une question est corrigée (juste = toutes les bonnes cases, aucune fausse). info.t = énoncé (pour l'admin). */
 export function noterReponse(outil, question, juste, info = {}) {
@@ -1525,8 +1598,15 @@ export async function motDePasseOublie(email) {
   exigerComptes();
   await fb.A.sendPasswordResetEmail(fb.auth, email);
 }
-export async function deconnexion() {
+/** Déconnexion : l'appareil est vidé, donc la progression doit d'abord être dans le compte. Hors ligne avec des réponses non envoyées :
+    erreur « app/non-envoye » (la page demande confirmation, puis rappelle avec forcer = true). */
+export async function deconnexion(forcer) {
   if (!fb) return;
+  if (!forcer && !OBS && courant && !refus) {
+    quitterPage();
+    if (progressionNonEnvoyee()) await Promise.race([synchroniser().catch(() => {}), new Promise((r) => setTimeout(r, 6000))]);
+    if (progressionNonEnvoyee()) throw Object.assign(new Error("Progression non enregistrée"), { code: "app/non-envoye" });
+  }
   // journal : 1,5 s au plus (hors ligne, addDoc n'aboutit qu'au retour du réseau ; la déconnexion ne doit jamais attendre)
   await Promise.race([journaliser("deconnexion", "Déconnexion", ""), new Promise((r) => setTimeout(r, 1500))]);
   if (!OBS && courant) {
@@ -1852,7 +1932,7 @@ export function chargerCatalogue() {
 }
 async function lireCatalogue() {
   await pret;
-  if (!fb) return catalogueLocal();
+  if (!fb || !courant) return catalogueLocal();
   try {
     const { F, db } = fb;
     const snap = await F.getDoc(F.doc(db, "site", "catalogue"));

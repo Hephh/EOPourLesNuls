@@ -1,0 +1,86 @@
+// Test de la fusion de la progression entre deux appareils (fusion.js). Lancer : node --test tests/*.test.mjs
+// Une erreur ici = de la progression effacée chez un membre.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { fusion3, fusionModule, correctif, egal } from "../fusion.js";
+
+const base = { t: 100, b: ["b1", "b2"], f: { c1: { b: 1, d: "2026-12-20" }, c2: { b: 2, d: "2026-12-22" } }, qbest: 10, ex: [{ d: "2026-12-01", s: 5, n: 10 }] };
+
+test("deux séances sur deux appareils : tout est gardé", () => {
+  const tel = { ...base, t: 300, b: ["b1", "b2", "b9"], f: { ...base.f, c1: { b: 2, d: "2026-12-24" } }, ex: [...base.ex, { d: "2026-12-21", s: 8, n: 10 }] };
+  const pc = { ...base, t: 200, b: ["b1", "b2", "b3", "b4"], f: { ...base.f, c3: { b: 1, d: "2026-12-23" } }, qbest: 14, ex: [...base.ex, { d: "2026-12-20", s: 7, n: 10 }] };
+  const r = fusionModule(base, tel, pc);
+  assert.deepEqual([...r.b].sort(), ["b1", "b2", "b3", "b4", "b9"]);
+  assert.deepEqual(r.f, { c1: { b: 2, d: "2026-12-24" }, c2: { b: 2, d: "2026-12-22" }, c3: { b: 1, d: "2026-12-23" } });
+  assert.equal(r.qbest, 14);
+  assert.deepEqual(r.ex.map((x) => x.s), [5, 7, 8], "examens blancs réunis, dans l'ordre des dates");
+  assert.ok(r.t > 300, "l'état fusionné est repris par la page ouverte");
+});
+
+test("examens blancs datés à la française : dans l'ordre des dates, pas des chiffres", () => {
+  const e = (d, s) => ({ d, s, n: 10 });
+  assert.deepEqual(fusionModule({ ex: [] }, { t: 2, ex: [e("22/12/2026", 1), e("03/01/2027", 4)] }, { t: 1, ex: [e("30/11/2026", 0), e("28/12/2026", 3)] }).ex.map((x) => x.s), [0, 1, 3, 4]);
+});
+
+test("un bloc décoché reste décoché, même si l'autre appareil a avancé", () => {
+  const r = fusionModule(base, { ...base, t: 300, b: ["b2"] }, { ...base, t: 400, b: ["b1", "b2", "b5"] });
+  assert.deepEqual([...r.b].sort(), ["b2", "b5"]);
+});
+
+test("même carte notée des deux côtés : la version la plus récente, en entier", () => {
+  const a = { ...base, t: 300, f: { ...base.f, c1: { b: 0, d: "2026-12-23" } } }, b = { ...base, t: 200, f: { ...base.f, c1: { b: 2, d: "2026-12-28" } } };
+  assert.deepEqual(fusionModule(base, a, b).f.c1, { b: 0, d: "2026-12-23" });
+  assert.deepEqual(fusionModule(base, b, a).f.c1, { b: 0, d: "2026-12-23" }, "même résultat quel que soit le sens");
+});
+
+test("un seul côté a changé : ce côté, sans rien réécrire", () => {
+  const tel = { ...base, t: 300, b: ["b1", "b2", "b9"] };
+  assert.deepEqual(fusionModule(base, tel, base), tel);
+  assert.deepEqual(fusionModule(base, base, tel).b, tel.b);
+});
+
+test("clés rendues dans un autre ordre par Firestore : pas de faux conflit", () => {
+  const compte = { f: { c2: { d: "2026-12-22", b: 2 }, c1: { d: "2026-12-20", b: 1 } }, qbest: 10, ex: [{ n: 10, s: 5, d: "2026-12-01" }], b: ["b1", "b2"], t: 999 };
+  assert.ok(egal(fusionModule(base, { ...base, t: 300, f: { ...base.f, c1: { b: 3, d: "2026-12-28" } } }, compte).f.c1, { b: 3, d: "2026-12-28" }));
+});
+
+test("première synchronisation sans base connue : réunion des deux", () => {
+  const r = fusionModule(null, { t: 5, b: ["x"], q: { q1: 1 } }, { t: 9, b: ["y"], q: { q2: 0 } });
+  assert.deepEqual([...r.b].sort(), ["x", "y"]);
+  assert.deepEqual(r.q, { q1: 1, q2: 0 });
+});
+
+test("tirage T.O.G. : une technique tirée sur un appareil n'est pas remise dans le sac par l'autre", () => {
+  const b = { t: 1, tir: { sac: ["1", "2", "3", "4"], n: 1 } };
+  assert.deepEqual(fusionModule(b, { t: 5, tir: { sac: ["2", "3", "4"], n: 1 } }, { t: 4, tir: { sac: ["1", "2", "3"], n: 3 } }).tir, { sac: ["2", "3"], n: 3 });
+});
+
+test("listes de nombres (M.E.) et fiches : jamais mélangées", () => {
+  assert.deepEqual(fusion3({ q: { a: [1, 100, 1] } }, { q: { a: [2, 200, 2] } }, { q: { a: [0, 150, 2], b: [1, 1, 1] } }, true), { q: { a: [2, 200, 2], b: [1, 1, 1] } });
+});
+
+test("correctif : seulement ce qui a changé, applicable sans toucher au reste", () => {
+  const etat = { ...base, t: 300, b: ["b1", "b2", "b9"], f: { c1: { b: 2, d: "2026-12-24" }, c3: { b: 1, d: "2026-12-23" } } };
+  assert.deepEqual(correctif(base, etat).sort((x, y) => String(x[0]).localeCompare(String(y[0]))), [
+    [["b"], "ajouter", ["b9"]],
+    [["f", "c1"], "poser", { b: 2, d: "2026-12-24" }],
+    [["f", "c2"], "retirer"],
+    [["f", "c3"], "poser", { b: 1, d: "2026-12-23" }],
+    [["t"], "poser", 300],
+  ]);
+  assert.deepEqual(correctif(base, { ...base, b: ["b2"] }), [[["b"], "oter", ["b1"]]]);
+  assert.deepEqual(correctif(base, { ...base, b: ["b2", "b7"] }), [[["b"], "poser", ["b2", "b7"]]]);
+  assert.deepEqual(correctif(base, structuredClone(base)), []);
+});
+
+test("hasard : deux appareils qui n'ajoutent que du nouveau ne perdent jamais rien", () => {
+  let g = 7; const hasard = (n) => (g = (g * 48271) % 2147483647) % n;
+  for (let k = 0; k < 400; k++) {
+    const B = { t: 1, b: [], f: {}, q: {} };
+    for (let i = 0; i < hasard(8); i++) { B.b.push("b" + i); B.f["c" + i] = { b: hasard(5), d: "2026-12-1" + hasard(9) }; B.q["q" + i] = hasard(2); }
+    const appareil = (p, t) => { const s = structuredClone(B); s.t = t; for (let i = 0; i < hasard(9); i++) { s.b.push(p + i); s.f[p + i] = { b: 1, d: "2026-12-30" }; s.q[p + i] = 1; } return s; };
+    const x = appareil("x", 10 + hasard(50)), y = appareil("y", 10 + hasard(50)), r = fusionModule(B, x, y);
+    for (const s of [x, y]) { for (const i of s.b) assert.ok(r.b.includes(i)); for (const [i, v] of Object.entries(s.f)) assert.deepEqual(r.f[i], v); for (const [i, v] of Object.entries(s.q)) assert.equal(r.q[i], v); }
+    assert.ok(egal({ ...fusionModule(B, y, x), t: 0, b: 0 }, { ...r, t: 0, b: 0 }), "même résultat des deux côtés");
+  }
+});

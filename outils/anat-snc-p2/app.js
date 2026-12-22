@@ -45,8 +45,8 @@ const chsCas = () => H.ccCas.filter(vu);
 const S = { t: 0, b: [], f: {}, qbest: null, qn: null, ex: [], cc: [], j: {} };
 function lireEtat() {
   try {
-    const r = JSON.parse(localStorage.getItem(ID) || "null");
-    if (!r || typeof r !== "object") return;
+    const r = JSON.parse(localStorage.getItem(ID) || "null") || {}; // rien (remise à zéro faite sur un autre appareil) : état vide
+    if (typeof r !== "object") return;
     S.t = Number(r.t) || 0;
     S.b = Array.isArray(r.b) ? [...new Set(r.b.filter((x) => typeof x === "string"))] : [];
     S.f = {};

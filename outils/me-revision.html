@@ -36,12 +36,13 @@
 <script src="me-revision/notions.js?v=2"></script>
 <script src="me-revision/app.js?v=9"></script>
 <script type="module">
-// Comptes du site : score des séries et activité du jour (objectif, série 🔥).
+// Comptes du site : accès réservé aux membres, répétition espacée, score, progression synchronisée.
 import * as Compte from "../compte.js?v=87";
 window.Compte = Compte;
 // Catégories masquées et images choisies par l'admin (Admin ▸ Organisation)
 new MutationObserver(() => Compte.hydraterMedias(document.body)).observe(document.body, { childList: true, subtree: true });
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
+Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
 </script>
 </body>
 </html>

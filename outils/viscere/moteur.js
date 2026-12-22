@@ -796,7 +796,8 @@ if (AP) {
   window.addEventListener('compte-pret', () => {
     try {
       const r = JSON.parse(localStorage.getItem(KEY) || 'null');
-      if (r && (Number(r.t) || 0) > (Number(S.t) || 0) && !SE) { Object.assign(S, r); if (!S.ap || typeof S.ap !== 'object') S.ap = { appris: [], c: {} }; S.ap.appris = S.ap.appris || []; S.ap.c = S.ap.c || {}; S.ap.faibles = S.ap.faibles || []; route(); }
+      if (!r && S.t) { Object.assign(S, { t: 0, b: [], known: [], rev: [], cpos: 0, order: null, qbest: null, qn: null, qdone: false, ap: { appris: [], c: {}, faibles: [], duree: S.ap ? S.ap.duree : 10 } }); if (!SE) route(); } // remis à zéro ailleurs
+      if (r && (Number(r.t) || 0) > (Number(S.t) || 0)) { Object.assign(S, r); if (!S.ap || typeof S.ap !== 'object') S.ap = { appris: [], c: {} }; S.ap.appris = S.ap.appris || []; S.ap.c = S.ap.c || {}; S.ap.faibles = S.ap.faibles || []; if (!SE) route(); }
       apresSave();
       if (!SE && !$('v-apprendre').hidden) apAccueil();
     } catch (e) {}

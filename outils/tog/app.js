@@ -1557,7 +1557,7 @@ route();
 window.addEventListener('compte-pret', async () => {
   // état plus récent venu du compte (autre appareil)
   const s = lireS();
-  if (s && (Number(s.t) || 0) > (Number(S.t) || 0)) { S = s; normaliser(); }
+  if (s ? (Number(s.t) || 0) > (Number(S.t) || 0) : S.t) { S = s || {}; normaliser(); } // rien : remis à zéro sur un autre appareil
   const Cp = C();
   if (Cp) {
     try { prendreDist(await Cp.chargerTechniques()); } catch (e) {}

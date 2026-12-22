@@ -1898,7 +1898,7 @@ function vueMaintenance() {
       <p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Entrer</button></form>` : ""}
     <div class="maintenance-pied">${u ? `<button class="lien" type="button" id="maint-sortir">Se déconnecter (${esc(u.nom)})</button>` : `<button class="lien" type="button" id="maint-admin">Se connecter</button>`}</div>
   </section></div>`;
-  $("#maint-sortir")?.addEventListener("click", async () => { await C.deconnexion(); route(); });
+  $("#maint-sortir")?.addEventListener("click", async () => { await C.deconnexion(true); route(); });
   $("#maint-admin")?.addEventListener("click", () => { connexionAdmin = true; vueMaintenance(); });
   const f = $("#form-maint");
   if (f) f.onsubmit = async (e) => {
@@ -2019,7 +2019,7 @@ function vuePorte() {
     <div>${refus ? carteRefus(u, refus) : formulaireConnexion()}</div>
     <small class="porte-credit">Crâne adapté de BodyParts3D © 2008 DBCLS · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></small>
   </div>`;
-  if (refus) $("#btn-sortir-porte").onclick = async () => { await C.deconnexion(); route(); };
+  if (refus) $("#btn-sortir-porte").onclick = async () => { await C.deconnexion(true); route(); };
   else brancherConnexion(vuePorte);
 }
 function carteRefus(u, r) {
@@ -2243,7 +2243,14 @@ const ACTIONS = {
     const u = C.utilisateur();
     try { await navigator.clipboard.writeText(u.uid); toast("Identifiant copié"); } catch { toast(u.uid); }
   },
-  sortir: async () => { await C.deconnexion(); toast("Déconnexion effectuée"); location.hash = "#profil"; },
+  sortir: async () => {
+      const fin = () => { toast("Déconnexion effectuée"); location.hash = "#profil"; };
+      try { await C.deconnexion(); fin(); }
+      catch (e) {
+        if (e.code !== "app/non-envoye") return toast(C.messageErreur(e) || "Déconnexion impossible");
+        confirmer("Se déconnecter sans enregistrer ?", "Connexion internet indisponible : les dernières réponses de cet appareil ne sont pas encore dans le compte. La déconnexion les effacerait.", "Se déconnecter", async () => { await C.deconnexion(true); fin(); });
+      }
+    },
   reset: () => confirmer(
     "Réinitialiser votre progression ?",
     `Vos meilleurs scores, vos révisions et vos jours d'activité seront effacés${C.utilisateur() ? ", sur cet appareil et sur votre compte" : ""}. Vos favoris sont conservés.`,
@@ -4849,7 +4856,14 @@ function marquerPremium() {
   document.querySelectorAll("a.marque").forEach((a) => a.setAttribute("aria-label", `EOPour les nuls${oui ? " Premium" : ""}, aujourd'hui`));
 }
 marquerPremium();
+let catalogueDe = ""; // compte pour lequel l'organisation publiée a été relue après une connexion faite depuis cette page
+/* progression reprise d'un autre appareil (retour dans l'appli) : la page affichée suit, sauf saisie ou fenêtre ouverte */
+let compteVu = false;
+window.addEventListener("compte-pret", () => { if (compteVu && !modal.open && !location.hash.startsWith("#admin") && !location.hash.startsWith("#edit-") && !vue.querySelector("input:focus, textarea:focus")) route(); });
 C.surChangement(async (u) => {
+  compteVu = true;
+  if (u && catalogueDe !== u.uid) { const relire = catalogueDe !== ""; catalogueDe = u.uid; if (relire) C.chargerCatalogue().then((c) => { appliquerCatalogue(c); route(); }); }
+  else if (!u) catalogueDe = "-";
   majOngletProfil(u);
   jeSuisAdmin = await C.estAdmin();
   marquerPremium();

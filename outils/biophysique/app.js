@@ -37,8 +37,8 @@ const nomAn = (ch) => H.annee[ch] + " · " + NOMS[ch];
 const S = { t: 0, f: {}, qbest: null, qn: null, ex: [] };
 function lireEtat() {
   try {
-    const r = JSON.parse(localStorage.getItem(ID) || "null");
-    if (!r || typeof r !== "object") return;
+    const r = JSON.parse(localStorage.getItem(ID) || "null") || {}; // rien (remise à zéro faite sur un autre appareil) : état vide
+    if (typeof r !== "object") return;
     S.t = Number(r.t) || 0;
     S.f = {};
     if (r.f && typeof r.f === "object") for (const [k, v] of Object.entries(r.f)) if (v && typeof v === "object" && /^\d{4}-\d{2}-\d{2}$/.test(v.d)) S.f[k] = { b: Math.max(0, Math.min(5, v.b | 0)), d: v.d };

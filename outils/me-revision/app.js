@@ -50,13 +50,15 @@ heart:'<path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.3 1.1 5 3 
 const ic=(n,c)=>`<svg${c?` class="${c}"`:''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||''}</svg>`;
 
 /* ---------- état (sur l'appareil) ---------- */
-const KEY='me-revision';
+const KEY='me',ANCIEN='me-revision'; /* état synchronisé avec le compte depuis le 22/12/2026 (avant : clé « me-revision », sur l'appareil seulement) */
 const corrSite=()=>{try{return R&&R.lire().correction==='fin'?'end':'each'}catch(e){return 'each'}};
-const DEF={v:1,q:{},t:{},b:{},prefs:{topics:[],src:'mix',etat:'toutes',n:20,order:'smart',corr:corrSite(),bareme:'evalbox',cc:''}};
+const DEF={v:2,t:0,q:{},c:{},b:{},prefs:{topics:[],src:'mix',etat:'toutes',n:20,order:'smart',corr:corrSite(),bareme:'evalbox',cc:''}};
 const clone=o=>JSON.parse(JSON.stringify(o));
-function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1){const d=clone(DEF);return Object.assign(d,s,{prefs:Object.assign(d.prefs,s.prefs||{})});}}catch(e){}return clone(DEF)}
+/* v date de modification t, q questions, c cartes du lexique, b blocs de la fiche, prefs réglages des séries */
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===2){const d=clone(DEF);return Object.assign(d,s,{prefs:Object.assign(d.prefs,s.prefs||{})});}}catch(e){}return clone(DEF)}
 let P=load();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(P))}catch(e){}}
+function save(){P.t=now();try{localStorage.setItem(KEY,JSON.stringify(P));localStorage.setItem('maitrise:'+ID,String(maitriseTout()))}catch(e){}
+ try{if(window.Compte)window.Compte.enregistrerModule(KEY,P)}catch(e){}}
 
 /* ---------- catégories sélectionnées ---------- */
 const custom=()=>P.prefs.topics.filter(id=>ALL.includes(id)).length>0;
@@ -66,7 +68,7 @@ const inSel=(q,s)=>s.includes(q.ch)||(q.ch2&&s.includes(q.ch2));
 const srcOk=(q,src)=>src==='an'?q.src==='an':src==='cl'?q.src!=='an':true;
 const pool=(src,s)=>QS.filter(q=>inSel(q,s||sel())&&srcOk(q,src));
 const termsSel=()=>C.terms.filter(t=>sel().includes(t.ch));
-const known=id=>P.t[id]&&P.t[id][0]>=2,toReview=id=>P.t[id]&&P.t[id][0]<=1;
+const known=id=>P.c[id]&&P.c[id][0]>=2,toReview=id=>P.c[id]&&P.c[id][0]<=1;
 const wrongIds=s=>QS.filter(q=>inSel(q,s||sel())&&P.q[q.id]&&P.q[q.id][0]<=1).map(q=>q.id);
 function topicLabel(){return custom()?sel().map(chName).join(', '):'toutes les catégories'}
 function counts(ch){const qs=QS.filter(q=>q.ch===ch||q.ch2===ch);return{an:qs.filter(q=>q.src==='an').length,q:qs.length,t:C.terms.filter(t=>t.ch===ch).length}}
@@ -112,6 +114,7 @@ function notionsBox(q){const ids=qNotions(q).slice(0,4);if(!ids.length)return'';
 
 /* ---------- stats ---------- */
 function mastery(ch){const qs=QS.filter(q=>q.ch===ch);if(!qs.length)return 0;let s=0;qs.forEach(q=>{const r=P.q[q.id];if(r)s+=Math.min(r[0],4)/4});return Math.round(100*s/qs.length)}
+const maitriseTout=()=>Math.round(ALL.reduce((a,ch)=>a+mastery(ch),0)/ALL.length); /* affichée par l'accueil (maitrise:me-revision) */
 function countdown(){if(!P.prefs.cc)return null;const d=new Date(P.prefs.cc+'T08:00:00');if(isNaN(d))return null;return Math.ceil((d-new Date())/864e5)}
 function steps(){
  const s=sel(),bs=blocsOf(s),bd=bs.filter(b=>bDone(b.id)).length,ts=termsSel(),kn=ts.filter(t=>known(t.id)).length,rv=ts.filter(t=>toReview(t.id)).length;
@@ -185,12 +188,12 @@ const norm=s=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'');
 function lexList(){
  const q=norm(LEX.q.trim()),s=sel();
  let ts=C.terms.filter(t=>s.includes(t.ch));
- if(LEX.f==='rev')ts=ts.filter(t=>toReview(t.id));else if(LEX.f==='new')ts=ts.filter(t=>!P.t[t.id]);
+ if(LEX.f==='rev')ts=ts.filter(t=>toReview(t.id));else if(LEX.f==='new')ts=ts.filter(t=>!P.c[t.id]);
  if(q)ts=ts.filter(t=>norm(t.t+' '+(t.syn||'')+' '+t.d).includes(q));
  if(!ts.length)return `<div class="empty">${ic('search')}<p>${LEX.q?'Aucun terme ne correspond.':LEX.f==='rev'?'Aucun terme à revoir.':'Tous les termes ont déjà été vus.'}</p></div>`;
  return s.map(ch=>{const g=ts.filter(t=>t.ch===ch);if(!g.length)return'';return `<p class="tgroup" id="g-${ch}">${esc(CH[ch].name)}</p>`+g.map(t=>`<button class="trow" data-act="term" data-id="${t.id}" aria-current="${LEX.term===t.id}"><span class="th">${t.s?thumb(t.s):`<span class="ini">${esc(t.t.charAt(0))}</span>`}</span><span><b>${esc(t.t)}</b><span>${esc(t.d)}</span></span><i class="dot${known(t.id)?' k':toReview(t.id)?' r':''}" title="${known(t.id)?'connu':toReview(t.id)?'à revoir':'pas encore vu'}"></i></button>`).join('')}).join('')}
 function vLexique(){
- const ts=termsSel(),nr=ts.filter(t=>toReview(t.id)).length,nn=ts.filter(t=>!P.t[t.id]).length;
+ const ts=termsSel(),nr=ts.filter(t=>toReview(t.id)).length,nn=ts.filter(t=>!P.c[t.id]).length;
  if(LEX.term&&(!TERM[LEX.term]||!sel().includes(TERM[LEX.term].ch)))LEX.term=null;
  return `<div class="lex-tools">${bubbles(true)}<input type="search" id="lexq" placeholder="Chercher un terme, ex. arthrodie" value="${esc(LEX.q)}" aria-label="Chercher un terme">
  <div class="row"><div class="chips">${[['all','Tous',ts.length],['rev','À revoir',nr],['new','Jamais vus',nn]].map(([f,l,n])=>`<button class="chip" data-act="lexf" data-f="${f}" aria-pressed="${LEX.f===f}">${l} <span class="n">${n}</span></button>`).join('')}</div><button class="mb" data-act="cards">${ic('cards')}Réviser en cartes</button></div></div>
@@ -204,11 +207,11 @@ function termCard(t){
  ${see.length?`<h4>Voir aussi</h4><div class="chips">${see.map(id=>`<button class="chip" data-act="term" data-id="${id}">${esc(TERM[id].t)}</button>`).join('')}</div>`:''}
  ${qs.length?`<button class="mb line wide" style="margin-top:16px" data-act="qterm" data-id="${t.id}">${ic('qcm')}${qs.length} QCM sur ce terme</button>`:''}
  <div class="acts"><button class="mb nob" data-act="tagain" data-id="${t.id}">À revoir</button><button class="mb okb" data-act="tknow" data-id="${t.id}">Je connais</button></div></div>`}
-function markTerm(id,ok){const r=P.t[id]||[0,0];P.t[id]=[ok?Math.max(2,Math.min(5,r[0]+1)):1,now()];save()}
+function markTerm(id,ok){const r=P.c[id]||[0,0];P.c[id]=[ok?Math.max(2,Math.min(5,r[0]+1)):1,now()];save()}
 
 /* cartes */
 let CARD=null;
-function buildDeck(f){let ts=termsSel();if(f==='rev')ts=ts.filter(t=>toReview(t.id));else if(f==='new')ts=ts.filter(t=>!P.t[t.id]);const d=ts.map(t=>t.id);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}CARD={f,deck:d,i:0,flip:false,ok:0,ko:0}}
+function buildDeck(f){let ts=termsSel();if(f==='rev')ts=ts.filter(t=>toReview(t.id));else if(f==='new')ts=ts.filter(t=>!P.c[t.id]);const d=ts.map(t=>t.id);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}CARD={f,deck:d,i:0,flip:false,ok:0,ko:0}}
 function vCartes(){
  if(!CARD)buildDeck('all');
  const top=`${bubbles(true)}<div class="fl-top"><div class="seg" role="group" aria-label="Paquet">${[['all','Tous'],['rev','À revoir'],['new','Nouveaux']].map(([f,l])=>`<button data-act="deck" data-f="${f}" aria-pressed="${CARD.f===f}">${l}</button>`).join('')}</div><span class="n">${Math.min(CARD.i+1,CARD.deck.length)} / ${CARD.deck.length}</span></div>`;
@@ -376,6 +379,10 @@ document.addEventListener('keydown',e=>{
 $('#scrim').addEventListener('click',closeSheet);
 
 /* ---------- démarrage ---------- */
+/* progression d'avant la synchronisation : reprise une fois, puis envoyée au compte */
+try{const s=JSON.parse(localStorage.getItem(ANCIEN)||'null');if(s&&s.v===1){for(const [k,o] of [['q',s.q],['c',s.t],['b',s.b]])for(const i in o||{})if(!P[k][i])P[k][i]=o[i];if(!P.t)Object.assign(P.prefs,s.prefs||{});save();localStorage.removeItem(ANCIEN)}}catch(e){}
+/* progression reçue du compte (autre appareil) : relue, et affichée si aucune série n'est en cours */
+window.addEventListener('compte-pret',()=>{P=load();if(P.t&&window.Compte)window.Compte.enregistrerModule(KEY,P);if(!Q&&!CARD)render()});
 $('#defs').innerHTML=S.defs;
 $('#mtabs').innerHTML=TABS.map(([h,l,i])=>`<a href="#${h}">${ic(i)}<span>${l}</span></a>`).join('');
 route();
