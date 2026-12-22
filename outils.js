@@ -9,6 +9,8 @@
      que l'admin peut masquer depuis Admin ▸ Organisation
    - lienCategorie (facultatif) : fin d'adresse qui ouvre une catégorie (suivie de son id)
    - chapitresTog (facultatif) : année des chapitres de T.O.G. listés sous l'outil (CHAPITRES_TOG)
+   - agenda (facultatif) : cours du calendrier liés à l'outil (bouton « Réviser » de la fiche d'un cours), expressions sur le texte sans
+     accents ni majuscules : matiere = nom dans HyperPlanning, note = contenu de la séance (prioritaire : « Duodénum pratique »)
    - beta (facultatif) : outil en validation, visible seulement sur la version bêta
    - prive (facultatif) : outil privé, visible seulement par l'administrateur (site et bêta) ;
      « Pas encore ouvert » pour les autres comptes, absent de l'accueil, de la recherche et des révisions */
@@ -33,6 +35,7 @@ export const OUTILS = [
     fichier: "outils/hematologie.html",
     onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["cas", "Cas"], ["qcm", "QCM"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "🩸",
+    agenda: { matiere: "hemato", note: "hemato" },
     categories: [["plasma", "Plasma"], ["proprietes", "Propriétés et usages"], ["plasmapherese", "Plasmaphérèse"], ["hematopoiese", "Hématopoïèse"], ["globule-rouge", "Globule rouge"], ["anemies", "Anémies et transfusion"], ["dons", "Produits sanguins et don"], ["leucocytes", "Leucocytes"], ["hemostase", "Hémostase"], ["organes", "Organes et clinique"]],
     lienCategorie: "#fiches/"
   },
@@ -46,6 +49,7 @@ export const OUTILS = [
     fichier: "outils/anat-snc.html",
     onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["jeux", "Jeux"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "🧠",
+    agenda: { matiere: "anat\\w*\\.? ?(du )?snc" },
     categories: [["bases", "Organisation du système nerveux"], ["embryo", "Embryologie du SNC"], ["enveloppes", "Crâne, méninges et moelle épinière"], ["cerveau", "Cerveau : faces et sillons"], ["lobes", "Lobes et aires corticales"], ["diencephale", "Diencéphale et troisième ventricule"], ["noyaux", "Substance blanche et noyaux gris"], ["tronc", "Tronc cérébral, cervelet et ventricules"], ["nerfs", "Nerfs crâniens"]],
     lienCategorie: "#fiches/"
   },
@@ -59,6 +63,7 @@ export const OUTILS = [
     fichier: "outils/me-revision.html",
     onglets: [["parcours", "Parcours"], ["fiche", "Fiche"], ["cartes", "Cartes"], ["qcm", "QCM"], ["lexique", "Lexique"]],
     emoji: "🦴",
+    agenda: { matiere: "^m\\.? ?e\\.?$|modeles? explicatif" },
     categories: [["coude", "Coude"], ["epaule", "Épaule"], ["poignet", "Poignet-main"], ["thorax", "Rachis thoracique"], ["cotes", "Côtes"], ["bases", "Bases d'arthrologie"]],
     lienCategorie: "#cat-"
   },
@@ -72,6 +77,7 @@ export const OUTILS = [
     fichier: "outils/physio-sn.html",
     onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "🧠",
+    agenda: { matiere: "physio\\w*\\.? ?(du )?sn\\b|systeme nerveux" },
     categories: [["organisation", "Organisation du système nerveux"], ["cellules", "Neurones et gliocytes"], ["signaux", "Signaux électriques du neurone"], ["synapse", "Synapses et neurotransmetteurs"], ["moelle", "Moelle épinière et nerfs spinaux"], ["reflexes", "Réflexes et arcs réflexes"], ["encephale", "Encéphale"]],
     lienCategorie: "#fiches/"
   },
@@ -85,6 +91,7 @@ export const OUTILS = [
     fichier: "outils/biophysique.html",
     onglets: [["resume", "Résumé"], ["annales", "Annales"], ["qcm", "QCM"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "⚛️",
+    agenda: { matiere: "biophysique" },
     categories: [["energie", "Énergie, travail et puissance (P2)"], ["ondes", "Ondes (P2)"], ["chaleur", "Chaleur (P2)"], ["histoire", "Histoire des sciences (P1)"], ["calcul", "Kit de survie en calcul (P1)"], ["mouvement", "Mouvements, forces et couples (P1)"], ["grandeurs", "Grandeurs fondamentales (P1)"]],
     lienCategorie: "#resume/"
   },
@@ -98,6 +105,7 @@ export const OUTILS = [
     fichier: "outils/anat-snc-p2.html",
     onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["jeux", "Jeux"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
     emoji: "🧠",
+    agenda: { matiere: "anat\\w*\\.? ?(du )?snc" },
     categories: [["moelle", "Moelle épinière : métamère et faisceaux"], ["motricite", "Motricité et voie pyramidale"], ["extrapyr", "Voies extra-pyramidales"], ["sensibilite", "Voies de la sensibilité"], ["arteres", "Artères de l'encéphale"], ["territoires", "Territoires artériels"], ["veines", "Veines et sinus de la dure-mère"], ["rappels", "Rappels : tronc cérébral et nerfs crâniens"]],
     lienCategorie: "#fiches/"
   },
@@ -111,6 +119,7 @@ export const OUTILS = [
     fichier: "outils/duodenum.html",
     onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["digestion", "Digestion", [["glucides", "Glucides"], ["lipides", "Lipides"], ["proteines", "Protéines"], ["fibres", "Fibres"], ["carboxylation", "Carboxylation"], ["lexique", "Lexique"]]], ["clinique", "Clinique"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
     emoji: "🍽️",
+    agenda: { matiere: "visceral", note: "duoden" },
     apprendre: true,
     categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]],
     lienCategorie: "#cat-"
@@ -125,6 +134,7 @@ export const OUTILS = [
     fichier: "outils/estomac.html",
     onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["techniques", "Techniques"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
     emoji: "🫃",
+    agenda: { matiere: "visceral", note: "estomac" },
     apprendre: true,
     categories: [["mobilite", "Mobilité"], ["indications", "Indications et contre-indications"], ["reperage", "Repérage et palpation"], ["tests", "Tests"], ["ligaments", "Moyens d'union"], ["techniques", "Techniques"]],
     lienCategorie: "#cat-"
@@ -142,7 +152,8 @@ export const OUTILS = [
     fichier: "outils/tog.html?annee=p1",
     onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]],
     chapitresTog: "P1",
-    emoji: "🤲"
+    emoji: "🤲",
+    agenda: { matiere: "\\btog\\b|palpation" }
   },
   {
     id: "tog",
@@ -154,7 +165,8 @@ export const OUTILS = [
     fichier: "outils/tog.html?annee=p2",
     onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]],
     chapitresTog: "P2",
-    emoji: "🤲"
+    emoji: "🤲",
+    agenda: { matiere: "\\btog\\b|palpation" }
   },
   {
     id: "cranien",
@@ -165,7 +177,8 @@ export const OUTILS = [
     description: "Techniques 18 à 34 (occiput, temporal, sphénoïde) avec leurs 7 points clés : axes, biseaux, sutures, points craniométriques, technique, rotation, inspir et expir. Tirage au sort à balayer, crâne en 3D animé, théorie, jeux et QCM.",
     fichier: "outils/cranien.html",
     onglets: [["techniques", "Techniques"], ["tirage", "Tirage"], ["3d", "Crâne 3D"], ["theorie", "Théorie"], ["jeux", "Jeux"], ["qcm", "QCM"]],
-    emoji: "💆"
+    emoji: "💆",
+    agenda: { matiere: "cervico-?cephal|cranien" }
   },
 ];
 

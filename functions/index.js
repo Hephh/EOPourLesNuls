@@ -12,27 +12,14 @@ const { getFirestore } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const crypto = require("crypto");
 const webpush = require("web-push");
+const { rappels } = require("./rappels"); // calcul des rappels dus (testé : tests/rappels.test.mjs)
 
 initializeApp();
 const db = getFirestore();
 
-const RAPPELS = [30, 20, 10]; // minutes avant la fin
-const TYPES = new Set(["cours", "td", "autre"]);
 const RETARD_MAX_MS = 5 * 60000; // rappel en retard de plus de 5 min : abandonné
 const CACHE_MS = 5 * 60000;
 const b64url = (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-
-// heure de Paris → instant (la fonction tourne en UTC)
-function instantParis(date, hm) {
-  const [a, m, j] = date.split("-").map(Number), [h, mi] = hm.split(":").map(Number);
-  const utc = Date.UTC(a, m - 1, j, h, mi);
-  const decalage = (t) => {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
-      .formatToParts(new Date(t)).map((x) => [x.type, x.value]));
-    return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute) - t;
-  };
-  return utc - decalage(utc - decalage(utc));
-}
 
 let vapid = null, memo = { t: 0, abos: [], cals: {} }, dernier = null, vu = 0;
 
@@ -65,23 +52,6 @@ async function charger(forcer) {
     cals[cal] = (d.exists && d.data().evenements) || {};
   }
   return (memo = { t: Date.now(), abos, cals });
-}
-
-// rappels dus dans (depuis, jusque] : [{ cal, t, reste, id, ev }], le plus proche de la fin d'abord à heure égale
-function rappels(cals, depuis, jusque) {
-  const res = [];
-  for (const [cal, evs] of Object.entries(cals)) {
-    for (const [id, ev] of Object.entries(evs)) {
-      if (!ev || !TYPES.has(ev.type || "cours") || ev.etat === "annule") continue;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "") || !/^\d{2}:\d{2}$/.test(ev.debut || "") || !/^\d{2}:\d{2}$/.test(ev.fin || "")) continue;
-      const debut = instantParis(ev.date, ev.debut), fin = instantParis(ev.date, ev.fin);
-      for (const reste of RAPPELS) {
-        const t = fin - reste * 60000;
-        if (fin - debut > reste * 60000 && t > depuis && t <= jusque) res.push({ cal, t, reste, id, ev });
-      }
-    }
-  }
-  return res.sort((a, b) => a.t - b.t || a.reste - b.reste);
 }
 
 async function envoyer(n, message, options = { TTL: 600, urgency: "high", topic: "fincours" }) {

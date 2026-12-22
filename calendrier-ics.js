@@ -35,7 +35,9 @@ export function lireIcs(texte) {
     const memo = (champs["mémo"] || "").replace(/^[-–]\s*/, "");
     const salle = champs.salle || champs.salles || net(x.LOCATION);
     const e = { date: x.DTSTART.date, debut: x.DTSTART.heure, fin: x.DTEND?.date === x.DTSTART.date ? x.DTEND.heure : "", matiere, prof: champs.enseignant || "", salle, titre: "", note: memo, annee: "", serie: "", etat: x.STATUS === "CANCELLED" ? "annule" : "" };
-    if (/^vacances/i.test(matiere)) Object.assign(e, { type: "autre", matiere: "", titre: "Vacances", note: "", prof: "", salle: "" });
+    // jours sans cours : journée entière (HyperPlanning les exporte de 8 h à 20 h, ce qui déclenchait les notifications de fin de cours)
+    if (/^vacances/i.test(matiere)) Object.assign(e, { type: "autre", debut: "", fin: "", matiere: "", titre: "Vacances", note: "", prof: "", salle: "" });
+    else if (/^(jours? )?f[ée]ri[ée]/i.test(matiere.normalize("NFC"))) Object.assign(e, { type: "autre", debut: "", fin: "", matiere: "", titre: "Férié", prof: "", salle: "" });
     else if (/^examen/i.test(matiere)) Object.assign(e, { type: "partiel", matiere: "", titre: "Examen" });
     else if (/\bCC\b/i.test(memo)) e.type = "cc";
     else if (/permanence/i.test(matiere)) e.type = "autre";

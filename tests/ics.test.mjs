@@ -46,3 +46,12 @@ test("identifiants uniques même si deux cours ont le même numéro", () => {
   ));
   assert.deepEqual(r.map(([id]) => id).sort(), ["hp300", "hp300b"]);
 });
+
+test("vacances et jours fériés : journée entière, jamais un cours (sinon notification de fin de cours à 19 h 50)", () => {
+  const r = Object.fromEntries(lireIcs(ics(
+    ev(["UID:Cours-400", "DTSTART:20261222T070000Z", "DTEND:20261222T190000Z", "SUMMARY:Vacances", "DESCRIPTION:Matière : Vacances"]),
+    ev(["UID:Cours-401", "DTSTART:20270329T060000Z", "DTEND:20270329T180000Z", "SUMMARY:Férié", "DESCRIPTION:Matière : Férié\\nMémo : Lundi de Pâques"]),
+  )));
+  for (const [id, titre, note] of [["hp400", "Vacances", ""], ["hp401", "Férié", "Lundi de Pâques"]])
+    assert.deepEqual([r[id].type, r[id].debut, r[id].fin, r[id].matiere, r[id].titre, r[id].note], ["autre", "", "", "", titre, note]);
+});

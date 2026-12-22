@@ -2024,10 +2024,15 @@ const calDe = (cal) => idCalendrierSur(cal === undefined ? monCalendrier() : cal
 /** Nom d'un calendrier supplémentaire, gardé sur l'appareil ("" s'il est inconnu). */
 export function nomCalendrier(cal) { const n = lire("calendriers-noms", {}); return cal && typeof n[cal] === "string" ? n[cal] : ""; }
 function garderNomCalendrier(cal, nom) { if (!cal) return; const n = objet(lire("calendriers-noms", {})); n[cal] = String(nom || "").slice(0, 40); ecrire("calendriers-noms", n); }
+/** Jour sans cours (vacances, férié, pont) : HyperPlanning l'exporte de 8 h à 20 h, « Férié » comme une matière. Même règle dans functions/rappels.js. */
+const SANS_COURS = /^\s*(vacances|f[ée]ri[ée]|jours? f[ée]ri|pont(?![a-zà-ÿ]))/i;
+export const sansCours = (e) => SANS_COURS.test(String((e && (e.matiere || e.titre)) || "").normalize("NFC"));
 function evenementSur(e) {
   if (!e || typeof e !== "object" || typeof e.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.date)) return null;
   const heure = (h) => (typeof h === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(h) ? h : "");
   const txt = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  // journée entière, sans heures : ni « En cours » jusqu'à 20 h, ni notification de fin de cours, ni heures comptées
+  if (sansCours(e)) e = { ...e, type: "autre", debut: "", fin: "", matiere: "", titre: e.matiere || e.titre };
   return {
     date: e.date, debut: heure(e.debut), fin: heure(e.fin),
     type: TYPES_EVENEMENT.includes(e.type) ? e.type : "cours",
@@ -2068,11 +2073,22 @@ async function lireCalendrier(cal) {
     const c = calendrierSur(snap.exists() ? snap.data() : null);
     if (cal && snap.exists()) garderNomCalendrier(cal, snap.data().nom);
     ecrire(cleCal(cal), c);
+    if (snap.exists()) corrigerSansCours(cal, snap.data().evenements, c);
     return c;
   } catch (e) {
     console.warn("Calendrier illisible :", e.code || e.message);
     return calendrierLocal(cal);
   }
+}
+/* Vacances et jours fériés déjà publiés avec des heures (8 h – 20 h) : réécrits en journée entière à l'ouverture par l'administrateur,
+   sinon la fonction finDeCours envoie « Il reste 10 min » chaque soir de vacances (constaté le 22/12/2026). Sans effet une fois corrigés. */
+async function corrigerSansCours(cal, brut, propre) {
+  if (OBS || adminCache !== true) return;
+  const { F } = fb, args = [];
+  for (const [id, e] of Object.entries(objet(brut))) if (propre[id] && sansCours(e) && (e.debut || e.fin)) args.push(new F.FieldPath("evenements", id), propre[id]);
+  if (!args.length) return;
+  try { await F.updateDoc(refCal(cal), ...args, new F.FieldPath("majLe"), F.serverTimestamp()); }
+  catch (e) { console.warn("Vacances non corrigées :", e.code || e.message); }
 }
 /** Admin : calendriers supplémentaires [{ id, nom, n (nombre d'événements) }], par nom. */
 export async function listeCalendriers() {

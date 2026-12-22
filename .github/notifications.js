@@ -21,6 +21,7 @@ const RAPPELS = [30, 20, 10]; // minutes avant la fin (une notification chacune,
 const FENETRE_MS = 40 * 60000; // durée couverte par un passage (cron toutes les 30 min)
 const RETARD_MAX_MS = 5 * 60000; // une notification en retard de plus de 5 min n'est plus envoyée
 const TYPES = new Set(["cours", "td", "autre"]);
+const SANS_COURS = /^\s*(vacances|f[ée]ri[ée]|jours? f[ée]ri|pont(?![a-zà-ÿ]))/i; // jours sans cours exportés de 8 h à 20 h par HyperPlanning (même règle que functions/rappels.js)
 const BASE = `https://firestore.googleapis.com/v1/projects/${PROJET}/databases/(default)/documents/`;
 
 const b64url = (b) => Buffer.from(b).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -150,7 +151,7 @@ async function finsDeCours(cals) {
   for (const cal of cals) {
     const c = await lireDoc(cal ? "calendriers/" + cal : "site/calendrier");
     for (const [id, ev] of Object.entries((c && c.evenements) || {})) {
-      if (!ev || !TYPES.has(ev.type || "cours") || ev.etat === "annule") continue;
+      if (!ev || !TYPES.has(ev.type || "cours") || ev.etat === "annule" || SANS_COURS.test(String(ev.matiere || ev.titre || "").normalize("NFC"))) continue;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(ev.date || "") || !/^\d{2}:\d{2}$/.test(ev.fin || "") || !/^\d{2}:\d{2}$/.test(ev.debut || "")) continue;
       const debut = new Date(`${ev.date}T${ev.debut}:00`).getTime(), fin = new Date(`${ev.date}T${ev.fin}:00`).getTime();
       for (const reste of RAPPELS) if (fin - debut > reste * 60000) res.push({ cal, t: fin - reste * 60000, reste, id, ev });
