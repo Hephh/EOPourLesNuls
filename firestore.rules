@@ -165,12 +165,11 @@ service cloud.firestore {
       allow write: if estAdmin() && catalogueValide(request.resource.data);
     }
 
-    // Techniques (T.O.G.) corrigées ou ajoutées par l'admin, chapitres, vidéos rattachées à chaque technique.
+    // Techniques (T.O.G.) corrigées ou ajoutées par l'admin, chapitres et liens publics des posts.
     function techniquesValides(d) {
-      return d.keys().hasOnly(['chapitres', 'techniques', 'videos', 'majLe'])
+      return d.keys().hasOnly(['chapitres', 'techniques', 'majLe'])
         && (!('chapitres' in d) || (d.chapitres is list && d.chapitres.size() <= 60))
         && (!('techniques' in d) || (d.techniques is map && d.techniques.size() <= 600))
-        && (!('videos' in d) || (d.videos is map && d.videos.size() <= 600))
         && (!('majLe' in d) || d.majLe is timestamp);
     }
     match /site/techniques {
@@ -198,9 +197,9 @@ service cloud.firestore {
     }
 
     // Vidéos envoyées par l'admin (pas de Firebase Storage sur le plan gratuit) : compressées dans le navigateur,
-    // découpées en morceaux d'1 Mo au plus. Lues par les membres connectés.
+    // découpées en morceaux d'1 Mo au plus. Lues par les membres Premium.
     match /videos/{id} {
-      allow read: if membre();
+      allow read: if premium();
       allow create, update: if estAdmin()
         && request.resource.data.keys().hasOnly(['tech', 'type', 'taille', 'duree', 'morceaux', 'nom', 'le'])
         && request.resource.data.type in ['video/mp4', 'video/webm']
@@ -208,7 +207,7 @@ service cloud.firestore {
       allow delete: if estAdmin();
 
       match /morceaux/{n} {
-        allow read: if membre();
+        allow read: if premium();
         allow create, update: if estAdmin()
           && request.resource.data.keys().hasOnly(['d'])
           && request.resource.data.d is bytes && request.resource.data.d.size() <= 1000000;

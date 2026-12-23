@@ -343,3 +343,24 @@ main:focus{outline:none}
 .ng-art{color:var(--muted);font-size:.8rem;font-weight:650}
 .ng-repere{padding-top:6px;border-top:1px dashed var(--line);font-size:.9rem}
 .top .crumb{padding-block:14px;margin-block:-14px}.top .crumb a{display:inline-block;padding-block:14px;margin-block:-14px} /* zone tactile de 44 px sans changer la hauteur de l'en-tête */
+
+/* Décomposition du geste et choix du support. */
+.anim-titre:has(b){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 3px 9px}
+.anim-titre b{color:var(--accent-ink)}
+.anim-titre span{text-transform:none;letter-spacing:normal;font-weight:500}
+.v3d-temps{display:flex;align-items:center;gap:12px;padding:0 3px}
+.v3d-temps span{color:var(--accent-ink);font-size:.84rem;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.v3d-temps input{flex:1;margin:0;height:44px;cursor:pointer;accent-color:var(--accent)}
+.v3d-temps+.anim-bas{margin:0 2px 3px}
+.anim-btns{flex-wrap:wrap}
+.anim-btns button,.media-choix button{min-height:44px}
+.media-choix{margin-top:12px}
+.media-padlet{display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content;font-weight:650;font-size:.9rem;color:var(--accent-ink)}
+.media-padlet svg{width:18px;height:18px;flex:none}
+@container tog (max-width:620px){
+  .anim-btns{width:100%}
+  .anim-btns button{flex:auto;padding-inline:8px}
+  .v3d-cadre{aspect-ratio:1.28}
+  .v3d-temps+.anim-bas .anim-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .v3d-temps+.anim-bas .anim-btns button:only-child,.v3d-temps+.anim-bas .anim-btns button:nth-child(5){grid-column:1/-1}
+}

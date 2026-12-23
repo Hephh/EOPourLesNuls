@@ -49,7 +49,7 @@
 <script src="anat-snc/app.js?v=cd55bc4f"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=10bbd4e6";
+import * as Compte from "../compte.js?v=883ff956";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

@@ -1,5 +1,5 @@
 /* =====================================================================
-   T.O.G. — animations 3D des techniques qui n'ont pas encore la vidéo de l'école (Three.js, chargé à la demande
+   T.O.G. — animations 3D des techniques de l’épaule, du poignet, de la main et du thorax (Three.js, chargé à la demande
    depuis outils/3d/ ; sans WebGL, le schéma 2D de tog/anim.js s'affiche à la place).
    Personnages aux proportions d'adulte (bassin, thorax, épaules, mains articulées doigt par doigt, vêtements),
    table à têtière, lumière d'une salle. Les prises suivent le vocabulaire du cours (gâchette, pince pouce-index,
@@ -26,7 +26,7 @@ const S = (p, n) => Math.sin(PI2 * (n || 1) * p);
 let possible = null;
 function webgl() {
   if (possible !== null) return possible;
-  try { const c = document.createElement('canvas'); possible = !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl'))); } catch (e) { possible = false; }
+  try { const c = document.createElement('canvas'); possible = !!(window.WebGLRenderingContext && c.getContext('webgl2')); } catch (e) { possible = false; }
   return possible;
 }
 function charger() {
@@ -210,6 +210,8 @@ const POSES = {
   pince: { d: [[40, 56, 26], [74, 94, 48], [82, 98, 52], [88, 98, 54]], p: [38, 46, 14, 12], e: 1 },
   empaume: { d: [[36, 46, 26], [38, 48, 27], [40, 50, 28], [42, 52, 28]], p: [48, 26, 14, 10], e: 4 },
   berceau: { d: [[26, 34, 18], [28, 36, 18], [30, 38, 19], [32, 40, 20]], p: [22, 12, 8, 8], e: 2 },
+  appui: { d: [[12, 18, 8], [14, 21, 9], [15, 21, 10], [17, 27, 12]], p: [7, 3, 15, 8], e: 2 },
+  enveloppe: { d: [[30, 51, 24], [34, 53, 24], [37, 55, 26], [40, 60, 27]], p: [12, 25, 28, 17], e: 1 },
   entrelace: { d: [[60, 70, 30], [62, 72, 30], [64, 72, 32], [66, 74, 32]], p: [16, 4, 2, 2], e: 9 }
 };
 function main(parent, cote, peau) {
@@ -243,11 +245,11 @@ function main(parent, cote, peau) {
     pouce: grp(p2, [0, -0.026, 0.004]), index: grp(H.doigts[0].ch[1], [ts * 0.007, -0.013, 0.005]),
     indexBout: H.doigts[0].bout
   };
-  H.poser = (nom, k) => {
+  H.poser = (nom, k, pouce) => {
     k = k == null ? 1 : k;
     const P0 = POSES[nom] || POSES.repos; H.pose = nom;
     H.doigts.forEach((d, i) => { const a = P0.d[i]; d.ch[0].rotation.set(-rad(a[0] * k), 0, ts * rad(P0.e * d.e)); d.ch[1].rotation.x = -rad(a[1] * k); d.ch[2].rotation.x = -rad(a[2] * k); });
-    const p = P0.p; p0.rotation.set(-rad(p[1]), 0, ts * rad(p[0] - 20)); p1.rotation.x = -rad(p[2]); p2.rotation.x = -rad(p[3]);
+    const p = pouce || P0.p; p0.rotation.set(-rad(p[1]), 0, ts * rad(p[0] - 20)); p1.rotation.x = -rad(p[2]); p2.rotation.x = -rad(p[3]);
   };
   H.poser('repos');
   return H;
@@ -288,11 +290,12 @@ function corps(scene, o) {
   [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.08, 0.088, 0.066], peau));
   P.tronc = grp(P.racine, [0, 0.12, 0]);
   P.thorax = grp(P.tronc, [0, 0.1, 0]);
-  maille(tourGeo(PROF_THORAX), peau, P.thorax, null, null, [1, 1, ZT]);
+  if (o.epaule) P.relief = reliefEpaule(P.thorax);
+  else maille(tourGeo(PROF_THORAX), peau, P.thorax, null, null, [1, 1, ZT]);
   [-1, 1].forEach((s) => {
     const k = prat ? 1.08 : 1, mt = prat ? M.polo : peau;
     if (prat) ell(P.thorax, [s * 0.082, 0.215, -0.083], [0.052 * k, 0.072 * k, 0.018 * k], mt, [0, 0, s * 0.14]);
-    ell(P.thorax, [s * 0.07, 0.21, 0.073], [0.068 * k, 0.054 * k, 0.028 * k], mt);
+    if (!o.epaule) ell(P.thorax, [s * 0.07, 0.21, 0.073], [0.068 * k, 0.054 * k, 0.028 * k], mt);
   });
   fuseau(P.thorax, [0, 0.458, 0.006], 0.047, 0.057, 0.1, peau);
   P.tete = grp(P.thorax, [0, 0.452, 0.012]);
@@ -424,7 +427,7 @@ function ik(Sp, Tg, L1, L2, pole) {
    pose : forme de la main (POSES) ; coude : [latéral, bas, arrière] pour placer le coude. */
 function resoudre(pr, cote, s) {
   const B = pr.bras[cote], H = B.H, Q = new T.Quaternion(), W = new T.Vector3(), m = new T.Matrix4();
-  if (H.spec !== s) { H.poser(s.pose || 'plat', s.plie); H.spec = s; s._l = null; }
+  if (H.spec !== s) { H.poser(s.pose || 'plat', s.plie, s.anglesPouce); H.spec = s; s._l = null; }
   if (!s._l) {
     H.g.position.set(0, 0, 0); H.g.quaternion.identity(); H.g.updateMatrixWorld(true);
     const loc = (o) => o.getWorldPosition(new T.Vector3());
@@ -542,6 +545,333 @@ function paumeVers(K, d) {
    construire(c) installe la scène et renvoie { cam, cible, maj(p) } ; p va de 0 à 1 sur un cycle (légendes de tog/anim.js). */
 const D = {};
 const H = 0.78;
+
+/* Épaule P1 / P2. Cadrages, côté traité et appuis d'après les démonstrations du Padlet.
+   Distances en mètres. Les temps sont normalisés pour rejouer le geste sans les explications.
+   Les prises sont solidaires du repère qu'elles suivent (thorax, scapula, humérus ou poignet). */
+// Relief cutané continu. La clavicule suit le soulèvement du bras, la scapula suit
+// son repère propre. Les coordonnées au repos évitent une dérive au fil des cycles.
+function reliefEpaule(thorax) {
+  const profil = [];
+  for (let i = 0; i <= 56; i++) {
+    const y = -0.065 + 0.437 * i / 56;
+    profil.push(new T.Vector2(rayon(PROF_THORAX, y), y));
+  }
+  const geo = new T.LatheGeometry(profil, 80), pos = geo.attributes.position;
+  maille(geo, M.peau, thorax);
+  const relief = [], cloche = (x, y) => Math.exp(-x * x - y * y);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), u = Math.abs(x), y = pos.getY(i), z = pos.getZ(i) * ZT;
+    const surface = seg(Math.abs(z), 0, 0.046);
+    const muscle = z > 0 ? 0.012 * cloche((u - 0.074) / 0.069, (y - 0.222) / 0.063)
+      : 0.007 * cloche(u / 0.018, (y - 0.17) / 0.19);
+    const base = z + surface * muscle;
+    pos.setZ(i, base);
+    if (y > 0.07 && surface) relief.push({ i, x, y, z: base, surface });
+  }
+  return (ep, repos, scap) => {
+    const angle = scap?.rotation.z || 0, cos = Math.cos(angle), sin = Math.sin(angle);
+    for (const { i, x, y, z, surface } of relief) {
+      const u = Math.abs(x);
+      if (z > 0) {
+        const part = ep.x * x > 0 ? seg(u, 0.01, 0.16) : 0;
+        const hauteur = 0.305 + 0.12 * u + part * (ep.y - repos.y);
+        const os = 0.006 * cloche((y - hauteur) / 0.013, (u - 0.082) / 0.075);
+        const lift = part * (ep.z - repos.z) * cloche((y - hauteur) / 0.059, 0);
+        pos.setZ(i, z + surface * (os + lift));
+      } else {
+        const mobile = scap && x > 0;
+        const dx = u - (mobile ? scap.position.x : 0.097), dy = y - (mobile ? scap.position.y : 0.237);
+        const a = mobile ? dx * cos + dy * sin : dx, b = mobile ? dy * cos - dx * sin : dy;
+        const lame = cloche((a - b * 0.24) / 0.051, b / 0.088);
+        const epine = cloche(a / 0.065, (b - 0.035 - 0.23 * a) / 0.016);
+        pos.setZ(i, z - surface * (0.009 * lame + 0.005 * epine));
+      }
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
+}
+function epaule(c, pose, cote, position) {
+  const assise = pose === 'assis', lateral = pose === 'dl';
+  const sTable = cote === 'G' ? 0.108 : -0.045;
+  const plateau = c.table(assise ? { l: 0.83, x: sTable, z: -0.5, trou: false } : { trou: false });
+  if (assise) plateau.rotation.y = PI / 2;
+  const P = c.patient(pose, { siege: H, epaule: true, z: assise ? 0 : lateral ? 0.09 : 0.177, x: pose === 'pv' ? 0.06 : 0 });
+  const pr = c.praticien(position), ep = P['epaule' + cote], co = P['coude' + cote], po = P['poignet' + cote];
+  const repos = ep.position.clone(), s = cote === 'D' ? -1 : 1;
+  // Relief du trapèze et du deltoïde entre le cou et la tête humérale.
+  const galbe = ell(P.thorax, null, [0.06, 0.048, 0.057], M.peau);
+  c.scene.environmentIntensity = 0.65;
+  const col = maille(tourGeo([[0.076, 0.347], [0.074, 0.356], [0.056, 0.377], [0.054, 0.379]]), M.polo, pr.thorax);
+  col.position.z = 0.003;
+  for (const x of [-1, 1]) {
+    ell(pr.thorax, [0.034 * x, 0.341, 0.056], [0.026, 0.031, 0.009], M.polo, [0.12, 0.33 * x, 0.45 * x]);
+  }
+  // Prolonger la ligne des épaules jusqu'au cou, y compris du côté au repos.
+  for (const humain of [P, pr]) {
+    const tissu = humain.prat ? M.polo : M.peau;
+    for (const signe of [-1, 1]) {
+      if (humain.prat || s !== signe) ell(humain.thorax, [0.115 * signe, 0.316, -0.01], [0.103, 0.046, 0.056], tissu, [0, 0, -0.23 * signe]);
+    }
+    ell(humain.tete, [0, 0.044, 0.095], [0.017, 0.0017, 0.0025], M.cheveux);
+    ell(humain.tete, [0, 0.106, -0.049], [0.073, 0.095, 0.061], humain.prat ? M.cheveux2 : M.cheveux);
+  }
+  const cou = V3([s * 0.042, 0.347, -0.012]);
+  function suivre(scap) {
+    P.relief(ep.position, repos, scap);
+    const d = ep.position.clone().sub(cou);
+    galbe.position.copy(cou).addScaledVector(d, 0.5);
+    galbe.scale.x = d.length() / 2 + 0.025;
+    galbe.quaternion.setFromUnitVectors(V3([1, 0, 0]), d.normalize());
+  }
+  c.regard(pr, ep);
+  if (assise) {
+    // Une fesse sur le bord de la table, jambe extérieure en appui au sol.
+    const autre = cote === 'D' ? 'G' : 'D';
+    pr['hanche' + autre].rotation.x = -0.41;
+    pr['genou' + autre].rotation.x = 0.82;
+    pr['cheville' + autre].rotation.x = -0.41;
+    P['epaule' + autre].rotation.set(-0.18, 0, -s * 0.073);
+    P['coude' + autre].rotation.set(-1.16, 0, s * 0.56);
+    P['poignet' + autre].rotation.y = s * PI / 2;
+    P.tete.rotation.y = s * 0.16;
+  } else if (!lateral) {
+    // La main du côté libre repose sur la table.
+    P.epauleG.rotation.z = 0.14;
+    if (pose === 'pv') {
+      P.tete.rotation.set(0.12, -1.22, 0); P.tete.position.z = 0.009;
+      P.epauleD.rotation.set(-0.17, 0, -0.28);
+      P.coudeD.rotation.set(0.15, 0, 0.37); P.poignetD.rotation.y = PI;
+    } else {
+      ell(P.thorax, [0, 0.55, -0.107], [0.106, 0.128, 0.019], M.table);
+    }
+  }
+  // La forme de la main et le point d'appui restent indépendants de la direction du bras.
+  function prise(main, parent, pos, paume, doigts, coude, options) {
+    const ancre = c.ancre(parent, pos);
+    c.prise(pr, main, { ancre, monde: true, paume, doigts, coude, ...options });
+    return ancre;
+  }
+  function bras(haut, bas, paume, doigts) {
+    orienter(ep, haut); orienter(co, bas);
+    orienterMain(po, V3(paume), doigts ? V3(doigts) : bas.clone());
+  }
+  return { P, pr, ep, repos, prise, bras, suivre };
+}
+const phase = (p, a, b) => doux(seg(p, a, b));
+// Un aller et un retour sans cassure de vitesse aux changements de sens.
+function tours(p, a, b, fin, n, retour) {
+  return PI2 * (n * phase(p, a, b) - retour * phase(p, b, fin));
+}
+
+D['e1-denoyautage'] = (c) => {
+  const { P, pr, ep, repos, prise, suivre } = epaule(c, 'assis', 'D',
+    { assis: true, siege: H, x: -0.426, z: -0.09, face: 1.32, penche: 0.05 });
+  ep.rotation.set(-0.18, 0, -0.09); P.coudeD.rotation.set(-1.1, 0, 0.55); P.poignetD.rotation.y = PI / 2;
+  const av = prise('D', P.thorax, [-0.136, 0.29, 0.079], [-0.065, -0.205, -0.977], [0.434, 0.875, -0.212], [0.814, 0.311, -0.49], { partie: 'hypo', pose: 'appui', plie: 1.45 });
+  const ar = prise('G', P.thorax, [-0.175, 0.311, -0.07], [-0.154, -0.484, 0.861], [-0.124, 0.874, 0.47], [0.993, 0.121, -0.001], { pose: 'appui', plie: 1.3 });
+  const fl = fleche(P.thorax, [[-0.205, 0.391, 0], [-0.276, 0.391, 0]], { r: 0.004 });
+  return { cam: [-0.72, 2.026, 1.235], cible: [-0.22, 1.388, 0], detail: [-0.17, 1.415, 0], cycle: 7800,
+    etapes: [[0, 0.17, 'Hypothénar sous la coracoïde, seconde main en regard dans le dos.'],
+      [0.17, 0.43, 'Rapprocher les mains. La tête humérale se déplace vers le dehors.'],
+      [0.43, 0.74, 'Maintenir la décoaptation quelques secondes.'],
+      [0.74, 1, 'Relâcher partiellement, puis reprendre.']],
+    maj(p) {
+      const k = onde(Math.max(0, p - 0.13), 0.3, 0.61, 0.86);
+      av.position.z = 0.079 - 0.011 * k; ar.position.z = -0.07 + 0.009 * k;
+      ep.position.x = repos.x - 0.016 * k; pr.thorax.rotation.y = -0.09 * k;
+      suivre(); opa(fl, 0.15 + 0.85 * k);
+    } };
+};
+
+D['ep-gh-levier'] = (c) => {
+  const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'assis', 'G',
+    { assis: true, siege: H, x: 0.471, z: -0.185, face: -1.25, penche: 0.13 });
+  // Les deux mains entourent le moignon, en dehors de l'acromion.
+  const appui = c.ancre(P.thorax, repos.toArray());
+  prise('D', appui, [0.04, 0.065, -0.036], [0.695, -0.641, 0.326], [0.059, 0.503, 0.862], [0.795, 0.335, 0.506], { pose: 'entrelace', plie: 0.49 });
+  prise('G', appui, [0.034, 0.063, 0.041], [-0.038, -0.765, -0.642], [-0.476, 0.579, -0.662], [0.527, 0.644, 0.554], { pose: 'entrelace', plie: 0.5 });
+  const bas = fleche(appui, [[0.026, 0.224, 0], [0.026, 0.142, 0]], { r: 0.004 });
+  const haut = fleche(P.thorax, arc([0.178, 0.305, -0.097], 0.229, 3, 23, 'xy'), { r: 0.004 });
+  return { cam: [-0.355, 1.89, -1.173], cible: [0.298, 1.388, -0.075], detail: [0.315, 1.461, -0.01], cycle: 4200,
+    etapes: [[0, 0.14, 'Coude et avant-bras sur l’épaule du praticien, doigts entrelacés.'],
+      [0.14, 0.59, 'Porter le poids en arrière. Le bras monte, les mains appuient vers le bas.'],
+      [0.59, 1, 'Revenir en douceur, en gardant l’appui du coude.']],
+    maj(p) {
+      const k = (1 - Math.cos(PI2 * p)) / 2;
+      pr.tronc.rotation.x = 0.13 - 0.12 * k; pr.thorax.rotation.z = 0.126 * k;
+      P.thorax.rotation.z = -0.055 * k;
+      ep.position.y = repos.y - 0.019 * k; appui.position.copy(ep.position);
+      const support = monde(pr.epauleG).add(V3([0, 0.093, 0.052]));
+      const omoplate = pr.thorax.localToWorld(V3([0.142, 0.405, -0.184]));
+      bras(support.clone().sub(monde(ep)), omoplate.sub(support), [-0.45, -0.91, 0.05], [0.875, -0.5, -0.46]);
+      suivre(); opa(bas, 0.22 + 0.78 * k); opa(haut, 0.22 + 0.78 * k);
+    } };
+};
+
+D['e1-gh-dd'] = (c) => {
+  const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dd', 'D',
+    { x: -0.105, z: 0.544, face: -1.98, penche: 0.36, fente: 0.87, avant: 'D' });
+  // Variante en fente, bras calé contre le thorax du praticien.
+  const tete = c.ancre(P.thorax, repos.toArray());
+  prise('D', tete, [0.024, -0.035, 0.063], [-0.408, -0.294, 0.864], [-0.864, -0.182, -0.47], [0.685, 0.72, 0.116], { pose: 'enveloppe', plie: 0.63, anglesPouce: [-10, -8, 37, 60] });
+  prise('G', tete, [-0.065, -0.007, 0.037], [0.302, 0.011, -0.953], [-0.314, -0.943, -0.11], [0.82, 0.464, 0.335], { pose: 'enveloppe', plie: 0.66, anglesPouce: [19, 17, 38, 43] });
+  const fl = fleche(P.thorax, [[-0.07, 0.216, 0.175], [-0.07, 0.101, 0.175]], { r: 0.004 });
+  return { cam: [0.167, 2.06, -0.374], cible: [-0.39, 1, 0.34], detail: [-0.49, 0.96, 0.34], cycle: 8500,
+    etapes: [[0, 0.13, 'Bras calé en fente, abduction de 30 à 45°. Les pouces se rejoignent en avant.'],
+      [0.13, 0.31, 'Traction vers les pieds avec le corps, sans franchir la barrière motrice.'],
+      [0.31, 0.62, 'Garder la prise et décrire un cercle vers le dedans.'],
+      [0.62, 1, 'Inverser le sens du cercle, puis relâcher la traction.']],
+    maj(p) {
+      const k = onde(Math.max(0, p - 0.1), 0.2, 0.8, 0.9), f = tours(p, 0.3, 0.61, 0.92, 1, 1);
+      const x = Math.sin(f), y = 1 - Math.cos(f), a = rad(37 + 6.5 * x);
+      ep.position.set(repos.x - 0.009 * x, repos.y - 0.022 * k, repos.z + 0.014 * y);
+      tete.position.copy(ep.position);
+      pr.tronc.rotation.x = 0.162 - 0.081 * k; pr.thorax.rotation.y = -0.09 * x; pr.thorax.rotation.z = 0.052 * y;
+      // Mouvement conique autour de l'axe du tronc. L'abduction reste entre 30 et 45°.
+      const plan = rad(24 + 9 * y);
+      const axe = V3([Math.cos(a), Math.sin(a) * Math.sin(plan), Math.sin(a) * Math.cos(plan)]);
+      const coude = monde(ep).addScaledVector(axe, 0.28);
+      const appui = pr.thorax.localToWorld(V3([0.204, 0.077, 0.052]));
+      // La main dépasse sur le côté du praticien et suit son transfert de poids.
+      const direction = (v) => V3(v).transformDirection(pr.thorax.matrixWorld).toArray();
+      bras(axe, appui.sub(coude), direction([-0.9, 0, -0.4]), direction([0.46, 0.16, -0.85]));
+      suivre(); opa(fl, k * (p < 0.32 ? 1 : 0.22));
+    } };
+};
+
+D['ep-gh-locomotive'] = (c) => {
+  const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dd', 'D',
+    { x: -0.814, z: 0.584, face: 1.65, penche: 0.48, fente: 1.19 });
+  const appui = c.ancre(P.thorax, repos.toArray());
+  prise('G', appui, [0, 0.007, -0.064], [0.161, 0.882, 0.442], [0.814, -0.372, 0.446], [0.332, 0.808, 0.487], { pose: 'appui', plie: 0.3 });
+  const poignet = c.ancre(c.scene);
+  prise('D', poignet, [0, 0, 0], [0.061, -0.048, -0.997], [0.942, 0.332, 0.042], [0.265, 0.941, 0.211], { pose: 'enveloppe' });
+  const montee = fleche(appui, [[0.062, 0.07, 0.042], [0.062, 0.07, 0.144]], { r: 0.004 });
+  const descente = fleche(c.scene, [[-0.395, 1.026, 0.665], [-0.395, 0.911, 0.665]], { r: 0.004 });
+  return { cam: [0.399, 1.954, -0.304], cible: [-0.538, 1.045, 0.371], detail: [-0.51, 1.028, 0.495], cycle: 4600,
+    etapes: [[0, 0.19, 'Abduction et flexion du coude à 90°. Paume sous l’épaule, autre main au poignet.'],
+      [0.19, 0.58, 'Circumduction externe. Le coude descend, la main interne soulève l’épaule.'],
+      [0.58, 1, 'Le coude remonte pendant que l’épaule redescend.']],
+    maj(p) {
+      const f = PI2 * p, k = (1 - Math.cos(f)) / 2;
+      ep.position.z = repos.z + 0.04 * k; appui.position.copy(ep.position);
+      const axe = V3([-0.24 * Math.sin(f), 0.26 - 0.54 * k, 1]).normalize();
+      const vertical = V3([0, 1, 0]).addScaledVector(axe, -axe.y).normalize();
+      bras(axe, vertical, [0.59, -0.76, 0.12], [0.92, 0.4, 0.1]);
+      poignet.position.copy(monde(P.poignetD)).add(V3([-0.003, -0.006, 0.034]));
+      pr.thorax.rotation.x = 0.11 - 0.065 * Math.sin(f);
+      suivre(); opa(montee, k); opa(descente, k);
+    } };
+};
+
+D['ep-sc-clavicule'] = (c) => {
+  const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dd', 'D',
+    { x: -0.546, z: 0.626, face: -2.99, penche: 0.28, fente: 0.68, avant: 'D' });
+  const clav = c.ancre(P.thorax, [-0.011, 0.311, 0.084]);
+  prise('D', clav, [-0.093, 0.012, -0.007], [0.06, -0.916, -0.396], [-0.996, -0.032, -0.077], [0.931, 0.166, 0.324], { partie: 'indexBout', pose: 'berceau', plie: 0.82 });
+  const poignet = c.ancre(c.scene);
+  prise('G', poignet, [0, 0, 0], [0.028, -0.415, 0.909], [0.91, 0.387, 0.149], [0.77, 0.436, 0.466], { pose: 'enveloppe' });
+  const fl = fleche(clav, [[0.034, 0, 0.045], [0.034, 0, 0.16]], { r: 0.004 });
+  P.mainD.poser('berceau', 0.72);
+  return { cam: [-0.86, 1.936, -0.818], cible: [-0.462, 1.182, 0.32], detail: [-0.485, 0.995, 0.291], cycle: 9700,
+    etapes: [[0, 0.13, 'Main du patient sur l’épaule du praticien. Pulpes derrière la clavicule.'],
+      [0.13, 0.3, 'Se redresser. Suivre la clavicule vers le plafond.'],
+      [0.3, 0.72, 'Maintenir la traction pendant les circumductions externes.'],
+      [0.72, 1, 'Un cercle interne plus petit, puis retour à l’appui initial.']],
+    maj(p) {
+      const k = onde(Math.max(0, p - 0.1), 0.18, 0.81, 0.9);
+      const f = tours(p, 0.28, 0.72, 0.94, 2, 1), a = p < 0.72 ? 1 : 0.58;
+      const x = a * Math.sin(f), y = a * (1 - Math.cos(f));
+      ep.position.set(repos.x - 0.008 * y, repos.y + 0.014 * x, repos.z + 0.036 * k);
+      clav.rotation.y = 0.17 * k; clav.rotation.z = -0.08 * x;
+      pr.tronc.rotation.x = 0.126 - 0.061 * k + 0.05 * x;
+      pr.thorax.rotation.y = -0.16 * y; pr.thorax.rotation.z = -0.065 * k;
+      const origine = monde(ep), cible = monde(pr.epauleD).add(V3([-0.052, 0.015, -0.145]));
+      const coude = ik(origine, cible, 0.28, 0.25, origine.clone().add(V3([0.19, 0, -0.16])));
+      bras(coude.clone().sub(origine), cible.sub(coude), [-0.09, -0.93, 0.35], [0.54, 0.38, 0.76]);
+      poignet.position.copy(monde(P.poignetD)).add(V3([-0.025, -0.031, -0.029]));
+      suivre(); opa(fl, k);
+    } };
+};
+
+// Procubitus. L'avant-bras externe porte le bras. La différence entre les deux gestes
+// tient au point fixe de la main interne et au déplacement de la scapula sous cette main.
+function ventral(c, mobile) {
+  const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'pv', 'G',
+    { x: -0.282, z: 0.539, face: -2.05, penche: 0.585, fente: 1.21, avant: 'D' });
+  const scap = c.ancre(P.thorax, [0.103, 0.235, -0.088]);
+  const tete = c.ancre(P.thorax, repos.toArray());
+  prise('G', tete, [0.021, 0.06, mobile ? -0.006 : 0.017], [0.951, 0.256, -0.171], [-0.077, -0.343, -0.936], [0.186, 0.98, 0.064], { pose: 'appui', plie: 0.59 });
+  const interne = mobile
+    ? prise('D', scap, [0, 0, -0.007], [0.144, -0.99, 0.01], [-0.745, -0.102, 0.659], [0.827, -0.471, 0.306], { pose: 'appui', plie: 0.34 })
+    : prise('D', scap, [0.005, 0.02, -0.01], [0.207, -0.976, 0.074], [-0.883, -0.153, 0.444], [0.527, 0.728, 0.439], { pose: 'appui', plie: 0.34 });
+  const traction = fleche(P.thorax, [[0.28, 0.391, -0.061], [0.416, 0.391, -0.061]], { r: 0.004 });
+  const cercle = fleche(P.thorax, arc([0.371, 0.315, -0.117], 0.065, -60, 220, 'xy'), { r: 0.0036 });
+  return { cam: mobile ? [-0.82, 1.939, -0.509] : [-0.078, 1.8, -0.743], cible: [-0.366, 1, 0.298], detail: [-0.414, 0.99, 0.303], cycle: 8200,
+    etapes: [[0, 0.14, 'Bras en berceau dans le plan de la table. Coude à 90°, avant-bras pendant.'],
+      [0.14, 0.31, mobile ? 'Traction vers le dehors jusqu’à engager la scapula.' : 'Traction vers le dehors, sans dépasser la barrière gléno-humérale.'],
+      [0.31, 0.62, mobile ? 'Coude levé, accompagner la scapula pendant les cercles internes.' : 'Cercles internes. Maintenir la scapula avec la main et l’avant-bras.'],
+      [0.62, 1, mobile ? 'Longer le bord spinal sans interrompre le mouvement.' : 'Le bras reste horizontal, la scapula fixe. Relâcher la traction.']],
+    maj(p) {
+      const k = onde(Math.max(0, p - 0.1), 0.2, 0.8, 0.9);
+      const f = PI2 * 2 * seg(p, 0.29, 0.94), x = Math.sin(f), y = 1 - Math.cos(f);
+      const glisse = mobile ? 0.023 * k + 0.01 * y : 0;
+      ep.position.set(repos.x + glisse + 0.012 * k, repos.y + 0.013 * x, repos.z - 0.005 * y);
+      tete.position.copy(ep.position);
+      bras(V3([-0.15 * x, 0, 1]), V3([0, -1, 0]), [-1, 0, 0]);
+      if (mobile) {
+        scap.position.set(0.103 + glisse, 0.235 + 0.022 * x, -0.088 + 0.02 * k);
+        scap.rotation.z = 0.125 * x;
+        const longe = onde(Math.max(0, p - 0.54), 0.17, 0.31, 0.46);
+        interne.position.set(-0.052 * longe, 0.046 * longe, -0.013 - 0.036 * longe);
+      }
+      pr.tronc.rotation.x = 0.26325 - 0.07 * k - 0.032 * y;
+      pr.thorax.rotation.y = 0.09 * x;
+      suivre(scap); opa(traction, k * (1 - phase(p, 0.27, 0.36))); opa(cercle, k * phase(p, 0.29, 0.38));
+    } };
+}
+D['e1-gh-pv'] = (c) => ventral(c, false);
+D['e1-scap-pv'] = (c) => ventral(c, true);
+
+D['e1-scap-dl'] = (c) => {
+  const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dl', 'G',
+    { x: -0.423, z: 0.411, face: -3.02, penche: 0.707, fente: 0.78 });
+  P.g.rotation.z = PI / 2; P.g.position.y = H + 0.211;
+  P.racine.position.y = 0;
+  for (const cote of ['D', 'G']) {
+    P['hanche' + cote].rotation.x = -0.7; P['genou' + cote].rotation.x = 1.38;
+    P['cheville' + cote].rotation.x = -0.3;
+  }
+  // Main inférieure sous la tête, bras supérieur le long du corps, avant-bras sur le ventre.
+  P.tete.rotation.z = 0.18;
+  orienter(P.epauleD, V3([-0.51, 0.17, 0.86]));
+  orienter(P.coudeD, V3([-0.68, 0.18, -0.72]));
+  orienterMain(P.poignetD, V3([0, 1, 0]), V3([-0.25, 0, -1]));
+  const scap = c.ancre(P.thorax, [0.078, 0.24, -0.106]);
+  prise('G', scap, [0, 0.036, -0.006], [0.237, -0.244, 0.94], [0.794, -0.509, -0.333], [0.755, -0.295, 0.586], { partie: 'indexBout', pose: 'berceau', plie: 0.71 });
+  prise('D', scap, [0, -0.034, -0.006], [-0.056, -0.199, 0.978], [-0.974, -0.202, -0.097], [0.683, 0.731, 0.002], { partie: 'indexBout', pose: 'berceau', plie: 0.69 });
+  const vertical = fleche(scap, [[-0.07, -0.096, -0.072], [-0.07, 0.096, -0.072]], { r: 0.004, double: true });
+  const lateral = fleche(scap, [[-0.05, -0.119, -0.054], [0.095, -0.119, -0.054]], { r: 0.004, double: true });
+  const cercle = fleche(scap, arc([0, 0, -0.118], 0.126, 123, 273, 'xy'), { r: 0.004, double: true });
+  return { cam: [-0.458, 1.61, -0.956], cible: [-0.442, 1.038, 0.044], detail: [-0.461, 1.079, -0.017], cycle: 12000,
+    etapes: [[0, 0.24, 'Crocheter les deux moitiés du bord spinal. Élever puis abaisser la scapula.'],
+      [0.24, 0.47, 'Éloigner la scapula du rachis puis la ramener vers lui.'],
+      [0.47, 0.7, 'Faire pivoter la scapula en sonnette externe puis interne.'],
+      [0.7, 1, 'Terminer par des cercles, thorax toujours en appui sur l’épaule.']],
+    maj(p) {
+      const f = PI2 * seg(p, 0.7, 1);
+      const dy = 0.032 * S(seg(p, 0, 0.24)) + 0.026 * Math.sin(f);
+      const dx = 0.023 * S(seg(p, 0.24, 0.47)) + 0.012 * (1 - Math.cos(f));
+      const a = 0.245 * S(seg(p, 0.47, 0.7));
+      scap.position.set(0.078 + dx, 0.24 + dy, -0.103 + dx * 0.3); scap.rotation.z = a;
+      ep.position.set(repos.x + dx - 0.028 * a, repos.y + dy + 0.094 * a, repos.z + 0.026);
+      bras(V3([1, -0.025, 0.28]), V3([0.64, -0.82, 0.09]), [-0.08, -0.18, -1], [0.35, -0.92, -0.16]);
+      pr.thorax.rotation.z = -1.1 * dy; pr.thorax.rotation.x = 0.389 - 1.2 * dx;
+      suivre(scap); vertical.visible = p < 0.24; lateral.visible = p >= 0.24 && p < 0.47; cercle.visible = p >= 0.47;
+    } };
+};
 
 /* poignet et main : patient en décubitus dorsal, bras droit écarté, main tenue hors de la table par le praticien */
 function poignet(c, o) {
@@ -882,14 +1212,21 @@ function dessiner(v) {
     e.s.style.display = vis ? '' : 'none';
     if (vis) e.s.style.transform = 'translate(' + Math.round((w.x + 1) / 2 * L) + 'px,' + Math.round((1 - w.y) / 2 * Hh) + 'px) translate(-50%,-50%)';
   });
-  const et = v.etapes.find((x) => v.p >= x[0] && v.p < x[1]) || v.etapes[0];
-  if (et && v.leg.textContent !== et[2]) v.leg.textContent = et[2];
+  if (v.curseur) v.curseur.value = Math.round(1000 * v.p);
+  const et = v.etapes.find((x) => v.p >= x[0] && (v.p < x[1] || x[1] === 1)) || v.etapes[0];
+  if (et && v.leg.textContent !== et[2]) {
+    v.leg.textContent = et[2];
+    if (v.curseur) {
+      v.curseur.setAttribute('aria-valuetext', et[2]);
+      v.numero.textContent = (v.etapes.indexOf(et) + 1) + ' / ' + v.etapes.length;
+    }
+  }
 }
 function fermer(v) {
   VUES.delete(v);
   if (v.obs) v.obs.disconnect();
   if (v.ro) v.ro.disconnect();
-  v.scene.traverse((o) => { if (o.geometry && o.geometry !== SPH) o.geometry.dispose(); if (o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); });
+  v.scene.traverse((o) => { if (o.geometry && o.geometry !== SPH) o.geometry.dispose(); if (o.isLight && o.shadow) o.shadow.dispose(); if (o.userData.mat) o.userData.mat.dispose(); if (o.material?.isShadowMaterial) o.material.dispose(); });
 }
 function placerCam(v) {
   const c = v.cible, r = v.r;
@@ -916,7 +1253,7 @@ async function monter(el, id, o) {
     table: (x) => table(scene, x),
     patient: (pose, x) => {
       x = x || {};
-      const P = corps(scene, { role: 'patient', rachis: x.rachis });
+      const P = corps(scene, { role: 'patient', rachis: x.rachis, epaule: x.epaule });
       placer(P, pose, x);
       if (pose === 'dd' || pose === 'pv') poseCouche(P, pose); else assis(P, x);
       scene.updateMatrixWorld(true);
@@ -933,20 +1270,19 @@ async function monter(el, id, o) {
     regards.forEach((x) => regarder(x.pr, x.obj));
   });
   let def;
-  try { def = construire(c); if (def.init) def.init(); } catch (e) { if (o.repli) o.repli(); return null; }
-  decor(scene, V3(def.cible));
+  try { def = construire(c); if (def.init) def.init(); decor(scene, V3(def.cible)); } catch (e) { fermer(v); if (o.repli) o.repli(); return null; }
   v.maj = def.maj; v.cible = V3(def.cible);
   const d = V3(def.cam).sub(v.cible);
   v.r = d.length(); v.el2 = Math.asin(d.y / d.length()); v.az = Math.atan2(d.x, d.z); v.depart = [v.az, v.el2];
   v.cam = new T.PerspectiveCamera(36, 1.6, 0.02, 30); placerCam(v);
   const ref = window.TOG_ANIM && window.TOG_ANIM.legendes ? window.TOG_ANIM.legendes(id) : null;
-  v.etapes = (ref && ref.etapes) || [[0, 1, '']]; v.cycle = (ref && ref.cycle) || 5000;
+  v.etapes = def.etapes || (ref && ref.etapes) || [[0, 1, '']]; v.cycle = def.cycle || (ref && ref.cycle) || 5000;
   el.querySelector('.v3d-attente').remove();
   // taille du canevas : suit la largeur du cadre
   const dim = () => { const dpr = Math.min(2, window.devicePixelRatio || 1), L = v.cadre.clientWidth, Hh = v.cadre.clientHeight; if (!L || !Hh) return; v.l = Math.round(L * dpr); v.h = Math.round(Hh * dpr); v.canvas.width = v.l; v.canvas.height = v.h; v.cam.aspect = L / Hh; v.cam.updateProjectionMatrix(); v.sale = true; relancer(); };
   if ('ResizeObserver' in window) { v.ro = new ResizeObserver(dim); v.ro.observe(v.cadre); }
   dim();
-  if ('IntersectionObserver' in window) { v.obs = new IntersectionObserver((x) => { v.visible = x[0].isIntersecting; if (v.visible) { v.t0 = performance.now(); v.p0 = v.p; v.sale = true; relancer(); } }); v.obs.observe(el); }
+  if ('IntersectionObserver' in window) { v.obs = new IntersectionObserver((x) => { if (!el.isConnected || el.dataset.jeton !== jeton) { fermer(v); return; } v.visible = x[0].isIntersecting; if (v.visible) { v.t0 = performance.now(); v.p0 = v.p; v.sale = true; relancer(); } }); v.obs.observe(el); }
   // caméra : glisser (horizontalement au doigt, dans tous les sens à la souris)
   let x0 = 0, y0 = 0, tire = false;
   v.canvas.addEventListener('pointerdown', (e) => { tire = true; x0 = e.clientX; y0 = e.clientY; try { v.canvas.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -964,7 +1300,28 @@ async function monter(el, id, o) {
   majBouton();
   bL.onclick = () => { v.lecture = !v.lecture; v.t0 = performance.now(); v.p0 = v.p; majBouton(); v.sale = true; relancer(); };
   bR.onclick = () => { v.p0 = v.p; v.t0 = performance.now(); v.vitesse = v.vitesse === 1 ? 0.45 : 1; bR.setAttribute('aria-pressed', String(v.vitesse !== 1)); relancer(); };
-  el.querySelector('[data-a="vue"]').onclick = () => { [v.az, v.el2] = v.depart; placerCam(v); v.sale = true; relancer(); };
+  const initiale = v.r;
+  let detail = false;
+  function recentrer() {
+    [v.az, v.el2] = v.depart;
+    v.cible.fromArray(detail ? def.detail : def.cible);
+    v.r = detail ? initiale * 0.54 : initiale;
+    placerCam(v); v.sale = true; relancer();
+  }
+  el.querySelector('[data-a="vue"]').onclick = recentrer;
+  if (def.detail) {
+    // Le gros plan garde le temps du geste. Déplacer le curseur arrête la lecture sur la prise choisie.
+    v.p0 = v.p = 0;
+    el.querySelector('.anim-titre').innerHTML = '<b>Animation 3D</b><span>Glisser pour tourner</span>';
+    el.querySelector('.anim-bas').insertAdjacentHTML('beforebegin',
+      '<div class="v3d-temps"><span aria-hidden="true"></span><input type="range" aria-label="Déroulement du geste" min="0" max="1000" value="0"></div>');
+    v.curseur = el.querySelector('.v3d-temps input'); v.numero = el.querySelector('.v3d-temps span');
+    v.curseur.oninput = () => { v.lecture = false; v.p0 = v.p = Number(v.curseur.value) / 1000; majBouton(); v.sale = true; relancer(); };
+    const zoom = document.createElement('button');
+    zoom.type = 'button'; zoom.dataset.a = 'detail'; zoom.textContent = 'Gros plan'; zoom.setAttribute('aria-pressed', 'false');
+    zoom.onclick = () => { detail = !detail; zoom.setAttribute('aria-pressed', String(detail)); recentrer(); };
+    bR.after(zoom);
+  }
   VUES.add(v);
   v.t0 = performance.now();
   relancer();

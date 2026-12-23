@@ -4,7 +4,7 @@
    Onglets : #techniques (fiches, vidéos, antisèche), #apprendre (séance guidée), #tirage (comme à l'examen).
    Contenu : tog/techniques.js et techniques-p1.js (window.TOG_BASE), corrigé ou complété par l'admin depuis cette page
    (site/techniques, via window.Compte). Vidéos : celle de l'école (tog/videos-padlet.js, window.TOG_PADLET : lecteur de
-   Padlet intégré, fichiers jamais recopiés) à la place de l'animation ; sans elle, animation 3D ou 2D (tog/anim3d.js,
+   Padlet intégré pour les Premium, lien externe pour tous) et animation 3D ou 2D (tog/anim3d.js,
    tog/anim.js) ; en plus, vidéos envoyées par l'admin (compressées ici, stockées par compte.js) ou liens (YouTube, Drive).
    Méthodes : rappel actif (le nom s'affiche, on récite, puis grille de 4 éléments), répétition espacée par technique
    (1, 2, 4, 8, 16, 32 jours), exercices ciblés sur ce qui manque, répétition mentale guidée, pratique du geste,
@@ -80,21 +80,27 @@ const BASE_IDS = new Set(BASE.techniques.map((t) => t.id));
 const BASE_CH = new Set(BASE.chapitres.map((c) => c.id));
 const PADLET = lienOk(BASE.padlet) ? BASE.padlet : '';
 /* vidéos de l'école (Padlet de la promo, section TOG) : on affiche le lecteur de Padlet, sans recopier les fichiers */
-const PAD = Object.assign({ lecteur: '', compte: '', tableaux: {}, videos: {} }, window.TOG_PADLET || {});
+const PAD = Object.assign({ lecteur: '', compte: '', tableaux: {}, posts: {} }, window.TOG_PADLET || {});
 const SID = /^[0-9a-f]{32}$/;
 const postPadlet = (annee, h) => (PAD.tableaux[annee] && lienOk(PAD.tableaux[annee].url) ? PAD.tableaux[annee].url + '/wish/' + h : '');
 const lecteurPadlet = (sid, auto) => PAD.lecteur + encodeURIComponent('https://api.cloudflare.com/client/v4/accounts/' + PAD.compte + '/stream/' + sid) + (auto ? '&autoplay=true' : '');
 const miniature = (sid) => 'https://videodelivery.net/' + sid + '/thumbnails/thumbnail.jpg?time=6s&height=360';
-const aVideo = (t) => !!(t && lienOk(PAD.lecteur) && /^[0-9a-f]{32}$/.test(PAD.compte) && SID.test(t.padletVideo || ''));
+const premium = () => ADMIN || C()?.estPremium?.() === true;
+const idPost = (lien) => /^https:\/\/padlet\.com\/[^/?#]+\/[^/?#]+\/wish\/([a-zA-Z0-9]+)(?:[/?#]|$)/.exec(lien || '')?.[1];
+const aVideo = (t) => !!(premium() && t && lienOk(PAD.lecteur) && /^[0-9a-f]{32}$/.test(PAD.compte) && SID.test(t.padletVideo || ''));
 const dureeTxt = (s) => (s >= 60 ? Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') : s > 0 ? s + ' s' : '');
 const POSITIONS = { dd: 'Décubitus dorsal', pv: 'Procubitus', dl: 'Décubitus latéral', assis: 'Assis en fond de table', chaise: 'Assis face à la table' };
 const TYPES = ['Mobilisation', 'Étirement', 'Technique globale'];
 const ELEMENTS = [['inst', 'Installation', 'patient et praticien'], ['prises', 'Prises', 'les deux mains'], ['real', 'Réalisation', 'les temps, dans l\'ordre'], ['action', 'Action', 'le but de la technique']];
 
-let DIST = { chapitres: [], techniques: {}, videos: {} };
-function prendreDist(d) { d = objet(d); DIST = { chapitres: Array.isArray(d.chapitres) ? d.chapitres : [], techniques: objet(d.techniques), videos: objet(d.videos) }; }
-try { prendreDist(JSON.parse(localStorage.getItem('techniques'))); } catch (e) {}
-let ADMIN = false;
+let ADMIN = false, DIST;
+function prendreDist(d, autorise = premium()) {
+  d = objet(d);
+  DIST = { chapitres: Array.isArray(d.chapitres) ? d.chapitres : [], techniques: objet(d.techniques),
+    videos: autorise ? objet(d.videos) : {}, padlet: autorise ? objet(d.padlet) : {} };
+}
+// Aucune donnée de lecture provenant du stockage partagé entre comptes (y compris les anciennes versions).
+try { prendreDist(JSON.parse(localStorage.getItem('techniques')), false); } catch (e) { prendreDist({}, false); }
 let FERMEES = new Set(); // années dont la ligne T.O.G. est à accès restreint pour ce compte (Admin ▸ Organisation ▸ Accès)
 let CHAP = [], TECH = [], TECHS = {};
 const texte = (x, n) => (typeof x === 'string' ? x.trim().slice(0, n) : '');
@@ -106,9 +112,7 @@ function propreTech(o) {
   ['mains', 'temps', 'pieges'].forEach((k) => { if (Array.isArray(o[k])) r[k] = lignes(o[k]); });
   if (idOk(o.ch)) r.ch = o.ch;
   if (POSITIONS[o.pos]) r.pos = o.pos;
-  if (typeof o.padlet === 'string') r.padlet = lienOk(o.padlet) ? o.padlet : '';
-  if (typeof o.padletVideo === 'string') r.padletVideo = SID.test(o.padletVideo) ? o.padletVideo : '';
-  if (typeof o.padletDuree === 'number' && o.padletDuree >= 0 && o.padletDuree < 36000) r.padletDuree = Math.round(o.padletDuree);
+  if (typeof o.padlet === 'string') r.padlet = lienOk(o.padlet) && idPost(o.padlet) ? o.padlet : '';
   if (o.supprime === true) r.supprime = true;
   return r;
 }
@@ -130,12 +134,10 @@ function fusionner() {
     .filter((c) => !FERMEES.has(/^P[1-5]$/i.test(c.annee || '') ? c.annee.toUpperCase() : 'P2'));
   TECH = [];
   for (const t0 of BASE.techniques) {
-    const pv = PAD.videos[t0.id];
-    const t = Array.isArray(pv) && SID.test(pv[2] || '') ? Object.assign({}, t0, { padlet: postPadlet(pv[0], pv[1]) || t0.padlet, padletVideo: pv[2], padletDuree: Number(pv[3]) || 0 }) : t0;
+    const pv = PAD.posts[t0.id];
+    const t = Array.isArray(pv) ? { ...t0, padlet: postPadlet(pv[0], pv[1]) } : t0;
     const o = DIST.techniques[t.id];
     const m = o && typeof o === 'object' ? propreTech(o) : null;
-    // lien Padlet changé par l'admin sans vidéo lue : plus de lecteur (il montrerait la vidéo de l'ancien post)
-    if (m && 'padlet' in m && m.padlet !== (t.padlet || '') && !('padletVideo' in m)) m.padletVideo = '';
     const r = m ? Object.assign({}, t, m, { modifiee: true }) : Object.assign({}, t);
     if (r.supprime) { if (ADMIN) TECH.push(Object.assign(r, { masquee: true })); } else TECH.push(r);
   }
@@ -146,6 +148,12 @@ function fusionner() {
     TECH.push(Object.assign({ id, ajoutee: true }, m));
   }
   TECH.forEach((t) => {
+    // Résolution après les corrections de l'admin. Un autre lien ne peut pas rejouer l'ancien flux.
+    const post = idPost(t.padlet), v = post && DIST.padlet[post];
+    if (premium() && v && SID.test(v.video)) {
+      t.padletVideo = v.video;
+      t.padletDuree = Math.max(0, Math.round(Number(v.duree) || 0));
+    }
     ['mains', 'temps', 'pieges', 'vf', 'pq'].forEach((k) => { if (!Array.isArray(t[k])) t[k] = []; });
     ['titre', 'art', 'type', 'patient', 'praticien', 'action'].forEach((k) => { if (typeof t[k] !== 'string') t[k] = ''; });
   });
@@ -335,14 +343,18 @@ function monterUne(el, id, mode) {
   el.dataset.monte = '1';
   const deux = a2d(id), trois = a3d(id), reduit = document.documentElement.dataset.anim === 'off';
   const m = mode || (trois && S.anim !== '2d' ? '3d' : deux ? '2d' : trois ? '3d' : '');
-  if (m === '3d') window.TOG_3D.monter(el, id, { reduit, basculer: deux ? () => { S.anim = '2d'; save(); monterUne(el, id, '2d'); } : null, repli: deux ? () => monterUne(el, id, '2d') : null });
+  if (m === '3d') window.TOG_3D.monter(el, id, { reduit, basculer: deux ? () => { S.anim = '2d'; save(); monterUne(el, id, '2d'); } : null, repli: () => {
+    if (deux) monterUne(el, id, '2d');
+    else el.textContent = '3D indisponible sur cet appareil.';
+  } });
   else if (m === '2d') window.TOG_ANIM.monter(el, id, { reduit, basculer: trois ? () => { S.anim = '3d'; save(); monterUne(el, id, '3d'); } : null });
 }
 /* vidéo de l'école : une affiche (miniature) ; le lecteur de Padlet ne se charge qu'au clic, et démarre aussitôt.
    auto : lecteur tout de suite (après « Dévoiler » au tirage, le clic vient d'avoir lieu). */
-const cadrePadlet = (t) => '<div class="video-cadre"><iframe src="' + esc(lecteurPadlet(t.padletVideo, true)) + '" title="Démonstration : ' + esc(t.titre) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+const cadrePadlet = (t) => !aVideo(t) ? '' : '<div class="video-cadre"><iframe src="' + esc(lecteurPadlet(t.padletVideo, true)) + '" title="Démonstration : ' + esc(t.titre) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
 function videoEcole(t, auto) {
-  if (auto && window.Compte && window.Compte.horsConnexion()) auto = false; // sans réseau : l'affiche, avec sa phrase
+  if (!aVideo(t)) return '';
+  if (auto && C()?.horsConnexion?.()) auto = false; // sans réseau : l'affiche, avec sa phrase
   return '<figure class="pvid">' + (auto ? cadrePadlet(t)
     : '<button type="button" class="pvid-affiche" data-act="pvid" data-id="' + esc(t.id) + '" aria-label="Lire la vidéo de démonstration' + (t.padletDuree ? ' (' + dureeTxt(t.padletDuree) + ')' : '') + '">'
       + '<img src="' + esc(miniature(t.padletVideo)) + '" alt="" decoding="async">'
@@ -350,8 +362,25 @@ function videoEcole(t, auto) {
       + (t.padletDuree ? '<span class="pvid-duree">' + esc(dureeTxt(t.padletDuree)) + '</span>' : '') + '</button>')
     + '<figcaption>Démonstration de l\'école' + (lienOk(t.padlet) ? ' · <a href="' + esc(t.padlet) + '" target="_blank" rel="noopener">voir sur Padlet</a>' : '') + '</figcaption></figure>';
 }
-/* média de la fiche : la vidéo de l'école, sinon l'animation (3D ou 2D) en attendant qu'elle soit publiée */
-const mediaHtml = (t) => (aVideo(t) ? videoEcole(t) : aAnim(t.id) ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '');
+/* Une seule vue active. Changer de support retire le lecteur ou libère la scène 3D. */
+function mediaHtml(t, auto = false) {
+  const anim = aAnim(t.id), video = aVideo(t);
+  const lien = lienOk(t.padlet) && idPost(t.padlet) ? '<a class="media-padlet" href="' + esc(t.padlet) + '" target="_blank" rel="noopener">' + ICO.ext + 'Voir sur Padlet</a>' : '';
+  const animation = anim ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '';
+  if (!video) return animation + lien;
+  if (!anim || !window.TOG_3D?.existe(t.id)) return videoEcole(t, auto);
+  const bouton = (mode, nom) => '<button type="button" data-act="support" data-id="' + esc(t.id) + '" data-mode="' + mode + '" aria-pressed="' + ((mode === 'video') === auto) + '">' + nom + '</button>';
+  return '<div class="media-choix seg" role="group" aria-label="Support de démonstration">'
+    + bouton('animation', 'Animation') + bouton('video', 'Vidéo de l’école') + '</div>'
+    + '<div class="media-contenu">' + (auto ? videoEcole(t, true) : animation) + '</div>';
+}
+function changerSupport(t, bouton) {
+  if (!aVideo(t) || bouton.getAttribute('aria-pressed') === 'true') return;
+  const zone = bouton.parentElement.nextElementSibling;
+  bouton.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === bouton)));
+  if (bouton.dataset.mode === 'video') zone.innerHTML = videoEcole(t, true);
+  else { zone.innerHTML = '<div class="anim" data-anim="' + esc(t.id) + '"></div>'; monterAnimations(zone); }
+}
 function ficheHtml(t, avecMedia) {
   return (avecMedia ? mediaHtml(t) : '')
     + '<div class="tech-grille">'
@@ -378,6 +407,7 @@ function embed(l) {
   return null;
 }
 function zoneVideo(t, avecAdmin) {
+  if (!premium()) return '';
   const v = DIST.videos[t.id];
   let h = '';
   if (v && v.id) h += '<button class="btn" type="button" data-act="video" data-id="' + esc(t.id) + '">' + ICO.video + 'Voir la vidéo' + (v.taille ? ' · ' + tailleMo(v.taille) : '') + '</button>';
@@ -386,7 +416,6 @@ function zoneVideo(t, avecAdmin) {
     h += e ? '<button class="btn" type="button" data-act="video" data-id="' + esc(t.id) + '">' + ICO.video + 'Voir la vidéo (' + e.nom + ')</button>'
       : '<a class="btn" href="' + esc(v.lien) + '" target="_blank" rel="noopener">' + ICO.ext + 'Voir la vidéo</a>';
   }
-  if (lienOk(t.padlet) && !aVideo(t)) h += '<a class="btn" href="' + esc(t.padlet) + '" target="_blank" rel="noopener">' + ICO.ext + 'Démonstration de l\'école (Padlet)</a>';
   if (avecAdmin && ADMIN) {
     h += '<button class="btn adm" type="button" data-act="envoyer" data-id="' + esc(t.id) + '">' + ICO.envoi + (v && v.id ? 'Remplacer la vidéo' : 'Envoyer une vidéo') + '</button>'
       + '<button class="btn adm" type="button" data-act="lier" data-id="' + esc(t.id) + '">' + ICO.lien + 'Lien vidéo</button>'
@@ -395,6 +424,7 @@ function zoneVideo(t, avecAdmin) {
   return h ? '<div class="tech-videos">' + h + '</div><div class="video-zone" data-vz="' + esc(t.id) + '"></div>' : '';
 }
 async function jouerVideo(id, bouton) {
+  if (!premium()) return;
   const zone = bouton.closest('.tech-corps, .ap-carte, .tir-carte')?.querySelector('[data-vz="' + CSS.escape(id) + '"]');
   const v = DIST.videos[id];
   if (!zone || !v) return;
@@ -407,6 +437,7 @@ async function jouerVideo(id, bouton) {
   zone.innerHTML = '<p class="sub">Chargement de la vidéo… <b class="pct">0 %</b></p>';
   try {
     const blob = await C().lireVideo(v, (p) => { const b = zone.querySelector('.pct'); if (b) b.textContent = Math.round(p * 100) + ' %'; });
+    if (!premium() || !zone.isConnected) return;
     if (!blob) throw new Error('Vidéo indisponible');
     URLS[id] = URL.createObjectURL(blob);
     afficherLecteur(zone, URLS[id]);
@@ -453,12 +484,9 @@ function antisecheHtml(ts, titre) {
     + '</div>' + (voixDispo() ? '<button class="btn" type="button" data-act="ecouter">' + ICO.audio + '<span>Écouter l\'antisèche</span></button>' : '');
 }
 function avecQuoi(ts) {
-  const n = ts.length, nv = ts.filter(aVideo).length, na = ts.filter((t) => !aVideo(t) && aAnim(t.id)).length;
-  if (!n) return 'à venir';
-  if (nv === n) return (n > 1 ? 'chacune ' : '') + 'avec la vidéo de démonstration de l\'école';
-  if (nv) return 'avec la vidéo de démonstration de l\'école pour ' + nv + ' sur ' + n + (na ? ', une animation pour ' + (na === n - nv ? 'les autres' : na) + ' en attendant leur vidéo' : '');
-  if (na === n) return (n > 1 ? 'chacune ' : '') + 'avec son animation';
-  return na ? 'avec une animation pour ' + na + ' sur ' + n : 'sans vidéo pour l\'instant';
+  const n = ts.length, nv = ts.filter(aVideo).length, na = ts.filter((t) => aAnim(t.id)).length;
+  const liens = ts.some((t) => idPost(t.padlet) && !aVideo(t));
+  return [na && (na === n ? 'avec animation' : pluriel(na, 'animation')), nv && pluriel(nv, 'vidéo') + ' de l’école', liens && 'accès au Padlet'].filter(Boolean).join(' · ') || 'fiches de révision';
 }
 /* techniques d'un chapitre, rangées par groupe (articulation, ou position pour le rachis) quand le chapitre en a au moins deux ;
    les techniques sans groupe (ajoutées par l'admin) viennent à la fin */
@@ -473,7 +501,7 @@ function rendreTechniques(cible) {
   const f = chFixe(), ts = affichees(), act = ts.filter((t) => !t.masquee), an = f ? [] : choix().annees;
   if (cible && TECHS[cible]) OUVERTES.add(cible);
   let h = '<div class="pband"><p class="sur">T.O.G. · palpation, mobilisation et TOG</p><h2>' + (f ? esc(f.nom) : 'Les techniques' + (an.length === 1 ? ' de ' + esc(an[0]) : '')) + '</h2>'
-    + '<p class="sub">' + (f && f.source ? esc(f.source) + ' · ' : '') + pluriel(act.length, 'technique') + ' : installation, prises, réalisation et action, ' + avecQuoi(act) + '.</p>'
+    + '<p class="sub">' + (f && f.source ? esc(f.source) + ' · ' : '') + pluriel(act.length, 'technique') + ' · ' + avecQuoi(act) + '</p>'
     + puces() + stats(act)
     + '<div class="btns"><a class="btn btn-primary" href="#apprendre">' + ICO.ampoule + 'Séance guidée</a><a class="btn" href="#tirage">' + ICO.de + 'Tirage au sort</a></div>'
     + '<div class="seg vue-fiche" role="group" aria-label="Affichage"><button type="button" data-fiche="fiches" aria-pressed="' + (S.vueFiche !== 'antiseche') + '">Fiches détaillées</button><button type="button" data-fiche="antiseche" aria-pressed="' + (S.vueFiche === 'antiseche') + '">Antisèche</button></div>'
@@ -594,7 +622,7 @@ function apAccueil() {
     + puces() + stats(ts)
     + '<h3 class="ap-h">' + 'Avant l\'examen pratique' + '</h3>'
     + '<div class="ap-durees ap-examen" role="group" aria-label="Séances d\'examen">' + SEANCES_EXAMEN.map(([v, nom, sous]) => '<button type="button" data-ap="seance" data-v="' + v + '"' + (mo === v ? ' class="conseille"' : '') + '><b>' + nom + '</b><span>' + sous + '</span>' + (mo === v ? '<em>Conseillé maintenant</em>' : '') + '</button>').join('') + '</div>'
-    + '<h3 class="ap-h">Associer le nom et le geste</h3><div class="ap-durees ap-noms" role="group" aria-label="Noms et gestes"><button type="button" data-ap="seance" data-v="noms"' + (ts.length ? '' : ' disabled') + '><b>Noms et gestes</b><span>12 questions · vidéo → nom, nom → geste, description → nom</span></button></div>'
+    + '<h3 class="ap-h">Associer le nom et le geste</h3><div class="ap-durees ap-noms" role="group" aria-label="Noms et gestes"><button type="button" data-ap="seance" data-v="noms"' + (ts.length ? '' : ' disabled') + '><b>Noms et gestes</b><span>12 questions · geste → nom, nom → geste, description → nom</span></button></div>'
     + '<h3 class="ap-h">Séance libre</h3><div class="ap-durees" role="group" aria-label="Durée de la séance">' + DUREES.map((v) => '<button type="button" data-ap="duree" data-v="' + v + '" aria-pressed="' + (S.ap.duree === v) + '"><b>' + FORMATS[v].nom + '</b><span>' + FORMATS[v].sous + '</span></button>').join('') + '</div>'
     + '<button class="btn btn-primary btn-plein ap-go" type="button" data-ap="go"' + (ts.length ? '' : ' disabled') + '>' + ICO.chrono + 'Commencer : ' + F.nom + '</button>'
     + '<p class="sub petit">' + (dues ? pluriel(dues, 'technique') + ' à revoir aujourd\'hui. ' : '') + (nv ? nv + ' jamais ' + (nv > 1 ? 'vues' : 'vue') + '. ' : '') + 'Arrêt possible à tout moment : la progression est enregistrée.</p></div>'
@@ -1097,23 +1125,23 @@ function tirageEnCours() {
     + (S.tir.chrono ? '<div class="tir-chrono">' + ICO.chrono + '<span class="tir-chrono-t">' + mmss(S.tir.chrono) + '</span><button class="btn btn-sm" type="button" data-tir="chrono">' + (TIR.pause ? 'Reprendre' : 'Pause') + '</button></div>' : '')
     + '<div class="tir-spoiler">' + spoilerHtml(t) + '</div><div class="tir-corps">' + corpsTirage(t) + '</div></div>';
 }
-/* vidéo de l'école (ou animation) de la technique tirée : présente, mais cachée tant qu'on ne touche pas pour la dévoiler ;
-   la vidéo de l'école reste ici (elle démarre au dévoilement), l'animation passe dans la fiche quand on la voit */
+/* Le média reste dans le volet supérieur, même quand on ouvre la fiche. */
 function spoilerHtml(t) {
-  const v = DIST.videos[t.id], video = !!(v && (v.id || lienOk(v.lien))), ecole = aVideo(t), padlet = lienOk(t.padlet), anim = aAnim(t.id);
-  if (!video && !ecole && !padlet && !anim) return '';
+  const v = premium() && DIST.videos[t.id], video = aVideo(t) || (v && (v.id || lienOk(v.lien)));
+  const anim = aAnim(t.id);
+  if (!video && !anim && !idPost(t.padlet)) return '';
   if (!TIR.devoile) {
     return '<button type="button" class="spoiler" data-tir="devoiler"><span class="spoiler-fond" aria-hidden="true"></span><span class="spoiler-txt">' + ICO.oeil
-      + '<b>' + (video || ecole || padlet ? 'Vidéo masquée' : 'Animation masquée') + '</b><small>Appuyer pour dévoiler</small></span></button>';
+      + '<b>' + (video ? 'Vidéo masquée' : anim ? 'Animation masquée' : 'Lien Padlet masqué') + '</b><small>Appuyer pour dévoiler</small></span></button>';
   }
-  return '<div class="spoiler-ouvert">' + (ecole ? videoEcole(t, true) : anim && !TIR.vu ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '') + zoneVideo(t, false) + '</div>';
+  return '<div class="spoiler-ouvert">' + mediaHtml(t, true) + zoneVideo(t, false) + '</div>';
 }
 function corpsTirage(t) {
   if (!TIR.vu) {
     return '<p>Installation du patient, placement, réalisation, explication de l\'action.</p>'
       + '<button class="btn btn-primary btn-plein" type="button" data-tir="voir">' + ICO.oeil + 'Voir la fiche et m\'évaluer</button><button class="lienbtn" type="button" data-tir="passer">Passer cette technique</button>';
   }
-  const h = ficheHtml(t, !aVideo(t));
+  const h = ficheHtml(t, false);
   if (!TIR.valide) return h + grilleHtml(TIR.sus, 'tir') + '<button class="btn btn-primary btn-plein" type="button" data-tir="valider">Valider</button>';
   return h + bilanRappel(t.id, TIR.nb, TIR.sus, true) + '<button class="btn btn-primary btn-plein" type="button" data-tir="suivant">' + (TIR.i + 1 < TIR.ids.length ? 'Technique suivante' : 'Voir le résultat') + '</button>';
 }
@@ -1136,9 +1164,11 @@ function actionTir(a, b) {
   switch (a) {
     case 'voir':
       TIR.vu = true;
-      // l'animation passe dans la fiche, la vidéo dévoilée reste où elle est
+      if (!TIR.devoile && !aVideo(t) && aAnim(id)) {
+        TIR.devoile = true;
+        majPartieTirage('tir-spoiler', spoilerHtml(t));
+      }
       majPartieTirage('tir-corps', corpsTirage(t));
-      if (TIR.devoile) { const z = document.querySelector('#v-tirage .tir-spoiler .anim'); if (z) z.remove(); }
       return;
     case 'devoiler': {
       TIR.devoile = true;
@@ -1302,7 +1332,7 @@ function editer(id, ch) {
         mains: liste('mains'), temps: liste('temps'), action: val('action').trim(), pieges: liste('pieges'), variante: val('variante').trim(), repere: val('repere').trim(), resume: val('resume').trim(), padlet: val('padlet').trim() };
       if (!d.titre) return err('Indiquez un titre.');
       if (!d.temps.length) return err('Indiquez au moins un temps de réalisation.');
-      if (d.padlet && !lienOk(d.padlet)) return err('Le lien doit commencer par https://');
+      if (d.padlet && (!lienOk(d.padlet) || !idPost(d.padlet))) return err('Indiquez le lien d’une publication Padlet.');
       const nid = t ? t.id : 'x-' + slug(d.titre) + '-' + Date.now().toString(36).slice(-4);
       const bouton = m.querySelector('[type="submit"]'); bouton.disabled = true;
       // vidéo de l'école : gardée si le lien n'a pas changé, sinon lue sur le post Padlet collé
@@ -1514,8 +1544,9 @@ function action(a, b) {
   switch (a) {
     case 'entrainer': construireSeance('une', id); return;
     case 'video': jouerVideo(id, b); return;
+    case 'support': changerSupport(TECHS[id], b); return;
     case 'pvid': if (TECHS[id] && aVideo(TECHS[id])) b.outerHTML = cadrePadlet(TECHS[id]); return;
-    case 'ch-padlet': videosPadlet(); return;
+    case 'ch-padlet': if (ADMIN) videosPadlet(); return;
     case 'envoyer': modalVideo(id); return;
     case 'lier': modalLien(id); return;
     case 'retirer': confirmer('Retirer la vidéo ?', 'Elle disparaît pour tous les membres. Une vidéo envoyée est effacée définitivement.', 'Retirer', async () => {
@@ -1554,22 +1585,44 @@ document.addEventListener('click', (ev) => {
 /* ---------- démarrage ---------- */
 fusionner();
 route();
+let generation = 0;
 window.addEventListener('compte-pret', async () => {
+  const chargement = ++generation;
+  const avaitVideos = ADMIN || Object.keys(DIST.padlet).length || Object.keys(DIST.videos).length;
+  ADMIN = false;
+  if (avaitVideos) {
+    for (const id of Object.keys(URLS)) { URL.revokeObjectURL(URLS[id]); delete URLS[id]; }
+    prendreDist(DIST, false);
+    fusionner();
+    for (const vue of VUES) $('v-' + vue).replaceChildren();
+    route();
+  }
   // état plus récent venu du compte (autre appareil)
   const s = lireS();
   if (s ? (Number(s.t) || 0) > (Number(S.t) || 0) : S.t) { S = s || {}; normaliser(); } // rien : remis à zéro sur un autre appareil
   const Cp = C();
   if (Cp) {
-    try { prendreDist(await Cp.chargerTechniques()); } catch (e) {}
-    try { ADMIN = !!(await Cp.estAdmin()); } catch (e) { ADMIN = false; }
+    const [admin, d] = await Promise.all([Promise.resolve().then(() => Cp.estAdmin()).catch(() => false), Promise.resolve().then(() => Cp.chargerTechniques()).catch(() => ({}))]);
+    if (chargement !== generation) return;
+    ADMIN = !!admin;
+    prendreDist(d);
+    // Première ouverture en bêta avant l'import automatique. Seule une lecture Premium
+    // autorisée par le serveur peut signaler que le document n'existe pas encore.
+    if (premium() && d.initialiserPadlet) {
+      const listes = await Promise.all(Object.values(PAD.tableaux).map((tab) => postsPadlet(tab).catch(() => [])));
+      if (chargement !== generation || !premium()) return;
+      for (const p of listes.flat()) DIST.padlet[p.h] = { video: p.sid, duree: p.duree };
+    }
     try {
       const cat = await Cp.catalogueOuverture(), f = new Set();
       for (const a of ['P1', 'P2', 'P3', 'P4', 'P5']) if (cat && (await Cp.verrousFermes(cat, a === 'P1' ? 'tog-p1' : a === 'P2' ? 'tog' : 'tog-' + a.toLowerCase())).length) f.add(a);
+      if (chargement !== generation) return;
       FERMEES = f;
     } catch (e) {}
   }
+  if (chargement !== generation) return;
   fusionner();
   publierMaitrise();
-  if (!SE && !TIR) route();
+  if ((!SE && !TIR) || avaitVideos || premium()) route();
 });
 })();

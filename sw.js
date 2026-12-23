@@ -12,6 +12,7 @@ self.addEventListener("install", () => self.skipWaiting());
 /* À l'activation : une seule copie par fichier (la dernière rangée), pages sans leur question, anciens fichiers audio retirés. */
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
   await self.clients.claim();
+  await caches.delete("eo-videos"); // ancienne copie des vidéos T.O.G. commune à tous les comptes
   caches.delete("eopourlesnuls-audio"); // fichiers audio de l'Écoute (retirée le 09/12/2026)
   const c = await caches.open(CACHE), vus = new Set();
   for (const k of (await c.keys()).reverse()) {

@@ -1,0 +1,93 @@
+// Pas de réseau ni de compte réel. Le rendu WebGL se contrôle en plus dans le navigateur.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { preparer } from "../.github/videos-tog.js";
+import { valeur } from "../.github/videos-cranien.js";
+
+function page(ch, id) {
+  const ecoutes = {}, elements = {};
+  const donnees = { techniques: { [id]: { padletVideo: "a".repeat(32) } },
+    videos: { [id]: { lien: "https://example.org/prive" } }, padlet: {} };
+  const document = {
+    addEventListener() {}, querySelectorAll: () => [],
+    getElementById: k => elements[k] ??= {
+      addEventListener() {}, scrollIntoView() {}, querySelectorAll: () => [],
+      replaceChildren() { this.innerHTML = ""; },
+    },
+  };
+  const w = vm.createContext({
+    document, URLSearchParams, location: { search: "?annee=p1&ch=" + ch, hash: "#t-" + id },
+    localStorage: { getItem: k => k === "techniques" ? JSON.stringify(donnees) : null, setItem() {} },
+    addEventListener: (k, f) => { ecoutes[k] = f; }, scrollTo() {},
+  });
+  w.window = w;
+  for (const f of ["techniques", "techniques-p1", "videos-padlet", "anim3d", "app"]) {
+    if (f === "app") w.TOG_3D.possible = () => true;
+    vm.runInContext(readFileSync(new URL("../outils/tog/" + f + ".js", import.meta.url), "utf8"), w);
+  }
+  const post = w.TOG_PADLET.posts[id][1];
+  donnees.padlet[post] = { video: "b".repeat(32), duree: 120 };
+  return { w, donnees, post, html: () => elements["v-techniques"].innerHTML, async compte(premium) {
+    w.Compte = { estAdmin: async () => false, estPremium: () => premium,
+      chargerTechniques: async () => donnees, catalogueOuverture: async () => null };
+    await ecoutes["compte-pret"]();
+  } };
+}
+
+test("T.O.G. • chaque fiche d’épaule a une scène 3D et une publication, sans flux dans le catalogue", () => {
+  const { w } = page("epaule-p1", "e1-gh-pv");
+  const fiches = w.TOG_BASE.techniques.filter(t => t.ch === "epaule" || t.ch === "epaule-p1");
+  assert.equal(fiches.length, 8);
+  for (const t of fiches) {
+    assert.ok(w.TOG_3D.existe(t.id), t.id);
+    assert.ok(w.TOG_PADLET.posts[t.id], t.id);
+  }
+  for (const [id, post] of Object.entries(w.TOG_PADLET.posts)) {
+    assert.equal(post.length, 2, id);
+    assert.match(post[0], /^P[12]$/);
+    assert.match(post[1], /^[a-zA-Z0-9]{16}$/);
+  }
+});
+
+test("T.O.G. • droits inconnus, membre standard, Premium, retrait du droit et changement du post", async () => {
+  for (const [ch, id] of [["epaule-p1", "e1-gh-pv"], ["bassin", "ba-circ-iliaque"]]) {
+    const p = page(ch, id);
+    const sansVideo = () => {
+      assert.doesNotMatch(p.html(), /<iframe|<video|pvid-affiche|media-choix|example\.org|videodelivery/);
+      assert.match(p.html(), /Voir sur Padlet/);
+    };
+    sansVideo();
+    await p.compte(false);
+    sansVideo();
+    assert.equal(p.html().includes('data-anim="' + id + '"'), ch === "epaule-p1");
+    await p.compte(true);
+    assert.match(p.html(), /media-choix|pvid-affiche/);
+    assert.match(p.html(), /example\.org\/prive/);
+    await p.compte(false);
+    sansVideo();
+    p.donnees.techniques[id].padlet = "https://padlet.com/ecole/p1/wish/nouvelle";
+    await p.compte(true);
+    assert.doesNotMatch(p.html(), /media-choix|pvid-affiche/);
+    assert.match(p.html(), /wish\/nouvelle/);
+  }
+});
+
+test("T.O.G. • migration atomique des anciennes vidéos sans modifier les fiches ni écraser les ajouts Premium", () => {
+  const tech = { titre: "Test", padlet: "https://padlet.com/ecole/p1/wish/abc", padletVideo: "a".repeat(32), padletDuree: 73 };
+  const avant = { updateTime: "version1", fields: { techniques: valeur({ test: tech }), videos: valeur({ test: { id: "upload" } }) } };
+  const prive = { updateTime: "version2", fields: { videos: valeur({ complements: { autre: { lien: "https://example.org" } } }) } };
+  const posts = [{ h: "autrePost", sid: "b".repeat(32), duree: 15 }];
+  const [premium, site] = preparer(avant, prive, posts);
+  assert.match(premium.update.name, /premium\/tog$/);
+  assert.match(site.update.name, /site\/techniques$/);
+  assert.equal(premium.currentDocument.updateTime, "version2");
+  assert.equal(site.currentDocument.updateTime, "version1");
+  assert.deepEqual(site.update.fields, { techniques: valeur({ test: { titre: tech.titre, padlet: tech.padlet } }) });
+  assert.deepEqual(premium.update.fields.videos, valeur({
+    complements: { autre: { lien: "https://example.org" }, test: { id: "upload" } },
+    padlet: { abc: { video: tech.padletVideo, duree: 73 }, autrePost: { video: posts[0].sid, duree: 15 } },
+  }));
+  assert.deepEqual(preparer(site.update, premium.update, posts), []);
+});
