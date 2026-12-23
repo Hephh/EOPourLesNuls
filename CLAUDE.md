@@ -18,6 +18,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 | Biophysique (P1 et P2) | `outils/biophysique.html` | `outils/biophysique/CLAUDE.md` |
 | T.O.G. (P1 et P2, M. Alcoulombre) | `outils/tog.html` | `outils/tog/CLAUDE.md` |
 | Ostéopathie crânienne (P2, M. Fabre), crâne 3D | `outils/cranien.html` | `outils/cranien/CLAUDE.md` |
+| Histoire et concept (P2, Ph. Lasserre) | `outils/histoire-concept.html` | `outils/histoire-concept/CLAUDE.md` |
 | Notifications, annonces, Cloud Functions | `compte.js`, `sw.js`, `functions/`, `.github/notifications.js` | `functions/CLAUDE.md` |
 
 ## Avant chaque commit
@@ -33,7 +34,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `#cours` (Mes cours, 13/12/2026 « range mieux » : « Reprendre » le dernier outil ouvert (localStorage `dernier-outil`, maîtrise `maitrise:<id>`),
   une section par année ouverte avec toutes ses matières en lignes (pastille, nombre d'outils, enseignant), années verrouillées, protégées ou vides
   en tuiles compactes ; `cartesAnnees`, `repriseCours`), `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC de P1 et de P2).
+  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC de P1 et de P2, histoire et concept).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ onglet (`majBarreLaterale`, état gardé sur l'appareil) ;
   sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
   de outils.js, `ongletsDe` (demande du 09/12/2026 : « affiche plutôt les onglets que les thèmes » ; plus de liste des catégories ni de carte « Catégories »). Pages d'outils : `data-fil` et `data-retour` suivent la place

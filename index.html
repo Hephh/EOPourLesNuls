@@ -46,8 +46,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=5426a370";
-import * as C from "./compte.js?v=10bbd4e6";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=84ea4bc5";
+import * as C from "./compte.js?v=ef8df5b3";
 
 const R = window.Reglages;
 
@@ -420,6 +420,13 @@ function chargerLexiqueSnc2() {
   if (LEXIQUE_SNC2) return Promise.resolve(LEXIQUE_SNC2);
   const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
   return script("outils/anat-snc-p2/donnees.js?v=951986a0").then(() => script("outils/anat-snc-p2/lexique.js?v=cff0fbfb")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
+}
+/* Lexique d'histoire et concept, pour la recherche rapide (seulement si l'outil est visible) */
+let LEXIQUE_HIST = null;
+function chargerLexiqueHist() {
+  if (LEXIQUE_HIST) return Promise.resolve(LEXIQUE_HIST);
+  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
+  return script("outils/histoire-concept/donnees.js?v=3bca5d2c").then(() => script("outils/histoire-concept/lexique.js?v=73d7fbc7")).then(() => (LEXIQUE_HIST = (window.HISTOIRE && window.HISTOIRE.lexique) || []));
 }
 /* Lexique d'ostéopathie crânienne ([terme, définition]), pour la recherche rapide (seulement si l'outil est visible) */
 let LEXIQUE_CRANIEN = null;
@@ -1431,6 +1438,7 @@ function ouvrirPalette() {
       ...(LEXIQUE_SN || []).filter((t) => !(CAT.masques["physio-sn"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique physiologie du SN · " + String(t.d || "").slice(0, 70), href: "outils/physio-sn.html#lexique/" + t.id, ico: "Aa", outil: "physio-sn" })),
       ...(LEXIQUE_SNC || []).filter((t) => !(CAT.masques["anat-snc"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc" })),
       ...(LEXIQUE_SNC2 || []).filter((t) => !(CAT.masques["anat-snc-p2"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC (P2) · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc-p2.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc-p2" })),
+      ...(LEXIQUE_HIST || []).filter((t) => !(CAT.masques["histoire-concept"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique histoire et concept · " + String(t.d || "").slice(0, 70), href: "outils/histoire-concept.html#lexique/" + t.id, ico: "Aa", outil: "histoire-concept" })),
       ...(LEXIQUE_CRANIEN || []).map(([t, d]) => ({ titre: t, sous: "Lexique ostéopathie crânienne · " + String(d || "").slice(0, 70), href: "outils/cranien.html#theorie/lexique/" + encodeURIComponent(t), ico: "Aa", outil: "cranien" })),
       { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
@@ -1502,7 +1510,7 @@ document.addEventListener("keydown", (ev) => {
     if (p) { ev.preventDefault(); location.hash = "#" + p[1]; }
   } else if (ev.key.toLowerCase() === "g") attenteG = Date.now() + 1500;
 });
-/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC de P1 et de P2, ostéopathie crânienne) sont chargés à la première ouverture, puis la recherche s'ouvre. */
+/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC de P1 et de P2, ostéopathie crânienne, histoire et concept) sont chargés à la première ouverture, puis la recherche s'ouvre. */
 function ouvrirPaletteAvecLexique() {
   const vis = (id) => outilsVisibles().some((o) => o.id === id);
   const attentes = [];
@@ -1513,6 +1521,7 @@ function ouvrirPaletteAvecLexique() {
   if (!LEXIQUE_SNC && vis("anat-snc")) attentes.push(chargerLexiqueSnc());
   if (!LEXIQUE_SNC2 && vis("anat-snc-p2")) attentes.push(chargerLexiqueSnc2());
   if (!LEXIQUE_CRANIEN && vis("cranien")) attentes.push(chargerLexiqueCranien());
+  if (!LEXIQUE_HIST && vis("histoire-concept")) attentes.push(chargerLexiqueHist());
   if (!attentes.length) return ouvrirPalette();
   Promise.all(attentes).then(ouvrirPalette);
 }
@@ -2485,6 +2494,7 @@ function vueAPropos() {
         <p>Illustrations de l'Anatomie du SNC (planches à légender) : <a href="https://smart.servier.com/" target="_blank" rel="noopener">Servier Medical Art</a> (Laboratoires Servier), sous licence <a href="https://creativecommons.org/licenses/by-sa/3.0/deed.fr" target="_blank" rel="noopener">CC BY-SA 3.0</a> ; <a href="https://commons.wikimedia.org/wiki/File:Brain_human_normal_inferior_view_with_labels_en.svg" target="_blank" rel="noopener">Patrick J. Lynch</a>, sous licence <a href="https://creativecommons.org/licenses/by/2.5/deed.fr" target="_blank" rel="noopener">CC BY 2.5</a> ; <a href="https://commons.wikimedia.org/wiki/File:Blausen_0896_Ventricles_Brain.png" target="_blank" rel="noopener">Blausen Medical</a>, sous licence <a href="https://creativecommons.org/licenses/by/3.0/deed.fr" target="_blank" rel="noopener">CC BY 3.0</a> (Wikimedia Commons). Légendes d'origine retirées, traits et numéros ajoutés pour le site. Schémas du cours et des sujets de M. Tibessart reproduits avec l'accord de l'enseignant, lettres remplacées par des cases.</p>
         <p>Schémas de l'Anatomie du SNC de P2 (métamère, faisceaux de la moelle, capsule interne, voies motrices, artères, polygone de Willis, sinus veineux) : schémas du cours de M. Tibessart reproduits avec l'accord de l'enseignant, légendes remplacées par des cases.</p>
         <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site ; planches des fiches dessinées au trait à partir de ce modèle. Illustrations du crâne de <a href="https://smart.servier.com" target="_blank" rel="noopener">Servier Medical Art</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), légendes ajoutées.</p>
+        <p>Histoire et concept : gravures et photographies anciennes, recadrées pour le site. <a href="https://wellcomecollection.org/" target="_blank" rel="noopener">Wellcome Collection</a>, domaine public : crâne de cheval (1877, détouré), saignée d'après J. Gillray (1804), John Wesley, Benjamin Rush par W. S. Leney d'après T. Sully (1814), carte des États libres et esclavagistes (1856), artères et veines (1806, montage de deux figures), écureuils par J. Bower d'après J. Stewart, os temporal (1852), dure-mère par W. H. Lizars (vers 1827) ; Abraham Lincoln d'après M. Brady (1864), sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="https://www.loc.gov/pictures/" target="_blank" rel="noopener">Library of Congress</a>, sans restriction connue : A. T. Still (1914), Andrew Jackson, « American Progress » d'après J. Gast (1873), « Gold Mining in California » de Currier &amp; Ives (vers 1871). <a href="https://archive.org/details/autobiographyand00stiliala" target="_blank" rel="noopener">Internet Archive</a>, domaine public : portraits et dessins de l'autobiographie de Still (1897), brochure de l'American School of Osteopathy (1899-1900), portrait de J. M. Littlejohn (« Chicago: Its History and Its Builders », 1912).</p>
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">
