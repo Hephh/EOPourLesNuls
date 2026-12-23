@@ -154,14 +154,14 @@ export const OUTILS = [
     lienCategorie: "#cat-"
   },
   /* T.O.G. : une ligne par année, comme M.E. ; tout se passe dans outils/tog.html?annee=p1|p2 : parties du corps à cocher,
-     onglets Techniques (fiches et vidéos de l'école), Apprendre (séance guidée) et Tirage (comme à l'examen pratique).
+     onglets Techniques (fiches, animations et vidéos Premium), Apprendre (séance guidée) et Tirage (comme à l'examen pratique).
      Un chapitre ajouté depuis la page (admin) apparaît dans la page de son année, sans ligne de plus sur l'accueil. */
   {
     id: "tog-p1",
     titre: "Révision T.O.G.",
     annee: "P1",
     matiere: "T.O.G.",
-    type: "47 techniques, vidéos de l'école, tirage au sort",
+    type: "47 techniques, animations 3D, tirage au sort",
     description: "Bassin et hanche, genou, cheville et pied, rachis lombaire, épaule : fiches, séance guidée et tirage au sort comme à l'examen pratique, sur les parties du corps choisies.",
     fichier: "outils/tog.html?annee=p1",
     onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]],
@@ -174,7 +174,7 @@ export const OUTILS = [
     titre: "Révision T.O.G.",
     annee: "P2",
     matiere: "T.O.G.",
-    type: "24 techniques, vidéos de l'école, tirage au sort",
+    type: "24 techniques, animations 3D, tirage au sort",
     description: "Épaule, coude, poignet et main, thorax et rachis dorsal : fiches, séance guidée et tirage au sort comme à l'examen pratique, avec la P1 en option.",
     fichier: "outils/tog.html?annee=p2",
     onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]],

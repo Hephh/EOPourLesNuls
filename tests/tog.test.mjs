@@ -55,7 +55,7 @@ test("T.O.G. • droits inconnus, membre standard, Premium, retrait du droit et 
   for (const [ch, id] of [["epaule-p1", "e1-gh-pv"], ["bassin", "ba-circ-iliaque"]]) {
     const p = page(ch, id);
     const sansVideo = () => {
-      assert.doesNotMatch(p.html(), /<iframe|<video|pvid-affiche|media-choix|example\.org|videodelivery/);
+      assert.doesNotMatch(p.html(), /<iframe|<video|vidéo|example\.org|videodelivery|mediagci/i);
       assert.match(p.html(), /Voir sur Padlet/);
     };
     sansVideo();
@@ -63,14 +63,32 @@ test("T.O.G. • droits inconnus, membre standard, Premium, retrait du droit et 
     sansVideo();
     assert.equal(p.html().includes('data-anim="' + id + '"'), ch === "epaule-p1");
     await p.compte(true);
-    assert.match(p.html(), /media-choix|pvid-affiche/);
+    assert.match(p.html(), /<iframe src="https:\/\/mediagci\.padlet\.com\/1\/widget\?url=/);
+    assert.doesNotMatch(p.html(), /media-padlet|autoplay=true/);
     assert.match(p.html(), /example\.org\/prive/);
     await p.compte(false);
     sansVideo();
     p.donnees.techniques[id].padlet = "https://padlet.com/ecole/p1/wish/nouvelle";
     await p.compte(true);
-    assert.doesNotMatch(p.html(), /media-choix|pvid-affiche/);
+    assert.doesNotMatch(p.html(), /<iframe|mediagci/);
     assert.match(p.html(), /wish\/nouvelle/);
+  }
+});
+
+test("T.O.G. • les huit fiches d’épaule réunissent lecteur et animation pour les Premium", async () => {
+  const { w } = page("epaule", "ep-gh-levier");
+  for (const { id, ch } of w.TOG_BASE.techniques.filter(t => t.ch === "epaule" || t.ch === "epaule-p1")) {
+    const p = page(ch, id);
+    await p.compte(false);
+    assert.match(p.html(), /class="btn btn-primary media-padlet"/, id);
+    assert.ok(p.html().includes("/wish/" + p.post), id);
+    assert.ok(p.html().includes('data-anim="' + id + '"'), id);
+    assert.doesNotMatch(p.html(), /<iframe|vidéo|mediagci|videodelivery/i, id);
+    await p.compte(true);
+    assert.match(p.html(), /class="media-duo">.*<iframe .*<\/iframe>.*data-anim=/s, id);
+    assert.equal((p.html().match(/<iframe/g) || []).length, 1, id);
+    assert.ok(p.html().includes('data-anim="' + id + '"'), id);
+    assert.doesNotMatch(p.html(), /data-act="support"|href="https:\/\/padlet\.com|autoplay=true/, id);
   }
 });
 

@@ -4,7 +4,7 @@
    Onglets : #techniques (fiches, vidéos, antisèche), #apprendre (séance guidée), #tirage (comme à l'examen).
    Contenu : tog/techniques.js et techniques-p1.js (window.TOG_BASE), corrigé ou complété par l'admin depuis cette page
    (site/techniques, via window.Compte). Vidéos : celle de l'école (tog/videos-padlet.js, window.TOG_PADLET : lecteur de
-   Padlet intégré pour les Premium, lien externe pour tous) et animation 3D ou 2D (tog/anim3d.js,
+   Padlet intégré pour les Premium, bouton externe pour les autres membres) et animation 3D ou 2D (tog/anim3d.js,
    tog/anim.js) ; en plus, vidéos envoyées par l'admin (compressées ici, stockées par compte.js) ou liens (YouTube, Drive).
    Méthodes : rappel actif (le nom s'affiche, on récite, puis grille de 4 éléments), répétition espacée par technique
    (1, 2, 4, 8, 16, 32 jours), exercices ciblés sur ce qui manque, répétition mentale guidée, pratique du geste,
@@ -84,7 +84,6 @@ const PAD = Object.assign({ lecteur: '', compte: '', tableaux: {}, posts: {} }, 
 const SID = /^[0-9a-f]{32}$/;
 const postPadlet = (annee, h) => (PAD.tableaux[annee] && lienOk(PAD.tableaux[annee].url) ? PAD.tableaux[annee].url + '/wish/' + h : '');
 const lecteurPadlet = (sid, auto) => PAD.lecteur + encodeURIComponent('https://api.cloudflare.com/client/v4/accounts/' + PAD.compte + '/stream/' + sid) + (auto ? '&autoplay=true' : '');
-const miniature = (sid) => 'https://videodelivery.net/' + sid + '/thumbnails/thumbnail.jpg?time=6s&height=360';
 const premium = () => ADMIN || C()?.estPremium?.() === true;
 const idPost = (lien) => /^https:\/\/padlet\.com\/[^/?#]+\/[^/?#]+\/wish\/([a-zA-Z0-9]+)(?:[/?#]|$)/.exec(lien || '')?.[1];
 const aVideo = (t) => !!(premium() && t && lienOk(PAD.lecteur) && /^[0-9a-f]{32}$/.test(PAD.compte) && SID.test(t.padletVideo || ''));
@@ -289,6 +288,8 @@ function route() {
   if (!v && h.startsWith('t-') && TECHS[h.slice(2)]) { v = 'techniques'; cible = h.slice(2); }
   if (!v) v = 'techniques'; // ligne « Révision T.O.G. » de l'accueil : on arrive sur les fiches, Apprendre et Tirage sont à un onglet
   const change = v !== VUE;
+  // Le lecteur d'une fiche ne doit pas continuer à jouer derrière un autre onglet.
+  if (change && VUE) $('v-' + VUE).replaceChildren();
   VUE = v;
   for (const x of VUES) $('v-' + x).hidden = x !== v;
   document.querySelectorAll('.mtabs a').forEach((a) => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -349,37 +350,21 @@ function monterUne(el, id, mode) {
   } });
   else if (m === '2d') window.TOG_ANIM.monter(el, id, { reduit, basculer: trois ? () => { S.anim = '3d'; save(); monterUne(el, id, '3d'); } : null });
 }
-/* vidéo de l'école : une affiche (miniature) ; le lecteur de Padlet ne se charge qu'au clic, et démarre aussitôt.
-   auto : lecteur tout de suite (après « Dévoiler » au tirage, le clic vient d'avoir lieu). */
-const cadrePadlet = (t) => !aVideo(t) ? '' : '<div class="video-cadre"><iframe src="' + esc(lecteurPadlet(t.padletVideo, true)) + '" title="Démonstration : ' + esc(t.titre) + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>';
+/* Le lecteur est intégré à la fiche dès son ouverture. Seul « Dévoiler » au tirage demande la lecture automatique. */
 function videoEcole(t, auto) {
   if (!aVideo(t)) return '';
-  if (auto && C()?.horsConnexion?.()) auto = false; // sans réseau : l'affiche, avec sa phrase
-  return '<figure class="pvid">' + (auto ? cadrePadlet(t)
-    : '<button type="button" class="pvid-affiche" data-act="pvid" data-id="' + esc(t.id) + '" aria-label="Lire la vidéo de démonstration' + (t.padletDuree ? ' (' + dureeTxt(t.padletDuree) + ')' : '') + '">'
-      + '<img src="' + esc(miniature(t.padletVideo)) + '" alt="" decoding="async">'
-      + '<span class="pvid-lire" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z"/></svg></span>'
-      + (t.padletDuree ? '<span class="pvid-duree">' + esc(dureeTxt(t.padletDuree)) + '</span>' : '') + '</button>')
-    + '<figcaption>Démonstration de l\'école' + (lienOk(t.padlet) ? ' · <a href="' + esc(t.padlet) + '" target="_blank" rel="noopener">voir sur Padlet</a>' : '') + '</figcaption></figure>';
+  const duree = dureeTxt(t.padletDuree);
+  return '<figure class="pvid"><figcaption><b>Vidéo de l’école</b>' + (duree ? '<span>' + esc(duree) + '</span>' : '') + '</figcaption>'
+    + '<div class="video-cadre"><iframe src="' + esc(lecteurPadlet(t.padletVideo, auto)) + '" title="Démonstration de l’école"'
+    + ' loading="' + (auto ? 'eager' : 'lazy') + '" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div></figure>';
 }
-/* Une seule vue active. Changer de support retire le lecteur ou libère la scène 3D. */
 function mediaHtml(t, auto = false) {
-  const anim = aAnim(t.id), video = aVideo(t);
-  const lien = lienOk(t.padlet) && idPost(t.padlet) ? '<a class="media-padlet" href="' + esc(t.padlet) + '" target="_blank" rel="noopener">' + ICO.ext + 'Voir sur Padlet</a>' : '';
-  const animation = anim ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '';
-  if (!video) return animation + lien;
-  if (!anim || !window.TOG_3D?.existe(t.id)) return videoEcole(t, auto);
-  const bouton = (mode, nom) => '<button type="button" data-act="support" data-id="' + esc(t.id) + '" data-mode="' + mode + '" aria-pressed="' + ((mode === 'video') === auto) + '">' + nom + '</button>';
-  return '<div class="media-choix seg" role="group" aria-label="Support de démonstration">'
-    + bouton('animation', 'Animation') + bouton('video', 'Vidéo de l’école') + '</div>'
-    + '<div class="media-contenu">' + (auto ? videoEcole(t, true) : animation) + '</div>';
-}
-function changerSupport(t, bouton) {
-  if (!aVideo(t) || bouton.getAttribute('aria-pressed') === 'true') return;
-  const zone = bouton.parentElement.nextElementSibling;
-  bouton.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === bouton)));
-  if (bouton.dataset.mode === 'video') zone.innerHTML = videoEcole(t, true);
-  else { zone.innerHTML = '<div class="anim" data-anim="' + esc(t.id) + '"></div>'; monterAnimations(zone); }
+  const animation = aAnim(t.id) ? '<div class="anim" data-anim="' + esc(t.id) + '"></div>' : '';
+  const video = videoEcole(t, auto);
+  if (video) return animation ? '<div class="media-duo">' + video + animation + '</div>' : video;
+  const lien = lienOk(t.padlet) && idPost(t.padlet)
+    ? '<a class="btn btn-primary media-padlet" href="' + esc(t.padlet) + '" target="_blank" rel="noopener">Voir sur Padlet' + ICO.ext + '</a>' : '';
+  return lien + animation;
 }
 function ficheHtml(t, avecMedia) {
   return (avecMedia ? mediaHtml(t) : '')
@@ -519,7 +504,11 @@ function rendreTechniques(cible) {
     }
   }
   const anneesVues = [...new Set(chVisibles().filter((c) => selection().includes(c.id)).map(anneeCh))];
-  [['P1', BASE.padletP1], ['P2', PADLET]].forEach(([a, l]) => { if (lienOk(l) && anneesVues.includes(a)) h += '<p class="padlet-l"><a href="' + esc(l) + '" target="_blank" rel="noopener">' + ICO.ext + 'Vidéos de démonstration de l\'école, ' + a + ' (Padlet de la promo, section TOG)</a></p>'; });
+  if (!premium()) {
+    for (const [a, lien] of [['P1', BASE.padletP1], ['P2', PADLET]]) {
+      if (anneesVues.includes(a) && lienOk(lien)) h += '<p class="padlet-l"><a class="btn" href="' + esc(lien) + '" target="_blank" rel="noopener">Ouvrir le Padlet T.O.G. de ' + a + ICO.ext + '</a></p>';
+    }
+  }
   if (ADMIN && !f) h += adminChapitres();
   $('v-techniques').innerHTML = h;
   monterAnimations($('v-techniques'));
@@ -632,7 +621,7 @@ function apAccueil() {
     + '<li><b>Répétition espacée</b> : une technique sue revient dans 1, 2, 4, 8, 16 puis 32 jours ; une technique manquée revient le lendemain.</li>'
     + '<li><b>Répétition mentale</b> : représentation du geste étape par étape, en complément de la pratique.</li>'
     + '<li><b>Pratique</b> : geste refait sur un partenaire ou à vide, chaque temps nommé.</li>'
-    + '<li><b>Animations et vidéos</b> : ce qui bouge, ce qui reste fixe, rôle de chaque prise.</li>'
+    + '<li><b>Observer le geste</b> pour repérer ce qui bouge, ce qui reste fixe et le rôle de chaque prise.</li>'
     + '<li><b>Noms et gestes</b> : association dans les deux sens, avec les techniques les plus proches comme pièges ; chaque correction rappelle ce que le nom désigne.</li>'
     + '<li><b>Mélange des chapitres</b> : alternance des techniques, tirées au hasard comme à l\'examen.</li>'
     + '<li><b>La veille</b> : autoévaluation, travail de ce qui manque, sommeil préservé.</li>'
@@ -1126,15 +1115,15 @@ function tirageEnCours() {
     + '<div class="tir-spoiler">' + spoilerHtml(t) + '</div><div class="tir-corps">' + corpsTirage(t) + '</div></div>';
 }
 /* Le média reste dans le volet supérieur, même quand on ouvre la fiche. */
-function spoilerHtml(t) {
+function spoilerHtml(t, auto = false) {
   const v = premium() && DIST.videos[t.id], video = aVideo(t) || (v && (v.id || lienOk(v.lien)));
   const anim = aAnim(t.id);
   if (!video && !anim && !idPost(t.padlet)) return '';
   if (!TIR.devoile) {
     return '<button type="button" class="spoiler" data-tir="devoiler"><span class="spoiler-fond" aria-hidden="true"></span><span class="spoiler-txt">' + ICO.oeil
-      + '<b>' + (video ? 'Vidéo masquée' : anim ? 'Animation masquée' : 'Lien Padlet masqué') + '</b><small>Appuyer pour dévoiler</small></span></button>';
+      + '<b>' + (video && anim ? 'Vidéo et animation masquées' : video ? 'Vidéo masquée' : anim ? 'Animation masquée' : 'Lien Padlet masqué') + '</b><small>Appuyer pour dévoiler</small></span></button>';
   }
-  return '<div class="spoiler-ouvert">' + mediaHtml(t, true) + zoneVideo(t, false) + '</div>';
+  return '<div class="spoiler-ouvert">' + mediaHtml(t, auto) + zoneVideo(t, false) + '</div>';
 }
 function corpsTirage(t) {
   if (!TIR.vu) {
@@ -1164,7 +1153,7 @@ function actionTir(a, b) {
   switch (a) {
     case 'voir':
       TIR.vu = true;
-      if (!TIR.devoile && !aVideo(t) && aAnim(id)) {
+      if (!TIR.devoile && (aVideo(t) || aAnim(id) || idPost(t.padlet))) {
         TIR.devoile = true;
         majPartieTirage('tir-spoiler', spoilerHtml(t));
       }
@@ -1172,7 +1161,7 @@ function actionTir(a, b) {
       return;
     case 'devoiler': {
       TIR.devoile = true;
-      majPartieTirage('tir-spoiler', spoilerHtml(t));
+      majPartieTirage('tir-spoiler', spoilerHtml(t, true));
       const bt = document.querySelector('#v-tirage .tir-spoiler [data-act="video"]');
       if (bt && !aVideo(t)) jouerVideo(id, bt);
       return;
@@ -1544,8 +1533,6 @@ function action(a, b) {
   switch (a) {
     case 'entrainer': construireSeance('une', id); return;
     case 'video': jouerVideo(id, b); return;
-    case 'support': changerSupport(TECHS[id], b); return;
-    case 'pvid': if (TECHS[id] && aVideo(TECHS[id])) b.outerHTML = cadrePadlet(TECHS[id]); return;
     case 'ch-padlet': if (ADMIN) videosPadlet(); return;
     case 'envoyer': modalVideo(id); return;
     case 'lier': modalLien(id); return;

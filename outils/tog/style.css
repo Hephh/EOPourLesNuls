@@ -85,7 +85,7 @@ main:focus{outline:none}
 .seg button[aria-pressed=true]{background:var(--surface);box-shadow:0 0 0 1.5px var(--accent)}
 .vue-fiche{margin-top:14px}
 .padlet-l{margin:18px 2px}
-.padlet-l a{display:inline-flex;align-items:center;gap:8px;color:var(--accent-ink);font-weight:650}
+.padlet-l a{color:var(--accent-ink);min-height:46px}
 
 /* ---------- statistiques, séances ---------- */
 .ap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0 4px}
@@ -259,22 +259,18 @@ main:focus{outline:none}
 .ed-form .champ-lab small{color:var(--muted);font-weight:500}
 .modal .modal-corps{max-height:min(88vh,900px);overflow:auto}
 
-/* ---------- vidéo de l'école : affiche, puis lecteur de Padlet au clic ---------- */
-.pvid{margin:12px 0 6px}
-.pvid-affiche{position:relative;display:block;width:100%;aspect-ratio:16/9;padding:0;border:0;border-radius:14px;overflow:hidden;background:#101114;cursor:pointer}
-.pvid-affiche img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s ease}
-.pvid-affiche:hover img{transform:scale(1.015)}
-.pvid-affiche::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.42))}
-.pvid-affiche:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-.pvid-lire{position:absolute;left:50%;top:50%;z-index:1;display:grid;place-items:center;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;background:var(--accent);color:var(--accent-text);box-shadow:0 6px 22px rgba(0,0,0,.35);transition:transform .2s ease}
-.pvid-affiche:hover .pvid-lire{transform:scale(1.06)}
-.pvid-lire svg{width:28px;height:28px;margin-left:3px;fill:currentColor}
-.pvid-duree{position:absolute;right:10px;bottom:10px;z-index:1;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.72);color:#fff;font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
-.pvid figcaption{margin-top:6px;font-size:.8125rem;color:var(--muted)}
-.pvid figcaption a{color:inherit}
-.spoiler-ouvert .pvid{margin:0}
+/* ---------- lecteur et animation sur la même fiche ---------- */
+.pvid{margin:12px 0 6px;padding:10px;border:1px solid var(--line-2);background:var(--bg);border-radius:16px}
+.pvid figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 3px 9px;font-size:.75rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.pvid figcaption b{color:var(--accent-ink);letter-spacing:.06em;text-transform:uppercase}
+.media-duo{display:grid;gap:12px;align-items:start;margin:12px 0 6px}
+.media-duo .pvid,.media-duo .anim,.spoiler-ouvert>.pvid{margin:0}
 .spoiler-ouvert .pvid+.tech-videos{margin-top:12px}
-@media (prefers-reduced-motion:reduce){.pvid-affiche img,.pvid-lire{transition:none}}
+@container tog (min-width:800px){
+  .media-duo{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+  .media-duo .anim-btns{width:100%}
+  .media-duo .anim-btns button{flex:1 1 auto;padding-inline:8px}
+}
 /* admin : vidéos du Padlet */
 .adm-pad-h{margin-top:22px}
 .pad-h{margin:18px 0 8px;font-size:1rem}
@@ -344,7 +340,7 @@ main:focus{outline:none}
 .ng-repere{padding-top:6px;border-top:1px dashed var(--line);font-size:.9rem}
 .top .crumb{padding-block:14px;margin-block:-14px}.top .crumb a{display:inline-block;padding-block:14px;margin-block:-14px} /* zone tactile de 44 px sans changer la hauteur de l'en-tête */
 
-/* Décomposition du geste et choix du support. */
+/* Décomposition du geste et accès au Padlet. */
 .anim-titre:has(b){display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:0 3px 9px}
 .anim-titre b{color:var(--accent-ink)}
 .anim-titre span{text-transform:none;letter-spacing:normal;font-weight:500}
@@ -353,11 +349,11 @@ main:focus{outline:none}
 .v3d-temps input{flex:1;margin:0;height:44px;cursor:pointer;accent-color:var(--accent)}
 .v3d-temps+.anim-bas{margin:0 2px 3px}
 .anim-btns{flex-wrap:wrap}
-.anim-btns button,.media-choix button{min-height:44px}
-.media-choix{margin-top:12px}
-.media-padlet{display:flex;align-items:center;gap:8px;min-height:44px;width:fit-content;font-weight:650;font-size:.9rem;color:var(--accent-ink)}
-.media-padlet svg{width:18px;height:18px;flex:none}
+.anim-btns button{min-height:44px}
+.media-padlet{margin:12px 0 2px;min-height:48px;font-weight:700;gap:12px}
+.media-padlet svg{width:20px;height:20px}
 @container tog (max-width:620px){
+  .media-padlet,.padlet-l a{width:100%}
   .anim-btns{width:100%}
   .anim-btns button{flex:auto;padding-inline:8px}
   .v3d-cadre{aspect-ratio:1.28}

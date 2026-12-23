@@ -40,8 +40,9 @@
     de l'accueil est ajoutée au catalogue publié, type « tog ») ; vidéo par technique : envoi d'un fichier (compressé dans le
     navigateur en 480p par MediaRecorder, puis découpé en morceaux d'1 Mo dans Firestore : `videos/{id}` + `morceaux/{000…}` ;
     les fichiers sont mis en cache par compte Premium dans `eo-videos-<uid>`) ou lien vidéo.
-  - Sur tout le module, la lecture intégrée est réservée aux Premium et à l'admin. Sur l'épaule, ils peuvent passer de
-    l'animation à la vidéo de l'école. Les autres membres disposent de l'animation quand elle existe et du lien « Voir sur Padlet ».
+  - Sur tout le module, la lecture intégrée est réservée aux Premium et à l'admin. Quand les deux supports existent, le lecteur et
+    l'animation s'affichent ensemble, côte à côte sur grand écran et l'un sous l'autre sur mobile. Les autres membres
+    disposent du bouton « Voir sur Padlet » au-dessus de l'animation quand elle existe.
     Les tableaux de l'école restent publics. Le site ne recopie aucun fichier vidéo du Padlet.
   - `videos-padlet.js` associe chaque technique à [année, publication] dans `window.TOG_PADLET.posts`.
     `site/techniques` conserve les fiches et le lien du post. Seul ce document est recopié dans le stockage local partagé.

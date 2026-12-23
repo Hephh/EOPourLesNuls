@@ -46,8 +46,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=b189fd64";
-import * as C from "./compte.js?v=691fafe3";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=866e1b6b";
+import * as C from "./compte.js?v=142b8cd2";
 
 const R = window.Reglages;
 
@@ -214,7 +214,7 @@ function appliquerCatalogue(c) {
     if (p.type === "tog") {
       const ch = /^[a-z0-9-]{1,40}$/.test(String(p.ch || "")) ? p.ch : "", an = /^p[1-9]$/.test(String(p.annee || "")) ? p.annee : "";
       if (!ch && !an) continue;
-      OUTILS.push({ id, perso: true, typePerso: "tog", onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]], titre: String(p.titre || (ch ? "Chapitre" : "Révision T.O.G.")), emoji: String(p.emoji || "🤲"), type: "Techniques, vidéos de l'école, tirage au sort",
+      OUTILS.push({ id, perso: true, typePerso: "tog", onglets: [["techniques", "Techniques"], ["apprendre", "Apprendre"], ["tirage", "Tirage"]], titre: String(p.titre || (ch ? "Chapitre" : "Révision T.O.G.")), emoji: String(p.emoji || "🤲"), type: "Techniques et tirage au sort",
         description: String(p.description || ""), fichier: "outils/tog.html?" + (ch ? "ch=" + ch : "annee=" + an), chapitresTog: ch ? "" : an.toUpperCase(), matiere: matiereDe(p.matiere)?.nom || "", annee: p.annee });
       continue;
     }
@@ -2388,7 +2388,7 @@ function vueReglages() {
     <h2>Hors connexion</h2>
     <div class="groupe" id="hors-ligne">
       <button class="ligne" type="button" role="switch" id="hl-inter" aria-checked="false">
-        <span class="ligne-ico" aria-hidden="true">${ICONES.telecharger}</span>${texte("Garder le site sur cet appareil", "Cours, fiches, QCM, schémas, crâne 3D et calendrier sans connexion (environ 9 Mo). Les vidéos de l'école demandent une connexion.")}<span class="interrupteur"></span></button>
+        <span class="ligne-ico" aria-hidden="true">${ICONES.telecharger}</span>${texte("Garder le site sur cet appareil", "Cours, fiches, QCM, schémas, crâne 3D et calendrier sans connexion (environ 9 Mo)." + (C.estPremium() ? " Les vidéos de l'école demandent une connexion." : ""))}<span class="interrupteur"></span></button>
       <div class="hl-etat" id="hl-etat" role="status" hidden></div>
     </div>
 
