@@ -79,7 +79,7 @@
 <main id="rv-page"><p class="rv-etat-page">Chargement…</p></main>
 
 <script type="module">
-import * as C from "../compte.js?v=5256839f";
+import * as C from "../compte.js?v=f3e961c0";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -99,7 +99,7 @@ function charger(src) {
 /* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
 const VISCERE = { duodenum: ["duodenum/donnees.js?v=09f354dd", "DUODENUM"], estomac: ["estomac/donnees.js?v=40da8740", "ESTOMAC"] };
 /* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions, variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=582002c6", "hematologie/cas.js?v=84bb837b", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=0ab79f96", "physio-sn/annales.js?v=047cdb1f", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=07b18acf", "anat-snc/annales.js?v=1edbf326", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=951986a0", "anat-snc-p2/annales.js?v=6bb7cfa5", "ANATSNC2"], "physio-endoc": ["physio-endoc/donnees.js?v=31418cf5", "physio-endoc/annales.js?v=6a68f60d", "PHYSIOENDOC"], biophysique: ["biophysique/donnees.js?v=617722c6", "biophysique/donnees.js?v=617722c6", "BIOPHY"], cranien: ["cranien/donnees.js?v=c0f07c67", "cranien/donnees.js?v=c0f07c67", "CRANIEN"] };
+const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=582002c6", "hematologie/cas.js?v=84bb837b", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=0ab79f96", "physio-sn/annales.js?v=047cdb1f", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=07b18acf", "anat-snc/annales.js?v=1edbf326", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=951986a0", "anat-snc-p2/annales.js?v=6bb7cfa5", "ANATSNC2"], "physio-endoc": ["physio-endoc/donnees.js?v=31418cf5", "physio-endoc/annales.js?v=6a68f60d", "PHYSIOENDOC"], "histoire-concept": ["histoire-concept/donnees.js?v=3bca5d2c", "histoire-concept/annales.js?v=02735e44", "HISTOIRE"], biophysique: ["biophysique/donnees.js?v=617722c6", "biophysique/donnees.js?v=617722c6", "BIOPHY"], cranien: ["cranien/donnees.js?v=c0f07c67", "cranien/donnees.js?v=c0f07c67", "CRANIEN"] };
 /* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
 async function questions(entrees) {
   const res = new Map();

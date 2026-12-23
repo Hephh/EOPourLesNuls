@@ -21,6 +21,7 @@ const MODULES = [
   de("anat-snc", "ANATSNC", "donnees", "annales", "lexique", "schemas", "fiches"),
   de("anat-snc-p2", "ANATSNC2", "donnees", "annales", "lexique", "schemas", "fiches"),
   de("physio-endoc", "PHYSIOENDOC", "donnees", "annales", "lexique", "schemas", "fiches"),
+  de("histoire-concept", "HISTOIRE", "donnees", "annales", "lexique", "fiches", "frise"),
   de("biophysique", "BIOPHY", "donnees", "lexique"),
   de("cranien", "CRANIEN", "donnees"),
   de("duodenum", "DUODENUM", "donnees"),
@@ -57,6 +58,33 @@ for (const [nom, lire] of MODULES) test("contenu : " + nom, () => {
     assert.ok(["memo", "piege", "verif", "corr", "hors"].includes(type) && texte(t), b.id + " : note " + type);
     for (const m of t.matchAll(/href="([^"]*)"/g)) assert.match(m[1], /^(https:\/\/|#)/, b.id);
   }
+});
+
+test("contenu : histoire et concept (annales, frise, images)", () => {
+  const H = charger(...["donnees", "annales", "lexique", "fiches", "frise"].map((f) => "histoire-concept/" + f + ".js")).HISTOIRE;
+  const plat = (s) => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-’']/g, " ");
+  assert.equal(H.cas.filter((c) => c.f === 2).length, 12, "questions tombées deux fois");
+  assert.equal(H.cas.filter((c) => c.f === 1).length, 11, "questions tombées une fois");
+  for (const c of H.cas) {
+    assert.match(c.id, /^[a-z]+\d+$/, c.id + " : identifiant");
+    if (c.img) assert.ok(H.images[c.img], c.id + " : image " + c.img);
+    for (const q of c.qs) {
+      assert.ok(q.rc && q.d && q.k.length, c.id + " : réponse courte, recto ou mots-clés absents");
+      assert.ok(!/[{}]/.test(q.r) && (q.tr.match(/\{[^{}]+\}/g) || []).length > 1, c.id + " : mots à cacher");
+      for (const k of q.k) assert.ok(k.split("|").some((v) => plat(q.r).includes(plat(v))), c.id + " : mot-clé absent de la réponse, " + k);
+      for (const [type, t] of q.n || []) { assert.ok(["verif", "corr", "hors"].includes(type), c.id); for (const m of t.matchAll(/href="([^"]*)"/g)) assert.match(m[1], /^https:\/\//, c.id); }
+    }
+  }
+  const blocs = Object.values(H.fiches).flatMap((f) => f.blocs), cas = new Set(H.cas.map((c) => c.id));
+  for (const b of blocs) { for (const a of b.an || []) assert.ok(cas.has(a), b.id + " : annale " + a); for (const s of b.s || []) assert.ok(H.images[s], b.id + " : image " + s); }
+  for (const c of cas) assert.ok(blocs.some((b) => (b.an || []).includes(c)), c + " : aucune fiche liée");
+  for (const ch of Object.keys(H.chapitres)) assert.ok(H.essentiel[ch] && H.fiches[ch], ch + " : essentiel ou fiches absents");
+  assert.deepEqual(doublons([...H.frise, ...H.personnes, ...H.citations].map((x) => x.id)), []);
+  assert.deepEqual(H.frise.map((e) => e.a), H.frise.map((e) => e.a).sort((x, y) => x - y), "frise dans l'ordre des dates");
+  for (const e of H.frise) assert.ok(H.chapitres[e.ch] && (!e.an || cas.has(e.an)) && (!e.img || H.images[e.img]), e.id);
+  for (const p of H.personnes) assert.ok(H.groupes[p.g] && (!p.p || fs.existsSync(OUTILS + "histoire-concept/img/p-" + p.p + ".webp")), p.id);
+  for (const c of H.citations) assert.ok(c.qui === "cours" || H.personnes.some((p) => p.id === c.qui), c.id);
+  for (const [k, i] of Object.entries(H.images)) assert.ok(i.alt && i.l && fs.existsSync(OUTILS + "histoire-concept/img/" + i.f), "image " + k);
 });
 
 test("contenu : tog (techniques des deux années)", () => {

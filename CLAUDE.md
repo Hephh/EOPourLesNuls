@@ -19,6 +19,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 | Biophysique (P1 et P2) | `outils/biophysique.html` | `outils/biophysique/CLAUDE.md` |
 | T.O.G. (P1 et P2, M. Alcoulombre) | `outils/tog.html` | `outils/tog/CLAUDE.md` |
 | Ostéopathie crânienne (P2, M. Fabre), crâne 3D | `outils/cranien.html` | `outils/cranien/CLAUDE.md` |
+| Histoire et concept (P2, Ph. Lasserre) | `outils/histoire-concept.html` | `outils/histoire-concept/CLAUDE.md` |
 | Notifications, annonces, Cloud Functions | `compte.js`, `sw.js`, `functions/`, `.github/notifications.js` | `functions/CLAUDE.md` |
 
 ## Avant chaque commit

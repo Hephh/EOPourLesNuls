@@ -194,6 +194,20 @@ export const OUTILS = [
     emoji: "💆",
     agenda: { matiere: "cervico-?cephal|cranien" }
   },
+  {
+    id: "histoire-concept",
+    titre: "Histoire et concept",
+    annee: "P2",
+    matiere: "Histoire et concept",
+    type: "Annales par cœur, sujet blanc, 136 questions",
+    description: "Les 23 questions d'annales, dont 12 tombées deux fois, et leurs réponses à savoir par cœur en trois étapes ; sujet blanc rédigé, essentiel de chaque chapitre, fiches courtes, frise des dates, personnes et citations, cartes, QCM et lexique.",
+    fichier: "outils/histoire-concept.html",
+    onglets: [["resume", "Résumé"], ["annales", "Annales"], ["fiches", "Fiches"], ["frise", "Frise"], ["cartes", "Cartes"], ["qcm", "QCM"], ["lexique", "Lexique"]],
+    emoji: "📜",
+    agenda: { matiere: "histoire|concepts? (de l.)?osteo" },
+    categories: [["still", "Andrew Taylor Still"], ["siecle", "Le siècle stillien"], ["principes", "Le concept et les cinq principes"], ["sutherland", "Sutherland et ses élèves"], ["littlejohn", "Littlejohn et Wernham"], ["europe", "L'ostéopathie en Europe et en France"], ["loi", "La loi et la profession"], ["fluides", "Fluides du corps et mécanisme respiratoire primaire"], ["crac", "Le crac articulaire"]],
+    lienCategorie: "#fiches/"
+  },
 ];
 
 /* Chapitres de T.O.G. (tog/techniques.js et techniques-p1.js) : [id, nom, année], pour les liens directs de l'accueil. */
@@ -225,6 +239,7 @@ export const MATIERES = {
   "M.E.": "🦴",
   "T.O.G.": "🤲",
   "Crânien": "💆",
+  "Histoire et concept": "📜",
 };
 
 /* Nom complet et enseignant d'une matière (facultatif), affichés en tête de la matière. */
@@ -233,4 +248,5 @@ export const INFOS_MATIERES = {
   "M.E.": { nom: "Modèles explicatifs", prof: "M. Boucherat" },
   "T.O.G.": { nom: "Palpation, mobilisation et TOG", prof: "M. Alcoulombre" },
   "Crânien": { nom: "Ostéopathie crânienne", prof: "M. Fabre" },
+  "Histoire et concept": { nom: "Histoire et concept de l'ostéopathie", prof: "Ph. Lasserre" },
 };
