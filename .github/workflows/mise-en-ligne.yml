@@ -63,6 +63,7 @@ jobs:
           export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
           MSG="$(git log -1 --format='%h · %s' | cut -c1-200)"
           node .github/journal.js
+          node .github/videos-tog.js # Séparer les lecteurs Premium des fiches avant le changement de règles
           npx --yes firebase-tools deploy --only hosting,firestore:rules --project eopourlesnuls --non-interactive -m "$MSG"
           rm -f "$RUNNER_TEMP/cle.json"
 

@@ -4,8 +4,8 @@
   `techniques.js` (P2 : épaule 2e partie, coude, poignet et main, thorax) et `techniques-p1.js` (P1 : bassin, genou, cheville et
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
   techniques { id, ch, titre, art, groupe, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action,
-  pieges[], variante, repere, resume, vf, pq }), `videos-padlet.js` (vidéo de l'école de chaque technique, voir plus bas), `app.js`
-  (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js de `outils/3d/three.min.js` ; repli sur le 2D sans WebGL) : seulement pour les techniques qui n'ont pas encore de vidéo, `style.css`. `anim3d.js` (02/12/2026, « réalistes et
+  pieges[], variante, repere, resume, vf, pq }), `videos-padlet.js` (liens des publications de l'école), `app.js`
+  (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js de `outils/3d/three.min.js` avec repli 2D ou lien Padlet sans WebGL), `style.css`. `anim3d.js` (02/12/2026, « réalistes et
   fidèles ») : personnages aux proportions d'adulte (tronc au tour, mains articulées doigt par doigt, short ou polo et pantalon),
   table à têtière, lumière d'ambiance ; le praticien place ses mains par prises (gâchette, pince pouce-index, berceau, main à cheval,
   talon, thénar, hypothénar : `resoudre`), ses bras suivent par cinématique inverse ; os du poignet sous une peau translucide
@@ -17,7 +17,9 @@
   du praticien reste dans les amplitudes humaines (prono-supination ±85°, poignet −60/+65°, inclinaison radiale ≤ 25° et ulnaire ≤ 38°,
   rotation de l'humérus −95/+65°, aucun bras dans son propre tronc, main jamais décrochée) ; bras du patient vérifiés aussi. Toute
   nouvelle scène ou retouche de `place`, `coude`, `paume`, `doigts` doit être remesurée selon ces limites.
-  Scènes : les 12 techniques sans vidéo (fin du poignet et main, thorax) ; les autres ont la vidéo de l'école. Les id ne changent jamais (progression, vidéos).
+  Les 12 scènes du poignet, de la main et du thorax sont complétées par les 8 techniques de l'épaule (5 P1, 3 P2).
+  L'épaule a ses propres étapes, un gros plan sur les prises et un curseur qui suspend la lecture pour examiner une position.
+  La variante en fente est utilisée en décubitus dorsal pour la gléno-humérale de P1. Les id ne changent jamais (progression, vidéos).
   - Accueil : une seule ligne « Révision T.O.G. » par année, comme M.E. (outils.js : `tog-p1` et `tog`, réorganisation du 02/12/2026 :
     « rearrange l'organisation de tog pour que ça soit mieux » ; avant, 13 lignes : une par chapitre + tirage + apprendre).
     Elle ouvre `?annee=p1|p2` sur l'onglet Techniques ; on y coche années et parties du corps (choix gardé par entrée).
@@ -25,33 +27,30 @@
     année sans ligne (P3…), `ajouterAuCatalogue` ajoute au catalogue publié la ligne perso `tog-<année>` (type « tog », `annee`).
   - Dans chaque partie du corps, les techniques sont rangées par `groupe` (articulation, ou position pour le rachis), avec un
     intertitre dès que le chapitre a au moins deux groupes ; sans groupe : « Autres techniques », à la fin. L'admin le règle dans « Modifier ».
-  - Onglets : Techniques (fiches avec la vidéo de l'école, ou l'animation en attendant ; antisèche), Apprendre (séance guidée : rappel actif + grille de 4 éléments
+  - Onglets : Techniques (fiches, animations, liens Padlet, vidéos Premium et antisèche), Apprendre (séance guidée : rappel actif + grille de 4 éléments
     installation/prises/réalisation/action, exercices générés, répétition mentale, pratique, Veille/Matin, répétition espacée par
     technique, séance « Noms et gestes » : 12 QCM d'association, demandée le 03/12/2026 (« j'ai du mal à associer technique et le nom ») :
     `genererQcm` kinds `geste` (vidéo ou animation sans le titre → nom), `nom` (nom → résumé du geste), `resume` (résumé → nom), pièges pris
     dans la même articulation puis le même chapitre ; correction `lienNomGeste` (nom, articulation · type · installation, résumé, « Pour s'en
     souvenir », et la technique réellement choisie en cas d'erreur) ; `geste` et `nom` entrent aussi dans les exercices mélangés),
-    Tirage (comme l'examen pratique : chrono, grille, sans répétition ; la vidéo est présente mais cachée sous un cache
-    à dévoiler, et démarre au dévoilement ; elle reste au-dessus de la fiche, sans doublon). Progression : localStorage `tog` synchronisé (`enregistrerModule`), maîtrise `maitrise:tog-<chapitre>`,
+    Tirage (comme l'examen pratique : chrono, grille, sans répétition ; support à dévoiler au-dessus de la fiche,
+    avec démarrage de la vidéo de l'école au dévoilement pour les Premium). Progression : localStorage `tog` synchronisé (`enregistrerModule`), maîtrise `maitrise:tog-<chapitre>`,
     `maitrise:tog` (P2) et `maitrise:tog-p1`.
   - Admin, depuis la page : modifier, masquer, ajouter des techniques ; ajouter des chapitres (année + partie du corps ; la ligne
     de l'accueil est ajoutée au catalogue publié, type « tog ») ; vidéo par technique : envoi d'un fichier (compressé dans le
     navigateur en 480p par MediaRecorder, puis découpé en morceaux d'1 Mo dans Firestore : `videos/{id}` + `morceaux/{000…}` ;
-    pas de Firebase Storage sur le plan gratuit ; chaque appareil ne le télécharge qu'une fois, Cache Storage `eo-videos`)
-    ou lien (YouTube et Google Drive intégrés, autres liens dans un nouvel onglet). Tout est dans `site/techniques`
-    (`chapitres`, `techniques.<id>`, `videos.<id>`) via compte.js (`chargerTechniques`, `enregistrerTechniques`,
-    `envoyerVideo`, `lierVideo`, `retirerVideo`, `lireVideo`).
-  - Vidéos de démonstration de l'école (demande du propriétaire, 02/12/2026 : « remplace les animations 3D par la véritable
-    vidéo du Padlet ») : celles des Padlet de la promo (sections TOG, publics), à la place de l'animation dans la fiche, la
-    découverte, le rappel et le tirage. Affichées par le lecteur de Padlet (iframe `mediagci.padlet.com/1/widget?url=…` : le flux
-    Cloudflare Stream de Padlet ; `&autoplay=true` après un clic) et une miniature `videodelivery.net/<vidéo>/thumbnails/…`,
-    le lecteur ne se charge qu'au clic. Les fichiers ne sont jamais téléchargés ni recopiés : si l'école retire un post, sa
-    vidéo disparaît. `tog/videos-padlet.js` (`window.TOG_PADLET`) : `tableaux` (P1, P2 : adresse, id `board_…`, section TOG)
-    et `videos` { technique: [année, post, vidéo, durée en s] } ; au 02/12 : 59 vidéos (P1 47 sur 47, P2 12 sur 24 : il manque
-    la fin du poignet et main, et le thorax). Fusionnées dans chaque technique : `padlet` (lien du post), `padletVideo`, `padletDuree`.
-  - Nouvelles vidéos : Admin · chapitres ▸ « Vidéos du Padlet » lit l'API publique de Padlet (`padlet.com/api/10/wishes?wall_hashid=…`,
-    sans identifiants), liste les vidéos non rattachées (technique proposée d'après le titre), les vidéos retirées du Padlet et
-    les techniques sans vidéo ; « Rattacher » écrit `padlet`, `padletVideo`, `padletDuree` dans `site/techniques.techniques.<id>`.
-    Ou « Modifier » ▸ Vidéo de l'école : coller le lien du post (la vidéo est lue sur Padlet à l'enregistrement ; lien vidé =
-    plus de vidéo). Les animations restantes sont des dessins originaux (pas de reprise des vidéos ni des polycopiés).
+    les fichiers sont mis en cache par compte Premium dans `eo-videos-<uid>`) ou lien vidéo.
+  - Sur tout le module, la lecture intégrée est réservée aux Premium et à l'admin. Sur l'épaule, ils peuvent passer de
+    l'animation à la vidéo de l'école. Les autres membres disposent de l'animation quand elle existe et du lien « Voir sur Padlet ».
+    Les tableaux de l'école restent publics. Le site ne recopie aucun fichier vidéo du Padlet.
+  - `videos-padlet.js` associe chaque technique à [année, publication] dans `window.TOG_PADLET.posts`.
+    `site/techniques` conserve les fiches et le lien du post. Seul ce document est recopié dans le stockage local partagé.
+    `premium/tog` contient `videos.padlet.<publication>` (identifiant du flux et durée) et `videos.complements.<technique>`
+    (fichier ou lien). La lecture de ce document et des fichiers est protégée par les règles Firestore.
+    `compte.js` sépare les données à l'enregistrement et vérifie les droits sur le serveur à la lecture.
+  - À la mise en ligne sur main, `.github/videos-tog.js` transfère les anciennes références et actualise les deux sections
+    T.O.G. du Padlet en une seule écriture atomique. Pour vérifier les associations sans écrire, utiliser
+    `ESSAI=1 node .github/videos-tog.js`. En bêta, avant le premier import, un membre autorisé peut charger le catalogue
+    depuis Padlet après vérification des droits par Firestore.
+  - L'admin peut rattacher un post dans « Vidéos du Padlet » ou en collant son lien dans « Modifier ».
   - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.

@@ -2464,83 +2464,92 @@ export async function supprimerContenu(id) {
   await fb.F.deleteDoc(fb.F.doc(fb.db, "contenus", id));
 }
 
-/* ---------- Techniques (T.O.G.) : contenu corrigé ou ajouté par l'admin, vidéos ----------
-   site/techniques = { chapitres: [{ id, nom, emoji, source, cache }], techniques: { <id>: champs d'une technique modifiée
-   ou ajoutée, ou { supprime: true } }, videos: { <technique>: { id, type, taille, duree, morceaux } | { lien } }, majLe }.
-   Lu par les membres connectés, écrit par l'admin ; copie sur l'appareil (localStorage « techniques »).
-   Vidéos envoyées (pas de Firebase Storage sur le plan gratuit) : compressées dans le navigateur par la page (tog/app.js),
-   puis découpées en morceaux d'1 Mo au plus : videos/{id} = { tech, type, taille, duree, morceaux, nom, le } et
-   videos/{id}/morceaux/{000…} = { d: octets }. Chaque appareil ne la télécharge qu'une fois (Cache Storage « eo-videos »). */
+/* ---------- Techniques T.O.G. ----------
+   site/techniques : fiches et liens publics des posts, disponibles hors ligne.
+   premium/tog : clés de lecture par post et vidéos complémentaires par technique.
+   Les deux documents sont écrits ensemble. Seul le premier va dans localStorage. */
 const LIM_MORCEAU = 1000000;
 const MAX_MORCEAUX = 40;
 function techniquesSures(d) {
-  const o = d && typeof d === "object" ? d : {};
-  const objet = (x) => (x && typeof x === "object" && !Array.isArray(x) ? x : {});
+  const o = objet(d), techniques = {};
+  for (const [id, fiche] of Object.entries(objet(o.techniques))) {
+    const { padletVideo, padletDuree, ...publique } = objet(fiche);
+    techniques[id] = publique;
+  }
   return {
     chapitres: Array.isArray(o.chapitres) ? o.chapitres.filter((c) => c && typeof c.id === "string").slice(0, 60) : [],
-    techniques: objet(o.techniques),
-    videos: objet(o.videos),
+    techniques, videos: {},
   };
 }
-/** Dernier contenu connu sur cet appareil (affichage immédiat). */
 export function techniquesLocales() { return techniquesSures(lire("techniques", null)); }
-/** Corrections, ajouts et vidéos publiés par l'admin. */
-export async function chargerTechniques() {
+
+export async function chargerTechniques(avecVideos = true) {
   await pret;
-  if (!fb || !courant || horsConnexion()) return techniquesLocales();
+  const uid = courant?.uid;
+  let d = techniquesLocales();
+  if (!fb || !uid || horsConnexion()) return d;
+  const { F, db } = fb;
   try {
-    const snap = await fb.F.getDoc(fb.F.doc(fb.db, "site", "techniques"));
-    const d = techniquesSures(snap.exists() ? snap.data() : null);
+    const snap = await F.getDoc(F.doc(db, "site", "techniques"));
+    d = techniquesSures(snap.data());
     ecrire("techniques", d);
-    return d;
-  } catch (e) {
-    console.warn("Techniques illisibles :", e.code || e.message);
-    return techniquesLocales();
-  }
+  } catch (e) { console.warn("Techniques illisibles :", e.code || e.message); }
+  if (!avecVideos || !estPremium() || courant?.uid !== uid) return d;
+  try {
+    // Validation par les règles côté serveur, même après un changement de compte sur cet appareil.
+    const snap = await F.getDocFromServer(F.doc(db, "premium", "tog"));
+    if (courant?.uid !== uid || !estPremium()) return d;
+    const medias = objet(snap.data()?.videos);
+    return { ...d, videos: objet(medias.complements), padlet: objet(medias.padlet), initialiserPadlet: !medias.padlet };
+  } catch (e) { console.warn("Vidéos T.O.G. indisponibles :", e.code || e.message); }
+  return d;
 }
-/** Admin : modifie une partie du document : { "techniques.<id>": {...}, "videos.<id>": null (= effacer), chapitres: [...] }.
- *  Chemins passés en FieldPath : les id contiennent des tirets. */
+/** Admin. Remplacer la fiche entière sans écraser les autres techniques du chapitre. */
 export async function enregistrerTechniques(maj) {
   exigerComptes();
-  const { F, db } = fb;
-  const ref = F.doc(db, "site", "techniques");
-  const args = [];
-  for (const [k, v] of Object.entries(maj)) args.push(new F.FieldPath(...k.split(".")), v === null ? F.deleteField() : v);
-  args.push(new F.FieldPath("majLe"), F.serverTimestamp());
-  try {
-    await F.updateDoc(ref, ...args);
-  } catch (e) {
-    if (e.code !== "not-found") throw e;
-    // tout premier enregistrement : le document n'existe pas encore
-    const d = { chapitres: [], techniques: {}, videos: {} };
-    for (const [k, v] of Object.entries(maj)) {
-      if (v === null) continue;
-      const [a, b] = k.split(".");
-      if (b) d[a][b] = v; else d[a] = v;
-    }
-    await F.setDoc(ref, { ...d, majLe: F.serverTimestamp() });
+  const { F, db } = fb, lot = F.writeBatch(db);
+  const ecrireChamp = (collection, doc, chemin, valeur) => {
+    let donnees = valeur === null ? F.deleteField() : valeur;
+    for (const cle of [...chemin].reverse()) donnees = { [cle]: donnees };
+    lot.set(F.doc(db, collection, doc), { ...donnees, majLe: F.serverTimestamp() },
+      { mergeFields: [new F.FieldPath(...chemin), "majLe"] });
+  };
+  for (const [k, v] of Object.entries(maj)) {
+    const [type, id] = k.split(".");
+    if (type === "videos") {
+      ecrireChamp("premium", "tog", ["videos", "complements", id], v);
+    } else if (type === "techniques" && v) {
+      const { padletVideo, padletDuree, ...fiche } = v;
+      const post = /\/wish\/([a-zA-Z0-9]+)\b/.exec(fiche.padlet || "");
+      if (post && /^[a-f0-9]{32}$/.test(padletVideo)) {
+        ecrireChamp("premium", "tog", ["videos", "padlet", post[1]], { video: padletVideo, duree: padletDuree || 0 });
+      }
+      ecrireChamp("site", "techniques", [type, id], fiche);
+    } else ecrireChamp("site", "techniques", k.split("."), v);
   }
+  await lot.commit();
   return chargerTechniques();
 }
-const cacheVideos = () => ("caches" in window ? caches.open("eo-videos") : Promise.resolve(null));
+const cacheVideos = () => ("caches" in window && courant && estPremium() ? caches.open("eo-videos-" + courant.uid) : Promise.resolve(null));
 const cleVideo = (id) => new URL("./_video/" + encodeURIComponent(id), import.meta.url).href;
 const idVideoSur = (v) => v && typeof v.id === "string" && /^[A-Za-z0-9]{1,40}$/.test(v.id);
 const nomMorceau = (i) => String(i).padStart(3, "0");
 /** La vidéo est-elle déjà enregistrée sur cet appareil (lecture sans téléchargement) ? */
 export async function videoEnCache(v) {
-  if (!idVideoSur(v)) return false;
+  if (!courant || !estPremium() || !idVideoSur(v)) return false;
   try { const c = await cacheVideos(); return !!(c && (await c.match(cleVideo(v.id)))); } catch { return false; }
 }
 /** Vidéo envoyée par l'admin (Blob), depuis l'appareil ou sinon Firestore. progression(0 à 1) facultatif. */
 export async function lireVideo(v, progression) {
-  if (!idVideoSur(v)) return null;
+  await pret;
+  if (!fb || !courant || !estPremium() || !idVideoSur(v)) return null;
+  const uid = courant.uid;
   try {
     const c = await cacheVideos();
     const r = c && (await c.match(cleVideo(v.id)));
-    if (r) return await r.blob();
+    if (r && courant?.uid === uid && estPremium()) return await r.blob();
   } catch {}
-  await pret;
-  if (!fb || !courant) return null;
+  if (courant?.uid !== uid || !estPremium()) return null;
   const { F, db } = fb;
   const n = Math.min(MAX_MORCEAUX, Math.max(1, Number(v.morceaux) || 1));
   const parts = new Array(n);
@@ -2553,6 +2562,7 @@ export async function lireVideo(v, progression) {
   };
   // trois morceaux à la fois
   await Promise.all(Array.from({ length: Math.min(3, n) }, async () => { while (suivant < n) await lireUn(suivant++); }));
+  if (courant?.uid !== uid || !estPremium()) return null;
   const blob = new Blob(parts, { type: v.type === "video/webm" ? "video/webm" : "video/mp4" });
   try { const c = await cacheVideos(); if (c) await c.put(cleVideo(v.id), new Response(blob, { headers: { "Content-Type": blob.type } })); } catch {}
   return blob;
@@ -3007,7 +3017,7 @@ async function garderSite() {
 export async function garderDonnees() {
   await pret;
   if (!fb || !courant || refus || OBS || horsConnexion()) return;
-  await Promise.all([chargerCatalogue(), chargerCalendrier(), chargerTechniques()]);
+  await Promise.all([chargerCatalogue(), chargerCalendrier(), chargerTechniques(false)]);
   const c = catalogueLocal() || {}, images = new Set([...(c.annees || []), ...(c.matieres || [])].map((x) => x.image));
   for (const [id, cats] of Object.entries(objet(c.images))) for (const m of Object.values(objet(cats))) if (!objet(objet(c.outils)[id]).supprime) images.add(m);
   for (const [id, o] of Object.entries(objet(c.outils))) {

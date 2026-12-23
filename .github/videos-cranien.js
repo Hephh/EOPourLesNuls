@@ -59,10 +59,10 @@ function techniques() {
   return ctx.window.CRANIEN.techniques.map((t) => ({ n: t.n, g: t.g }));
 }
 
-async function postsPadlet() {
+async function postsPadlet(tableau = PADLET, section) {
   let tout = [], suite = "";
   for (let g = 0; g < 30; g++) {
-    const r = await fetch("https://padlet.com/api/10/wishes?wall_hashid=" + PADLET + "&page_start=" + encodeURIComponent(suite));
+    const r = await fetch("https://padlet.com/api/10/wishes?wall_hashid=" + tableau + "&page_start=" + encodeURIComponent(suite));
     if (!r.ok) throw new Error("Padlet ne répond pas (" + r.status + ")");
     const j = await r.json();
     tout = tout.concat(Array.isArray(j.data) ? j.data : []);
@@ -70,13 +70,15 @@ async function postsPadlet() {
     if (!suite) break;
     if (suite.includes("page_start=")) suite = new URL(suite, "https://padlet.com").searchParams.get("page_start") || "";
   }
-  return tout.map((w) => (w && w.attributes) || {}).map((a) => {
+  return tout.map((w) => (w && w.attributes) || {}).filter((a) => !section || a.wall_section_id === section).map((a) => {
     const l = a.attachment_link || {}, m = /stream%2F([0-9a-f]{32})/.exec(l.embed_code || "");
     return { h: String(a.hashid || "").replace(/^post_/, ""), titre: String(a.subject || a.headline || "").normalize("NFC").replace(/\s+/g, " ").trim(), sid: m ? m[1] : "", duree: Math.round((l.metadata && l.metadata.duration) || 0) };
   }).filter((p) => /^[A-Za-z0-9]{6,40}$/.test(p.h) && p.sid);
 }
 
-(async () => {
+module.exports = { token, BASE, valeur, postsPadlet };
+
+if (require.main === module) (async () => {
   const posts = await postsPadlet(), trouve = {};
   for (const t of techniques()) {
     const p = posts.find((x) => PREFIXE[t.g] && PREFIXE[t.g].test(x.titre) && REGLES[t.n] && REGLES[t.n].test(x.titre));
