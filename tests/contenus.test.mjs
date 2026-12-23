@@ -20,6 +20,7 @@ const MODULES = [
   de("physio-sn", "PHYSIOSN", "donnees", "annales", "lexique", "schemas", "fiches"),
   de("anat-snc", "ANATSNC", "donnees", "annales", "lexique", "schemas", "fiches"),
   de("anat-snc-p2", "ANATSNC2", "donnees", "annales", "lexique", "schemas", "fiches"),
+  de("physio-endoc", "PHYSIOENDOC", "donnees", "annales", "lexique", "schemas", "fiches"),
   de("biophysique", "BIOPHY", "donnees", "lexique"),
   de("cranien", "CRANIEN", "donnees"),
   de("duodenum", "DUODENUM", "donnees"),

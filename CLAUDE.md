@@ -13,6 +13,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 | Duodénum, estomac (P2, Viscéral) | `outils/duodenum.html`, `outils/estomac.html`, moteur `outils/viscere/` | `outils/viscere/CLAUDE.md` |
 | Hématologie (P1) | `outils/hematologie.html` | `outils/hematologie/CLAUDE.md` |
 | Physiologie du SN (P2) | `outils/physio-sn.html` | `outils/physio-sn/CLAUDE.md` |
+| Physiologie endocrinienne, urinaire et reproduction (P2) | `outils/physio-endoc.html` | `outils/physio-endoc/CLAUDE.md` |
 | Anatomie du SNC (P1, M. Tibessart) | `outils/anat-snc.html` | `outils/anat-snc/CLAUDE.md` |
 | Anatomie du SNC de P2 (M. Tibessart) | `outils/anat-snc-p2.html` | `outils/anat-snc-p2/CLAUDE.md` |
 | Biophysique (P1 et P2) | `outils/biophysique.html` | `outils/biophysique/CLAUDE.md` |
@@ -33,7 +34,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `#cours` (Mes cours, 13/12/2026 « range mieux » : « Reprendre » le dernier outil ouvert (localStorage `dernier-outil`, maîtrise `maitrise:<id>`),
   une section par année ouverte avec toutes ses matières en lignes (pastille, nombre d'outils, enseignant), années verrouillées, protégées ou vides
   en tuiles compactes ; `cartesAnnees`, `repriseCours`), `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques M.E., duodénum, hématologie, physiologie du SN et anatomie du SNC de P1 et de P2).
+  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques des modules : un chargeur `chargerLexique…` par module dans `ouvrirPaletteAvecLexique` ; titre exact d'abord, description en dernier).
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ onglet (`majBarreLaterale`, état gardé sur l'appareil) ;
   sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
   de outils.js, `ongletsDe` (demande du 09/12/2026 : « affiche plutôt les onglets que les thèmes » ; plus de liste des catégories ni de carte « Catégories »). Pages d'outils : `data-fil` et `data-retour` suivent la place
@@ -68,7 +69,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (`clePage`). Fichier versionné (`?v=`), image, modèle 3D, police (`STATIQUE`) : copie d'abord, revérifiée en arrière-plan. Autre fichier (json, script sans `?v=`) : réseau
   d'abord. Bibliothèque Firebase (gstatic) : copie d'abord, cache `eo-bibliotheques`. Demande du 14/12/2026 : « optimise le site pour les appareils peu puissants et les connexions limitées ».
 - **Site hors connexion** (demande du 22/12/2026 : « que les données du site soient accessibles même hors ligne pour les gens avec APK ») : `hors-ligne.js` (côté page) demande à
-  `sw.js` de télécharger la liste `hors-ligne.json` (9 Mo ; écrite par `.github/hors-ligne.js` juste avant chaque mise en ligne, `predeploy` de `firebase.json`, jamais dans le dépôt),
+  `sw.js` de télécharger la liste `hors-ligne.json` (≈ 10 Mo ; écrite par `.github/hors-ligne.js` juste avant chaque mise en ligne, `predeploy` de `firebase.json`, jamais dans le dépôt),
   puis seulement les fichiers modifiés. Automatique dans l'appli Android et l'appli installée ; ailleurs sur demande (Réglages ▸ Hors connexion, réglage `horsLigne` : null | true |
   false) ; rien sans demande avec l'économie de données. compte.js : `horsConnexion()`, événement `reseau`, `garderDonnees()` (calendrier, catalogue, contenus créés dans l'admin,
   images), `reprendreSession()` au retour du réseau (droits vérifiés, progression envoyée), icône `.reseau-puce`, message `direReseau()` ; une action qui exige le réseau lève

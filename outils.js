@@ -82,6 +82,20 @@ export const OUTILS = [
     lienCategorie: "#fiches/"
   },
   {
+    id: "physio-endoc",
+    titre: "Endocrinien, urinaire, reproduction",
+    annee: "P2",
+    matiere: "Physiologie endocrinienne",
+    type: "45 annales, fiches, jeux, 286 questions",
+    description: "Préparation de l'examen : 45 questions d'annales avec réponses rédigées, sujet blanc, fiches courtes (hormones, rein, miction, appareils génitaux, cycle), 19 schémas à légender, onze jeux, QCM, cartes et lexique.",
+    fichier: "outils/physio-endoc.html",
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales"], ["qcm", "QCM"], ["jeux", "Jeux"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
+    emoji: "🧪",
+    agenda: { matiere: "physio.*(endoc|\\buri|\\buro|genit|reprod|mascu|femi)|endocrin" },
+    categories: [["hormones", "Hormones : définition et classes"], ["action", "Mode d'action et régulation des hormones"], ["glandes", "Hypothalamus, hypophyse et glandes"], ["rein", "Rein : anatomie et vascularisation"], ["nephron", "Néphron et formation de l'urine"], ["fonctions", "Fonctions du rein, aldostérone et ADH"], ["miction", "Urine et miction"], ["masculin", "Appareil génital masculin"], ["spermato", "Spermatogenèse et testostérone"], ["feminin", "Ovaires, trompes et utérus"], ["ovogenese", "Ovogenèse, fécondation et nidation"], ["cycle", "Cycle de reproduction"]],
+    lienCategorie: "#fiches/"
+  },
+  {
     id: "biophysique",
     titre: "Biophysique",
     annee: "P2",
@@ -204,6 +218,7 @@ export const MATIERES = {
   "Hématologie": "🩸",
   "Anatomie": "🦴",
   "Physiologie": "🫀",
+  "Physiologie endocrinienne": "🧪",
   "Embryologie": "🧬",
   "Biophysique": "⚛️",
   "Viscéral": "🫁",
@@ -214,6 +229,7 @@ export const MATIERES = {
 
 /* Nom complet et enseignant d'une matière (facultatif), affichés en tête de la matière. */
 export const INFOS_MATIERES = {
+  "Physiologie endocrinienne": { nom: "Physiologie endocrinienne, urinaire et reproduction" },
   "M.E.": { nom: "Modèles explicatifs", prof: "M. Boucherat" },
   "T.O.G.": { nom: "Palpation, mobilisation et TOG", prof: "M. Alcoulombre" },
   "Crânien": { nom: "Ostéopathie crânienne", prof: "M. Fabre" },
