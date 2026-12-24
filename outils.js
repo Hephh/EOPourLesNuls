@@ -110,6 +110,20 @@ export const OUTILS = [
     lienCategorie: "#resume/"
   },
   {
+    id: "anat-msq",
+    titre: "Anatomie musculo-squelettique",
+    annee: "P2",
+    matiere: "Anatomie",
+    type: "Sujets blancs, 94 sujets, 553 questions",
+    description: "Préparation de l'examen du S1 : sujets blancs à la disposition de janvier 2027 (rédaction, QCM de 15 propositions, schéma à légender), 94 sujets corrigés, 62 muscles, 39 planches, fiches courtes, onze jeux, cartes et lexique.",
+    fichier: "outils/anat-msq.html",
+    onglets: [["resume", "Résumé"], ["fiches", "Fiches"], ["annales", "Annales et sujets blancs"], ["qcm", "QCM"], ["jeux", "Jeux"], ["cartes", "Cartes"], ["lexique", "Lexique"]],
+    emoji: "💪",
+    agenda: { matiere: "anat.*(msq|muscul|squelet|membre|sup\\b|rachis|thorax)|myologie|arthrologie|osteologie|cinesiologie" },
+    categories: [["bras", "Muscles du bras"], ["coude-os", "Os du coude"], ["coude", "Articulation et mouvements du coude"], ["avb-os", "Radius, ulna et leurs moyens d'union"], ["pronosup", "Pronation et supination"], ["loge-ant", "Avant-bras : loge antérieure"], ["loge-post", "Avant-bras : loges latérale et postérieure"], ["poignet", "Carpe et poignet"], ["main-os", "Os de la main"], ["main-art", "Articulations et mouvements de la main"], ["main-musc", "Muscles et aponévroses de la main"], ["nerfs", "Nerfs et artères du membre supérieur"], ["rachis", "Rachis cervical et thoracique"], ["thorax", "Côtes, thorax et diaphragme"], ["cou", "Muscles et fascias du cou"], ["epaule", "Épaule et fosse axillaire"]],
+    lienCategorie: "#fiches/"
+  },
+  {
     id: "anat-snc-p2",
     titre: "Anatomie du SNC",
     annee: "P2",

@@ -79,7 +79,7 @@
 <main id="rv-page"><p class="rv-etat-page">Chargement…</p></main>
 
 <script type="module">
-import * as C from "../compte.js?v=142b8cd2";
+import * as C from "../compte.js?v=7992428a";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -98,8 +98,8 @@ function charger(src) {
 
 /* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
 const VISCERE = { duodenum: ["duodenum/donnees.js?v=09f354dd", "DUODENUM"], estomac: ["estomac/donnees.js?v=40da8740", "ESTOMAC"] };
-/* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions, variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=582002c6", "hematologie/cas.js?v=84bb837b", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=0ab79f96", "physio-sn/annales.js?v=047cdb1f", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=07b18acf", "anat-snc/annales.js?v=1edbf326", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=951986a0", "anat-snc-p2/annales.js?v=6bb7cfa5", "ANATSNC2"], "physio-endoc": ["physio-endoc/donnees.js?v=31418cf5", "physio-endoc/annales.js?v=6a68f60d", "PHYSIOENDOC"], "histoire-concept": ["histoire-concept/donnees.js?v=3bca5d2c", "histoire-concept/annales.js?v=02735e44", "HISTOIRE"], biophysique: ["biophysique/donnees.js?v=617722c6", "biophysique/donnees.js?v=617722c6", "BIOPHY"], cranien: ["cranien/donnees.js?v=c0f07c67", "cranien/donnees.js?v=c0f07c67", "CRANIEN"] };
+/* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions (un ou plusieurs fichiers, dans l'ordre), variable globale */
+const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=582002c6", "hematologie/cas.js?v=84bb837b", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=0ab79f96", "physio-sn/annales.js?v=047cdb1f", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=07b18acf", "anat-snc/annales.js?v=1edbf326", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=951986a0", "anat-snc-p2/annales.js?v=6bb7cfa5", "ANATSNC2"], "physio-endoc": ["physio-endoc/donnees.js?v=31418cf5", "physio-endoc/annales.js?v=6a68f60d", "PHYSIOENDOC"], "anat-msq": ["anat-msq/donnees.js?v=1f899be8", ["anat-msq/muscles.js?v=74b0b3b9", "anat-msq/annales.js?v=1ddd5e5f"], "ANATMSQ"], "histoire-concept": ["histoire-concept/donnees.js?v=3bca5d2c", "histoire-concept/annales.js?v=02735e44", "HISTOIRE"], biophysique: ["biophysique/donnees.js?v=617722c6", "biophysique/donnees.js?v=617722c6", "BIOPHY"], cranien: ["cranien/donnees.js?v=c0f07c67", "cranien/donnees.js?v=c0f07c67", "CRANIEN"] };
 /* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
 async function questions(entrees) {
   const res = new Map();
@@ -128,7 +128,7 @@ async function questions(entrees) {
     } else if (MODULES_CAS[o]) {
       const [donnees, cas, globale] = MODULES_CAS[o];
       if (!window[globale]) await charger(donnees);
-      if (window[globale] && !window[globale].questions) await charger(cas);
+      if (window[globale] && !window[globale].questions) for (const f of [].concat(cas)) await charger(f);
       const H = window[globale];
       for (const q of H?.questions ? H.questions() : []) {
         const opts = q.o.map(([texte, bonne, pourquoi]) => ({ texte, bonne: !!bonne, pourquoi: pourquoi || "" }));

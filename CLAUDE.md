@@ -16,6 +16,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 | Physiologie endocrinienne, urinaire et reproduction (P2) | `outils/physio-endoc.html` | `outils/physio-endoc/CLAUDE.md` |
 | Anatomie du SNC (P1, M. Tibessart) | `outils/anat-snc.html` | `outils/anat-snc/CLAUDE.md` |
 | Anatomie du SNC de P2 (M. Tibessart) | `outils/anat-snc-p2.html` | `outils/anat-snc-p2/CLAUDE.md` |
+| Anatomie musculo-squelettique (P2, S1), sujets blancs au format de l'examen | `outils/anat-msq.html` | `outils/anat-msq/CLAUDE.md` |
 | Biophysique (P1 et P2) | `outils/biophysique.html` | `outils/biophysique/CLAUDE.md` |
 | T.O.G. (P1 et P2, M. Alcoulombre) | `outils/tog.html` | `outils/tog/CLAUDE.md` |
 | Ostéopathie crânienne (P2, M. Fabre), crâne 3D | `outils/cranien.html` | `outils/cranien/CLAUDE.md` |
@@ -70,7 +71,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (`clePage`). Fichier versionné (`?v=`), image, modèle 3D, police (`STATIQUE`) : copie d'abord, revérifiée en arrière-plan. Autre fichier (json, script sans `?v=`) : réseau
   d'abord. Bibliothèque Firebase (gstatic) : copie d'abord, cache `eo-bibliotheques`. Demande du 14/12/2026 : « optimise le site pour les appareils peu puissants et les connexions limitées ».
 - **Site hors connexion** (demande du 22/12/2026 : « que les données du site soient accessibles même hors ligne pour les gens avec APK ») : `hors-ligne.js` (côté page) demande à
-  `sw.js` de télécharger la liste `hors-ligne.json` (≈ 10 Mo ; écrite par `.github/hors-ligne.js` juste avant chaque mise en ligne, `predeploy` de `firebase.json`, jamais dans le dépôt),
+  `sw.js` de télécharger la liste `hors-ligne.json` (≈ 14 Mo ; écrite par `.github/hors-ligne.js` juste avant chaque mise en ligne, `predeploy` de `firebase.json`, jamais dans le dépôt),
   puis seulement les fichiers modifiés. Automatique dans l'appli Android et l'appli installée ; ailleurs sur demande (Réglages ▸ Hors connexion, réglage `horsLigne` : null | true |
   false) ; rien sans demande avec l'économie de données. compte.js : `horsConnexion()`, événement `reseau`, `garderDonnees()` (calendrier, catalogue, contenus créés dans l'admin,
   images), `reprendreSession()` au retour du réseau (droits vérifiés, progression envoyée), icône `.reseau-puce`, message `direReseau()` ; une action qui exige le réseau lève

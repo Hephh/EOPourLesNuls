@@ -21,6 +21,7 @@ const MODULES = [
   de("anat-snc", "ANATSNC", "donnees", "annales", "lexique", "schemas", "fiches"),
   de("anat-snc-p2", "ANATSNC2", "donnees", "annales", "lexique", "schemas", "fiches"),
   de("physio-endoc", "PHYSIOENDOC", "donnees", "annales", "lexique", "schemas", "fiches"),
+  de("anat-msq", "ANATMSQ", "donnees", "muscles", "annales", "lexique", "schemas", "fiches", "jeux"),
   de("histoire-concept", "HISTOIRE", "donnees", "annales", "lexique", "fiches", "frise"),
   de("biophysique", "BIOPHY", "donnees", "lexique"),
   de("cranien", "CRANIEN", "donnees"),
@@ -85,6 +86,48 @@ test("contenu : histoire et concept (annales, frise, images)", () => {
   for (const p of H.personnes) assert.ok(H.groupes[p.g] && (!p.p || fs.existsSync(OUTILS + "histoire-concept/img/p-" + p.p + ".webp")), p.id);
   for (const c of H.citations) assert.ok(c.qui === "cours" || H.personnes.some((p) => p.id === c.qui), c.id);
   for (const [k, i] of Object.entries(H.images)) assert.ok(i.alt && i.l && fs.existsSync(OUTILS + "histoire-concept/img/" + i.f), "image " + k);
+});
+
+test("contenu : anatomie musculo-squelettique (sujets blancs, sujets, planches, jeux)", () => {
+  const H = charger(...["donnees", "muscles", "annales", "lexique", "schemas", "fiches", "jeux"].map((f) => "anat-msq/" + f + ".js")).ANATMSQ;
+  const DOS = OUTILS + "anat-msq/", chs = Object.keys(H.chapitres), cas = Object.fromEntries(H.cas.map((c) => [c.id, c])), props = Object.fromEntries(H.props.map((p) => [p.id, p]));
+  // sujets rédactionnels : 20 points, un bloc de fiche lié
+  assert.deepEqual(doublons(H.cas.map((c) => c.id)), []);
+  const blocs = Object.values(H.fiches).flatMap((f) => f.blocs);
+  for (const c of H.cas) {
+    assert.match(c.id, /^[bamnte]\d+$/, c.id + " : identifiant");
+    assert.ok(chs.includes(c.ch) && H.genres[c.g] && texte(c.en), c.id + " : chapitre, genre ou énoncé");
+    assert.equal(c.qs.reduce((s, q) => s + q.pt, 0), 20, c.id + " : points");
+    for (const q of c.qs) assert.ok(texte(q.q) && texte(q.d) && texte(q.r) && q.k.length && q.pt * 2 % 1 === 0, c.id + " : partie incomplète");
+    assert.ok(blocs.some((b) => (b.an || []).includes(c.id)), c.id + " : aucune fiche liée");
+  }
+  for (const b of blocs) { for (const a of b.an || []) assert.ok(cas[a], b.id + " : sujet " + a); for (const s of b.s || []) assert.ok(H.schemas[s], b.id + " : schéma " + s); }
+  // propositions et sujets blancs à la disposition de janvier 2027
+  assert.deepEqual(doublons(H.props.map((p) => p.id)), []);
+  for (const p of H.props) assert.ok([0, 1, null].includes(p.v) && texte(p.t) && chs.includes(p.ch), p.id);
+  assert.equal(H.sujets[0].qcm.join(), Array.from({ length: 15 }, (_, i) => "x" + (i + 1)).join(), "sujet de janvier : propositions A à O");
+  for (const s of H.sujets) {
+    assert.ok(s.red.length === 3 && s.red.every((id) => cas[id]) && new Set(s.red).size === 3, s.id + " : rédaction");
+    assert.ok(s.qcm.length === 15 && new Set(s.qcm).size === 15 && s.qcm.every((id) => props[id]) && s.qcm.some((id) => props[id].v === 1), s.id + " : QCM");
+    assert.ok(H.planches[s.pl]?.cibles.length >= 10, s.id + " : schéma");
+  }
+  // planches : image présente, repères dans le cadre, cases séparées
+  for (const p of Object.values(H.planches)) {
+    assert.ok(fs.existsSync(OUTILS + p.img[0]), "image " + p.img[0]);
+    assert.ok(p.kt && p.kv, p.id + " : titre et vue acceptés");
+    p.cibles.forEach((c, i) => {
+      assert.ok(texte(c.n) && [c.p, c.c].every(([x, y]) => x >= 0 && y >= 0 && x <= p.w && y <= p.h), p.id + " : " + c.n);
+      for (const d of p.cibles.slice(i + 1)) assert.ok(Math.hypot(c.c[0] - d.c[0], c.c[1] - d.c[1]) > 20, p.id + " : cases " + c.n + " et " + d.n);
+    });
+  }
+  for (const id of Object.keys(H.images)) assert.ok(H.muscle[id] && fs.existsSync(DOS + "img/mu-" + id + ".webp"), "image de muscle " + id);
+  for (const ch of chs) assert.ok(H.essentiel[ch]?.length && H.fiches[ch], ch + " : essentiel ou fiches absents");
+  for (const t of H.lexique) assert.ok(!t.f || H.schemas[t.f], t.id + " : schéma " + t.f);
+  // jeux
+  for (const t of H.jeux.TRAJETS) t.n.forEach((x, i) => assert.ok(!i || (x[3].length === 2 && !x[3].includes(x[0])), t.id + " : pièges de l'étape " + i));
+  for (const c of H.jeux.CLASSES) for (const [t, k] of c.l) assert.ok(k >= 0 && k < c.cats.length, c.id + " : " + t);
+  for (const p of H.jeux.PAIRES) assert.ok(p.l.length >= 6 && new Set(p.l.map((x) => x[0])).size === p.l.length && new Set(p.l.map((x) => x[1])).size === p.l.length, p.id + " : paires");
+  for (const [id, , l] of H.jeux.PAQUETS) assert.ok(l.length >= 8 && new Set(l.map((x) => x.n)).size === l.length, id);
 });
 
 test("contenu : tog (techniques des deux années)", () => {

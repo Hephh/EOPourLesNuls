@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anatomie musculo-squelettique (P2) · EOPour les nuls</title>
+<meta name="description" content="Révision d'anatomie musculo-squelettique (P2, S1) : sujets blancs à la disposition de l'examen, 94 sujets corrigés, 270 propositions, 62 muscles, 39 planches à légender, fiches courtes, onze jeux, cartes et lexique.">
+<meta name="theme-color" content="#ffffff">
+<script src="../reglages.js?v=bfe749af"></script>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icones/icone-192.png?v=2">
+<link rel="stylesheet" href="../style.css?v=cf45c562">
+<link rel="stylesheet" href="viscere/style.css?v=df7b6ed3">
+<link rel="stylesheet" href="anat-snc-p2/style.css?v=69276d7d">
+<link rel="stylesheet" href="anat-msq/style.css?v=c8d275c6">
+</head>
+<body>
+<div class="app" id="duo">
+<nav class="mtabs" aria-label="Sections du module">
+<a href="#resume" data-v="resume"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg><span>Résumé</span></a>
+<a href="#fiches" data-v="fiches"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/></svg><span>Fiches</span></a>
+<a href="#annales" data-v="annales"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg><span>Annales</span></a>
+<a href="#qcm" data-v="qcm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/></svg><span>QCM</span></a>
+<a href="#jeux" data-v="jeux"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.8" cy="14" r=".6" fill="currentColor"/></svg><span>Jeux</span></a>
+<a href="#cartes" data-v="cartes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg><span>Cartes</span></a>
+<a href="#lexique" data-v="lexique"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M4 12h7M4 18h9"/><circle cx="17.5" cy="14.5" r="3.5"/><path d="M20 17l2 2"/></svg><span>Lexique</span></a>
+</nav>
+<header class="top">
+<a class="ib" data-retour href="../index.html#cours" aria-label="Retour aux cours"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
+<div class="ttl"><h1>Anatomie musculo-squelettique</h1><nav class="crumb" data-fil aria-label="Fil d'Ariane"><a href="../index.html#cours">Mes cours</a></nav></div>
+</header>
+<main id="vue" tabindex="-1">
+<section class="dview" id="v-resume" aria-label="Résumé"></section>
+<section class="dview" id="v-fiches" aria-label="Fiches" hidden></section>
+<section class="dview" id="v-annales" aria-label="Annales" hidden></section>
+<section class="dview" id="v-qcm" aria-label="QCM" hidden></section>
+<section class="dview" id="v-jeux" aria-label="Jeux" hidden></section>
+<section class="dview" id="v-cartes" aria-label="Cartes" hidden></section>
+<section class="dview" id="v-lexique" aria-label="Lexique" hidden></section>
+</main>
+</div>
+<div id="defpop" role="dialog" tabindex="-1" hidden></div>
+<div class="mtoast" id="toast" role="status" aria-live="polite"></div>
+<script src="anat-msq/donnees.js?v=1f899be8"></script>
+<script src="anat-msq/muscles.js?v=74b0b3b9"></script>
+<script src="anat-msq/annales.js?v=1ddd5e5f"></script>
+<script src="anat-msq/lexique.js?v=152037ad"></script>
+<script src="anat-msq/schemas.js?v=1333f3fb"></script>
+<script src="anat-msq/fiches.js?v=0f770c75"></script>
+<script src="anat-msq/jeux.js?v=39ff9608"></script>
+<script src="anat-msq/app.js?v=eb5bcb21"></script>
+<script type="module">
+// Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
+import * as Compte from "../compte.js?v=7992428a";
+window.Compte = Compte;
+Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
+Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));
+</script>
+</body>
+</html>
