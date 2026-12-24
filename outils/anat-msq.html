@@ -51,7 +51,7 @@
 <script src="anat-msq/app.js?v=17e0b995"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=7992428a";
+import * as Compte from "../compte.js?v=e144e121";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

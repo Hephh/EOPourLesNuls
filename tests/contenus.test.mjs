@@ -88,6 +88,15 @@ test("contenu : histoire et concept (annales, frise, images)", () => {
   for (const [k, i] of Object.entries(H.images)) assert.ok(i.alt && i.l && fs.existsSync(OUTILS + "histoire-concept/img/" + i.f), "image " + k);
 });
 
+test("outils : matière connue, et jamais celle que l'outil a quittée", async () => {
+  const { OUTILS: liste, MATIERES } = await import("../outils.js"), matiere = Object.fromEntries(liste.map((o) => [o.id, o.matiere]));
+  for (const o of liste) assert.ok(MATIERES[o.matiere], o.id + " : matière sans emoji dans MATIERES (" + o.matiere + ")");
+  assert.notEqual(matiere["anat-msq"], matiere["anat-snc-p2"], "anatomie musculo-squelettique : matière à part de l'anatomie du SNC");
+  const slug = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const quittees = JSON.parse(/const MATIERES_QUITTEES = (\{.*\});/.exec(fs.readFileSync(OUTILS + "../compte.js", "utf8"))[1]);
+  for (const [id, ancienne] of Object.entries(quittees)) { const o = liste.find((x) => x.id === id); assert.ok(o && "m-" + slug(o.annee + "-" + o.matiere) !== ancienne, id + " : MATIERES_QUITTEES vise sa matière actuelle"); }
+});
+
 test("contenu : anatomie musculo-squelettique (sujets blancs, sujets, planches, jeux)", () => {
   const H = charger(...["donnees", "muscles", "annales", "lexique", "schemas", "fiches", "jeux"].map((f) => "anat-msq/" + f + ".js")).ANATMSQ;
   const DOS = OUTILS + "anat-msq/", chs = Object.keys(H.chapitres), cas = Object.fromEntries(H.cas.map((c) => [c.id, c])), props = Object.fromEntries(H.props.map((p) => [p.id, p]));

@@ -1,6 +1,7 @@
 # Anatomie musculo-squelettique
 
-P2, S1, matière « Anatomie », enseignants non communiqués. Créé le 24/12/2026, demandes du propriétaire :
+P2, S1, enseignants non communiqués. Créé le 24/12/2026, demandes du propriétaire :
+- « Anatomie musculo-squelettique a sa propre catégorie et ne doit pas être dans anat SNC » : matière à part dans `outils.js` (`MATIERES_QUITTEES` de `compte.js` : ancienne place oubliée).
 - « L'examen se fera comme le sujet blanc de janvier, je veux m'entraîner sur des dispositions similaires » : les sujets blancs sont donc le cœur du module.
 - « Si tu trouves pas de planche libre, modéliser en 3D ou dessiner toi-même fidèlement est envisageable si tu vérifies la véracité anatomique à 100 % ».
 

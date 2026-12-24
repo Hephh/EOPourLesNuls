@@ -113,7 +113,7 @@ export const OUTILS = [
     id: "anat-msq",
     titre: "Anatomie musculo-squelettique",
     annee: "P2",
-    matiere: "Anatomie",
+    matiere: "Anatomie musculo-squelettique",
     type: "Sujets blancs, 94 sujets, 553 questions",
     description: "Préparation de l'examen du S1 : sujets blancs à la disposition de janvier 2027 (rédaction, QCM de 15 propositions, schéma à légender), 94 sujets corrigés, 62 muscles, 39 planches, fiches courtes, onze jeux, cartes et lexique.",
     fichier: "outils/anat-msq.html",
@@ -245,6 +245,7 @@ export const ANNEES = [
 export const MATIERES = {
   "Hématologie": "🩸",
   "Anatomie": "🦴",
+  "Anatomie musculo-squelettique": "💪",
   "Physiologie": "🫀",
   "Physiologie endocrinienne": "🧪",
   "Embryologie": "🧬",

@@ -304,6 +304,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Un nouvel outil (nouvelle page) s'ajoute toujours dans `outils.js` ; l'admin choisit ensuite où il s'affiche.
   Si sa matière n'existe pas encore dans l'organisation publiée, `appliquerCatalogue()` la crée à l'affichage (tant que
   l'admin n'a pas placé l'outil) ; elle est enregistrée à la publication suivante de l'admin.
+  Outil qui change de `matiere` dans `outils.js` : ajouter l'ancienne à `MATIERES_QUITTEES` (compte.js), car chaque publication de l'admin recopie la place de tous les outils et
+  le retiendrait dans l'ancienne (24/12/2026, anatomie musculo-squelettique sortie de l'anatomie du SNC).
 - **Calendrier P2B** (accueil ; emploi du temps du groupe P2B seulement, `GROUPE_CAL` dans index.html, pas de choix d'année ; demande du propriétaire du 03/12/2026 : « un joli calendrier que l'administrateur peut modifier [...] il doit faire
   toute la page d'accueil ») : cours, TD / pratique, CC, partiels, autre. `site/calendrier` = `{ evenements: { <id>: { date, debut, fin,
   type: cours | td | cc | partiel | autre, matiere, prof, salle, titre, note, annee, serie } }, majLe }` (lu par les membres, écrit par

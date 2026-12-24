@@ -46,8 +46,8 @@
 <dialog id="modal" class="modal"></dialog>
 
 <script type="module">
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=ac6539c4";
-import * as C from "./compte.js?v=7992428a";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=ab1397e7";
+import * as C from "./compte.js?v=e144e121";
 
 const R = window.Reglages;
 
@@ -199,8 +199,9 @@ function appliquerCatalogue(c) {
   for (let k = OUTILS.length - 1; k >= 0; k--) if (!ID_BASE.has(OUTILS[k].id)) OUTILS.splice(k, 1);
   const base = catalogueDeBase();
   // Outil ajouté dans outils.js après la dernière publication : sa matière apparaît aussi si l'admin ne l'a pas encore créée
+  const rangee = (id) => { const p = (c.outils || {})[id]; return !!p && p.matiere !== undefined; };
   const nouvelles = c ? base.matieres.filter((m) => !c.matieres.some((x) => x.id === m.id || (x.annee === m.annee && x.nom === m.nom))
-    && Object.entries(base.outils).some(([id, p]) => !(c.outils && c.outils[id]) && p.matiere === m.id)) : [];
+    && Object.entries(base.outils).some(([id, p]) => !rangee(id) && p.matiere === m.id)) : [];
   CAT = c ? { annees: c.annees, matieres: c.matieres.concat(nouvelles), outils: { ...base.outils, ...c.outils }, masques: c.masques || {}, masquesBase: c.masquesBase || c.masques || {}, annonce: c.annonce || null, images: c.images || {}, verrous: c.verrous || {} } : base;
   for (const o of OUTILS) {
     const p = CAT.outils[o.id] || {}, d = ORIG.get(o.id);

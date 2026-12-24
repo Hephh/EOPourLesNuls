@@ -379,7 +379,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=ac6539c4"); } catch { return null; }
+  try { ref = await import("./outils.js?v=ab1397e7"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -395,7 +395,7 @@ export async function placeOutil(c, id) {
 /** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
 export async function verrousFermes(c, id) {
   try { // outil en validation : « Pas encore ouvert » hors bêta ; outil privé : administrateur seulement (site et bêta)
-    const o = (await import("./outils.js?v=ac6539c4")).OUTILS.find((x) => x.id === id);
+    const o = (await import("./outils.js?v=ab1397e7")).OUTILS.find((x) => x.id === id);
     if (o && ((o.beta && !BETA) || (o.prive && !droitsActuels().admin))) return ["b:" + id];
   } catch {}
   if (!c && !Object.keys(droitsActuels().etats).length) return [];
@@ -1974,12 +1974,20 @@ export async function membres() {
    matieres: [{ id, annee, nom, emoji, complet, prof }], outils: { <id>: { annee, matiere, cache } },
    masques: { <id d'outil>: [catégories masquées] }, verrous: { <cible>: accès restreint } }. Absent : l'accueil suit outils.js. */
 const CLE_CATALOGUE = "catalogue", CLE_CATALOGUE_COMPLET = "catalogue-complet";
+/* Outil changé de matière dans outils.js : { outil: identifiant de l'ancienne matière }. Chaque publication de l'admin recopie la place de tous
+   les outils, même jamais touchés : une place enregistrée dans l'ancienne matière est oubliée, l'outil suit outils.js. */
+const MATIERES_QUITTEES = { "anat-msq": "m-p2-anatomie" };
+function placesSures(outils) {
+  const l = { ...outils };
+  for (const [id, m] of Object.entries(MATIERES_QUITTEES)) if (l[id] && l[id].matiere === m) { l[id] = { ...l[id] }; delete l[id].matiere; }
+  return l;
+}
 function catalogueSur(c) {
   if (!c || typeof c !== "object" || !Array.isArray(c.annees)) return null;
   return {
     annees: c.annees.filter((a) => a && typeof a.id === "string"),
     matieres: Array.isArray(c.matieres) ? c.matieres.filter((m) => m && typeof m.id === "string") : [],
-    outils: c.outils && typeof c.outils === "object" ? c.outils : {},
+    outils: c.outils && typeof c.outils === "object" ? placesSures(c.outils) : {},
     masques: c.masques && typeof c.masques === "object" ? c.masques : {},
     annonce: annonceSure(c.annonce),
     images: c.images && typeof c.images === "object" && !Array.isArray(c.images) ? c.images : {},
