@@ -6,11 +6,11 @@ P2, S1, matière « Anatomie », enseignants non communiqués. Créé le 24/12/2
 
 ## Disposition de l'examen (sujet blanc de janvier 2027, `s1`)
 I. Trois questions rédactionnelles sur 20 : un os ou une articulation, un muscle, un mécanisme ou une question d'ensemble. II. QCM : 15 propositions A à O, de 1 à 15 exactes,
-+1 par exacte cochée, −0,5 par inexacte cochée, 0 pour une exacte oubliée. III. Schéma : 10 légendes à 2 points, 1 point de bonus pour le titre et la vue. Tout sujet ajouté
-garde cette disposition, à l'écran comme à l'impression.
++1 par exacte cochée, −0,5 par inexacte cochée, 0 pour une exacte oubliée. III. Schéma : 10 légendes à 2 points, 1 point de bonus pour le titre et la vue. Durée : 1 heure, total ramené
+sur 20 (propriétaire, 24/12/2026). Tout sujet ajouté garde cette disposition, à l'écran comme à l'impression.
 
-Choix du site, **à ajuster dès que le propriétaire connaît la règle** : durée (1 h 30 proposée), points de chaque partie d'une réponse, QCM ramené sur 20 et jamais sous zéro, moyenne
-des cinq notes à poids égaux (`noteCC` d'`app.js`).
+Choix du site, **à ajuster dès que le propriétaire connaît la règle** : points de chaque partie d'une réponse, QCM ramené sur 20 et jamais sous zéro, moyenne des cinq notes à poids
+égaux (`noteCC` d'`app.js`).
 
 ## Sources
 - **Cours** (bras, coude, avant-bras, poignet, main) : fixent la réponse attendue.
