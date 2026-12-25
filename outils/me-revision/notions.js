@@ -94,7 +94,7 @@ function wrap(text,o,raw){
  while((m=RE.exec(text))){let g=1;while(m[g]===undefined)g++;const id=PATS[g-1].id;
   if(o.seen.has(id)||(o.skip&&o.skip.has(id)))continue;
   o.seen.add(id);
-  out+=E(text.slice(last,m.index))+'<button type="button" class="nt" data-act="term" data-id="'+id+'">'+E(m[0])+'</button>';
+  out+=E(text.slice(last,m.index))+'<span role="button" tabindex="0" class="nt" data-act="term" data-id="'+id+'">'+E(m[0])+'</span>';
   last=m.index+m[0].length}
  return out+E(text.slice(last))}
 const opts=o=>({seen:(o&&o.seen)||new Set(),skip:o&&o.skip?new Set([].concat(o.skip)):null});

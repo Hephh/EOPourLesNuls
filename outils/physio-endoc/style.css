@@ -118,7 +118,6 @@
 .hp-fsh{fill:var(--hc-fsh)} .hp-lh{fill:var(--hc-lh)} .hp-oes{fill:var(--hc-oes)} .hp-pro{fill:var(--hc-pro)}
 .cy-cur path{stroke:var(--text);stroke-width:1.2;fill:none} .cy-cur circle{stroke:var(--surface);stroke-width:2} .cy-pe{fill:var(--at-mot)}
 .cy-f{fill:color-mix(in srgb,var(--hc-oes) 26%,var(--surface));stroke:var(--hc-oes);stroke-width:1.2} .cy-o{fill:var(--at-ink)}
-.cy-rupt{fill:none;stroke:var(--at-ink);stroke-width:1.4;stroke-linecap:round}
 .cy-cj{fill:color-mix(in srgb,var(--at-k) 55%,var(--surface));stroke:var(--at-k);stroke-width:1.2} .cy-cb{fill:var(--surface);stroke:var(--at-ink2);stroke-width:1.2}
 .cy-endo{fill:color-mix(in srgb,var(--at-mot) 20%,var(--surface))} .cy-endo-l{fill:none;stroke:var(--at-mot);stroke-width:2;stroke-linejoin:round}
 .wcy-r{display:block;max-width:470px;margin:0 auto} .wcy-r input{display:block;width:100%;height:44px;margin:0;accent-color:var(--accent);cursor:pointer}

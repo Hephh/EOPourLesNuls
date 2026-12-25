@@ -67,7 +67,7 @@
 .s-os-r path,.s-os-r rect{fill:var(--oss);stroke:var(--oss-o);stroke-width:1.8}
 .s-lg-m{fill:var(--lg-m)} .s-lg-l{fill:var(--lg-l)} .s-tum{fill:var(--bg-2);stroke:var(--tum);stroke-width:2} .s-tum-n{fill:var(--tum)}
 .s-a{fill:#e39a94;stroke:var(--gr-o);stroke-width:1.2} .s-b{fill:#f2c6a0;stroke:var(--pq-o);stroke-width:1.2} .s-g{fill:#b7d7a8;stroke:#5b8a47;stroke-width:1.2} .s-s{fill:#cbb3e6;stroke:var(--noy);stroke-width:1.2} .s-heme{fill:#8e1f1c}
-:is(#duo,#defpop) svg g .s-a ~ text,:is(#duo,#defpop) svg text.hbt{fill:#2a1513}
+:is(#duo,#defpop) svg g .s-a ~ text{fill:#2a1513}
 .s-vais{fill:var(--lg-m);stroke:var(--gr-o);stroke-width:1.6} .s-retr{fill:var(--bg);stroke:none;opacity:0}
 .s-macro{fill:var(--gbl);stroke:var(--gbl-o);stroke-width:1.6}
 .s-usine path,.s-usine rect{fill:var(--bg-2);stroke:var(--muted);stroke-width:1.6} .s-camion rect,.s-camion path{fill:var(--surface);stroke:var(--muted);stroke-width:1.6} .s-camion circle{fill:var(--text)} .s-croix{fill:none;stroke:var(--ko);stroke-width:3.6;stroke-linecap:round}
@@ -82,10 +82,6 @@
 .s-lig path{fill:none;stroke:var(--accent);stroke-width:4;stroke-linecap:round}
 
 /* ---------- 2. fiche ---------- */
-.fich-tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;padding-top:4px}
-.fich-tete p{margin:0;color:var(--muted);font-size:.9rem}
-.chips a[aria-current=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
-.chips a small{margin-left:8px;font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
 .nt{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:4px 14px;margin:0;padding:10px 0;border-top:1px solid var(--line)}
 .nt>b{font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;padding-top:3px;color:var(--muted)}
 .nt.memo>b{color:var(--accent-ink)} .nt.piege>b,.nt.verif>b{color:var(--ko)}
@@ -154,10 +150,6 @@
 /* ---------- 5. cas cliniques ---------- */
 .modes{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 10px}
 .modes .seg{flex-wrap:wrap}
-.outils-l{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0 0 12px;font-size:.92rem}
-.outils-l label{display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-.outils-l input{width:20px;height:20px;accent-color:var(--accent)}
-.caslist{display:grid;gap:0;border-top:1.5px solid var(--line)}
 .casl{display:grid;gap:4px 28px;padding:16px 0;border-bottom:1px solid var(--line)}
 @container duo (min-width:760px){.casl{grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}}
 .casl h3{font-size:1.08rem;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
@@ -170,8 +162,6 @@
 .cq2 .rep{display:block}
 .cq2 .rep b{color:var(--accent-ink)}
 .cq2 .mn{display:block;margin-top:4px;font-size:.9rem;color:var(--muted)}
-.voile{border:1.5px dashed var(--line);border-radius:10px;background:var(--bg-2);width:100%;min-height:44px;padding:8px 12px;text-align:left;color:var(--muted);font:inherit;font-size:.92rem;cursor:pointer}
-.voile:hover{border-color:var(--accent);color:var(--text)}
 .etat-p{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--line)}
 .etat-p.su{background:var(--ok)} .etat-p.rev{background:var(--ko)}
 
@@ -208,11 +198,6 @@
 .juge3 .btn{min-height:50px;padding:0 8px}
 .juge3 .j0{border-color:var(--ko);color:var(--ko);background:var(--surface)}
 .juge3 .j2{border-color:var(--ok);color:var(--ok);background:var(--surface)}
-.config{display:grid;gap:18px;max-width:760px}
-.config fieldset{margin:0;padding:0;border:0}
-.config legend{padding:0;margin-bottom:8px;font-weight:700}
-.config .lchips button small{margin-left:6px;opacity:.75}
-.config .lchips button[aria-pressed="true"] small{opacity:1}
 .exam-n{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
 .exam-n button{width:40px;height:40px;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;cursor:pointer}
 .exam-n button.fait{border-color:var(--accent);background:var(--accent-soft)}
@@ -224,28 +209,8 @@
 .bilan-l>div{display:grid;grid-template-columns:minmax(0,1fr) 8em 3.6em;gap:12px;align-items:center}
 .bilan-l .meter{margin:0}
 .bilan-l b{text-align:right;font-variant-numeric:tabular-nums}
-.corrige{border-top:1px solid var(--line);padding:14px 0}
-.corrige summary{cursor:pointer;display:flex;gap:10px;align-items:baseline;min-height:32px}
-.corrige summary b{flex:none}
-.corrige.ok summary b{color:var(--ok)} .corrige.ko summary b{color:var(--ko)}
 
 /* ---------- 7. programme, lexique, chiffres ---------- */
-.prog-l{list-style:none;margin:14px 0 0;padding:0;border-top:1.5px solid var(--line)}
-.prog-l a{display:grid;grid-template-columns:minmax(0,1fr) 7.5em 1.2em;gap:6px 16px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);color:var(--text);text-decoration:none;min-height:56px}
-.prog-l a:hover b{text-decoration:underline;text-underline-offset:3px}
-.prog-l .meter{margin:0;height:6px}
-.prog-l small{display:block;color:var(--muted);font-size:.84rem}
-.prog-l .fl-d{color:var(--muted)}
-@container duo (max-width:520px){.prog-l a{grid-template-columns:minmax(0,1fr) 4.6em 1em}}
-.entree{display:grid;gap:10px;margin:16px 0 4px}
-@container duo (min-width:620px){.entree{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.entree a,.entree button{display:block;width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);text-align:left;text-decoration:none;font:inherit;cursor:pointer}
-.entree a:hover,.entree button:hover{border-color:var(--accent)}
-.entree b{display:block}
-.entree span{font-size:.9rem;color:var(--muted)}
-.entree .fort{border-color:var(--accent);background:var(--accent-soft)}
-.s-rt{fill:none;stroke:var(--gr);stroke-width:26;stroke-linecap:round;stroke-linejoin:round;opacity:.32}
-.s-rt2{fill:none;stroke:var(--accent);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;transition:stroke-dasharray .7s ease}
 .lex dt{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline}
 .lex dd .pc,.lex dd .mn{display:block;margin-top:2px;font-size:.92rem;color:var(--muted)}
 .lex div:target{background:var(--accent-soft)}
@@ -258,7 +223,7 @@
 .compat-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .compat-g div{padding:10px 4px;border:1.5px solid var(--line);border-radius:12px;text-align:center;font-weight:700}
 .compat-g div.oui{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
-.compat-g div.non{opacity:.55;text-decoration:line-through}
+.compat-g div.non{background:var(--bg-2);border-color:transparent;color:var(--muted);text-decoration:line-through}
 .compat p{margin:0}
 .compat-g small{display:block;font-weight:600;font-size:.8rem}
 .mtabs a{font-size:.68rem}
@@ -276,9 +241,6 @@
   .stack td:empty,.stack td:has(>span:empty){display:none}
 }
 
-  background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);
-  box-shadow:0 10px 30px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08)}
-
 /* ---------- petites animations des schémas (animerSchemas dans app.js) ---------- */
 .fig svg[data-an] .an-b{transform-box:fill-box;transform-origin:center;opacity:0}
 .fig svg[data-an] .fl{stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
@@ -294,25 +256,6 @@
 @keyframes an-tir{to{stroke-dashoffset:-14}}
 
 /* ---------- 13. résumé (vueResume) ---------- */
-.rs-intro{margin:2px 0 6px;color:var(--muted)}
-.rs-nav{padding-bottom:4px}
-.rs-ess,.rs-an{scroll-margin-top:72px}
-.rs-ch{padding:14px 0;border-bottom:1px solid var(--line-2)}
-.rs-ch h3{margin:0 0 6px;font-size:1rem}
-.rs-ch h3 a{color:var(--text);text-decoration:none;display:inline-block;padding-block:8px;margin-block:-8px}
-.rs-ch h3 a::after{content:" ›";color:var(--muted)}
-.rs-ch ul{margin:0;padding-left:1.1em;line-height:1.55}
-.rs-ch li+li{margin-top:4px}
-.rs-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin-top:24px}
-.rs-tete .groupe-t{margin:0}
-.rs-g{margin:20px 0 2px;font-size:.8rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
-.rs-qa{margin:0}
-.rs-qa>div{padding:12px 0;border-bottom:1px solid var(--line-2)}
-.rs-qa dt{font-weight:650;line-height:1.45}
-.rs-qa dd{margin:4px 0 0;line-height:1.5;color:var(--text)}
-.rs-qa dd .voile{margin-top:4px}
-.rs-pied{margin:18px 0 4px}
-.rs-pied a{display:inline-block;padding-block:12px;margin-block:-12px}
 
 /* réponse attendue du tableau : lignes courtes, texte courant (pas tout en gras) */
 .cq2 .rep{font-size:.97rem;line-height:1.5;color:var(--text);padding:10px 12px;border-radius:10px;background:var(--bg-2)}

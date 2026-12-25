@@ -1,37 +1,28 @@
 /* Biophysique : compléments à viscere/style.css et physio-sn/style.css (même mise en page que la physiologie du SN) */
 .bp-annee{margin:4px 0 10px}
-.bp-ch{scroll-margin-top:72px}
-.bp-an{margin:0;color:var(--accent-ink);font-size:.78rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
-.bp-ch>h3{margin:2px 0 8px;font-size:1.08rem}
 .bp-tab{margin-top:16px}
 .bp-tab h4{margin:0 0 4px;font-size:.95rem}
 .bp-tab td:first-child{font-weight:650}
 .bp-tab table{font-variant-numeric:tabular-nums}
-.bp-note{margin:6px 0 0;padding:8px 12px;border-left:3px solid var(--ko);border-radius:0 8px 8px 0;background:var(--bg-2);font-size:.9rem}
+.bp-note{margin:8px 0 0;padding:9px 12px;border-radius:10px;background:var(--ko-soft);font-size:.9rem}
 .bp-note b{margin-right:6px;color:var(--ko)}
-.bp-note.corr{border-left-color:var(--accent)}
+.bp-note.corr{background:var(--accent-soft)}
 .bp-note.corr b{color:var(--accent-ink)}
-.bp-ch .btns{margin-top:12px}
+#v-resume .acc-i{scroll-margin-top:72px}
+#v-resume .acc-c .btns{margin-top:14px}
 .bp-kv{display:block;margin-top:6px}
 .bp-kv small{display:block;color:var(--muted);font-size:.8rem}
 /* annales */
 .bp-nb{color:var(--muted);font-weight:600}
 .lchips button small{margin-left:6px;opacity:.75;font-variant-numeric:tabular-nums}
 .lchips button[aria-pressed="true"] small{opacity:1}
-.bp-anl{padding:18px 20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--ombre)}
-@media (max-width:520px){.bp-anl{padding:16px 14px;border-radius:14px}}
-.bp-anl>h3{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin:2px 0 8px;font-size:1.08rem}
-.bp-anl>h3 small,.bp-type{font:600 .78rem/1.3 Inter,system-ui,sans-serif;color:var(--muted);letter-spacing:0}
-.bp-type{margin-left:4px;white-space:nowrap}
-.bp-anl .cq2 .cles{margin-top:8px}
-.bp-anl .juge-t{margin-top:10px}
+.bp-inter{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center}
+.acc-c .juge-t{margin-top:10px}
 .bp-corr{display:grid;gap:4px;margin:0;padding:0;list-style:none}
 .bp-corr li{padding:8px 12px;border-radius:10px;background:var(--ok-soft);font-weight:650}
 .bp-rep{margin:0}
 .bp-antab{margin:0;font-variant-numeric:tabular-nums}
 .bp-antab td:first-child{font-weight:650}
 .fb .bp-rep,.fb .bp-antab{margin-top:6px}
-.bp-e{margin:8px 0 0;font-size:.92rem}
-.bp-site{margin:6px 0 0;color:var(--muted);font-size:.84rem;font-style:italic}
 .bilan-l>div>span{font-size:.92rem;line-height:1.35}
 .bp-qtxt{font:700 1.25rem/1.3 var(--titre);color:var(--text)}

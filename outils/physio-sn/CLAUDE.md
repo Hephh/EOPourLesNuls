@@ -8,7 +8,7 @@
   `fiches.js` (blocs `{ id, t, h, s schémas, w widget "pa" | "cond", n notes, p: 1 = annoncé au partiel, an: annales liées }`, `H.chiffres`),
   `lexique.js` (≈ 135 termes, `H.aides` construit à partir de s, a, f, p), `schemas.js` (24 schémas SVG originaux, style atlas : trait bleu nuit, aplats
   pâles, couleur réservée au sens : influx orange, sensitif bleu, moteur rouge, ions ; jetons `--at-*` en tête de `style.css`, clair et sombre),
-  `style.css` (copie de celui de l'hématologie + section 9 propre au module). Les annales sont au centre (« 99 % de chance de tomber ») : onglet
+  `style.css` (dessins du module ; présentation commune : `outils/viscere/CLAUDE.md`). Fiches lues un bloc à la fois (`viscere/lecture.js`). Les annales sont au centre (« 99 % de chance de tomber ») : onglet
   Annales (Tableau, Cartes, Rappel, QCM, Sujet = les 15 questions à la suite, rédigées puis comparées aux réponses modèles, note /20 estimée
   d'après les mots-clés et le barème), moitié d'annales dans l'examen blanc, lien « Annales : Question N » sous chaque bloc lié, pages
   transverses Annoncé au partiel, Erreurs corrigées (notes `corr` : erreurs des notes et des corrigés qui circulent), Mnémos, Pièges, À vérifier, Chiffres.

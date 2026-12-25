@@ -77,9 +77,11 @@ function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on
 function vibrer(ok) { try { if (R && R.lire().vibrations !== false && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ok ? 30 : [60, 40, 60]); } catch (e) {} }
 const meter = (p) => `<div class="meter"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></div>`;
 const noteSur20 = (x) => (Math.round(x * 200) / 10).toString().replace(".", ",");
-const seg = (nom, act, l, cour) => `<fieldset><legend>${nom}</legend><div class="seg">${l.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(cour) === String(v)}">${t}</button>`).join("")}</div></fieldset>`;
+const seg = (nom, act, l, cour) => `<div class="reglage"><span class="rg-l" id="rg-${act}">${nom}</span><div class="seg plein" role="group" aria-labelledby="rg-${act}">${l.map(([v, t]) => `<button type="button" data-act="${act}" data-v="${v}" aria-pressed="${String(cour) === String(v)}">${t}</button>`).join("")}</div></div>`;
 const barreAnnee = () => `<div class="modes bp-annee"><div class="seg" role="group" aria-label="Année">${[["tout", "P1 et P2"], ["P2", "P2"], ["P1", "P1"]].map(([v, t]) => `<button type="button" data-act="annee" data-v="${v}" aria-pressed="${ANNEE === v}">${t}</button>`).join("")}</div></div>`;
 /* puces de chapitre : « Tous » puis chaque chapitre visible, avec le nombre d'éléments de la sélection */
+/** Un seul chapitre à la fois : liste déroulante, avec le nombre de questions. */
+const choixCh = (act, nb, actuel) => { const chs = chsVus(), tot = chs.reduce((t, c) => t + nb(c), 0); return `<label class="choix-w choix-seul"><span class="sr-only">Chapitre</span><select class="choix-l" data-chg="${act}"><option value="">Tous les chapitres (${tot})</option>${chs.map((c) => `<option value="${c}"${actuel === c ? " selected" : ""}>${H.annee[c]} · ${esc(NOMS[c])} (${nb(c)})</option>`).join("")}</select></label>`; };
 const puces = (act, nb, actif, label) => { const chs = chsVus(), tot = chs.reduce((t, c) => t + nb(c), 0); return `<div class="lchips" role="group" aria-label="${label || "Chapitre"}"><button type="button" data-act="${act}" data-v="" aria-pressed="${actif("")}">Tous <small>${tot}</small></button>${chs.map((c) => `<button type="button" data-act="${act}" data-v="${c}" aria-pressed="${actif(c)}">${H.annee[c]} · ${esc(COURTS[c])} <small>${nb(c)}</small></button>`).join("")}</div>`; };
 const noteV = (n) => (n ? `${n.v ? `<p class="bp-note verif"><b>À vérifier</b> ${esc(n.v)}</p>` : ""}${n.c ? `<p class="bp-note corr"><b>Corrigé</b> ${esc(n.c)}</p>` : ""}` : "");
 
@@ -167,16 +169,20 @@ function vueLexique() {
     $("lx-q").addEventListener("input", (e) => { lexF = e.target.value; listeLex(); });
   } else h.querySelector(".bp-annee").outerHTML = barreAnnee();
   if (arg[0] && LEX[arg[0]] && lexF) { lexF = ""; $("lx-q").value = ""; }
-  listeLex();
+  listeLex(arg[0] && LEX[arg[0]] ? arg[0] : "");
 }
-function listeLex() {
-  const f = sansAccent(lexF).trim(), z = $("lx-liste");
+const IC_AIDE = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .9-1 1.6v.3M12 17h.01"/></svg>`;
+function listeLex(cible) {
+  const f = sansAccent(lexF).trim(), z = $("lx-liste"), tc = cible && LEX[cible];
   const ok = (t) => vu(t.ch) && (!f || sansAccent(t.t + " " + t.v.join(" ") + " " + t.d).includes(f));
-  let n = 0;
-  const blocs = chsVus().map((ch) => { const l = LEXL.filter((t) => t.ch === ch && ok(t)); n += l.length; return l.length ? `<h3 class="groupe-t">${H.annee[ch]} · ${esc(NOMS[ch])} <small>${l.length}</small></h3><dl class="lex">${l.map((t) => `<div id="lx-${t.id}"><dt>${esc(t.t)}</dt><dd data-lex>${esc(t.d)}${t.m ? `<span class="mn">Mnémo : ${esc(t.m)}</span>` : ""}${t.s || t.a ? `<button class="lienbtn autrement" type="button" data-def="${t.id}">Expliquer autrement</button>` : ""}</dd></div>`).join("")}</dl>` : ""; }).join("");
-  z.innerHTML = blocs || `<p class="vide-d">Aucun terme ne correspond.</p>`;
-  $("lx-n").textContent = pl(n, "terme");
+  const entree = (t) => `<div id="lx-${t.id}"${t.id === cible ? ' class="cible"' : ""}><dt><span>${esc(t.t)}</span>${t.s || t.a ? `<button class="lx-aide" type="button" data-def="${t.id}" aria-label="Expliquer autrement : ${esc(t.t)}" title="Expliquer autrement">${IC_AIDE}</button>` : ""}</dt><dd data-lex>${esc(t.d)}${t.m ? `<span class="mn">Mnémo : ${esc(t.m)}</span>` : ""}</dd></div>`;
+  const grp = chsVus().map((ch) => [ch, LEXL.filter((t) => t.ch === ch && ok(t))]).filter(([, l]) => l.length), n = grp.reduce((s, [, l]) => s + l.length, 0);
+  z.innerHTML = !grp.length ? `<p class="vide-d">Aucun terme ne correspond à « ${esc(lexF.trim())} ».</p>`
+    : (f ? `<p class="aide">${pl(n, "terme trouvé", "termes trouvés")}</p>` : barreAcc(`<p>${pl(grp.length, "chapitre")}</p>`))
+    + `<div class="acc">${grp.map(([ch, l]) => accordeon("lx-" + ch, "", esc(NOMS[ch]), H.annee[ch] + " · " + pl(l.length, "terme"), `<dl class="lex">${l.map(entree).join("")}</dl>`, "", { ouvert: !!f || !!(tc && tc.ch === ch) })).join("")}</div>`;
+  $("lx-n").textContent = pl(chsVus().reduce((s, ch) => s + LEXL.filter((t) => t.ch === ch).length, 0), "terme");
   z.querySelectorAll("dd[data-lex]").forEach((dd) => lier(dd, [dd.parentElement.id.slice(3)]));
+  majTout($("v-lexique"));
 }
 
 /* ---------- navigation ---------- */
@@ -184,16 +190,25 @@ const VUES = ["resume", "annales", "qcm", "cartes", "lexique"];
 let vue = "", arg = [];
 const SER = {};
 function lireHash() { const [v, ...a] = decodeURIComponent(location.hash.replace(/^#/, "")).split("/"); return [VUES.includes(v) ? v : "resume", a]; }
+/** Maîtrise du module en bas de la barre latérale (ordinateur), comme dans les autres modules. */
+function maitriseLaterale() {
+  const nav = document.querySelector(".mtabs"), p = maitrisePct();
+  let z = nav.querySelector(".mt-prog");
+  if (!z) { z = document.createElement("div"); z.className = "mt-prog"; nav.append(z); }
+  z.innerHTML = `<p><span>Maîtrise du module</span><b>${p} %</b></p>${meter(p)}`;
+}
 function afficher(focus) {
   const [v, a] = lireHash(), change = v !== vue;
   vue = v; arg = a;
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
+  maitriseLaterale();
   ({ resume: vueResume, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
   if (v !== "lexique" && !SER[v]) lierTout($("v-" + v));
   document.title = ({ resume: "Biophysique", annales: "Annales · Biophysique", lexique: "Lexique · Biophysique", qcm: "QCM · Biophysique", cartes: "Cartes · Biophysique" })[v] + " · EOPour les nuls";
   const cible = (v === "resume" && a[0] && $("rs-" + a[0])) || (v === "lexique" && a[0] && $("lx-" + a[0]));
+  if (cible && cible.matches("details")) cible.open = true; // lien vers un chapitre du résumé : ouvert
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
   if (focus && !cible) $("vue").focus({ preventScroll: true });
@@ -201,25 +216,41 @@ function afficher(focus) {
 const rafraichir = () => { const y = scrollY; afficher(); scrollTo({ top: y }); };
 addEventListener("hashchange", () => afficher(true));
 
-/* ---------- résumé : l'essentiel, tableaux à connaître et questions rédigées, chapitre par chapitre ---------- */
+/* ---------- résumé : un accordéon par chapitre (l'essentiel, tableaux à connaître, questions à rédiger), P2 puis P1 ---------- */
 let rsMasque = false;
 const tableau = (t) => `<div class="bp-tab"><h4>${esc(t[2])}</h4><table class="stack"><thead><tr>${t[3].map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t[4].map((l) => `<tr>${l.map((c, i) => `<td data-l="${esc(t[3][i])}">${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>${t[5] ? `<p class="bp-note ${/^Corrigé/.test(t[5]) ? "corr" : "verif"}">${esc(t[5])}</p>` : ""}</div>`;
+/* accordéons du résumé : une ligne par chapitre ou par sujet, ouverte au toucher ; état gardé le temps de la visite (styles : viscere/style.css) */
+const ouverts = new Set();
+const FLECHE = (d, cl) => `<svg class="ico ${cl || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const accordeon = (cle, n, titre, sous, corps, id, o) => `<details class="acc-i" data-acc="${cle}"${id ? ` id="${id}"` : ""}${(o && o.ouvert) || ouverts.has(cle) ? " open" : ""}><summary>${n ? `<span class="acc-n" aria-hidden="true">${n}</span>` : ""}<span class="acc-t"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${FLECHE("M6 9l6 6 6-6", "chev")}</summary><div class="acc-c">${corps}</div></details>`;
+const libTout = (h) => { const l = [...h.querySelectorAll("details.acc-i")]; return l.length && l.every((d) => d.open) ? "Tout replier" : "Tout déplier"; };
+const barreAcc = (gauche) => `<div class="acc-barre">${gauche}<button class="lienbtn" type="button" data-act="acc-tout">Tout déplier</button></div>`;
+const interMasque = () => `<label class="inter"><input type="checkbox" data-act="rs-masque"${rsMasque ? " checked" : ""}><span>Masquer les réponses</span></label>`;
+function majTout(h) { const b = h.querySelector('[data-act="acc-tout"]'); if (b) b.textContent = libTout(h); }
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (d.id === "q-chs") { choixOuvert = d.open; return; }
+  if (!d.matches || !d.matches("details.acc-i[data-acc]")) return;
+  if (d.open) ouverts.add(d.dataset.acc); else ouverts.delete(d.dataset.acc);
+  const v = d.closest(".dview");
+  if (v) majTout(v);
+}, true);
 function vueResume() {
   const h = $("v-resume"), chs = chsVus();
   const ligne = (r) => `<div><dt>${esc(r[2])}</dt><dd>${rsMasque ? `<button class="voile" type="button" data-act="rs-voir" data-r="${r[0]}">Voir la réponse</button>` : esc(r[3])}</dd></div>`;
-  h.innerHTML = `<div class="fhead"><h2>Résumé</h2></div>${barreAnnee()}
-  <p class="rs-intro">${ANNEE === "tout" ? "Questions de P2 (cours 5 à 7) et de P1, qui tombent toutes deux au partiel." : esc(H.sources[ANNEE]) + "."} Pour chaque chapitre : l'essentiel, les tableaux à connaître et les questions à rédiger.</p>
-  <nav class="chips rs-nav" aria-label="Chapitres">${chs.map((c) => `<a href="#resume/${c}">${H.annee[c]} · ${esc(COURTS[c])}</a>`).join("")}</nav>
-  <div class="rs-tete"><h2 class="groupe-t">Chapitres</h2><button class="btn btn-sm" type="button" data-act="rs-masque" aria-pressed="${rsMasque}">${rsMasque ? "Afficher les réponses" : "Masquer les réponses"}</button></div>
-  ${chs.map((ch) => {
-    const red = H.redigees.filter((r) => r[1] === ch), tabs = H.tableaux.filter((t) => t[1] === ch), nq = QS.filter((q) => q.ch === ch).length;
-    return `<article class="rs-ch bp-ch" id="rs-${ch}"><p class="bp-an">${H.annee[ch]}</p><h3>${esc(NOMS[ch])}</h3>
-      ${H.essentiel[ch] ? `<ul data-lex>${H.essentiel[ch].map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+  const chapitre = (ch, i) => {
+    const red = H.redigees.filter((r) => r[1] === ch), tabs = H.tableaux.filter((t) => t[1] === ch), nq = QS.filter((q) => q.ch === ch).length, ess = H.essentiel[ch] || [];
+    return accordeon("e-" + ch, i + 1, esc(NOMS[ch]), [ess.length && pl(ess.length, "point clé", "points clés"), tabs.length && pl(tabs.length, "tableau", "tableaux"), red.length && pl(red.length, "question à rédiger", "questions à rédiger")].filter(Boolean).join(" · "),
+      `${ess.length ? `<ul class="rs-l" data-lex>${ess.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
       ${tabs.map(tableau).join("")}
       ${red.length ? `<h4 class="rs-g">Questions à rédiger</h4><dl class="rs-qa" data-lex>${red.map(ligne).join("")}</dl>` : ""}
-      <div class="btns"><button class="btn btn-sm" type="button" data-act="verif-ch" data-ch="${ch}">S'entraîner : ${pl(Math.min(10, nq), "QCM")} de ce chapitre</button></div></article>`;
-  }).join("")}
-  <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
+      <div class="btns"><button class="btn btn-sm" type="button" data-act="verif-ch" data-ch="${ch}">S'entraîner : ${pl(Math.min(10, nq), "QCM")} de ce chapitre</button></div>`, "rs-" + ch);
+  };
+  const annees = ["P2", "P1"].map((a) => [a, chs.filter((c) => H.annee[c] === a)]).filter(([, l]) => l.length);
+  h.innerHTML = `<div class="fhead"><h2>Résumé</h2><p>${ANNEE === "tout" ? "Programme de P2 et de P1, qui tombent tous deux au partiel" : esc(H.sources[ANNEE])}</p></div>${barreAnnee()}
+    ${barreAcc(interMasque())}${annees.map(([a, l]) => `${annees.length > 1 ? `<h3 class="acc-g">${a}</h3>` : ""}<div class="acc">${l.map(chapitre).join("")}</div>`).join("")}
+    <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
+  majTout(h);
 }
 
 /* ---------- annales : questions des documents avec leur réponse (corrigée si fausse, note « Corrigé ») ; QCM : réponses exactes seulement ---------- */
@@ -248,17 +279,17 @@ function vueAnnales() {
     qcm: "Questions des documents avec la ou les réponses exactes.",
     rappel: "Répondre par écrit, puis comparer à la réponse du document.",
     sujet: "Toutes les questions à rédiger de la sélection à la suite, puis correction question par question. Note sur 20 d'après la correction : Su = 1 point, Difficile = 0,5." }[ACFG.mode];
-  const parCh = (l, f) => chsVus().map((ch) => { const x = l.filter((e) => e.ch === ch); return x.length ? `<article class="bp-anl"><p class="bp-an">${H.annee[ch]}</p><h3>${esc(NOMS[ch])} <small>${pl(x.length, "question")}</small></h3><dl class="cq2">${x.map(f).join("")}</dl></article>` : ""; }).join("");
+  const parCh = (l, f) => { const chs = chsVus().filter((ch) => l.some((e) => e.ch === ch)); return barreAcc(`<p>${pl(l.length, "question")}</p>`) + `<div class="acc">${chs.map((ch) => { const x = l.filter((e) => e.ch === ch); return accordeon("a-" + ACFG.mode + "-" + ch, "", esc(NOMS[ch]), H.annee[ch] + " · " + pl(x.length, "question"), `<dl class="cq2">${x.map(f).join("")}</dl>`, "", { ouvert: chs.length === 1 }); }).join("")}</div>`; };
   const n = qcmMode ? lQ.length : lA.length;
   h.innerHTML = `<div class="fhead"><h2>Annales</h2><p>${tous.filter((a) => su(a.id)).length} / ${tous.length} réponses sues</p></div>${barreAnnee()}
     <div class="modes"><div class="seg" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="an-mode" data-v="${k}" aria-pressed="${ACFG.mode === k}">${t}</button>`).join("")}</div></div>
-    ${puces("an-ch", (c) => (qcmMode ? QS : H.annales).filter((q) => q.ch === c).length, (c) => ACFG.ch === c)}
-    <div class="outils-l"><label><input type="checkbox" data-act="an-rev"${ACFG.rev ? " checked" : ""}> ${qcmMode ? "Seulement les questions pas encore réussies" : "Seulement ce qui n'est pas su"}</label>${ACFG.mode === "tableau" || qcmMode ? `<label><input type="checkbox" data-act="an-masque"${ACFG.masque ? " checked" : ""}> Masquer les réponses</label>` : ""}</div>
-    <p class="sub">${aide} <b class="bp-nb">${pl(n, "question sélectionnée", "questions sélectionnées")}.</b></p>`
+    ${choixCh("an-ch", (c) => (qcmMode ? QS : H.annales).filter((q) => q.ch === c).length, ACFG.ch)}
+    <div class="bp-inter"><label class="inter"><input type="checkbox" data-act="an-rev"${ACFG.rev ? " checked" : ""}><span>${qcmMode ? "Pas encore réussies seulement" : "Non sues seulement"}</span></label>${ACFG.mode === "tableau" || qcmMode ? `<label class="inter"><input type="checkbox" data-act="an-masque"${ACFG.masque ? " checked" : ""}><span>Masquer les réponses</span></label>` : ""}</div>
+    <p class="aide">${aide}</p>`
     + (!n ? `<p class="vide-d">${ACFG.rev ? "Tout est su dans cette sélection." : "Aucune question dans cette sélection."}</p>`
-      : ACFG.mode === "tableau" ? `<div class="caslist">${parCh(lA, blocAn)}</div>`
-      : qcmMode ? `<div class="caslist">${parCh(lQ, (q) => blocQcm(q, rp))}</div><div class="btns"><button class="btn btn-primary" type="button" data-act="an-qcm">S'entraîner sur ces ${pl(n, "question")}</button></div>`
-      : `<div class="btns"><button class="btn btn-primary" type="button" data-act="an-go">Commencer : ${pl(n, "question")}</button></div>`);
+      : ACFG.mode === "tableau" ? parCh(lA, blocAn)
+      : qcmMode ? `${parCh(lQ, (q) => blocQcm(q, rp))}<div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="an-qcm">S'entraîner sur ces ${pl(n, "question")}</button></div>`
+      : `<div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="an-go">Commencer : ${pl(n, "question")}</button></div>`);
 }
 const itemR = (a) => ({ k: "r", a, key: a.id, ch: a.ch, txt: "", ouvert: false });
 function corpsR(it) {
@@ -278,6 +309,7 @@ function bilanSujet(s) {
 /* ---------- QCM ---------- */
 const QCFG = { chs: new Set(), n: 20, exn: 30 };
 const qFiltres = () => QS.filter((q) => vu(q.ch) && (!QCFG.chs.size || QCFG.chs.has(q.ch)));
+let choixOuvert = false; // liste des chapitres dépliée
 function vueQcm() {
   const h = $("v-qcm");
   if (SER.qcm) { rendreSerie(h); return; }
@@ -285,42 +317,46 @@ function vueQcm() {
   const r = reponses(), tous = QS.filter((q) => vu(q.ch)), err = tous.filter((q) => r[q.id] && !r[q.id].j);
   const dispo = qFiltres().length, vues = tous.filter((q) => r[q.id]).length;
   const ne = Math.min(QCFG.exn, tous.length);
-  h.innerHTML = `<div class="fhead"><h2>QCM</h2><p>${vues} / ${tous.length} questions vues</p></div>${barreAnnee()}
-  <div class="two" style="padding-top:8px"><div class="config">
-    <fieldset><legend>Chapitres <span class="bp-nb">· ${pl(dispo, "question sélectionnée", "questions sélectionnées")}</span></legend>${puces("q-ch", (c) => QS.filter((q) => q.ch === c).length, (c) => (c ? QCFG.chs.has(c) : !QCFG.chs.size), "Chapitres")}</fieldset>
+  const nCh = QCFG.chs.size, libCh = !nCh ? "Tous les chapitres" : nCh === 1 ? NOMS[[...QCFG.chs][0]] : pl(nCh, "chapitre");
+  h.innerHTML = `<div class="fhead"><h2>QCM</h2><p>${vues} / ${tous.length} questions vues${err.length ? " · " + pl(err.length, "erreur") + " à reprendre" : ""}</p></div>${barreAnnee()}
+  <div class="panneaux">
+  <section class="panneau" aria-labelledby="qcm-t1"><h3 id="qcm-t1">Entraînement</h3><p class="aide">Correction après chaque question ; les questions jamais vues et les erreurs passent en premier.</p>
+    <div class="reglage"><span class="rg-l">Chapitres</span><details class="choix" id="q-chs"${choixOuvert ? " open" : ""}><summary><span>${esc(libCh)} <span class="bp-nb">(${pl(dispo, "question")})</span></span>${FLECHE("M6 9l6 6 6-6", "chev")}</summary>${puces("q-ch", (c) => QS.filter((q) => q.ch === c).length, (c) => (c ? QCFG.chs.has(c) : !QCFG.chs.size), "Chapitres")}</details></div>
     ${seg("Nombre", "q-n", [[10, "10"], [20, "20"], [40, "40"], [999, "Toutes"]], QCFG.n)}
-    <div class="btns" style="margin:0"><button class="btn btn-primary" type="button" data-act="q-go"${dispo ? "" : " disabled"}>S'entraîner : ${pl(Math.min(dispo, QCFG.n), "question")}</button><button class="btn" type="button" data-act="erreurs"${err.length ? "" : " disabled"}>Mes erreurs (${err.length})</button></div>
-    <p class="sub">Questions jamais vues et manquées d'abord.</p>
-  </div>
-  <div class="config" id="examen">
-    <h2>Examen blanc</h2>
-    <p class="sub">${ANNEE === "tout" ? "P1 et P2 mélangées, dans la proportion du nombre de questions." : "Questions de " + ANNEE + " seulement."} Une minute par question, correction à la fin. Une question compte 1 point si toutes les bonnes réponses sont cochées et aucune fausse ; le barème du partiel peut être différent.</p>
-    ${seg("Nombre de questions", "ex-n", [[20, "20"], [30, "30"], [50, "50"]], QCFG.exn)}
-    <div class="btns" style="margin:0"><button class="btn btn-primary" type="button" data-act="ex-go"${ne ? "" : " disabled"}>Commencer l'examen blanc</button></div>
-    ${S.ex.length ? `<div><h4>Derniers résultats</h4><ul class="qlist">${S.ex.slice(-5).reverse().map((e) => `<li>${esc(e.d || "")}${e.a && e.a !== "tout" ? " (" + esc(e.a) + ")" : ""} : <b>${noteSur20(e.s / e.n)}/20</b> (${e.s} sur ${e.n})</li>`).join("")}</ul></div>` : ""}
-  </div></div>`;
+    <div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="q-go"${dispo ? "" : " disabled"}>S'entraîner : ${pl(Math.min(dispo, QCFG.n), "question")}</button><button class="btn" type="button" data-act="erreurs"${err.length ? "" : " disabled"}>Mes erreurs (${err.length})</button></div>
+  </section>
+  <section class="panneau" id="examen" aria-labelledby="qcm-t2"><h3 id="qcm-t2">Examen blanc</h3>
+    <p class="aide">${ANNEE === "tout" ? "P1 et P2 mélangées, dans la proportion du nombre de questions." : "Questions de " + ANNEE + " seulement."} Une minute par question, correction à la fin. Une question vaut 1 point si toutes les bonnes réponses sont cochées et aucune fausse ; le barème du partiel peut être différent.</p>
+    ${seg("Questions", "ex-n", [[20, "20"], [30, "30"], [50, "50"]], QCFG.exn)}
+    <div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="ex-go"${ne ? "" : " disabled"}>Commencer l'examen blanc</button></div>
+    ${S.ex.length ? `<h4 class="pan-s">Derniers résultats</h4><ul class="resultats">${S.ex.slice(-5).reverse().map((e) => `<li><span>${esc(e.d || "")}${e.a && e.a !== "tout" ? " · " + esc(e.a) : ""}</span><b>${noteSur20(e.s / e.n)}/20</b><small>${e.s} sur ${e.n}</small></li>`).join("")}</ul>` : ""}
+  </section></div>`;
 }
 
 /* ---------- cartes : questions rédigées et lignes des tableaux à connaître ---------- */
 const KCFG = { paquet: "red", ch: "", rev: false };
-function cartesDe() {
+function cartesDe(tout) {
   const ok = (ch) => vu(ch) && (!KCFG.ch || ch === KCFG.ch);
   let l;
   if (KCFG.paquet === "red") l = H.redigees.filter((r) => ok(r[1])).map((r) => ({ k: "f", key: r[0], ch: r[1], tag: nomAn(r[1]), recto: esc(r[2]), verso: esc(r[3]) }));
   else l = H.tableaux.filter((t) => ok(t[1])).flatMap((t) => t[4].map((li, i) => ({ k: "f", key: t[0] + ":" + i, ch: t[1], tag: H.annee[t[1]] + " · " + t[2], recto: esc(li[0]),
     verso: li.slice(1).map((c, j) => `<span class="bp-kv"><small>${esc(t[3][j + 1])}</small> ${esc(c)}</span>`).join("") })));
-  return KCFG.rev ? l.filter((c) => aRevoir(c.key)) : l;
+  return KCFG.rev && !tout ? l.filter((c) => aRevoir(c.key)) : l;
 }
 function vueCartes() {
   const h = $("v-cartes");
   if (SER.cartes) { rendreSerie(h); return; }
   if (KCFG.ch && !vu(KCFG.ch)) KCFG.ch = "";
-  const l = cartesDe();
-  h.innerHTML = `<div class="fhead"><h2>Cartes</h2><p>${Object.keys(S.f).filter(su).length} sues</p></div>${barreAnnee()}
-    <div class="modes"><div class="seg" role="group" aria-label="Paquet">${[["red", "Questions à rédiger"], ["tab", "Chiffres et tableaux"]].map(([k, t]) => `<button type="button" data-act="k-paquet" data-v="${k}" aria-pressed="${KCFG.paquet === k}">${t}</button>`).join("")}</div></div>
-    ${puces("k-ch", (c) => (KCFG.paquet === "red" ? H.redigees.filter((r) => r[1] === c).length : H.tableaux.filter((t) => t[1] === c).reduce((n, t) => n + t[4].length, 0)), (c) => KCFG.ch === c)}
-    <div class="outils-l"><label><input type="checkbox" data-act="k-rev"${KCFG.rev ? " checked" : ""}> Seulement les cartes à revoir aujourd'hui</label></div>
-    ${l.length ? `<div class="btns"><button class="btn btn-primary" type="button" data-act="k-go">Commencer : ${pl(l.length, "carte")}</button>${l.length > 20 ? `<button class="btn" type="button" data-act="k-go20">20 cartes, les moins sues d'abord</button>` : ""}</div>` : `<p class="vide-d">Aucune carte dans cette sélection.</p>`}`;
+  const l = cartesDe(), tous = cartesDe(true);
+  const nv = tous.filter((c) => !S.f[c.key]).length, rv = tous.filter((c) => aRevoir(c.key)).length, sues = tous.filter((c) => su(c.key)).length;
+  h.innerHTML = `<div class="fhead"><h2>Cartes</h2><p>${((n) => (n ? pl(n, "carte sue", "cartes sues") : "Aucune carte sue"))(Object.keys(S.f).filter(su).length)} · répétition espacée</p></div>${barreAnnee()}
+    <div class="panneaux"><section class="panneau" aria-label="Paquet de cartes">
+    ${seg("Paquet", "k-paquet", [["red", "Questions à rédiger"], ["tab", "Chiffres et tableaux"]], KCFG.paquet)}
+    <div class="reglage"><span class="rg-l" id="rg-kch">Chapitre</span>${choixCh("k-ch", (c) => (KCFG.paquet === "red" ? H.redigees.filter((r) => r[1] === c).length : H.tableaux.filter((t) => t[1] === c).reduce((n, t) => n + t[4].length, 0)), KCFG.ch)}</div>
+    <div class="k-stats" role="list"><div role="listitem"><b>${nv}</b><span>Nouvelles</span></div><div role="listitem" class="${rv ? "rev" : ""}"><b>${rv}</b><span>À revoir</span></div><div role="listitem" class="${sues ? "su" : ""}"><b>${sues}</b><span>Sues</span></div></div>
+    <label class="inter"><input type="checkbox" data-act="k-rev"${KCFG.rev ? " checked" : ""}><span>À revoir aujourd'hui seulement</span></label>
+    ${l.length ? `<div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="k-go">Commencer : ${pl(l.length, "carte")}</button>${l.length > 20 ? `<button class="btn" type="button" data-act="k-go20">20 cartes, les moins sues</button>` : ""}</div>` : `<p class="vide-d">Aucune carte dans cette sélection.</p>`}
+    </section></div>`;
 }
 
 /* ---------- séries (questions, cartes, examen) ---------- */
@@ -446,6 +482,7 @@ document.addEventListener("click", (e) => {
   else if (act === "facon") choisirFacon(b.dataset.v);
   else if (act === "annee") { ANNEE = b.dataset.v; try { localStorage.setItem(ID + "-annee", ANNEE); } catch (x) {} rafraichir(); }
   else if (act === "rs-masque") { rsMasque = !rsMasque; rafraichir(); }
+  else if (act === "acc-tout") { const v = b.closest(".dview"), l = [...v.querySelectorAll("details.acc-i")], ouvrir = !l.every((d) => d.open); l.forEach((d) => { d.open = ouvrir; }); b.textContent = libTout(v); }
   else if (act === "rs-voir") { const r = H.redigees.find((x) => x[0] === b.dataset.r); if (r) { const dd = b.parentElement; b.replaceWith(document.createTextNode(r[3])); lier(dd); } }
   else if (act === "verif-ch") lancer("qcm", shuf(QS.filter((q) => q.ch === b.dataset.ch)).slice(0, 10).map(itemQ));
   else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les cartes et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
@@ -453,19 +490,17 @@ document.addEventListener("click", (e) => {
   else if (act === "annuler") rafraichir();
   else if (act === "q-n") { QCFG.n = +b.dataset.v; rafraichir(); }
   else if (act === "ex-n") { QCFG.exn = +b.dataset.v; rafraichir(); }
-  else if (act === "q-ch") { const v = b.dataset.v; if (!v) QCFG.chs.clear(); else if (QCFG.chs.has(v)) QCFG.chs.delete(v); else QCFG.chs.add(v); rafraichir(); }
+  else if (act === "q-ch") { const v = b.dataset.v; if (!v) QCFG.chs.clear(); else if (QCFG.chs.has(v)) QCFG.chs.delete(v); else QCFG.chs.add(v); choixOuvert = true; rafraichir(); const x = hote().querySelector(`[data-act="q-ch"][data-v="${v}"]`); if (x) x.focus({ preventScroll: true }); }
   else if (act === "q-go") { const r = reponses(), p = (q) => (r[q.id] ? (r[q.id].j ? 2 : 0) : 1); lancer("qcm", shuf(qFiltres()).sort((a, c) => p(a) - p(c)).slice(0, QCFG.n).map(itemQ)); }
   else if (act === "erreurs") { const r = reponses(); lancer("qcm", shuf(QS.filter((q) => vu(q.ch) && r[q.id] && !r[q.id].j)).map(itemQ)); }
   else if (act === "ex-go") lancer("qcm", composerExam(QCFG.exn), { exam: true });
   else if (act === "an-mode") { ACFG.mode = b.dataset.v; rafraichir(); }
-  else if (act === "an-ch") { ACFG.ch = b.dataset.v; rafraichir(); }
   else if (act === "an-go") { const l = anFiltrees().map(itemR); lancer("annales", ACFG.mode === "sujet" ? l : shuf(l), { sujet: ACFG.mode === "sujet" }); }
   else if (act === "an-qcm") { const r = reponses(), p = (q) => (r[q.id] ? (r[q.id].j ? 2 : 0) : 1); lancer("qcm", shuf(qcmFiltres()).sort((a, c) => p(a) - p(c)).map(itemQ)); }
   else if (act === "voir-rep") { const z = b.closest("[data-an]"); z.querySelector("dd").innerHTML = contenuRep(AN[z.dataset.an]); lierTout(z); }
   else if (act === "voir-corr") { const z = b.closest("[data-q]"), q = QS.find((x) => x.id === z.dataset.q); if (q) { z.querySelector("dd").innerHTML = contenuCorr(q); lierTout(z); } }
   else if (act === "juge-tab") { const z = b.closest("[data-an]"), k = z.dataset.an; juger(k, +b.dataset.n); z.querySelector(".etat-p").outerHTML = point(k); b.parentElement.innerHTML = boutonsJuge(k); const t = document.querySelector("#v-annales .fhead p"); if (t) { const l = H.annales.filter((a) => vu(a.ch)); t.textContent = l.filter((a) => su(a.id)).length + " / " + l.length + " réponses sues"; } }
   else if (act === "k-paquet") { KCFG.paquet = b.dataset.v; rafraichir(); }
-  else if (act === "k-ch") { KCFG.ch = b.dataset.v; rafraichir(); }
   else if (act === "k-go") lancer("cartes", shuf(cartesDe()));
   else if (act === "k-go20") { const p = (c) => (aRevoir(c.key) ? 0 : !S.f[c.key] ? 1 : su(c.key) ? 3 : 2); lancer("cartes", shuf(cartesDe()).sort((a, c) => p(a) - p(c)).slice(0, 20)); }
   else if (!s) return;
@@ -496,8 +531,10 @@ document.addEventListener("click", (e) => {
   else if (act === "ex-continuer") { s.confirme = ""; rendreSerie(hote()); }
 });
 document.addEventListener("change", (e) => {
-  const a = e.target.dataset && e.target.dataset.act;
-  if (a === "k-rev") { KCFG.rev = e.target.checked; rafraichir(); }
+  const a = e.target.dataset && (e.target.dataset.act || e.target.dataset.chg);
+  if (a === "an-ch") { ACFG.ch = e.target.value; rafraichir(); }
+  else if (a === "k-ch") { KCFG.ch = e.target.value; rafraichir(); }
+  else if (a === "k-rev") { KCFG.rev = e.target.checked; rafraichir(); }
   else if (a === "an-rev") { ACFG.rev = e.target.checked; rafraichir(); }
   else if (a === "an-masque") { ACFG.masque = e.target.checked; rafraichir(); }
 });

@@ -8,7 +8,7 @@
   des QCM `regle` « demi » ou « tout » ; `H.cas` : 23 questions des sujets et QCM posés en cours, `pl` planche liée, `plc` et `cc` parties du CC blanc,
   `mq` QCM du sujet ; `H.questions()` = 218 questions), `fiches.js` (49 blocs, `H.chiffres`, `H.marques` : passages tombés en annale marqués dans les
   fiches), `lexique.js` (184 termes, `H.aides` ; pas de forme « V3 » ni « PA » : nerf mandibulaire, protubérance annulaire), `jeux.js`, `style.css`
-  (celle de la physiologie + sections 10 planches, 11 jeux, 12 CC blanc ; jetons `--pl-*`, planche sur fond clair même en thème sombre).
+  (planches, jeux, CC blanc ; jetons `--pl-*`, planche sur fond clair même en thème sombre ; présentation commune : `outils/viscere/CLAUDE.md`). Fiches lues un bloc à la fois (`viscere/lecture.js`).
   Onglet Résumé (07/12/2026, à la place du Programme : « un petit résumé + des questions réponses d'annales avec réponses courtes ») : `H.essentiel`
   (fiches.js) puis questions des annales avec `rc` (réponse courte, sinon `r`) et propositions exactes des QCM, « Masquer les réponses ». Pas d'Écoute. Schémas du cours et des sujets (`cours-*` dans schemas.js, crédit `COURS`) publiés avec l'accord de l'enseignant (07/12/2026).
   **Aucun dessin anatomique fait pour le site** (demande du 07/12/2026 : « utilise uniquement des schémas que tu trouves ou de mon cours [...] le moins

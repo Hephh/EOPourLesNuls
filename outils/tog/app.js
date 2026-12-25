@@ -125,6 +125,8 @@ function propreChap(o) {
   if (idOk(o.partie)) r.partie = o.partie;
   return r;
 }
+/** Emoji d'un chapitre : seulement s'il a été choisi par l'admin (interface sans emoji). */
+const emojiCh = (c) => (c && c.emoji && c.emoji !== '🤲' && c.emoji !== (BASE.chapitres.find((x) => x.id === c.id) || {}).emoji ? c.emoji + ' ' : '');
 function fusionner() {
   const dc = (DIST.chapitres || []).filter((c) => c && idOk(c.id));
   const parId = new Map(dc.map((c) => [c.id, c]));
@@ -308,7 +310,7 @@ window.addEventListener('hashchange', route);
 /* choix des années et des parties du corps (comme les catégories du module M.E.) ; sur une page de chapitre : rappel du chapitre */
 function puces() {
   const f = chFixe();
-  if (f) return '<p class="ch-fixe">' + esc(f.emoji ? f.emoji + ' ' : '') + 'Chapitre <b>' + esc(f.nom) + '</b> (' + anneeCh(f) + ') · <a href="tog.html?annee=' + anneeCh(f).toLowerCase() + '#' + VUE + '">choisir d\'autres parties du corps</a></p>';
+  if (f) return '<p class="ch-fixe">' + esc(emojiCh(f)) + 'Chapitre <b>' + esc(f.nom) + '</b> (' + anneeCh(f) + ') · <a href="tog.html?annee=' + anneeCh(f).toLowerCase() + '#' + VUE + '">choisir d\'autres parties du corps</a></p>';
   const c = choix(), annees = anneesDispo(), dispo = chDesAnnees(c);
   const parties = [...new Set(dispo.map(partieCh))], actives = c.parties.filter((p) => parties.includes(p));
   const nb = (p) => TECH.filter((t) => !t.masquee && dispo.some((x) => x.id === t.ch && partieCh(x) === p)).length;
@@ -496,7 +498,7 @@ function rendreTechniques(cible) {
   } else {
     for (const c of chVisibles().filter((x) => selection().includes(x.id))) {
       const liste = ts.filter((t) => t.ch === c.id);
-      h += '<section class="ch-bloc" aria-label="' + esc(c.nom) + '"><h3 class="ch-titre">' + esc((c.emoji ? c.emoji + ' ' : '') + c.nom) + ' <span class="badge">' + anneeCh(c) + '</span>' + (c.cache ? ' <span class="badge">masqué</span>' : '')
+      h += '<section class="ch-bloc" aria-label="' + esc(c.nom) + '"><h3 class="ch-titre">' + esc(emojiCh(c) + c.nom) + ' <span class="badge">' + anneeCh(c) + '</span>' + (c.cache ? ' <span class="badge">masqué</span>' : '')
         + (liste.length ? '<span class="ch-n">' + pluriel(liste.length, 'technique') + '</span>' : '') + '</h3>'
         + (liste.length ? listeGroupee(liste) : '<p class="vide-d">Pas encore de technique dans ce chapitre.</p>')
         + (ADMIN ? '<button class="btn adm" type="button" data-act="ajouter" data-ch="' + esc(c.id) + '">' + ICO.plus + 'Ajouter une technique dans « ' + esc(c.nom) + ' »</button>' : '')
@@ -1190,7 +1192,7 @@ function actionTir(a, b) {
 /* ---------- admin : techniques, chapitres, vidéos (écrit par compte.js) ---------- */
 function adminChapitres() {
   return '<div class="pband adm-ch"><h3 class="ap-h">Admin · chapitres</h3><p class="sub petit">Un nouveau polycopié ? Ajoutez son chapitre : il apparaît dans les parties du corps de cette page, pour son année. L\'accueil garde une seule ligne « Révision T.O.G. » par année.</p>'
-    + '<ul class="adm-liste">' + CHAP.map((c) => '<li><span>' + esc((c.emoji ? c.emoji + ' ' : '') + c.nom) + ' · ' + anneeCh(c) + (c.cache ? ' · masqué' : '') + '</span><span class="btns"><button class="btn btn-sm" type="button" data-act="ch-modifier" data-ch="' + esc(c.id) + '">Modifier</button><button class="btn btn-sm" type="button" data-act="ch-cacher" data-ch="' + esc(c.id) + '">' + (c.cache ? 'Afficher' : 'Masquer') + '</button></span></li>').join('') + '</ul>'
+    + '<ul class="adm-liste">' + CHAP.map((c) => '<li><span>' + esc(emojiCh(c) + c.nom) + ' · ' + anneeCh(c) + (c.cache ? ' · masqué' : '') + '</span><span class="btns"><button class="btn btn-sm" type="button" data-act="ch-modifier" data-ch="' + esc(c.id) + '">Modifier</button><button class="btn btn-sm" type="button" data-act="ch-cacher" data-ch="' + esc(c.id) + '">' + (c.cache ? 'Afficher' : 'Masquer') + '</button></span></li>').join('') + '</ul>'
     + '<button class="btn" type="button" data-act="ch-ajouter">' + ICO.plus + 'Ajouter un chapitre</button>'
     + '<h3 class="ap-h adm-pad-h">Admin · vidéos de l\'école</h3><p class="sub petit">' + pluriel(TECH.filter((t) => !t.masquee && aVideo(t)).length, 'technique') + ' avec la vidéo du Padlet de la promo. Une nouvelle vidéo publiée dans la section TOG d\'un Padlet ? Vérifiez ici et rattachez-la à sa technique.</p>'
     + '<button class="btn" type="button" data-act="ch-padlet">' + ICO.video + 'Vidéos du Padlet</button></div>';

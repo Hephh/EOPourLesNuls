@@ -42,10 +42,10 @@ loop:'<path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3"/
 spark:'<path d="M12 3v5M12 16v5M3 12h5M16 12h5M6 6l3 3M15 15l3 3M6 18l3-3M15 9l3-3"/>',
 check:'<path d="M5 12.5 9.5 17 19 7"/>',
 left:'<path d="M15 5l-7 7 7 7"/>',
+bas:'<path d="M6 9l6 6 6-6"/>',
 right:'<path d="M9 5l7 7-7 7"/>',
 clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
-half:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
-heart:'<path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7 4.5c2 0 3.3 1.1 5 3 1.7-1.9 3-3 5-3 3.4 0 5.6 3.4 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2z"/>'
+half:'<circle cx="12" cy="12" r="9"/><path d="M12 3v18" /><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>'
 };
 const ic=(n,c)=>`<svg${c?` class="${c}"`:''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]||''}</svg>`;
 
@@ -72,8 +72,10 @@ const known=id=>P.c[id]&&P.c[id][0]>=2,toReview=id=>P.c[id]&&P.c[id][0]<=1;
 const wrongIds=s=>QS.filter(q=>inSel(q,s||sel())&&P.q[q.id]&&P.q[q.id][0]<=1).map(q=>q.id);
 function topicLabel(){return custom()?sel().map(chName).join(', '):'toutes les catégories'}
 function counts(ch){const qs=QS.filter(q=>q.ch===ch||q.ch2===ch);return{an:qs.filter(q=>q.src==='an').length,q:qs.length,t:C.terms.filter(t=>t.ch===ch).length}}
-function bubbles(small){const isC=custom();
- return `<div class="bubbles${small?' sm':''}" role="group" aria-label="Catégories à réviser"><button class="bub" data-act="alltopics" aria-pressed="${!isC}"><span class="ring${!isC?' on':''}"><span class="face">${ic('grid','ico')}</span></span><span class="bl">Tout</span><span class="bn">${QS.filter(q=>ALL.includes(q.ch)).length} QCM</span></button>${C.chapters.filter(c=>ALL.includes(c.id)).map(c=>{const on=!isC||P.prefs.topics.includes(c.id);return `<button class="bub" data-act="topic" data-id="${c.id}" aria-pressed="${isC&&on}"><span class="ring${on?' on':''}"><span class="face">${thumb(c.fig,c.id)}</span></span><span class="bl">${esc(c.short||c.name)}</span><span class="bn">${counts(c.id).q} QCM</span></button>`}).join('')}</div>`}
+/* catégories à réviser : vignettes (parcours) ou pastilles (autres onglets), toutes visibles, à cocher */
+function bubbles(small){const isC=custom(),cats=C.chapters.filter(c=>ALL.includes(c.id)),on=c=>isC&&P.prefs.topics.includes(c.id);
+ if(small)return `<div class="cats" role="group" aria-label="Catégories à réviser"><button class="chip" data-act="alltopics" aria-pressed="${!isC}">Tout</button>${cats.map(c=>`<button class="chip" data-act="topic" data-id="${c.id}" aria-pressed="${on(c)}">${esc(c.short||c.name)}</button>`).join('')}</div>`;
+ return `<div class="catg" role="group" aria-label="Catégories à réviser"><button class="cat" data-act="alltopics" aria-pressed="${!isC}"><span class="cat-f">${ic('grid','ico')}</span><span class="cat-t"><b>Tout</b><small>${QS.filter(q=>ALL.includes(q.ch)).length} QCM</small></span></button>${cats.map(c=>`<button class="cat" data-act="topic" data-id="${c.id}" aria-pressed="${on(c)}"><span class="cat-f">${thumb(c.fig,c.id)}</span><span class="cat-t"><b>${esc(c.short||c.name)}</b><small>${counts(c.id).q} QCM</small></span></button>`).join('')}</div>`}
 
 /* ---------- fiches découpées en blocs ---------- */
 const BL={};
@@ -89,7 +91,7 @@ const figCache={};
 function fig(key){if(!key||key.startsWith('img:'))return'';if(!figCache[key]){const f=S[key];figCache[key]=f?f():''}return figCache[key]}
 let IMGCAT=window.__imgcat||{};
 const thumb=(f,ch)=>IMGCAT[ch]?`<img class="th-img" data-media="${esc(IMGCAT[ch])}" alt="">`:fig(f);
-const linkify=s=>s.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g,(m,id,txt)=>TERM[id]?`<button class="tl" data-act="term" data-id="${id}">${txt||esc(TERM[id].t)}</button>`:(txt||id));
+const linkify=s=>s.replace(/\[\[([a-z0-9-]+)(?:\|([^\]]+))?\]\]/g,(m,id,txt)=>TERM[id]?`<span role="button" tabindex="0" class="tl" data-act="term" data-id="${id}">${txt||esc(TERM[id].t)}</span>`:(txt||id));
 function proc(h){h=linkify(h||'');
  h=h.replace(/<figure data-fig="([^"]+)" data-cap="([^"]*)"><\/figure>/g,(m,k,cap)=>`<figure>${fig(k)}<figcaption>${cap}</figcaption></figure>`);
  return h.replace('<div data-widget="amplitudes"></div>',ampWidget())}
@@ -112,6 +114,14 @@ function corrFig(q){let h='';if(q.fig&&S[q.fig])h=q.fig.startsWith('anim')?animB
 function notionsBox(q){const ids=qNotions(q).slice(0,4);if(!ids.length)return'';const seen=new Set(ids);
  return `<div class="notions"><h4>${ic('bulb')}Les notions de la question</h4><ul>${ids.map(id=>{const t=TERM[id],o={seen,skip:[id]};return `<li><button class="nname" data-act="term" data-id="${id}">${esc(t.t)}</button><p>${nt(t.d,o)}</p>${t.r?`<p class="mem">${nt(t.r,o)}</p>`:''}</li>`}).join('')}</ul></div>`}
 
+/* aucune légende coupée : le cadre d'un schéma s'élargit jusqu'à son texte le plus long (la largeur dépend de la police de l'appareil) */
+function cadrer(){document.querySelectorAll('svg.sch').forEach(v=>{if(v.dataset.cadre||v.closest('.th,.cat-f')||!v.getClientRects().length)return;const b=v.viewBox.baseVal,V=v.getScreenCTM();if(!b||!b.width||!V)return;
+ let x0=b.x,x1=b.x+b.width,y0=b.y,y1=b.y+b.height;const inv=V.inverse();
+ v.querySelectorAll('text').forEach(t=>{const c=t.getBBox(),m=inv.multiply(t.getScreenCTM());for(const [x,y] of [[c.x,c.y],[c.x+c.width,c.y],[c.x,c.y+c.height],[c.x+c.width,c.y+c.height]]){const X=m.a*x+m.c*y+m.e,Y=m.b*x+m.d*y+m.f;x0=Math.min(x0,X-3);x1=Math.max(x1,X+3);y0=Math.min(y0,Y);y1=Math.max(y1,Y)}});
+ v.dataset.cadre='1';if(x0<b.x||x1>b.x+b.width||y0<b.y||y1>b.y+b.height)v.setAttribute('viewBox',[x0,y0,x1-x0,y1-y0].map(n=>Math.round(n*10)/10).join(' '))})}
+let cadreT=0;new MutationObserver(()=>{cancelAnimationFrame(cadreT);cadreT=requestAnimationFrame(cadrer)}).observe(document.body,{childList:true,subtree:true});
+if(document.fonts)document.fonts.ready.then(()=>{document.querySelectorAll('svg.sch[data-cadre]').forEach(v=>delete v.dataset.cadre);cadrer()});
+
 /* ---------- stats ---------- */
 function mastery(ch){const qs=QS.filter(q=>q.ch===ch);if(!qs.length)return 0;let s=0;qs.forEach(q=>{const r=P.q[q.id];if(r)s+=Math.min(r[0],4)/4});return Math.round(100*s/qs.length)}
 const maitriseTout=()=>Math.round(ALL.reduce((a,ch)=>a+mastery(ch),0)/ALL.length); /* affichée par l'accueil (maitrise:me-revision) */
@@ -127,7 +137,7 @@ function steps(){
 
 /* ---------- routes ---------- */
 const TABS=[['parcours','Parcours','route'],['fiche','Fiche','book'],['cartes','Cartes','cards'],['qcm','QCM','qcm'],['lexique','Lexique','abc']];
-const TITLES={parcours:'Révision M.E.',fiche:'La fiche',cartes:'Cartes',qcm:'QCM',lexique:'Lexique'};
+const TITLES={parcours:'Révision M.E.',fiche:'Fiche',cartes:'Cartes',qcm:'QCM',lexique:'Lexique'};
 let sub='parcours';
 function route(){if(document.getElementById('sheet'))closeSheet();let h=(location.hash||'').slice(1);
  /* #cat-<catégorie> (menu du site) : la fiche, limitée à cette catégorie */
@@ -137,7 +147,7 @@ function go(v){if(location.hash!=='#'+v)location.hash=v;else{render();window.scr
 function render(){
  const m=$('#view');if(!m)return;
  m.innerHTML=sub==='fiche'?vFiche():sub==='lexique'?vLexique():sub==='cartes'?vCartes():sub==='qcm'?vQcm():vHub();
- $('#title').textContent=sub==='qcm'&&Q?(Q.fin?'Résultat':Q.title):TITLES[sub];
+ document.title=(sub==='parcours'?'':TITLES[sub]+' · ')+'Révision M.E. · EOPour les nuls';
  document.querySelectorAll('.mtabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+sub?'page':'false'));
  if(sub==='qcm'&&Q&&!Q.fin&&Q.corr==='end')tick();
  labelTables(m);
@@ -151,21 +161,21 @@ function vHub(){
  const bAll=blocsOf(ALL).filter(b=>bDone(b.id)).length,kAll=C.terms.filter(t=>known(t.id)).length,qOk=QS.filter(q=>P.q[q.id]&&P.q[q.id][2]>0).length;
  const story=st.map(x=>`<span><i style="width:${Math.round(x.pct*100)}%"></i></span>`).join('');
  const rows=st.map((x,i)=>`<li class="${x.done?'done':''}${i===next?' cur':''}"><button data-act="${x.a}"${x.v?` data-v="${x.v}"`:''}><span class="t">${x.min}<small>&nbsp;min</small></span><span class="w"><b>${x.t}</b><span>${x.s}</span></span><span class="ck2">${ic('check')}</span></button></li>`).join('');
- const cta=next<0?`<button class="mb ig wide" data-act="launch">${ic('play')}Parcours terminé : nouvelle série</button>`:`<button class="mb ig wide" data-act="${st[next].a}"${st[next].v?` data-v="${st[next].v}"`:''}>${ic('play')}${next===0?'Commencer':'Continuer'} : ${st[next].t.toLowerCase()}</button>`;
+ const cta=next<0?`<button class="mb wide" data-act="launch">${ic('play')}Parcours terminé : nouvelle série</button>`:`<button class="mb wide" data-act="${st[next].a}"${st[next].v?` data-v="${st[next].v}"`:''}>${ic('play')}${next===0?'Commencer':'Continuer'} : ${st[next].t.toLowerCase()}</button>`;
  const ess=s.map(ch=>(C.ess[ch]||[]).length?(s.length>1?`<li class="eh">${esc(chName(ch))}</li>`:'')+C.ess[ch].map(x=>`<li>${ntH(x)}</li>`).join(''):'').join('');
  const tr=traps(s);
  const prog=s.map(id=>{const m=mastery(id);return `<button class="prog-r" data-act="qcm-ch" data-id="${id}"><b>${esc(chName(id))}</b><span>${m} %</span><span class="meter"><i style="width:${m}%"></i></span></button>`}).join('');
- return `<section class="prof"><span class="ring on"><span class="face"><b>M.E.</b></span></span>
- <div class="pstats"><div><b>${bAll}</b><span>blocs compris</span></div><div><b>${kAll}</b><span>termes connus</span></div><div><b>${qOk}</b><span>QCM réussis</span></div></div>
- <div class="bio"><h2>Modèles explicatifs</h2><p>M. Boucherat · ${esc(C.meta.sub)}${cd!==null?` · <span class="cd">${cd>0?`<b>J-${cd}</b> avant le CC`:cd===0?'<b>Jour J</b>':'CC passé'}</span>`:` · <button class="tl" data-act="settings">ajouter la date du CC</button>`}</p></div></section>
- <section aria-label="Catégories"><div class="sec-h"><h3>Catégories à réviser</h3></div>${bubbles(false)}<p class="selnote">${custom()?`Révision limitée à : <b>${esc(topicLabel())}</b>. <button class="tl" data-act="alltopics">Tout réviser</button>`:'Sélection d\'une ou de plusieurs catégories.'}</p></section>
- <div class="hub" style="margin-top:22px">
+ const stat=(n,tot,t)=>`<div><dt>${t}</dt><dd>${n}<small> / ${tot}</small></dd><span class="meter" aria-hidden="true"><i style="width:${tot?n/tot*100:0}%"></i></span></div>`;
+ return `<div class="fhead"><h2>Modèles explicatifs</h2><p>M. Boucherat · ${esc(C.meta.sub)}${cd!==null?` · <span class="cd">${cd>0?`<b>J-${cd}</b> avant le CC`:cd===0?'<b>Jour J</b>':'CC passé'}</span>`:` · <button class="tl" data-act="settings">ajouter la date du CC</button>`}</p></div>
+ <dl class="mst">${stat(bAll,blocsOf(ALL).length,'blocs compris')}${stat(kAll,C.terms.length,'termes connus')}${stat(qOk,QS.length,'QCM réussis')}</dl>
+ <section aria-label="Catégories"><div class="sec-h"><h3>Catégories à réviser</h3></div>${bubbles(false)}${custom()?`<p class="selnote">Révision limitée à : <b>${esc(topicLabel())}</b>. <button class="tl" data-act="alltopics">Tout réviser</button></p>`:''}</section>
+ <div class="hub">
  <section class="card"><div class="sec-h"><h3>Parcours</h3><p>${st.reduce((a,x)=>a+(x.done?0:x.min),0)} min restantes</p></div><div class="storybar" aria-hidden="true">${story}</div><ol class="sched">${rows}</ol>${cta}</section>
  <section class="card"><div class="sec-h"><h3>L'essentiel en 2 minutes</h3></div><ul class="ess">${ess}</ul></section>
  ${tr.length?`<section class="card"><div class="sec-h"><h3>Pièges des annales</h3><p>${tr.length}</p></div><div class="traps">${tr.map(t=>`<div class="trap"><p class="tg">${esc(chName(t.ch))}</p>${ntH(linkify(t.html))}</div>`).join('')}</div></section>`:''}
  <section class="card quick"><div class="sec-h"><h3>Entraînement rapide</h3></div><div class="seg" role="group" aria-label="Type de questions">${segSrc(pool('an').length,pool('mix').length,pool('cl').length)}</div>
  <button class="mb wide" data-act="launch"${!pool(P.prefs.src).length?' disabled':''}>${ic('play')}Lancer ${Math.min(P.prefs.n||999,pool(P.prefs.src).length)} QCM</button>
- <h3 style="font-size:1rem;margin-top:8px">Maîtrise par catégorie</h3><div class="prog">${prog}</div></section>
+ <h3 class="qcompo-h3" style="margin:10px 0 0">Maîtrise par catégorie</h3><div class="prog">${prog}</div></section>
  <section class="card full legend-p">${legendInner()}</section></div>`}
 function segSrc(a,m,c){return [['an','Annales',a],['mix','Annales + variantes',m],['cl','Variantes',c]].map(([v,l,n])=>`<button data-act="src" data-v="${v}" aria-pressed="${P.prefs.src===v}">${l}<small>${v==='an'&&custom()?n+' sur '+ANT:n+' QCM'}</small></button>`).join('')}
 function legendInner(){return `<div class="sec-h"><h3>D'où viennent les questions</h3></div><div class="legend"><p>${stampAn('Annale')}La question exacte d'un sujet tombé, avec le corrigé officiel. ${esc(C.meta.exam)}.</p><p>${stampVa()}Une annale retournée ou complétée : l'autre côté (FRS droite → FRS gauche), le mouvement opposé (FRS → ERS, ABD → ADD) ou le cas voisin. Ce n'est pas une vraie annale.</p><p>${stampCl()}Une question tirée du cours, seulement pour les chapitres sans annale (épaule, bases).</p></div>`}
@@ -175,12 +185,14 @@ function stamps(q){return q.src==='an'?stampAn('Annale · '+q.ref):q.src==='va'?
 /* fiche en blocs */
 function vFiche(){
  const s=sel(),bs=blocsOf(s),bd=bs.filter(b=>bDone(b.id)).length;
- const jump=bs.map(b=>`<button data-act="jump" data-id="${b.id}" class="${bDone(b.id)?'on':''}">${s.length>1?esc(chName(b.ch))+' · ':''}${b.title.replace(/<[^>]+>/g,'')}</button>`).join('');
- const secs=s.map(ch=>{const c=CH[ch],B=BL[ch];return `<section class="chsec" id="c-${ch}"><div class="ch-h"><span class="ring on"><span class="face">${thumb(c.fig,c.id)}</span></span><h2>${esc(c.name)}</h2></div><p class="src">Source : ${esc(c.src)}</p>${ntH(proc(B.intro))}
-  ${B.blocs.map(b=>`<article class="bloc" id="b-${b.id}"><h3>${b.title}</h3>${ntH(proc(b.html))}<button class="okh" data-act="bloc" data-id="${b.id}" aria-pressed="${bDone(b.id)}">${ic('heart')}<span>${bDone(b.id)?'Compris':'J\'ai compris'}</span></button></article>`).join('')}
+ const jump=s.map(ch=>`${s.length>1?`<h4>${esc(chName(ch))}</h4>`:''}${BL[ch].blocs.map(b=>`<button type="button" data-act="jump" data-id="${b.id}" class="${bDone(b.id)?'on':''}">${b.title.replace(/<[^>]+>/g,'')}</button>`).join('')}`).join('');
+ const secs=s.map(ch=>{const c=CH[ch],B=BL[ch];return `<section class="chsec" id="c-${ch}"><div class="ch-h"><span class="cat-f">${thumb(c.fig,c.id)}</span><h2>${esc(c.name)}</h2></div><p class="src">Source : ${esc(c.src)}</p>${ntH(proc(B.intro))}
+  ${B.blocs.map(b=>`<article class="bloc" id="b-${b.id}"><h3>${b.title}</h3>${ntH(proc(b.html))}<button class="okh" data-act="bloc" data-id="${b.id}" aria-pressed="${bDone(b.id)}">${ic('check')}<span>${bDone(b.id)?'Compris':'J\'ai compris'}</span></button></article>`).join('')}
   <div class="fiche-end"><button class="mb" data-act="qcm-ch" data-id="${ch}">${ic('qcm')}QCM : ${esc(chName(ch))}</button><button class="mb alt" data-act="lex-ch" data-id="${ch}">${ic('abc')}Lexique du chapitre</button></div></section>`}).join('');
- return `${bubbles(true)}<div class="fiche"><div class="fhead" style="margin-top:12px"><h2>La fiche</h2><p><span id="fcount">${bd} / ${bs.length}</span> blocs compris</p></div><div class="meter fmeter"><i id="fbar" style="width:${bs.length?bd/bs.length*100:0}%"></i></div>
- <nav class="bjump" aria-label="Blocs de la fiche">${jump}</nav>${secs}</div>`}
+ const large=matchMedia('(min-width:1180px)').matches;
+ return `<div class="fhead"><h2>Fiche</h2><p><span id="fcount">${bd} / ${bs.length}</span> blocs compris</p></div><div class="meter fmeter"><i id="fbar" style="width:${bs.length?bd/bs.length*100:0}%"></i></div>${bubbles(true)}
+ <div class="fgrille"><details class="somm"${large?' open':''}><summary>Sommaire<small>${bs.length} blocs</small>${ic('bas')}</summary><nav class="bjump" aria-label="Blocs de la fiche">${jump}</nav></details>
+ <div class="fiche">${secs}</div></div>`}
 
 /* lexique */
 const LEX={q:'',f:'all',term:null};
@@ -195,8 +207,8 @@ function lexList(){
 function vLexique(){
  const ts=termsSel(),nr=ts.filter(t=>toReview(t.id)).length,nn=ts.filter(t=>!P.c[t.id]).length;
  if(LEX.term&&(!TERM[LEX.term]||!sel().includes(TERM[LEX.term].ch)))LEX.term=null;
- return `<div class="lex-tools">${bubbles(true)}<input type="search" id="lexq" placeholder="Chercher un terme, ex. arthrodie" value="${esc(LEX.q)}" aria-label="Chercher un terme">
- <div class="row"><div class="chips">${[['all','Tous',ts.length],['rev','À revoir',nr],['new','Jamais vus',nn]].map(([f,l,n])=>`<button class="chip" data-act="lexf" data-f="${f}" aria-pressed="${LEX.f===f}">${l} <span class="n">${n}</span></button>`).join('')}</div><button class="mb" data-act="cards">${ic('cards')}Réviser en cartes</button></div></div>
+ return `<div class="fhead"><h2>Lexique</h2><p>${ts.length} termes, ${ts.filter(t=>known(t.id)).length} connus</p></div><div class="lex-tools"><input type="search" id="lexq" placeholder="Chercher un terme, ex. arthrodie" value="${esc(LEX.q)}" aria-label="Chercher un terme">${bubbles(true)}
+ <div class="row"><div class="chips">${[['all','Tous',ts.length],['rev','À revoir',nr],['new','Jamais vus',nn]].map(([f,l,n])=>`<button class="chip" data-act="lexf" data-f="${f}" aria-pressed="${LEX.f===f}">${l} <span class="n">${n}</span></button>`).join('')}</div><button class="mb alt" data-act="cards">${ic('cards')}Réviser en cartes</button></div></div>
  <div class="lex"><div class="terms" id="terms">${lexList()}</div><div class="detail" id="detail">${LEX.term?termCard(TERM[LEX.term]):`<div class="empty">${ic('book')}<p>Sélectionner un terme : définition et schéma.</p></div>`}</div></div>`}
 function termCard(t){
  const o={seen:new Set(),skip:[t.id]};const see=(t.see||[]).filter(id=>TERM[id]);const qs=QS.filter(q=>(q.t||[]).includes(t.id));
@@ -214,7 +226,7 @@ let CARD=null;
 function buildDeck(f){let ts=termsSel();if(f==='rev')ts=ts.filter(t=>toReview(t.id));else if(f==='new')ts=ts.filter(t=>!P.c[t.id]);const d=ts.map(t=>t.id);for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}CARD={f,deck:d,i:0,flip:false,ok:0,ko:0}}
 function vCartes(){
  if(!CARD)buildDeck('all');
- const top=`${bubbles(true)}<div class="fl-top"><div class="seg" role="group" aria-label="Paquet">${[['all','Tous'],['rev','À revoir'],['new','Nouveaux']].map(([f,l])=>`<button data-act="deck" data-f="${f}" aria-pressed="${CARD.f===f}">${l}</button>`).join('')}</div><span class="n">${Math.min(CARD.i+1,CARD.deck.length)} / ${CARD.deck.length}</span></div>`;
+ const kn=termsSel().filter(t=>known(t.id)).length,top=`<div class="fhead"><h2>Cartes</h2><p>${kn} / ${termsSel().length} termes connus</p></div>${bubbles(true)}<div class="fl-top"><div class="seg" role="group" aria-label="Paquet">${[['all','Tous'],['rev','À revoir'],['new','Nouveaux']].map(([f,l])=>`<button data-act="deck" data-f="${f}" aria-pressed="${CARD.f===f}">${l}</button>`).join('')}</div><span class="n">${Math.min(CARD.i+1,CARD.deck.length)} / ${CARD.deck.length}</span></div>`;
  if(!CARD.deck.length)return `<div class="flash">${top}<div class="empty">${ic('cards')}<p>Ce paquet est vide pour ${esc(topicLabel())}.</p></div></div>`;
  if(CARD.i>=CARD.deck.length)return `<div class="flash">${top}<div class="card fl-end"><h2>Paquet terminé</h2><p class="tally"><span><i style="background:var(--ok)"></i>${CARD.ok} je savais</span><span><i style="background:var(--red)"></i>${CARD.ko} à revoir</span></p><div class="row"><button class="mb" data-act="deck" data-f="rev"${CARD.ko?'':' disabled'}>${ic('redo')}Revoir les ${CARD.ko} à revoir</button><button class="mb alt" data-act="deck" data-f="all">Tout le paquet</button></div></div></div>`;
  const t=TERM[CARD.deck[CARD.i]];
@@ -241,7 +253,8 @@ function vSetup(){
  const perf=perfCats().map(c=>{const pc=c.v?Math.round(c.ok/c.v*100):0,col=!c.v?'transparent':pc>=70?'var(--pri)':pc>=50?'color-mix(in srgb,var(--pri) 55%,var(--bg2))':'#e0763b';
   return `<div class="perf-l"><span><b>${esc(chName(c.ch))}</b><em>${c.v?`${c.ok}/${c.v} juste${c.ok>1?'s':''}`:'pas commencé'}</em></span><span class="perf-b" aria-hidden="true"><i style="width:${pc}%;background:${col}"></i></span></div>`}).join('');
  const lib=P.prefs.src==='an'?'annales':P.prefs.src==='cl'?'variantes et entraînement':'annales et variantes';
- return `<div class="qcompo">
+ const faits=QS.filter(q=>ALL.includes(q.ch)),ok1=faits.filter(q=>P.q[q.id]&&P.q[q.id][4]).length;
+ return `<div class="fhead"><h2>QCM</h2><p>${ok1} / ${faits.length} questions réussies à la dernière réponse</p></div><div class="qcompo">
  <section class="card qcompo-main" aria-labelledby="qc-t"><h2 class="qcompo-t" id="qc-t">Composer une série</h2><p class="intro">Une ou plusieurs réponses justes par question, comme au CC. Le pluriel d'un énoncé n'est pas un indice.</p>
  <div class="field"><span class="lab">Catégories</span>${bubbles(true)}</div>
  <div class="qcompo-grille">
@@ -252,7 +265,7 @@ function vSetup(){
  </div>
  <div class="field"><span class="lab">Ordre</span><div class="seg" role="group">${seg('order')}</div><small class="muted">Intelligent : d'abord les erreurs, puis les questions jamais vues, puis celles à revoir.</small></div>
  <div class="qcompo-pied"><p>${p.length?`<b>${p.length}</b> question${p.length>1?'s':''} disponible${p.length>1?'s':''} · ${lib} · ${esc(topicLabel())}`:'Aucune question avec ces filtres.'}</p>
-  <button class="mb ig" data-act="launch"${n?'':' disabled'}>${ic('play')}${n?`Lancer ${n} question${n>1?'s':''}`:'Rien à lancer'}</button></div>
+  <button class="mb" data-act="launch"${n?'':' disabled'}>${ic('play')}${n?`Lancer ${n} question${n>1?'s':''}`:'Rien à lancer'}</button></div>
  </section>
  <aside class="qcompo-aside" aria-label="Résultats">
   <section class="card"><h3 class="qcompo-h3">Réussite par catégorie</h3><div class="perf">${perf}</div><small class="muted">D'après la dernière réponse à chaque question. Les QCM manqués reviennent aussi dans « À revoir » et « Mes erreurs » de l'accueil.</small></section>
@@ -333,7 +346,7 @@ document.addEventListener('click',e=>{
  case'topic':toggleTopic(id);break;
  case'alltopics':P.prefs.topics=[];save();CARD=null;render();break;
  case'go':go(b.dataset.v);break;
- case'jump':{const el=document.getElementById('b-'+id);if(el)el.scrollIntoView({block:'start'});break}
+ case'jump':{const el=document.getElementById('b-'+id),so=b.closest('.somm');if(so&&!matchMedia('(min-width:1180px)').matches)so.open=false;if(el)el.scrollIntoView({block:'start'});break}
  case'bloc':toggleBloc(b,id);break;
  case'term':openTerm(id);break;
  case'lex-ch':LEX.f='all';LEX.q='';go('lexique');setTimeout(()=>{const g=document.getElementById('g-'+id);if(g)g.scrollIntoView({block:'start'})},60);break;
@@ -374,6 +387,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{if(e.target.id==='tsize'){const v=R?R.ecrire('texte',+e.target.value).texte:+e.target.value;const o=$('#tsval');if(o)o.textContent=v+' %';return}if(e.target.id==='lexq'){LEX.q=e.target.value;$('#terms').innerHTML=lexList()}});
 document.addEventListener('change',e=>{if(e.target.id==='cc'){P.prefs.cc=e.target.value;save();if(sub==='parcours')render()}});
 document.addEventListener('keydown',e=>{
+ /* mots du lexique : des « span » (un bouton couperait la ligne avant lui), ouverts aussi au clavier */
+ if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('span[role=button][data-act]')){e.preventDefault();e.target.click();return}
  if(e.key==='Escape'&&$('#sheet').classList.contains('on')){closeSheet();return}
  if(sub==='cartes'&&CARD&&CARD.i<CARD.deck.length&&!e.target.closest('input')){if(e.key===' '||e.key==='Enter'){e.preventDefault();const c=$('.fl-card');if(c)c.click()}else if(e.key==='ArrowRight'){const k=$('[data-act=know]');if(k)k.click()}else if(e.key==='ArrowLeft'){const k=$('[data-act=again]');if(k)k.click()}}
 });

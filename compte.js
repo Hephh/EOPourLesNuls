@@ -2801,7 +2801,7 @@ export function ouvrirRetour(typeInitial) {
 /** Pages d'outils : bouton « Faire un retour » au bout de l'en-tête. */
 function installerBoutonRetour() {
   if (document.documentElement.hasAttribute("data-porte") || document.querySelector(".fb-ouvrir")) return;
-  const h = document.querySelector("header.top, header.rv-tete, header.qcm-tete");
+  const h = document.querySelector("header.top, header.rv-tete");
   if (!h) return;
   const b = document.createElement("button");
   b.type = "button"; b.className = "fb-ouvrir";
@@ -2810,6 +2810,22 @@ function installerBoutonRetour() {
   b.onclick = () => ouvrirRetour();
   h.append(b);
 }
+
+/** Modules : la marque du site en tête de la barre latérale (ordinateur), lien vers l'accueil ; masquée au téléphone (styles des modules, .mt-marque). */
+function installerMarque() {
+  const nav = document.querySelector("nav.mtabs");
+  if (!nav || nav.querySelector(".mt-marque")) return;
+  const d = document.createElement("div"), a = document.createElement("a"), img = new Image(34, 34);
+  d.className = "mt-marque"; // dernier enfant : les règles :nth-child des onglets ne changent pas
+  a.href = new URL("./index.html#accueil", import.meta.url).href;
+  img.src = new URL("./icones/eop.svg", import.meta.url).href;
+  img.alt = "EOP";
+  a.innerHTML = '<b>ourLesNuls</b><span class="sr-only">, accueil</span>';
+  a.prepend(img);
+  d.append(a);
+  nav.append(d);
+}
+if (/\/outils\//.test(location.pathname)) installerMarque();
 
 const LIM_COMMENTAIRE = 500;
 const texteSur = (t, max) => String(t || "").replace(/\s+$/g, "").replace(/^\s+/g, "").slice(0, max);
@@ -2971,7 +2987,7 @@ const MOT_COUPE = "Hors connexion. La progression sera envoyée au retour du ré
 /** Le mot « Hors connexion » a déjà été dit pour cette coupure (dans cet onglet) ; le premier appel le note. */
 function motDit() { try { const d = sessionStorage.getItem("reseau-dit") === "1"; sessionStorage.setItem("reseau-dit", "1"); return d; } catch { return false; } }
 function signalReseau() {
-  const hote = document.querySelector("header.topbar, header.top, header.rv-tete, header.qcm-tete"), cote = document.querySelector("nav.tabbar .tab-profil");
+  const hote = document.querySelector("header.topbar, header.top, header.rv-tete"), cote = document.querySelector("nav.tabbar .tab-profil");
   document.querySelectorAll(".reseau-puce").forEach((x) => x.remove());
   if (!reseauCoupe) return;
   const puce = (classe, texte) => {

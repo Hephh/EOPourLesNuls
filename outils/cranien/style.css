@@ -448,12 +448,12 @@
 .pl-cadre>span[aria-hidden]{display:contents}
 
 /* Repères communs aux six sections */
-@media(min-width:1000px){.mtabs{background:var(--surface)}.mtabs a[aria-current=page]{color:var(--accent-ink);background:none;box-shadow:inset 3px 0 var(--accent);border-radius:0}}
+@media(min-width:1000px){.mtabs{background:var(--surface)}}
 .cr-tete h2,.cr-fiche-tete h2,.c3-haut h2{line-height:1.16;letter-spacing:-.03em;text-wrap:balance}
 .cr-meta,.cr-retour{color:var(--accent-ink)}
 .cr-techs{max-width:980px}
 .cr-techs .cr-intro{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px 20px;padding:8px 0}
-.cr-intro h2{font:400 clamp(1.7rem,3vw,2.25rem)/1.1 var(--titre-livre);letter-spacing:-.03em}
+.cr-intro h2{font:680 clamp(1.6rem,3vw,2.1rem)/1.12 var(--titre);letter-spacing:-.03em}
 .cr-intro .cr-sous{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.86rem}
 .cr-intro .cr-sous b{color:var(--text);font-variant-numeric:tabular-nums}
 .cr-intro .cr-actions{margin-top:0;gap:8px}
@@ -536,7 +536,9 @@
 /* La place disponible dans le module dépend du menu et de l'orientation. */
 @media (min-width:1000px) and (max-width:1199px){
   #duo{--side-w:106px}
-  .mtabs{padding:68px 6px 12px;overflow-y:auto}
+  nav.mtabs{padding-inline:6px;overflow-y:auto}
+  nav.mtabs .mt-marque a{justify-content:center;min-height:52px}
+  .mt-marque b{display:none}
   .mtabs a{flex-direction:column;justify-content:center;min-height:74px;padding:8px 0;gap:5px;font-size:.75rem}
 }
 @container duo (min-width:700px) and (max-width:819px){

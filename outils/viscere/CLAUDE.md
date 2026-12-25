@@ -35,3 +35,15 @@
     mobilite, indications, reperage, tests, ligaments, techniques.
   Écarts entre les notes de cours et les manuels (activation des protéases, stéatose, ananas, néoglucogenèse) : signalés
   en « À vérifier », jamais corrigés en silence ; la version du cours reste celle qu'on fait apprendre pour l'examen.
+
+## Présentation commune des modules (25/12/2026 : « améliore mon site et rends-le pro »)
+`viscere/style.css` porte la présentation partagée par tous les modules (sauf M.E., T.O.G. et crânien, qui ont leur propre feuille au même dessin) : une retouche ici change
+toutes les pages, à regarder sur chacune. Ordre des feuilles d'une page : `../style.css`, `viscere/style.css`, puis celle du module (styles propres seulement).
+- En-tête de vue `.fhead` (titre, ligne d'état en gris), contrôle segmenté `.seg` (`.plein` = toute la largeur), sélecteur `.choix-w > select.choix-l`, interrupteur `label.inter`, filtres `.filtres`, texte d'aide `.aide`.
+- **Rien de long d'un seul tenant** : résumé, annales et cas, lexique en accordéons (`details.acc-i[data-acc]` dans `.acc`, fonction `accordeon` de chaque app.js, état `ouverts` gardé le temps
+  de la visite, `barreAcc` = « Tout déplier ») ; un lien vers une question ou un terme (`#cas/<id>`, `#annales/<id>`, `#lexique/<id>`) ouvre son volet.
+- Fiches : sommaire puis **un bloc à la fois**, `viscere/lecture.js` (`creerLecture`, mode d'emploi en tête du fichier) pour l'hématologie, la physiologie du SN et l'anatomie du SNC de P1 ;
+  les quatre modules plus récents gardent la même vue dans leur app.js. Bloc = `corpsBloc(b)` de l'app.js, widgets relancés par `montre(b)`.
+- Réglages des QCM, de l'examen blanc et des cartes : `.panneaux > .panneau` (`.reglage`, `details.choix` pour plusieurs chapitres, `.k-stats`, `.panneau-pied`).
+- Fin de série : questions à reprendre `details.corrige`, corrigé déplié d'un toucher. Réponse écartée `.opt.terne` : texte `--muted`, jamais d'opacité.
+- Barre latérale : marque du site (`installerMarque` de compte.js), plan des fiches `.mt-plan`, « Maîtrise du module » `.mt-prog` dans tous les onglets.

@@ -266,9 +266,10 @@ function afficher(focus) {
   for (const x of VUES) $("v-" + x).hidden = x !== v;
   document.querySelectorAll(".mtabs a").forEach((l) => { if (l.dataset.v === v) l.setAttribute("aria-current", "page"); else l.removeAttribute("aria-current"); });
   fermerDef();
+  if (v !== "fiches") { LEC.fermer(); LEC.progression(); }
   ({ resume: vueResume, fiches: vueFiches, annales: vueAnnales, qcm: vueQcm, cartes: vueCartes, lexique: vueLexique })[v]();
   document.title = ({ resume: "Physiologie du SN", fiches: "Fiches", annales: "Annales", qcm: "QCM", cartes: "Cartes", lexique: "Lexique" })[v] + (v === "resume" ? "" : " · Physiologie du SN") + " · EOPour les nuls";
-  const cible = (v === "fiches" && a[1] && $("bl-" + a[1])) || (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && $("cas-" + a[0]));
+  const cible = (v === "lexique" && a[0] && $("lx-" + a[0])) || (v === "annales" && a[0] && CAS[a[0]] && $("cas-" + a[0]));
   if (cible) cible.scrollIntoView({ block: "start" });
   else if (change || focus) scrollTo({ top: 0 });
   if (focus && !cible) $("vue").focus({ preventScroll: true });
@@ -278,26 +279,45 @@ addEventListener("hashchange", () => afficher(true));
 
 const VIDEO_YT = "oK3esXMQxaI";
 /* ---------- résumé ----------
-   L'essentiel de chaque chapitre (H.essentiel, fiches.js), puis les questions avec une réponse courte (rc, sinon r) et les
-   propositions exactes des QCM ; « Masquer les réponses » pour s'interroger (toucher une réponse la révèle). */
+   Deux parties : l'essentiel de chaque chapitre (H.essentiel, fiches.js), puis les questions (annales) avec une réponse courte (rc, sinon r)
+   et les propositions exactes des QCM ; « Masquer les réponses » pour s'interroger (toucher une réponse la révèle). */
 let rsMasque = false;
 const repCourte = (q) => q.rc || q.r;
 const exactes = (mq) => mq.o.filter((o) => o[1]).map((o) => o[0]).join(" ; ") + ".";
+/* accordéons du résumé : une ligne par chapitre ou par sujet, ouverte au toucher ; état gardé le temps de la visite (styles : viscere/style.css) */
+const ouverts = new Set();
+const FLECHE = (d, cl) => `<svg class="ico ${cl || ""}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const accordeon = (cle, n, titre, sous, corps, id, o) => `<details class="acc-i${o && o.cl ? " " + o.cl : ""}" data-acc="${cle}"${id ? ` id="${id}"` : ""}${(o && o.ouvert) || ouverts.has(cle) ? " open" : ""}><summary>${n ? `<span class="acc-n" aria-hidden="true">${n}</span>` : ""}<span class="acc-t"><b>${titre}</b>${sous ? `<small>${sous}</small>` : ""}</span>${o && o.fin ? o.fin : ""}${FLECHE("M6 9l6 6 6-6", "chev")}</summary><div class="acc-c${o && o.ccl ? " " + o.ccl : ""}">${corps}</div></details>`;
+const libTout = (h) => { const l = [...h.querySelectorAll("details.acc-i")]; return l.length && l.every((d) => d.open) ? "Tout replier" : "Tout déplier"; };
+const barreAcc = (gauche) => `<div class="acc-barre">${gauche}<button class="lienbtn" type="button" data-act="acc-tout">Tout déplier</button></div>`;
+const interMasque = () => `<label class="inter"><input type="checkbox" data-act="rs-masque"${rsMasque ? " checked" : ""}><span>Masquer les réponses</span></label>`;
+function majTout(h) { const b = h.querySelector('[data-act="acc-tout"]'); if (b) b.textContent = libTout(h); }
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (d.id === "q-chs") { choixOuvert = d.open; return; }
+  if (!d.matches || !d.matches("details.acc-i[data-acc]")) return;
+  if (d.open) ouverts.add(d.dataset.acc); else ouverts.delete(d.dataset.acc);
+  const v = d.closest(".dview");
+  if (v) majTout(v);
+}, true);
 function vueResume() {
-  const h = $("v-resume");
+  const h = $("v-resume"), an = arg[0] === "annales";
   const ligne = (q, r, id) => `<div><dt>${esc(q)}</dt><dd>${rsMasque ? `<button class="voile" type="button" data-act="rs-voir" data-r="${esc(id)}">Voir la réponse</button>` : `<span data-lex>${esc(r)}</span>`}</dd></div>`;
-  const cas = H.cas.filter((c) => vu(c.ch));
-  const groupes = [["Annales du contrôle continu", () => true]];
-  h.innerHTML = `<div class="fhead"><h2>Résumé du cours</h2></div><p class="rs-intro">L'essentiel des ${pl(chsVus().length, "chapitre")}, puis les questions des annales avec leur réponse courte.</p>
-  <nav class="chips rs-nav" aria-label="Aller à"><a href="#resume" data-act="rs-aller" data-v="rs-ess">L'essentiel</a><a href="#resume" data-act="rs-aller" data-v="rs-an">Annales : questions et réponses</a></nav>
-  <section id="rs-ess" class="rs-ess"><h2 class="groupe-t">L'essentiel</h2>${chsVus().map((ch) => (H.essentiel[ch] ? `<article class="rs-ch"><h3><a href="#fiches/${ch}">${esc(NOMS[ch])}</a></h3><ul data-lex>${H.essentiel[ch].map((x) => `<li>${x}</li>`).join("")}</ul></article>` : "")).join("")}</section>
-  <section id="rs-an" class="rs-an"><div class="rs-tete"><h2 class="groupe-t">Annales : questions et réponses</h2><button class="btn btn-sm" type="button" data-act="rs-masque" aria-pressed="${rsMasque}">${rsMasque ? "Afficher les réponses" : "Masquer les réponses"}</button></div>
-  ${groupes.map(([t, f]) => { const l = cas.filter(f); return l.length ? `<h3 class="rs-g">${esc(t)}</h3><dl class="rs-qa">${l.map((c) => [
-      ...c.qs.map((q, i) => ligne(q.d, repCourte(q), c.id + "-" + i)),
-      ...(c.mq ? [ligne((c.qs.length ? "QCM : " : "") + c.mq.q.replace(/\s*:$/, "") + " : propositions exactes ?", exactes(c.mq), c.id + "-m")] : [])].join("")).join("")}</dl>` : ""; }).join("")}
-  <p class="rs-pied"><a href="#annales">Réponses détaillées et barème</a></p></section>
-  ${VIDEO_YT ? `<section class="prog-video"><h2 class="groupe-t">En vidéo</h2><div class="yt-cadre"><button class="yt" type="button" data-act="video" aria-label="Lire la vidéo (YouTube)"><img src="https://i.ytimg.com/vi/${VIDEO_YT}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></button></div><p class="sub">Vidéo YouTube, chargée seulement au clic.</p></section>` : ""}
-  <button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
+  const lignes = (c) => [...c.qs.map((q, i) => ligne(q.d, repCourte(q), c.id + "-" + i)), ...(c.mq ? [ligne((c.qs.length ? "QCM : " : "") + c.mq.q.replace(/\s*:$/, "") + " : propositions exactes ?", exactes(c.mq), c.id + "-m")] : [])];
+  let corps;
+  if (!an) {
+    const chs = chsVus().filter((ch) => H.essentiel[ch]);
+    corps = barreAcc(`<p>${pl(chs.length, "chapitre")}</p>`) + `<div class="acc">${chs.map((ch, i) => accordeon("e-" + ch, i + 1, esc(NOMS[ch]), pl(H.essentiel[ch].length, "point clé", "points clés"), `<ul class="rs-l" data-lex>${H.essentiel[ch].map((x) => `<li>${x}</li>`).join("")}</ul><a class="acc-lien" href="#fiches/${ch}">Lire la fiche du chapitre ${FLECHE("M9 6l6 6-6 6")}</a>`)).join("")}</div>
+      ${VIDEO_YT ? `<section class="prog-video"><h2 class="groupe-t">En vidéo</h2><div class="yt-cadre"><button class="yt" type="button" data-act="video" aria-label="Lire la vidéo (YouTube)"><img src="https://i.ytimg.com/vi/${VIDEO_YT}/hqdefault.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"><span class="yt-play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></button></div><p class="sub">Vidéo YouTube, chargée seulement au clic.</p></section>` : ""}<button class="lienbtn" type="button" data-act="effacer">Effacer ma progression dans ce module</button>`;
+  } else {
+    const cas = H.cas.filter((c) => vu(c.ch));
+    const groupes = cas.map((c, i) => [c.id, i + 1, esc(c.sc.replace(/\.$/, "")), [c], () => (c.pts ? esc(c.t) + " · " + String(c.pts).replace(".", ",") + " points" : esc(c.t))]).filter((g) => g[3].length);
+    corps = barreAcc(interMasque()) + `<div class="acc">${groupes.map(([k, n, t, l, sous]) => { const li = l.flatMap(lignes); return accordeon("g-" + k, n, t, (sous ? sous(l) + " · " : "") + pl(li.length, "question"), `<dl class="rs-qa">${li.join("")}</dl>`); }).join("")}</div>
+      <p class="rs-pied"><a href="#annales">Réponses détaillées et barème</a></p>`;
+  }
+  h.innerHTML = `<div class="fhead"><h2>Résumé</h2><p>${an ? "Questions des annales et réponses courtes" : "L'essentiel de chaque chapitre"}</p></div>
+    <nav class="seg plein rs-seg" aria-label="Partie du résumé"><a href="#resume"${an ? "" : ' aria-current="page"'}>L'essentiel</a><a href="#resume/annales"${an ? ' aria-current="page"' : ""}>Questions d'annales</a></nav>${corps}`;
+  majTout(h);
   lierTout(h);
 }
 function reponseRs(id) {
@@ -335,25 +355,18 @@ const notes = (l) => (l && l.length ? `<div class="notes">${l.map(([k, t]) => `<
 /* passages marqués « +++ » ou « au partiel » dans les notes du propriétaire : citation sous le titre, texte repris surligné (mark.pn) */
 const sourcePn = (b) => (b.pn ? `<p class="pn-src"><b>Signalé dans les notes de cours</b>${b.pn.map((c) => `<q>${esc(c)}</q>`).join("")}<small>Passage repris : surligné dans le bloc.</small></p>` : "");
 const PAGES = { partiel: ["Annoncé au partiel", ""], memos: ["Moyens mnémotechniques", "memo"], pieges: ["Pièges", "piege"], corrections: ["Erreurs corrigées", "corr"], verifier: ["Points à vérifier", "verif"], chiffres: ["Chiffres à retenir", ""] };
-function vueFiches() {
-  const h = $("v-fiches"), page = PAGES[arg[0]] ? arg[0] : null;
-  const ch = page ? null : CHS.includes(arg[0]) && vu(arg[0]) ? arg[0] : chsVus()[0];
-  const chips = `<nav class="chips" aria-label="Chapitres">${chsVus().map((c) => { const a = avancement(c); return `<a href="#fiches/${c}"${c === ch ? ' aria-current="true"' : ""}${a.blocs === a.nb ? ' class="fait"' : ""}>${esc(COURTS[c])}<small>${a.blocs}/${a.nb}</small></a>`; }).join("")}${Object.entries(PAGES).map(([k, [n]]) => `<a href="#fiches/${k}"${k === page ? ' aria-current="true"' : ""}>${n}</a>`).join("")}</nav>`;
-  if (page) { h.innerHTML = `<div class="fich-tete"><h2>${PAGES[page][0]}</h2></div>${chips}${pageTransverse(page)}`; lierTout(h); return; }
-  const f = H.fiches[ch], cas = H.cas.filter((c) => c.ch === ch).length, iCh = chsVus().indexOf(ch), suiv = chsVus()[iCh + 1];
-  h.innerHTML = `<div class="fich-tete"><h2>${esc(NOMS[ch])}</h2><p>${f.blocs.filter((b) => S.b.includes(b.id)).length} / ${pl(f.blocs.length, "bloc acquis", "blocs acquis")}</p></div>${chips}<p class="sub">${esc(f.resume)}</p>`
-    + f.blocs.map((b) => {
-      const fait = S.b.includes(b.id), figs = (b.s || []).map(figure).join("");
-      const an = (b.an || []).filter((id) => CAS[id] && vu(CAS[id].ch)), lAn = an.length ? `<p class="an-liens">Annales : ${an.map((id) => `<a href="#annales/${id}">${esc(CAS[id].t)}</a>`).join(", ")}</p>` : "";
-      const texte = `<div data-lex>${b.h || ""}${b.w === "pa" ? widgetPA() : b.w === "cond" ? widgetCond() : ""}${notes(b.n)}${lAn}</div>`;
-      return `<article class="dbloc${b.p ? " partiel-b" : ""}" id="bl-${b.id}"><h3>${esc(b.t)}${b.p ? ` <span class="partiel">Annoncé au partiel</span>` : ""}</h3>${sourcePn(b)}${b.large ? (b.h ? `<div data-lex>${b.h}</div>` : "") + figs + `<div data-lex>${notes(b.n)}</div>` : figs ? `<div class="bgrid">${texte}<div>${figs}</div></div>` : `<div class="etroit" style="margin-inline:0;max-width:820px">${texte}</div>`}
-        <button class="btn compris${fait ? " fait" : ""}" type="button" data-act="bloc" data-b="${b.id}" aria-pressed="${fait}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>${fait ? "Bloc acquis" : "Marquer comme acquis"}</span></button></article>`;
-    }).join("")
-    + `<div class="fin"><h3>Vérifier ce chapitre</h3><div class="btns"><button class="btn btn-primary" type="button" data-act="verif-ch" data-ch="${ch}">10 questions sur ce chapitre</button>${cas ? `<a class="btn" href="#annales/${ch}">${pl(cas, "question d'annale", "questions d'annales")}</a>` : ""}${suiv ? `<a class="btn" href="#fiches/${suiv}">Chapitre suivant : ${esc(NOMS[suiv])}</a>` : ""}</div></div>`;
-  lierTout(h);
-  marquerAnnales(h);
-  if (h.querySelector(".wpa")) majPA();
+/** Contenu d'un bloc : texte, schémas à côté (ou dessous si b.large), notes, liens vers les annales. */
+function corpsBloc(b) {
+  const figs = (b.s || []).map(figure).join("");
+  const an = (b.an || []).filter((id) => CAS[id] && vu(CAS[id].ch)), lAn = an.length ? `<p class="an-liens">Annales : ${an.map((id) => `<a href="#annales/${id}">${esc(CAS[id].t)}</a>`).join(", ")}</p>` : "";
+  const texte = `<div data-lex>${b.h || ""}${b.w === "pa" ? widgetPA() : b.w === "cond" ? widgetCond() : ""}${notes(b.n)}${lAn}</div>`;
+  return `${sourcePn(b)}${b.large ? (b.h ? `<div data-lex>${b.h}</div>` : "") + figs + `<div data-lex>${notes(b.n)}${lAn}</div>` : figs ? `<div class="bgrid">${texte}<div>${figs}</div></div>` : `<div class="etroit">${texte}</div>`}`;
 }
+/* sommaire, puis un bloc à la fois : viscere/lecture.js */
+const LEC = window.creerLecture({ id: ID, H, NOMS, COURTS, PAGES, chsVus, vu, avancement, maitrise: maitrisePct, acquis: (id) => S.b.includes(id), corps: corpsBloc, page: pageTransverse, animOk,
+  lien: (ch) => { const n = H.cas.filter((c) => c.ch === ch).length; return n ? `<a class="btn" href="#annales/${ch}">${pl(n, "question d'annale", "questions d'annales")}</a>` : ""; },
+  apres: (h, ch) => { lierTout(h); if (ch) marquerAnnales(h); }, montre: (b) => { if (b.w === "pa") majPA(); }, actif: () => vue === "fiches", adresse: (a) => { arg = a; } });
+function vueFiches() { LEC.afficher($("v-fiches"), arg); }
 function pageTransverse(page) {
   if (page === "partiel") return `<p class="sub">Points que l'enseignant a annoncés pour le partiel : passages marqués « +++ » ou « au partiel » dans les notes de cours (cités), et sujets des annales les mieux notés.</p>` + chsVus().map((ch) => {
     const l = H.fiches[ch].blocs.filter((b) => b.p);
@@ -443,22 +456,27 @@ function vueAnnales() {
   if (SER.annales) { rendreSerie(h); return; }
   if (arg[0] && H.ccCas.includes(arg[0])) CFG.ch = arg[0];
   else if (arg[0] && CAS[arg[0]]) { CFG.mode = "tableau"; CFG.ch = ""; CFG.rev = false; }
+  const ouvrir = arg[0] && CAS[arg[0]] ? arg[0] : ""; // lien vers une question : dépliée
   const l = casFiltres(), n = l.reduce((s, c) => s + c.qs.length, 0), nm = l.length + n;
   const total = H.cas.filter((c) => vu(c.ch)), ks = CQ();
   const modes = [["tableau", "Tableau"], ["reflexes", "Cartes"], ["rappel", "Rappel"], ["qcm", "QCM"], ["sujet", "Sujet"]];
   const aide = { tableau: "Les questions des partiels précédents, avec la réponse modèle (corrigée) et les mots-clés attendus. Réponses masquées : appuyer pour les découvrir.", reflexes: "Une carte par question : la question en quelques mots au recto, la réponse modèle au verso.", rappel: "Répondre par écrit, puis comparer : les mots-clés attendus sont repérés dans la réponse.", qcm: "Les mêmes questions en QCM et choix unique, pour vérifier les notions.", sujet: "Toutes les questions de la sélection, dans l'ordre, rédigées comme au partiel. Note estimée à la fin d'après les mots-clés repérés : un repère, pas une note officielle." }[CFG.mode];
   h.innerHTML = `<div class="fhead"><h2>Annales</h2><p>${ks.filter(su).length} / ${ks.length} réponses sues</p></div>
     <div class="modes"><div class="seg" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="cas-mode" data-v="${k}" aria-pressed="${CFG.mode === k}">${t}</button>`).join("")}</div></div>
-    <div class="lchips" role="group" aria-label="Chapitre"><button type="button" data-act="cas-ch" data-v="" aria-pressed="${!CFG.ch}">Tous <small>${total.length}</small></button>${chsCas().map((c) => `<button type="button" data-act="cas-ch" data-v="${c}" aria-pressed="${CFG.ch === c}">${esc(COURTS[c])} <small>${total.filter((x) => x.ch === c).length}</small></button>`).join("")}</div>
-    <div class="outils-l"><label><input type="checkbox" data-act="cas-rev"${CFG.rev ? " checked" : ""}> Seulement ce qui n'est pas su</label>${CFG.mode === "tableau" ? `<label><input type="checkbox" data-act="cas-masque"${CFG.masque ? " checked" : ""}> Masquer les réponses</label>` : ""}</div>
-    <p class="sub">${aide}</p>`
-    + (!l.length ? `<p class="vide-d">Toutes les annales de cette sélection sont sues.</p>` : CFG.mode === "tableau" ? `<div class="caslist">${l.map(ligneCas).join("")}</div>`
-      : `<div class="btns"><button class="btn btn-primary" type="button" data-act="cas-go">Commencer : ${CFG.mode === "qcm" ? pl(nm, "question") : CFG.mode === "reflexes" ? pl(n, "carte") : pl(n, "question")}${CFG.mode === "sujet" && l.some((c) => c.pts) ? ` · ${pts(l.reduce((s, c) => s + (c.pts || 0), 0))}` : ""}</button></div>`);
+    <div class="filtres"><label class="choix-w"><span class="sr-only">Chapitre</span><select class="choix-l" data-chg="cas-ch"><option value="">Tous les chapitres (${total.length})</option>${chsCas().map((x) => `<option value="${x}"${CFG.ch === x ? " selected" : ""}>${esc(NOMS[x])} (${total.filter((y) => y.ch === x).length})</option>`).join("")}</select></label>
+      <label class="inter"><input type="checkbox" data-act="cas-rev"${CFG.rev ? " checked" : ""}><span>Non sues seulement</span></label>${CFG.mode === "tableau" ? `<label class="inter"><input type="checkbox" data-act="cas-masque"${CFG.masque ? " checked" : ""}><span>Masquer les réponses</span></label>` : ""}</div>
+    <p class="aide">${aide}</p>`
+    + (!l.length ? `<p class="vide-d">Toutes les annales de cette sélection sont sues.</p>` : CFG.mode === "tableau" ? barreAcc(`<p>${pl(l.length, "annale")}</p>`) + `<div class="acc">${l.map((c, i) => ligneCas(c, i, c.id === ouvrir)).join("")}</div>`
+      : `<div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="cas-go">Commencer : ${CFG.mode === "qcm" ? pl(nm, "question") : CFG.mode === "reflexes" ? pl(n, "carte") : pl(n, "question")}${CFG.mode === "sujet" && l.some((c) => c.pts) ? ` · ${pts(l.reduce((s, c) => s + (c.pts || 0), 0))}` : ""}</button></div>`);
   if (CFG.mode === "tableau") lierTout(h);
+  majTout(h);
 }
 const point = (k) => `<span class="etat-p${su(k) ? " su" : S.f[k] ? " rev" : ""}" title="${su(k) ? "su" : S.f[k] ? "à revoir" : "pas encore vu"}"></span>`;
 const pts = (n) => (n ? String(n).replace(".", ",") + (n >= 2 ? " points" : " point") : "");
-const ligneCas = (c) => `<article class="casl" id="cas-${c.id}"><div><h3>${esc(c.t)}${c.pts ? ` <span class="pts">${pts(c.pts)}</span>` : ""} <small>${esc(NOMS[c.ch])}</small></h3><p class="sc" data-lex>${esc(c.sc)}</p></div><dl class="cq2" style="padding:0">${c.qs.map((q, i) => blocRep(c, q, i, !CFG.masque)).join("")}</dl></article>`;
+const etatsCas = (c) => c.qs.map((_, i) => { const k = cleCas(c, i); return `<i class="${su(k) ? "su" : S.f[k] ? "rev" : ""}"></i>`; }).join("");
+const detailsCas = (c, ouvert) => ({ cl: "casd", ccl: "casl", ouvert, fin: c.qs.length ? `<span class="acc-etats" aria-hidden="true">${etatsCas(c)}</span>` : "" });
+const ligneCas = (c, _, ouvert) => accordeon("cas-" + c.id, (c.t.match(/\d+/) || [""])[0], esc(c.sc.replace(/\.$/, "")), [pts(c.pts), esc(COURTS[c.ch]), pl(c.qs.length, "question")].filter(Boolean).join(" · "),
+  `<dl class="cq2" style="padding:0">${c.qs.map((q, i) => blocRep(c, q, i, !CFG.masque)).join("")}</dl>`, "cas-" + c.id, { ...detailsCas(c, ouvert), ccl: "" });
 const blocRep = (c, q, i, ouvert) => `<div class="cq2" data-cas="${c.id}" data-i="${i}"><dt>${point(cleCas(c, i))} ${esc(q.q)}</dt><dd>${ouvert ? contenuRep(c, q, i) : `<button class="voile" type="button" data-act="voir-rep">Voir la réponse attendue</button>`}</dd></div>`;
 /* réponse attendue en lignes courtes : une phrase par ligne, terme avant « : » en gras (lecture rapide sur téléphone) */
 const repHtml = (r) => {
@@ -474,39 +492,41 @@ const QCFG = { src: "tout", type: "tout", chs: new Set(), n: 20, exn: 30 };
 function qFiltres() {
   return QS.filter((q) => vu(q.ch) && (QCFG.src === "tout" || q.src === QCFG.src) && (QCFG.type === "tout" || (QCFG.type === "multi") === q.multi) && (!QCFG.chs.size || QCFG.chs.has(q.ch)));
 }
+let choixOuvert = false; // liste des chapitres dépliée
 function vueQcm() {
   const h = $("v-qcm");
   if (SER.qcm) { rendreSerie(h); return; }
   const r = reponses(), err = QS.filter((q) => vu(q.ch) && r[q.id] && !r[q.id].j);
-  const seg = (nom, k, l) => `<fieldset><legend>${nom}</legend><div class="seg">${l.map(([v, t]) => `<button type="button" data-act="q-cfg" data-k="${k}" data-v="${v}" aria-pressed="${String(QCFG[k]) === String(v)}">${t}</button>`).join("")}</div></fieldset>`;
+  const seg = (nom, k, l) => `<div class="reglage"><span class="rg-l" id="rg-${k}">${nom}</span><div class="seg plein" role="group" aria-labelledby="rg-${k}">${l.map(([v, t]) => `<button type="button" data-act="q-cfg" data-k="${k}" data-v="${v}" aria-pressed="${String(QCFG[k]) === String(v)}">${t}</button>`).join("")}</div></div>`;
   const dispo = qFiltres().length, vues = QS.filter((q) => vu(q.ch) && r[q.id]).length, tot = QS.filter((q) => vu(q.ch)).length;
-  h.innerHTML = `<div class="fhead"><h2>QCM</h2><p>${vues} / ${tot} questions vues</p></div>
-  <div class="two" style="padding-top:8px"><div class="config">
+  const nCh = QCFG.chs.size, libCh = !nCh ? "Tous les chapitres" : nCh === 1 ? NOMS[[...QCFG.chs][0]] : pl(nCh, "chapitre");
+  h.innerHTML = `<div class="fhead"><h2>QCM</h2><p>${vues} / ${tot} questions vues${err.length ? " · " + pl(err.length, "erreur") + " à reprendre" : ""}</p></div>
+  <div class="panneaux">
+  <section class="panneau" aria-labelledby="qcm-t1"><h3 id="qcm-t1">Entraînement</h3><p class="aide">Correction après chaque question ; les questions jamais vues et les erreurs passent en premier.</p>
     ${seg("Questions", "src", [["tout", "Tout"], ["cours", "Cours"], ["cas", "Annales"]])}
     ${seg("Type", "type", [["tout", "Tous"], ["multi", "QCM"], ["unique", "Choix unique"]])}
-    <fieldset><legend>Chapitres</legend><div class="lchips"><button type="button" data-act="q-ch" data-v="" aria-pressed="${!QCFG.chs.size}">Tous</button>${chsVus().map((c) => `<button type="button" data-act="q-ch" data-v="${c}" aria-pressed="${QCFG.chs.has(c)}">${esc(COURTS[c])}</button>`).join("")}</div></fieldset>
+    <div class="reglage"><span class="rg-l">Chapitres</span><details class="choix" id="q-chs"${choixOuvert ? " open" : ""}><summary><span>${esc(libCh)}</span>${FLECHE("M6 9l6 6 6-6", "chev")}</summary><div class="lchips"><button type="button" data-act="q-ch" data-v="" aria-pressed="${!nCh}">Tous</button>${chsVus().map((c) => `<button type="button" data-act="q-ch" data-v="${c}" aria-pressed="${QCFG.chs.has(c)}">${esc(COURTS[c])}</button>`).join("")}</div></details></div>
     ${seg("Nombre", "n", [[10, "10"], [20, "20"], [40, "40"], [999, "Toutes"]])}
-    <div class="btns" style="margin:0"><button class="btn btn-primary" type="button" data-act="q-go"${dispo ? "" : " disabled"}>S'entraîner : ${pl(Math.min(dispo, QCFG.n), "question")}</button><button class="btn" type="button" data-act="erreurs"${err.length ? "" : " disabled"}>Mes erreurs (${err.length})</button></div>
-  </div>
-  <div class="config" id="examen">
-    <h2>Examen blanc</h2>
-    <p class="sub">Cours et annales mélangés, QCM et choix unique, une minute par question. Aucune correction avant la fin. Une question compte 1 point si toutes les bonnes réponses sont cochées et aucune fausse ; le barème du contrôle peut être différent.</p>
-    ${seg("Nombre de questions", "exn", [[20, "20"], [30, "30"], [40, "40"]])}
-    <div class="btns" style="margin:0"><button class="btn btn-primary" type="button" data-act="ex-go">Commencer l'examen blanc</button></div>
-    ${S.ex.length ? `<div><h4>Derniers résultats</h4><ul class="qlist">${S.ex.slice(-5).reverse().map((e) => `<li>${esc(e.d || "")} : <b>${noteSur20(e.s / e.n)}/20</b> (${e.s} sur ${e.n})</li>`).join("")}</ul></div>` : ""}
-  </div></div>`;
+    <div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="q-go"${dispo ? "" : " disabled"}>S'entraîner : ${pl(Math.min(dispo, QCFG.n), "question")}</button><button class="btn" type="button" data-act="erreurs"${err.length ? "" : " disabled"}>Mes erreurs (${err.length})</button></div>
+  </section>
+  <section class="panneau" id="examen" aria-labelledby="qcm-t2"><h3 id="qcm-t2">Examen blanc</h3>
+    <p class="aide">Cours et annales mélangés, une minute par question, correction à la fin. Une question vaut 1 point si toutes les bonnes réponses sont cochées et aucune fausse ; le barème du contrôle peut être différent.</p>
+    ${seg("Questions", "exn", [[20, "20"], [30, "30"], [40, "40"]])}
+    <div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="ex-go">Commencer l'examen blanc</button></div>
+    ${S.ex.length ? `<h4 class="pan-s">Derniers résultats</h4><ul class="resultats">${S.ex.slice(-5).reverse().map((e) => `<li><span>${esc(e.d || "")}</span><b>${noteSur20(e.s / e.n)}/20</b><small>${e.s} sur ${e.n}</small></li>`).join("")}</ul>` : ""}
+  </section></div>`;
   if (arg[0] === "examen") { const x = $("examen"); if (x) x.scrollIntoView({ block: "start" }); }
 }
 
 /* ---------- cartes ---------- */
 const KCFG = { paquet: "def", ch: "", rev: false };
-function cartesDe() {
+function cartesDe(tout) {
   const ok = (c) => vu(c.ch) && (!KCFG.ch || c.ch === KCFG.ch);
   let l;
   if (KCFG.paquet === "def") l = H.lexique.filter(ok).map(carteDef);
   else if (KCFG.paquet === "chif") l = H.chiffres.filter(ok).map(carteChif);
   else l = H.cas.filter(ok).flatMap((c) => c.qs.map((_, i) => carteCas(c, i)));
-  return KCFG.rev ? l.filter((c) => aRevoir(c.key)) : l;
+  return KCFG.rev && !tout ? l.filter((c) => aRevoir(c.key)) : l;
 }
 const carteDef = (t) => ({ k: "f", key: "l:" + t.id, ch: t.ch, tag: "Définition · " + NOMS[t.ch], recto: esc(t.t), verso: `<span data-lex>${esc(t.d)}</span>${t.c ? `<span class="ct">${esc(t.c)}</span>` : ""}${t.m ? `<span class="ct"><b>Mnémo</b> ${esc(t.m)}</span>` : ""}`, sauf: t.id });
 const carteChif = (c) => ({ k: "f", key: "n:" + sansAccent(c.q).replace(/[^a-z0-9]+/g, "-").slice(0, 50), ch: c.ch, tag: "Chiffre · " + NOMS[c.ch], recto: esc(c.q), verso: `<b>${esc(c.r)}</b>${c.m ? `<span class="ct"><b>Mnémo</b> ${esc(c.m)}</span>` : ""}` });
@@ -514,12 +534,17 @@ const carteCas = (c, i) => { const q = c.qs[i]; return { k: "f", key: cleCas(c, 
 function vueCartes() {
   const h = $("v-cartes");
   if (SER.cartes) { rendreSerie(h); return; }
-  const l = cartesDe();
-  h.innerHTML = `<div class="fhead"><h2>Cartes</h2><p>${Object.keys(S.f).filter(su).length} sues</p></div>
-    <div class="modes"><div class="seg" role="group" aria-label="Paquet">${[["def", "Définitions"], ["chif", "Chiffres"], ["cas", "Annales"]].map(([k, t]) => `<button type="button" data-act="k-paquet" data-v="${k}" aria-pressed="${KCFG.paquet === k}">${t}</button>`).join("")}</div></div>
-    <div class="lchips" role="group" aria-label="Chapitre"><button type="button" data-act="k-ch" data-v="" aria-pressed="${!KCFG.ch}">Tous</button>${(KCFG.paquet === "cas" ? chsCas() : chsVus()).map((c) => `<button type="button" data-act="k-ch" data-v="${c}" aria-pressed="${KCFG.ch === c}">${esc(COURTS[c])}</button>`).join("")}</div>
-    <div class="outils-l"><label><input type="checkbox" data-act="k-rev"${KCFG.rev ? " checked" : ""}> Seulement les cartes à revoir aujourd'hui</label></div>
-    ${l.length ? `<div class="btns"><button class="btn btn-primary" type="button" data-act="k-go">Commencer : ${pl(l.length, "carte")}</button>${l.length > 20 ? `<button class="btn" type="button" data-act="k-go20">20 cartes, les moins sues d'abord</button>` : ""}</div>` : `<p class="vide-d">Aucune carte à revoir dans cette sélection.</p>`}`;
+  const l = cartesDe(), tous = cartesDe(true);
+  const nv = tous.filter((c) => !S.f[c.key]).length, rv = tous.filter((c) => aRevoir(c.key)).length, sues = tous.filter((c) => su(c.key)).length;
+  const chs = KCFG.paquet === "cas" ? chsCas() : chsVus();
+  h.innerHTML = `<div class="fhead"><h2>Cartes</h2><p>${((n) => (n ? pl(n, "carte sue", "cartes sues") : "Aucune carte sue"))(Object.keys(S.f).filter(su).length)} · répétition espacée</p></div>
+    <div class="panneaux"><section class="panneau" aria-label="Paquet de cartes">
+    <div class="reglage"><span class="rg-l" id="rg-paquet">Paquet</span><div class="seg plein" role="group" aria-labelledby="rg-paquet">${[["def", "Définitions"], ["chif", "Chiffres"], ["cas", "Annales"]].map(([k, t]) => `<button type="button" data-act="k-paquet" data-v="${k}" aria-pressed="${KCFG.paquet === k}">${t}</button>`).join("")}</div></div>
+    <div class="reglage"><span class="rg-l" id="rg-kch">Chapitre</span><label class="choix-w"><select class="choix-l" data-chg="k-ch" aria-labelledby="rg-kch"><option value="">Tous les chapitres</option>${chs.map((c) => `<option value="${c}"${KCFG.ch === c ? " selected" : ""}>${esc(NOMS[c])}</option>`).join("")}</select></label></div>
+    <div class="k-stats" role="list"><div role="listitem"><b>${nv}</b><span>Nouvelles</span></div><div role="listitem" class="${rv ? "rev" : ""}"><b>${rv}</b><span>À revoir</span></div><div role="listitem" class="${sues ? "su" : ""}"><b>${sues}</b><span>Sues</span></div></div>
+    <label class="inter"><input type="checkbox" data-act="k-rev"${KCFG.rev ? " checked" : ""}><span>À revoir aujourd'hui seulement</span></label>
+    ${l.length ? `<div class="panneau-pied"><button class="btn btn-primary" type="button" data-act="k-go">Commencer : ${pl(l.length, "carte")}</button>${l.length > 20 ? `<button class="btn" type="button" data-act="k-go20">20 cartes, les moins sues</button>` : ""}</div>` : `<p class="vide-d">Aucune carte à revoir dans cette sélection.</p>`}
+    </section></div>`;
 }
 
 /* ---------- lexique ---------- */
@@ -527,17 +552,22 @@ let lexF = "";
 function vueLexique() {
   const h = $("v-lexique");
   if (!h.firstChild) {
-    h.innerHTML = `<div class="fhead"><h2>Lexique</h2><p>${pl(H.lexique.length, "terme")}</p></div><div class="lexbar"><input id="lx-q" type="search" placeholder="Chercher un terme" aria-label="Chercher un terme" autocomplete="off"></div><div id="lx-liste"></div>`;
+    h.innerHTML = `<div class="fhead"><h2>Lexique</h2><p>${pl(H.lexique.filter((t) => vu(t.ch)).length, "terme")} · un mot souligné dans les fiches ouvre sa définition</p></div><div class="lexbar"><input id="lx-q" type="search" placeholder="Chercher un terme" aria-label="Chercher un terme" autocomplete="off"></div><div id="lx-liste"></div>`;
     $("lx-q").addEventListener("input", (e) => { lexF = e.target.value; listeLex(); });
   }
   if (arg[0] && LEX[arg[0]] && lexF) { lexF = ""; $("lx-q").value = ""; }
-  listeLex();
+  listeLex(arg[0] && LEX[arg[0]] ? arg[0] : "");
 }
-function listeLex() {
-  const f = sansAccent(lexF).trim(), z = $("lx-liste");
+const IC_AIDE = `<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.4c-.6.3-1 .9-1 1.6v.3M12 17h.01"/></svg>`;
+function listeLex(cible) {
+  const f = sansAccent(lexF).trim(), z = $("lx-liste"), tc = cible && LEX[cible];
   const ok = (t) => vu(t.ch) && (!f || sansAccent(t.t + " " + t.v.join(" ") + " " + t.d).includes(f));
-  const blocs = chsVus().map((ch) => { const l = H.lexique.filter((t) => t.ch === ch && ok(t)); return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><dl class="lex">${l.map((t) => `<div id="lx-${t.id}"><dt>${esc(t.t)}</dt><dd>${esc(t.d)}${t.c ? `<span class="pc">${esc(t.c)}</span>` : ""}${t.m ? `<span class="mn">Mnémo : ${esc(t.m)}</span>` : ""}${AIDES[t.id] ? `<button class="lienbtn autrement" type="button" data-def="${t.id}">Expliquer autrement</button>` : ""}</dd></div>`).join("")}</dl>` : ""; }).join("");
-  z.innerHTML = blocs || `<p class="vide-d">Aucun terme ne correspond.</p>`;
+  const entree = (t) => `<div id="lx-${t.id}"${t.id === cible ? ' class="cible"' : ""}><dt><span>${esc(t.t)}</span>${AIDES[t.id] ? `<button class="lx-aide" type="button" data-def="${t.id}" aria-label="Expliquer autrement : ${esc(t.t)}" title="Expliquer autrement">${IC_AIDE}</button>` : ""}</dt><dd>${esc(t.d)}${t.c ? `<span class="pc">${esc(t.c)}</span>` : ""}${t.m ? `<span class="mn">Mnémo : ${esc(t.m)}</span>` : ""}</dd></div>`;
+  const grp = chsVus().map((ch) => [ch, H.lexique.filter((t) => t.ch === ch && ok(t))]).filter(([, l]) => l.length), n = grp.reduce((s, [, l]) => s + l.length, 0);
+  z.innerHTML = !grp.length ? `<p class="vide-d">Aucun terme ne correspond à « ${esc(lexF.trim())} ».</p>`
+    : (f ? `<p class="aide">${pl(n, "terme trouvé", "termes trouvés")}</p>` : barreAcc(`<p>${pl(grp.length, "chapitre")}</p>`))
+    + `<div class="acc">${grp.map(([ch, l]) => accordeon("lx-" + ch, "", esc(NOMS[ch]), pl(l.length, "terme"), `<dl class="lex">${l.map(entree).join("")}</dl>`, "", { ouvert: !!f || !!(tc && tc.ch === ch) })).join("")}</div>`;
+  majTout($("v-lexique"));
 }
 
 /* ---------- séries (questions, cartes, rappel, examen) ---------- */
@@ -697,28 +727,27 @@ document.addEventListener("click", (e) => {
   else if (act === "pas") allerPas(b.closest(".etp"), +b.dataset.n);
   else if (act === "pas-plus" || act === "pas-moins") { const et = b.closest(".etp"); allerPas(et, +et.dataset.pas + (act === "pas-plus" ? 1 : -1)); }
   else if (act === "bloc") {
-    const id = b.dataset.b, i = S.b.indexOf(id);
+    const id = b.dataset.b;
+    if (!id) return;
+    const i = S.b.indexOf(id);
     if (i >= 0) S.b.splice(i, 1); else S.b.push(id);
     save();
-    const fait = i < 0;
-    b.classList.toggle("fait", fait); b.setAttribute("aria-pressed", String(fait)); b.querySelector("span").textContent = fait ? "Bloc acquis" : "Marquer comme acquis";
-    const ch = chsVus().find((c) => H.fiches[c].blocs.some((x) => x.id === id));
-    if (ch) { const a = avancement(ch), ac = document.querySelector(`#v-fiches .chips a[href="#fiches/${ch}"]`); if (ac) { ac.querySelector("small").textContent = a.blocs + "/" + a.nb; ac.classList.toggle("fait", a.blocs === a.nb); } const t = document.querySelector("#v-fiches .fich-tete p"); if (t) t.textContent = a.blocs + " / " + pl(a.nb, "bloc acquis", "blocs acquis"); }
+    LEC.maj();
     try { if (window.Compte) window.Compte.noterActivite(); } catch (x) {}
   }
+  else if (/^lect-/.test(act)) LEC.act(act, b);
   else if (act === "verif-ch") lancer("qcm", shuf(QS.filter((q) => q.ch === b.dataset.ch)).slice(0, 10).map(itemQ));
   else if (act === "pa-niv") { WPA.n = +b.dataset.v; majPA(); }
   else if (act === "cond-go") courseFibres(b.closest(".wcond"));
   else if (act === "sujet") { CFG.mode = "sujet"; CFG.ch = ""; CFG.rev = false; lancer("annales", H.cas.filter((c) => vu(c.ch)).flatMap((c) => c.qs.map((_, i) => itemR(c, i))), { sujet: true }); }
   else if (act === "video") { const c = b.closest(".yt-cadre"); c.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${VIDEO_YT}?rel=0&playsinline=1&autoplay=1" title="Vidéo YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`; }
   else if (act === "rs-masque") { rsMasque = !rsMasque; rafraichir(); }
+  else if (act === "acc-tout") { const v = b.closest(".dview"), l = [...v.querySelectorAll("details.acc-i")], ouvrir = !l.every((d) => d.open); l.forEach((d) => { d.open = ouvrir; }); b.textContent = libTout(v); }
   else if (act === "rs-voir") { const sp = document.createElement("span"); sp.dataset.lex = ""; sp.textContent = reponseRs(b.dataset.r); b.replaceWith(sp); lierTout(sp.parentElement); }
-  else if (act === "rs-aller") { e.preventDefault(); const z = $(b.dataset.v); if (z) z.scrollIntoView({ block: "start", behavior: animOk() ? "smooth" : "auto" }); }
   else if (act === "effacer") { const z = document.createElement("div"); z.className = "tip"; z.setAttribute("role", "alert"); z.innerHTML = `<p>Effacer les blocs acquis, les cartes et les examens blancs de ce module ? Les réponses aux QCM restent dans « À revoir » et « Mes erreurs ».</p><div class="btns" style="margin:0"><button class="btn btn-danger" type="button" data-act="effacer2">Effacer</button><button class="btn" type="button" data-act="annuler">Annuler</button></div>`; b.replaceWith(z); z.querySelector("button").focus(); }
   else if (act === "effacer2") { S.b = []; S.f = {}; S.qbest = S.qn = null; S.ex = []; save(); rafraichir(); toast("Progression effacée"); }
   else if (act === "annuler") rafraichir();
   else if (act === "cas-mode") { CFG.mode = b.dataset.v; rafraichir(); }
-  else if (act === "cas-ch") { CFG.ch = b.dataset.v; if (arg.length) history.replaceState(null, "", "#annales"); arg = []; rafraichir(); }
   else if (act === "cas-go") {
     const l = casFiltres();
     if (CFG.mode === "reflexes") lancer("annales", shuf(l.flatMap((c) => c.qs.map((_, i) => carteCas(c, i)))));
@@ -727,13 +756,12 @@ document.addEventListener("click", (e) => {
     else lancer("annales", l.flatMap((c) => [...c.qs.map((_, i) => itemQ(Q.get(c.id + "-" + i))), itemQ(Q.get(c.id + "-m"))]));
   }
   else if (act === "voir-rep") { const z = b.closest("[data-cas]"), c = CAS[z.dataset.cas], i = +z.dataset.i; z.querySelector("dd").innerHTML = contenuRep(c, c.qs[i], i); lierTout(z); }
-  else if (act === "juge-tab") { const z = b.closest("[data-cas]"), c = CAS[z.dataset.cas], i = +z.dataset.i; juger(cleCas(c, i), +b.dataset.n); z.querySelector(".etat-p").outerHTML = point(cleCas(c, i)); b.parentElement.innerHTML = boutonsJuge(cleCas(c, i)); const t = document.querySelector("#v-annales .fhead p"); if (t) { const ks = CQ(); t.textContent = ks.filter(su).length + " / " + ks.length + " réponses sues"; } }
+  else if (act === "juge-tab") { const z = b.closest("[data-cas]"), c = CAS[z.dataset.cas], i = +z.dataset.i; juger(cleCas(c, i), +b.dataset.n); z.querySelector(".etat-p").outerHTML = point(cleCas(c, i)); b.parentElement.innerHTML = boutonsJuge(cleCas(c, i)); const et = document.querySelector(`#cas-${CSS.escape(c.id)} .acc-etats`); if (et) et.innerHTML = etatsCas(c); const t = document.querySelector("#v-annales .fhead p"); if (t) { const ks = CQ(); t.textContent = ks.filter(su).length + " / " + ks.length + " réponses sues"; } }
   else if (act === "q-cfg") { const v = b.dataset.v; QCFG[b.dataset.k] = /^\d+$/.test(v) ? +v : v; rafraichir(); }
-  else if (act === "q-ch") { const v = b.dataset.v; if (!v) QCFG.chs.clear(); else if (QCFG.chs.has(v)) QCFG.chs.delete(v); else QCFG.chs.add(v); rafraichir(); }
+  else if (act === "q-ch") { const v = b.dataset.v; if (!v) QCFG.chs.clear(); else if (QCFG.chs.has(v)) QCFG.chs.delete(v); else QCFG.chs.add(v); choixOuvert = true; rafraichir(); const x = hote().querySelector(`[data-act="q-ch"][data-v="${v}"]`); if (x) x.focus({ preventScroll: true }); }
   else if (act === "q-go") { const r = reponses(), p = (q) => (r[q.id] ? (r[q.id].j ? 2 : 0) : 1); lancer("qcm", shuf(qFiltres()).sort((a, c) => p(a) - p(c)).slice(0, QCFG.n).map(itemQ)); }
   else if (act === "ex-go") lancer("qcm", composerExam(QCFG.exn), { exam: true });
   else if (act === "k-paquet") { KCFG.paquet = b.dataset.v; if (KCFG.paquet === "cas" && KCFG.ch && !H.ccCas.includes(KCFG.ch)) KCFG.ch = ""; rafraichir(); }
-  else if (act === "k-ch") { KCFG.ch = b.dataset.v; rafraichir(); }
   else if (act === "k-go") lancer("cartes", shuf(cartesDe()));
   else if (act === "k-go20") { const p = (c) => (aRevoir(c.key) ? 0 : !S.f[c.key] ? 1 : su(c.key) ? 3 : 2); lancer("cartes", shuf(cartesDe()).sort((a, c) => p(a) - p(c)).slice(0, 20)); }
   else if (!s) return;
@@ -764,8 +792,10 @@ document.addEventListener("click", (e) => {
   else if (act === "ex-continuer") { s.confirme = ""; rendreSerie(hote()); }
 });
 document.addEventListener("change", (e) => {
-  const a = e.target.dataset && e.target.dataset.act;
-  if (a === "cas-rev") { CFG.rev = e.target.checked; rafraichir(); }
+  const a = e.target.dataset && (e.target.dataset.act || e.target.dataset.chg);
+  if (a === "cas-ch") { CFG.ch = e.target.value; if (arg.length) history.replaceState(null, "", "#annales"); arg = []; rafraichir(); }
+  else if (a === "k-ch") { KCFG.ch = e.target.value; rafraichir(); }
+  else if (a === "cas-rev") { CFG.rev = e.target.checked; rafraichir(); }
   else if (a === "cas-masque") { CFG.masque = e.target.checked; rafraichir(); }
   else if (a === "k-rev") { KCFG.rev = e.target.checked; rafraichir(); }
 });

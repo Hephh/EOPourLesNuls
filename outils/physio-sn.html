@@ -9,9 +9,9 @@
 <script src="../reglages.js?v=656ba4ca"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png?v=2">
-<link rel="stylesheet" href="../style.css?v=ec6b89a4">
-<link rel="stylesheet" href="viscere/style.css?v=df7b6ed3">
-<link rel="stylesheet" href="physio-sn/style.css?v=ec592cd9">
+<link rel="stylesheet" href="../style.css?v=09a381a7">
+<link rel="stylesheet" href="viscere/style.css?v=e4c7916d">
+<link rel="stylesheet" href="physio-sn/style.css?v=099aa395">
 </head>
 <body>
 <svg class="defs-anat" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
@@ -76,10 +76,11 @@
 <script src="physio-sn/lexique.js?v=021b69a2"></script>
 <script src="physio-sn/schemas.js?v=62e43e7d"></script>
 <script src="physio-sn/fiches.js?v=f3690f8f"></script>
-<script src="physio-sn/app.js?v=976ec3fd"></script>
+<script src="viscere/lecture.js?v=db462da0"></script>
+<script src="physio-sn/app.js?v=05fe2fcd"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=1b1b89b3";
+import * as Compte from "../compte.js?v=44ea3bd0";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

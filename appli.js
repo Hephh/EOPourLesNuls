@@ -4,7 +4,7 @@
    ===================================================================== */
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=7607096d";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=1b1b89b3";
+import * as C from "./compte.js?v=44ea3bd0";
 
 const R = window.Reglages;
 
@@ -1658,20 +1658,19 @@ let connexionAdmin = false; // « Se connecter » ouvert depuis l'écran de main
 function vueMaintenance() {
   const m = C.ecranMaintenance(), u = C.utilisateur();
   if (connexionAdmin && !u) {
-    vue.innerHTML = `<div class="maintenance"><div>${formulaireConnexion()}<button class="lien" type="button" id="maint-retour">Retour</button></div></div>`;
+    vue.innerHTML = cadrePorte(`<div class="maint-connexion">${formulaireConnexion()}<button class="lien" type="button" id="maint-retour">Retour</button></div>`);
     brancherConnexion(vueMaintenance);
     $("#maint-retour").onclick = () => { connexionAdmin = false; vueMaintenance(); };
     return;
   }
-  vue.innerHTML = `<div class="maintenance"><section class="carte acces-mdp" aria-labelledby="t-maint">
-    <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
+  vue.innerHTML = cadrePorte(`<section class="acces-mdp maintenance" aria-labelledby="t-maint">
     ${m.image ? `<img class="maint-img" src="${esc(m.image)}" alt="">` : C.DESSIN_MAINTENANCE}
     <h2 id="t-maint">Site en maintenance</h2>
     <p>${esc(m.message || "Le site est momentanément fermé.")}</p>
     ${m.mdp ? `<form id="form-maint"><label class="champ-lab" for="maint-mdp">Mot de passe</label><input class="champ" id="maint-mdp" type="password" autocomplete="off" required>
-      <p class="erreur" role="alert" hidden></p><button class="btn btn-primary" type="submit">Entrer</button></form>` : ""}
+      <p class="erreur" role="alert" hidden></p><button class="btn btn-primary btn-plein" type="submit">Entrer</button></form>` : ""}
     <div class="maintenance-pied">${u ? `<button class="lien" type="button" id="maint-sortir">Se déconnecter (${esc(u.nom)})</button>` : `<button class="lien" type="button" id="maint-admin">Se connecter</button>`}</div>
-  </section></div>`;
+  </section>`);
   $("#maint-sortir")?.addEventListener("click", async () => { await C.deconnexion(true); route(); });
   $("#maint-admin")?.addEventListener("click", () => { connexionAdmin = true; vueMaintenance(); });
   const f = $("#form-maint");
@@ -1686,21 +1685,23 @@ function vueMaintenance() {
   };
 }
 /* ---------- Écran de connexion : le site est réservé aux membres connectés ---------- */
+/** Cadre commun de la connexion, d'un accès refusé et de la maintenance : planche et présentation d'un côté, contenu de l'autre. */
+function cadrePorte(contenu) {
+  const credit = `<small class="porte-credit">Crâne adapté de BodyParts3D © 2008 DBCLS · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></small>`; // licence : visible ici, À propos étant réservé aux membres
+  const large = matchMedia("(min-width: 900px)").matches;
+  return `<div class="porte-page">
+    <section class="porte-intro" aria-labelledby="t-porte">
+      <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
+      <figure class="porte-planche"><img src="icones/gravure.webp" srcset="icones/gravure-mini.webp 252w, icones/gravure.webp 840w" sizes="(max-width:899px) 104px, 420px" width="840" height="800" alt="Crâne humain de trois quarts" decoding="async"></figure>
+      <div><h1 id="t-porte">Révisions en ostéopathie</h1>
+        <p>Fiches, annales et travaux pratiques, de la P1 à la P5.</p>${large ? credit : ""}</div>
+    </section>
+    <div class="porte-cote">${contenu}${large ? "" : credit}</div>
+  </div>`;
+}
 function vuePorte() {
   const u = C.utilisateur(), refus = u ? C.refusAcces() : null;
-  vue.innerHTML = `<div class="porte-page">
-    <section class="porte-intro" aria-labelledby="t-porte">
-      <span class="marque" aria-hidden="true"><img class="marque-eo" src="icones/eop.svg" alt="EOP" width="38" height="38"><span class="marque-nom">ourLesNuls</span></span>
-      <h1 id="t-porte">Révisions en ostéopathie</h1>
-      <p>Fiches, annales et travaux pratiques de la P1 à la P5.</p>
-      <figure class="porte-planche">
-        <img src="icones/gravure.webp" srcset="icones/gravure-mini.webp 252w, icones/gravure.webp 840w" sizes="(max-width:739px) 78px, 352px" width="840" height="800" alt="Crâne humain de trois quarts" decoding="async">
-        <figcaption>Crâne, vue de trois quarts</figcaption>
-      </figure>
-    </section>
-    <div>${refus ? carteRefus(u, refus) : formulaireConnexion()}</div>
-    <small class="porte-credit">Crâne adapté de BodyParts3D © 2008 DBCLS · <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">CC BY-SA 2.1 JP</a></small>
-  </div>`;
+  vue.innerHTML = cadrePorte(refus ? carteRefus(u, refus) : formulaireConnexion());
   if (refus) $("#btn-sortir-porte").onclick = async () => { await C.deconnexion(true); route(); };
   else brancherConnexion(vuePorte);
 }
@@ -1709,9 +1710,9 @@ function carteRefus(u, r) {
     <a class="btn btn-plein" href="${esc(location.protocol + "//" + location.hostname.replace(/--beta-[a-z0-9]+/, "") + "/")}">Aller sur le site</a>
     <button class="btn" type="button" id="btn-sortir-porte">Se déconnecter</button></section>`;
   const titre = r.raison === "attente" ? "Accès en attente de validation" : r.raison === "suspendu" ? "Accès suspendu" : "Accès temporaire terminé";
-  const texte = r.raison === "attente" ? "Votre compte est bien créé : l'admin du site doit maintenant valider votre accès. Réessayez un peu plus tard."
-    : r.raison === "suspendu" ? "L'accès de ce compte a été suspendu par l'admin du site."
-    : `Votre accès temporaire a pris fin le ${new Date(r.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}. Pour le prolonger, contactez l'admin du site.`;
+  const texte = r.raison === "attente" ? "Votre compte est bien créé : l'administrateur du site doit maintenant valider votre accès. Réessayez un peu plus tard."
+    : r.raison === "suspendu" ? "L'accès de ce compte a été suspendu par l'administrateur du site."
+    : `Votre accès temporaire a pris fin le ${new Date(r.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}. Pour le prolonger, contactez l'administrateur du site.`;
   return `<section class="carte connexion" aria-labelledby="t-refus"><h2 id="t-refus">${titre}</h2><p>${texte}</p><p class="sub">Compte : ${esc(u.email || u.nom)}</p>
     <button class="btn btn-plein" type="button" id="btn-sortir-porte">Se déconnecter</button></section>`;
 }
@@ -1729,7 +1730,7 @@ function formulaireConnexion() {
       <label class="champ-lab" for="cx-email">Adresse e-mail</label>
       <input class="champ" id="cx-email" name="email" type="email" placeholder="nom@exemple.fr" autocomplete="email" inputmode="email">
       <span class="champ-lab-ligne"><label class="champ-lab" for="cx-mdp">Mot de passe</label>${ins ? "" : `<button class="lien" type="button" id="btn-oubli">Mot de passe oublié ?</button>`}</span>
-      <input class="champ" id="cx-mdp" name="mdp" type="password"${ins ? ` placeholder="6 caractères minimum"` : ""} autocomplete="${ins ? "new-password" : "current-password"}">
+      <span class="champ-mdp"><input class="champ" id="cx-mdp" name="mdp" type="password"${ins ? ` placeholder="6 caractères minimum"` : ""} autocomplete="${ins ? "new-password" : "current-password"}"><button class="voir-mdp" type="button" id="btn-voir" aria-label="Afficher le mot de passe" aria-pressed="false">${ICONE_OEIL}</button></span>
       <button class="btn btn-primary btn-plein" type="submit">${ins ? "Créer mon compte" : "Se connecter"}</button>
     </form>
     <p class="erreur" id="erreur" role="alert" hidden></p>
@@ -1738,8 +1739,15 @@ function formulaireConnexion() {
   </section>`;
 }
 
+const ICONE_OEIL = svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/><path class="barre" d="M4 4l16 16"/>');
 function brancherConnexion(redessiner = vueProfil) {
   const form = $("#form-email"), google = $("#btn-google"), envoi = form.querySelector('button[type="submit"]');
+  $("#btn-voir").onclick = (e) => {
+    const visible = form.mdp.type === "password";
+    form.mdp.type = visible ? "text" : "password";
+    e.currentTarget.setAttribute("aria-pressed", String(visible));
+    form.mdp.focus();
+  };
   /** Compte reconnu, droits en cours de vérification : bouton touché « Connexion… », jusqu'à l'affichage du site. */
   const enCours = (bouton, texte = "Connexion…") => { google.disabled = envoi.disabled = true; bouton.lastChild.textContent = texte; };
   const erreur = (e) => {

@@ -5,7 +5,7 @@
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
   techniques { id, ch, titre, art, groupe, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action,
   pieges[], variante, repere, resume, vf, pq }), `videos-padlet.js` (liens des publications de l'école), `app.js`
-  (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js de `outils/3d/three.min.js` avec repli 2D ou lien Padlet sans WebGL), `style.css`. `anim3d.js` (02/12/2026, « réalistes et
+  (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js de `outils/3d/three.min.js` avec repli 2D ou lien Padlet sans WebGL), `style.css` (feuille propre, au même dessin que `viscere/style.css` ; emoji d'un chapitre affiché seulement si l'admin l'a choisi : `emojiCh`). `anim3d.js` (02/12/2026, « réalistes et
   fidèles ») : personnages aux proportions d'adulte (tronc au tour, mains articulées doigt par doigt, short ou polo et pantalon),
   table à têtière, lumière d'ambiance ; le praticien place ses mains par prises (gâchette, pince pouce-index, berceau, main à cheval,
   talon, thénar, hypothénar : `resoudre`), ses bras suivent par cinématique inverse ; os du poignet sous une peau translucide
