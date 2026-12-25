@@ -2225,7 +2225,15 @@ const jourIso = (ms) => new Date(ms).toLocaleDateString("sv-SE");
    Les membres ne téléchargent pas ce fichier. Il reprend les fonctions de l'appli sous le nom « appli » (carte d'import d'index.html) : même
    adresse que celle de la page, donc jamais une deuxième copie de l'appli, même si une mise en ligne a lieu pendant que la page est ouverte. */
 let moduleAdmin = null;
-const chargerAdmin = () => (moduleAdmin ||= import("./admin.js?v=79e109e4").catch((e) => { moduleAdmin = null; throw e; }));
+/** Feuille admin.css, posée une fois ; sans elle (réseau coupé), l'administration s'ouvre quand même. */
+const styleAdmin = () => new Promise((fini) => {
+  if ($("#style-admin")) return fini();
+  const css = document.createElement("link");
+  css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=9e70e693";
+  css.onload = css.onerror = fini;
+  document.head.append(css);
+});
+const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=c20bb3df"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;

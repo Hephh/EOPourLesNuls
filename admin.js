@@ -166,11 +166,6 @@ async function vueAdmin() {
     return;
   }
   if (r !== rendu) return;
-  if (!$("#style-admin")) {
-    const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=a4ad74e2";
-    document.head.append(css);
-  }
   let d = null, erreur = "";
   try { d = await donneesAdmin(); } catch (e) { erreur = C.messageErreur(e) || e.code || "lecture impossible"; }
   if (r !== rendu) return;
