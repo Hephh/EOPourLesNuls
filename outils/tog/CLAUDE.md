@@ -54,5 +54,5 @@
     `ESSAI=1 node .github/videos-tog.js`. En bêta, avant le premier import, un membre autorisé peut charger le catalogue
     depuis Padlet après vérification des droits par Firestore.
   - L'admin peut rattacher un post dans « Vidéos du Padlet » ou en collant son lien dans « Modifier ».
-  - Pas d'écoute de l'antisèche (bouton retiré le 25/12/2026 : « retirer écoute antisèche ») : ne pas la recréer. La voix facultative de la répétition mentale (`m-voix`, `parler`) reste.
+  - Aucune lecture à voix haute (25/12/2026 : « retirer écoute antisèche », puis « retire voix » dans la répétition mentale) : ne pas la recréer.
   - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.

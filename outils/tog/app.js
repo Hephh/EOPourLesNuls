@@ -34,17 +34,6 @@ function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('on
 function vibrer(ok) { try { const r = window.Reglages ? window.Reglages.lire() : {}; if (r.vibrations !== false && navigator.vibrate) navigator.vibrate(ok ? 12 : [30, 40, 30]); } catch (e) {} }
 const C = () => window.Compte || null;
 const msg = (e, defaut) => { try { return (C() && C().messageErreur(e)) || defaut; } catch (x) { return defaut; } };
-const voixDispo = () => 'speechSynthesis' in window;
-function parler(texte) {
-  if (!voixDispo()) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; u.rate = 0.98;
-    const v = speechSynthesis.getVoices().find((x) => /^fr/i.test(x.lang)); if (v) u.voice = v;
-    speechSynthesis.speak(u);
-  } catch (e) {}
-}
-function taire() { try { if (voixDispo()) speechSynthesis.cancel(); } catch (e) {} }
 
 const ico = (d, w) => '<svg viewBox="0 0 24 24" width="' + (w || 18) + '" height="' + (w || 18) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const ICO = {
@@ -55,7 +44,6 @@ const ICO = {
   crayon: ico('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
   plus: ico('<path d="M12 5v14M5 12h14"/>'),
   poubelle: ico('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
-  audio: ico('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>'),
   agenda: ico('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/>'),
   de: ico('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/>'),
   oeil: ico('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -691,7 +679,6 @@ function construireSeance(type, cible) {
 function razEtape() {
   Object.assign(SE, { rep: null, vu: false, indice: false, sus: [false, false, false, false], valide: false, nb: null, ord: [], ordFini: false, vfRep: null, pqVu: false, pqNote: null, pratique: null, fois: 0, mental: null });
   clearInterval(MENTAL_T);
-  taire();
 }
 function noter(ok) { SE.n++; if (ok) SE.ok++; vibrer(ok); }
 function chrono() {
@@ -831,15 +818,14 @@ function etapeHtml(e) {
       let h = sur('Pratique · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3>';
       if (!SE.pratique) return h + '<p>Mode de répétition</p><div class="choix2">'
         + '<button type="button" data-ap="pratique" data-v="reel"><b>Pratique réelle</b><span>Sur un partenaire ou à vide : 3 fois lentement, en nommant chaque temps</span></button>'
-        + '<button type="button" data-ap="pratique" data-v="mental"><b>Répétition mentale</b><span>Yeux fermés, guidée étape par étape (environ une minute)</span></button></div>'
+        + '<button type="button" data-ap="pratique" data-v="mental"><b>Répétition mentale</b><span>Geste imaginé sans bouger, une étape à la fois (environ une minute)</span></button></div>'
         + '<button class="lienbtn" type="button" data-ap="suite">Passer</button>';
       if (SE.pratique === 'reel') return h + '<ol class="pratique-l">' + t.temps.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ol>'
         + '<div class="fois" role="group" aria-label="Répétitions faites">' + [1, 2, 3].map((n) => '<button type="button" data-ap="fois" data-v="' + n + '" aria-pressed="' + (SE.fois >= n) + '">' + n + (n === 1 ? 're' : 'e') + ' fois</button>').join('') + '</div>'
         + suite(SE.fois >= 3 ? 'Terminé' : 'Continuer');
       const M = SE.mental;
       return h + '<div class="mental"><p class="mental-n">' + (M && M.fini ? 'Répétition terminée' : 'Étape ' + ((M ? M.k : 0) + 1) + ' sur ' + (M ? M.etapes.length : 1)) + '</p><p class="mental-t" aria-live="polite">' + esc(M ? (M.fini ? 'Fin de la répétition. À refaire en pratique réelle.' : M.etapes[M.k]) : '') + '</p><div class="meter"><i></i></div>'
-        + '<div class="btns"><button class="btn btn-sm" type="button" data-ap="m-pause">' + (M && M.pause ? 'Reprendre' : 'Pause') + '</button><button class="btn btn-sm" type="button" data-ap="m-suivant">Étape suivante</button>'
-        + (voixDispo() ? '<button class="btn btn-sm" type="button" data-ap="m-voix" aria-pressed="' + !!(M && M.voix) + '">' + ICO.audio + 'Voix</button>' : '') + '</div></div>' + suite('Terminé');
+        + '<div class="btns"><button class="btn btn-sm" type="button" data-ap="m-pause">' + (M && M.pause ? 'Reprendre' : 'Pause') + '</button><button class="btn btn-sm" type="button" data-ap="m-suivant">Étape suivante</button></div></div>' + suite('Terminé');
     }
     case 'diag':
       return sur('Diagnostic express · ' + nomCh(t.ch)) + '<h3 class="ap-q">' + esc(t.titre) + '</h3><p>Réalisation possible maintenant, du début à la fin, sans vérifier.</p>'
@@ -891,12 +877,12 @@ function rendreEtape() {
   chrono();
   if (e.t === 'pratique' && SE.pratique === 'mental') majBarreMental();
 }
-/* répétition mentale guidée : une étape à la fois, avance seule (et lue à voix haute si demandé) */
+/* répétition mentale guidée : une étape à la fois, avance seule */
 const dureeMental = (s) => Math.max(4500, Math.min(15000, String(s).length * 70));
 function demarrerMental(t) {
-  const etapes = ['Yeux fermés, respiration calme. La table, puis le patient.', 'Le patient : ' + t.patient, 'Le praticien : ' + t.praticien]
+  const etapes = ['Respiration calme. Imaginer la table, puis le patient.', 'Le patient : ' + t.patient, 'Le praticien : ' + t.praticien]
     .concat(t.mains.map((m) => 'Les mains. ' + m), t.temps.map((x, i) => 'Temps ' + (i + 1) + '. ' + x), ['Action : ' + t.action, 'Le geste en entier, d\'un seul trait.']);
-  SE.mental = { etapes, k: 0, debut: Date.now(), pause: false, ecoule: 0, voix: false, fini: false };
+  SE.mental = { etapes, k: 0, debut: Date.now(), pause: false, ecoule: 0, fini: false };
   tickMental();
 }
 function tickMental() {
@@ -911,8 +897,8 @@ function tickMental() {
 }
 function etapeMentale(pas) {
   const M = SE.mental;
-  if (M.k + pas >= M.etapes.length) { M.fini = true; clearInterval(MENTAL_T); taire(); }
-  else { M.k += pas; M.debut = Date.now(); if (M.voix) parler(M.etapes[M.k]); }
+  if (M.k + pas >= M.etapes.length) { M.fini = true; clearInterval(MENTAL_T); }
+  else { M.k += pas; M.debut = Date.now(); }
   const z = document.querySelector('.mental'); if (!z) return;
   z.querySelector('.mental-n').textContent = M.fini ? 'Répétition terminée' : 'Étape ' + (M.k + 1) + ' sur ' + M.etapes.length;
   z.querySelector('.mental-t').textContent = M.fini ? 'Fin de la répétition. À refaire en pratique réelle.' : M.etapes[M.k];
@@ -1018,17 +1004,11 @@ function actionAp(a, b) {
     case 'fois': SE.fois = Number(b.dataset.v) === SE.fois ? SE.fois - 1 : Number(b.dataset.v); break;
     case 'm-pause': {
       const M = SE.mental; if (!M || M.fini) return;
-      if (M.pause) { M.pause = false; M.debut = Date.now() - M.ecoule; } else { M.pause = true; M.ecoule = Date.now() - M.debut; taire(); }
+      if (M.pause) { M.pause = false; M.debut = Date.now() - M.ecoule; } else { M.pause = true; M.ecoule = Date.now() - M.debut; }
       b.textContent = M.pause ? 'Reprendre' : 'Pause';
       return;
     }
     case 'm-suivant': if (SE.mental && !SE.mental.fini) { SE.mental.pause = false; etapeMentale(1); } return;
-    case 'm-voix': {
-      const M = SE.mental; if (!M) return;
-      M.voix = !M.voix; b.setAttribute('aria-pressed', String(M.voix));
-      if (M.voix && !M.fini) { M.debut = Date.now(); parler(M.etapes[M.k]); } else taire();
-      return;
-    }
     case 'diag': SE.diag[e.id] = Number(b.dataset.v); apSuivant(); return;
     case 'triage': lancerVeille(); apSuivant(); return;
     default: return;
