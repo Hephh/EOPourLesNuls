@@ -570,7 +570,7 @@ details.orig p{margin:6px 0}
    Style « version ultime » (comme l'accueil du site) : polices, en-tête, onglets horizontaux, composeur
    ===================================================================== */
 :root{--disp:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-h1,h2,h3,h4,.qcompo-t{font-family:"Space Grotesk",Inter,system-ui,sans-serif}
+h1,h2,h3,h4,.qcompo-t{font-family:var(--titre)}
 .top{background:var(--surface,var(--bg))}
 .top .crumb a{color:var(--ink2);text-decoration:none}
 .top .crumb a:hover{color:var(--ink);text-decoration:underline}

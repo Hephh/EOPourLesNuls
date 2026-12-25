@@ -379,7 +379,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=ab1397e7"); } catch { return null; }
+  try { ref = await import("./outils.js?v=7607096d"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -395,7 +395,7 @@ export async function placeOutil(c, id) {
 /** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
 export async function verrousFermes(c, id) {
   try { // outil en validation : « Pas encore ouvert » hors bêta ; outil privé : administrateur seulement (site et bêta)
-    const o = (await import("./outils.js?v=ab1397e7")).OUTILS.find((x) => x.id === id);
+    const o = (await import("./outils.js?v=7607096d")).OUTILS.find((x) => x.id === id);
     if (o && ((o.beta && !BETA) || (o.prive && !droitsActuels().admin))) return ["b:" + id];
   } catch {}
   if (!c && !Object.keys(droitsActuels().etats).length) return [];

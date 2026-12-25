@@ -241,7 +241,7 @@
 
   /* polices du site (style.css) préchargées dès l'ouverture ; en mode économie, celles de l'appareil : rien à télécharger */
   var r0 = lire(), ici = document.currentScript && document.currentScript.src;
-  if (ici && r0.economie !== "on" && (r0.economie === "off" || !appareilLeger())) ["inter-latin", "space-grotesk-latin"].forEach(function (n) {
+  if (ici && r0.economie !== "on" && (r0.economie === "off" || !appareilLeger())) ["inter-latin"].forEach(function (n) {
     var l = document.createElement("link");
     l.rel = "preload"; l.as = "font"; l.type = "font/woff2"; l.crossOrigin = "anonymous"; l.href = new URL("polices/" + n + ".woff2", ici).href;
     document.head.appendChild(l);

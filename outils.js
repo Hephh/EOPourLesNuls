@@ -5,6 +5,7 @@
    - annee   : "P1" … "P5" (l'année dont la page l'affiche)
    - matiere : même orthographe pour tous les outils d'une matière
    - fichier : chemin relatif depuis l'accueil
+   - icone (facultatif) : icône de l'outil (icones-matieres.js), sinon celle de sa matière ; emoji : seulement si l'admin en choisit un autre
    - categories (facultatif) : [id, nom] des catégories internes de l'outil,
      que l'admin peut masquer depuis Admin ▸ Organisation
    - lienCategorie (facultatif) : fin d'adresse qui ouvre une catégorie (suivie de son id)
@@ -17,6 +18,7 @@
 export const OUTILS = [
   {
     id: "qcm-hemato-exemple",
+    icone: "goutte",
     titre: "QCM Hématologie — exemple",
     annee: "P1",
     matiere: "Hématologie",
@@ -147,6 +149,7 @@ export const OUTILS = [
     fichier: "outils/duodenum.html",
     onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["digestion", "Digestion", [["glucides", "Glucides"], ["lipides", "Lipides"], ["proteines", "Protéines"], ["fibres", "Fibres"], ["carboxylation", "Carboxylation"], ["lexique", "Lexique"]]], ["clinique", "Clinique"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
     emoji: "🍽️",
+    icone: "duodenum",
     agenda: { matiere: "visceral", note: "duoden" },
     apprendre: true,
     categories: [["mobilite", "Anatomie et mobilité"], ["physiologie", "Chyme, hormones et enzymes"], ["alimentation", "Alimentation"], ["fructose", "Foie et fructose"], ["digestion", "Digestion des nutriments"], ["clinique", "Clinique"]],
@@ -162,6 +165,7 @@ export const OUTILS = [
     fichier: "outils/estomac.html",
     onglets: [["plan", "Parcours"], ["apprendre", "Apprendre"], ["fiche", "Fiche"], ["techniques", "Techniques"], ["cartes", "Cartes"], ["quiz", "Quiz"]],
     emoji: "🫃",
+    icone: "estomac",
     agenda: { matiere: "visceral", note: "estomac" },
     apprendre: true,
     categories: [["mobilite", "Mobilité"], ["indications", "Indications et contre-indications"], ["reperage", "Repérage et palpation"], ["tests", "Tests"], ["ligaments", "Moyens d'union"], ["techniques", "Techniques"]],
@@ -241,7 +245,24 @@ export const ANNEES = [
   { id: "sopk", nom: "SOPK", sous: "Bientôt", verrou: true },
 ];
 
-/* Emoji des bulles de matières (sinon : emoji du 1er outil de la matière). */
+/* Icône et teinte (0 à 360) de chaque matière : les mêmes partout (cours, recherche, révisions, calendrier). Icônes : icones-matieres.js.
+   Une matière créée dans l'admin prend l'icône, l'emoji ou l'image choisis là-bas, et une teinte tirée de son nom. */
+export const ICONES_DE_MATIERES = {
+  "Hématologie": ["sang", 352],
+  "Anatomie": ["cerveau", 262],
+  "Anatomie musculo-squelettique": ["rachis", 20],
+  "Physiologie": ["neurone", 205],
+  "Physiologie endocrinienne": ["reins", 40],
+  "Embryologie": ["embryon", 312],
+  "Biophysique": ["atome", 188],
+  "Viscéral": ["estomac", 334],
+  "M.E.": ["articulation", 226],
+  "T.O.G.": ["main", 158],
+  "Crânien": ["crane", 285],
+  "Histoire et concept": ["livre", 84],
+};
+
+/* Emoji d'origine des matières (repris dans l'organisation publiée) : l'icône ci-dessus s'affiche à sa place tant que l'admin n'en choisit pas un autre. */
 export const MATIERES = {
   "Hématologie": "🩸",
   "Anatomie": "🦴",

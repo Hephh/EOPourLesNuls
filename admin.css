@@ -152,12 +152,12 @@ body.app > #vue:has(> .adm) { max-width:none; padding:0; animation:none; }
 .adm[data-page=site] section { min-width:0; }
 .adm[data-page=site] .ligne-ico svg { width:20px; height:20px; }
 .adm[data-page=contenus] #adm-corps section>h2 { margin:26px 0 12px; }
-.adm[data-page=contenus] .adm-annees { margin:0; padding:0 0 12px; gap:8px; }
-.adm[data-page=contenus] .story { flex:none; min-width:54px; width:auto; padding:0 14px; min-height:44px; background:var(--surface); border-radius:8px; border:1px solid var(--line); }
-.adm[data-page=contenus] .story-nom { display:flex; align-items:center; gap:6px; font-size:.9rem; font-weight:600; width:auto; margin:0; }
-.adm[data-page=contenus] .story.actif { color:var(--accent-ink); background:var(--accent-soft); border-color:var(--accent); }
-.adm[data-page=contenus] .story-ring { display:none; }
+.adm-annees { display:flex; flex-wrap:wrap; gap:8px; margin:0; padding:0 0 12px; }
+.adm-an { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:54px; min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text); font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; }
+.adm-an svg { width:14px; height:14px; }
+.adm-an[aria-pressed="true"] { color:var(--accent-ink); background:var(--accent-soft); border-color:var(--accent); }
 .adm .adm-ligne { gap:6px; }
+.adm .adm-ligne > .tuile { margin-right:8px; }
 .adm .adm-ligne .icon-btn { width:44px; height:44px; }
 .adm .adm-ligne .icon-btn:hover { background:var(--bg-2); }
 .adm .adm-o-tete { min-height:66px; }
@@ -252,8 +252,8 @@ body.app > #vue:has(> .adm) { max-width:none; padding:0; animation:none; }
   .adm-catalogue { display:grid; grid-template-columns:minmax(343px, 42fr) minmax(0,58fr); gap:20px; align-items:start; }
   .adm[data-page=contenus] #adm-corps section>h2 { margin:16px 0 8px; }
   .adm[data-page=contenus] #adm-corps .adm-inventaire>h2:first-child { margin:0; min-height:44px; display:flex; align-items:center; }
-  .adm[data-page=contenus] .adm-annees { flex-wrap:wrap; gap:5px; }
-  .adm[data-page=contenus] .story { padding:0 9px; min-width:44px; }
+  .adm-annees { gap:5px; }
+  .adm-an { padding:0 10px; min-width:44px; }
   .adm .adm-catalogue .adm-barre { margin:10px 0 0; }
   .adm .adm-catalogue .adm-filtres { margin:1px 0 5px; }
   .adm .adm-catalogue .adm-puces-f { gap:0 9px; }
@@ -273,7 +273,7 @@ body.app > #vue:has(> .adm) { max-width:none; padding:0; animation:none; }
   .adm-panneau { padding:12px 16px; border-radius:8px; }
   .adm .ligne,.adm .adm-o-tete { min-height:48px; padding:6px 10px; gap:8px; }
   .adm .ligne-txt small { margin-top:0; }
-  .adm .adm-o-tete .lo-emoji { width:32px; height:32px; font-size:1.05rem; }
+  .adm .adm-o-tete .tuile { width:34px; height:34px; border-radius:9px; font-size:1.05rem; }
   .adm .adm-colonnes,.adm #pers-liste .adm-pers { padding:5px 12px; }
   .adm .adm-colonnes { background:var(--bg-2); border:1px solid var(--line); border-bottom:0; border-radius:8px 8px 0 0; min-height:32px; }
   .adm #pers-liste { border-radius:0 0 8px 8px; }

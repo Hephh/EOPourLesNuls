@@ -2,8 +2,9 @@
    Accueil d'EOPour les nuls : calendrier, cours, révisions, favoris, profil, réglages (chargé par index.html, module ES).
    L'administration est dans admin.js, chargée seulement par l'administrateur (parAdmin, plus bas).
    ===================================================================== */
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG } from "./outils.js?v=ab1397e7";
-import * as C from "./compte.js?v=e144e121";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=7607096d";
+import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
+import * as C from "./compte.js?v=1b1b89b3";
 
 const R = window.Reglages;
 
@@ -13,6 +14,8 @@ const vue = $("#vue");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const sansAccents = (s) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 const TEINTES = [174, 199, 228, 256, 282, 322, 350, 18, 146];
+/** Teinte d'une matière (0 à 360) : fixée dans outils.js, sinon tirée de son nom. */
+const teinteMatiere = (nom) => ICONES_DE_MATIERES[nom]?.[1] ?? teinte(String(nom || ""));
 const teinte = (txt) => { let h = 0; for (const c of txt) h = (h * 31 + c.codePointAt(0)) >>> 0; return TEINTES[h % TEINTES.length]; };
 const initiale = (nom) => (Array.from(String(nom || "?").trim())[0] || "?").toUpperCase();
 const navigateurIntegre = /Instagram|FBAN|FBAV|FB_IAB|Snapchat|Line\/|TikTok|musical_ly|; wv\)/i.test(navigator.userAgent);
@@ -145,6 +148,8 @@ function catalogueDeBase() {
   return { annees, matieres, outils, masques: {}, masquesBase: {}, annonce: null, images: {}, verrous: {} };
 }
 const ID_BASE = new Set(OUTILS.map((o) => o.id));                                   // outils de outils.js
+const NOMS_MATIERES = new Map(catalogueDeBase().matieres.map((m) => [m.id, m.nom])); // nom d'origine d'une matière, même renommée par l'admin (icône, teinte)
+const nomOrigine = (m) => NOMS_MATIERES.get(m?.id) || m?.nom || "";
 const ORIG = new Map(OUTILS.map((o) => [o.id, { titre: o.titre, emoji: o.emoji }])); // avant retouche par l'admin
 let CAT = catalogueDeBase();
 let catPublie = false; // true = l'admin a déjà publié une organisation
@@ -211,7 +216,6 @@ function verrouOutil(o) {
   return m && !matiereOuverte(m) ? "m:" + m.id : accesCible("o:" + o.id) ? null : "o:" + o.id;
 }
 const outilsVisibles = () => OUTILS.filter((o) => { const p = place(o); return !p.cache && !p.enBeta && !fermeeParMdp(anneeDe(p.annee)) && !verrouOutil(o); });
-const outilsAnnee = (a) => outilsVisibles().filter((o) => place(o).annee === a.id);
 /** Outils d'une année, cadenas compris (sauf ceux que l'admin masque aux personnes sans accès). */
 const outilsAffiches = (a) => OUTILS.filter((o) => { const p = place(o); if (p.cache || p.enBeta || p.annee !== a.id) return false; const k = verrouOutil(o); return !k || etatDe(k) !== "cache"; });
 /** Matières d'une année visibles ici, et « Autres » si des outils n'ont pas de matière. */
@@ -279,8 +283,24 @@ function modalChapitres(o) {
   ouvrirModal(`<h3>${esc(o.titre)} : chapitres indisponibles</h3>${chapitresFermes(o).map(([id, nom]) => carteVerrou("c:" + o.id + ":" + id, nom)).join("")}<div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => brancherVerrous(m, () => { fermerModal(); route(); }));
 }
 const matieresAnnee = (a) => CAT.matieres.filter((m) => m.annee === a.id);
-/** Image de l'admin (médiathèque) si elle existe, sinon l'emoji. */
-const visuel = (x, defaut) => (x?.image ? `<img class="visuel" data-media="${esc(x.image)}" alt="">` : esc(x?.emoji || defaut));
+/* Visuel d'une matière ou d'un outil : image de l'admin, sinon l'icône ou l'emoji qu'il a choisis, sinon l'icône du site (icones-matieres.js). */
+const EMOJIS_NEUTRES = { "📚": "livre", "📝": "qcm", "🗂️": "fiche", "📦": "boite" }; // emojis proposés par défaut dans l'admin : autant dire « pas de choix »
+const imageAdmin = (id) => `<img class="visuel" data-media="${esc(id)}" alt="">`;
+function visuelMatiere(m) {
+  if (m?.image) return imageAdmin(m.image);
+  const nom = nomOrigine(m), choisi = m?.emoji && m.emoji !== MATIERES[nom] && !EMOJIS_NEUTRES[m.emoji];
+  return dessinIcone(m?.icone) || (choisi ? esc(m.emoji) : dessinIcone(ICONES_DE_MATIERES[nom]?.[0]) || dessinIcone(EMOJIS_NEUTRES[m?.emoji] || "livre"));
+}
+function visuelOutil(o) {
+  if (!o) return dessinIcone("qcm");
+  const choisi = o.emoji && o.emoji !== ORIG.get(o.id)?.emoji && !EMOJIS_NEUTRES[o.emoji];
+  if (iconeConnue(CAT.outils[o.id]?.icone)) return dessinIcone(CAT.outils[o.id].icone);
+  if (choisi && !(o.typePerso === "tog" && o.emoji === "🤲")) return esc(o.emoji);
+  return dessinIcone(o.icone) || (o.perso && o.typePerso !== "tog" ? dessinIcone(o.typePerso === "fiche" ? "fiche" : "qcm") : dessinIcone(ICONES_DE_MATIERES[o.matiere]?.[0]) || dessinIcone("livre"));
+}
+/** Pastille colorée d'un outil ou d'une matière (décorative : le nom est toujours écrit à côté). */
+const tuileOutil = (o, cls = "") => `<span class="tuile${cls ? " " + cls : ""}" style="--h:${teinteMatiere(o?.matiere)}" aria-hidden="true">${visuelOutil(o)}</span>`;
+const tuileMatiere = (m, cls = "") => `<span class="tuile${cls ? " " + cls : ""}" style="--h:${teinteMatiere(nomOrigine(m))}" aria-hidden="true">${visuelMatiere(m)}</span>`;
 const ICONE_VERROU = svg('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>');
 const ICONE_MAINT = svg('<path d="M10 3.5h4l4.6 15.5H5.4z"/><path d="M8.1 10h7.8M6.6 15h10.8M3 19.5h18"/>');
 const CHEVRON = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
@@ -289,40 +309,51 @@ try { for (const k of Object.keys(localStorage)) if (k.startsWith("plan:")) loca
 
 const COULEURS_ANNEES = ["#3b82f6", "#6366f1", "#14b8a6", "#f59e0b", "#ef6b5b", "#a855f7", "#64748b"];
 const couleurAnnee = (a) => COULEURS_ANNEES[Math.max(0, CAT.annees.indexOf(a)) % COULEURS_ANNEES.length];
+const insecable = (t) => String(t || "").replace(/ /g, "\u00a0"); // nom d'enseignant jamais coupé en fin de ligne (« M. / Boucherat »)
 const pluriel = (n, mot, pluriels) => `${n} ${n > 1 ? pluriels || mot + "s" : mot}`; // pluriels : forme plurielle quand ajouter « s » ne suffit pas
 const lienRevision = (mode, outil) => "outils/revision.html?mode=" + mode + (outil ? "&outil=" + encodeURIComponent(outil) : "");
 const ICONE_REVOIR = svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>');
 const ICONE_ERREUR = svg('<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>');
 const ICONE_JOUER = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
-/** Page « Mes cours » (13/12/2026 : « range mieux » ; benchmark Coursera, Google Classroom, Moodle, Anki, Quizlet) : « Reprendre » le dernier
-    outil ouvert, puis chaque année ouverte en section avec la liste complète de ses matières (pastille, nombre d'outils, enseignant),
-    enfin les années fermées, protégées ou encore vides en tuiles compactes. Une colonne au téléphone, deux sur ordinateur. */
+/** Avancement d'un outil : maîtrise calculée par le module, sinon meilleur score ; null s'il n'a pas été commencé. */
+function avancement(o) {
+  const mm = maitriseModule(o.id), s = C.scoreLocal(o.id);
+  if (mm != null) return { pct: mm, texte: `maîtrise ${mm} %` };
+  return s ? { pct: Math.round((s.best / s.total) * 100), texte: `meilleur score ${s.best}/${s.total}` } : null;
+}
+const jauge = (pct) => `<span class="jauge" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></span>`;
+/** Contenu d'une matière en une ligne : ce que propose son outil, ou le nom de ses outils. */
+const contenuMatiere = (outils) => (!outils.length ? "Pas encore de contenu" : outils.length === 1 ? outils[0].type || outils[0].titre : outils.map((o) => o.titre).join(", "));
+
+/** Page « Mes cours » : chaque année ouverte en section, avec toutes ses matières (icône, enseignant, contenu, avancement) ; puis les années
+    fermées, protégées ou encore vides en tuiles. Une colonne au téléphone, deux ou trois sur ordinateur. */
 function cartesAnnees() {
   const annees = CAT.annees.filter((a) => !anneeMasquee(a));
   const pleine = (a) => !a.verrou && !fermeeParMdp(a) && matieresVisibles(a).length;
+  const carteMatiere = (a, m) => {
+    const outils = outilsMatiere(a, m), libre = matiereOuverte(m === AUTRES ? null : m), av = libre ? outils.map(avancement).filter(Boolean) : [];
+    const pct = av.length ? Math.round(av.reduce((n, x) => n + x.pct, 0) / outils.length) : 0;
+    return `<li><a class="cours" href="#${esc(a.id)}/${esc(m.id)}">${tuileMatiere(m)}
+      <span class="cours-t"><b>${esc(m.complet || m.nom)}${m !== AUTRES ? badgeAcces("m:" + m.id) : ""}</b>${m.prof ? `<small>${esc(insecable(m.prof))}</small>` : ""}<small class="cours-det">${libre ? esc(contenuMatiere(outils)) : `${iconeEtat(etatDe("m:" + m.id))}Accès restreint`}</small>
+        ${pct ? `<span class="cours-av">${jauge(pct)}<span><span class="sr-only">Avancement : </span>${pct} %</span></span>` : ""}</span></a></li>`;
+  };
   const section = (a) => {
-    const mats = matieresVisibles(a), nbO = outilsAnnee(a).length;
-    return `<section class="annee-sec" style="--c: ${couleurAnnee(a)};" aria-label="${esc(a.nom)}">
-      <a class="annee-sec-tete" href="#${esc(a.id)}">
-        <span class="annee-pastille">${a.image ? `<img class="visuel" data-media="${esc(a.image)}" alt="">` : esc(a.nom)}</span>
-        <span class="annee-sec-t"><b>${esc(a.sous || a.nom)}${badgeAcces("a:" + a.id)}</b><small>${pluriel(mats.length, "matière")} · ${pluriel(nbO, "outil")}</small></span>
-        <span class="annee-fleche">${CHEVRON}</span>
-      </a>
-      <ul class="annee-mats">${mats.map((m) => {
-        const n = outilsMatiere(a, m).length, ouverte = matiereOuverte(m === AUTRES ? null : m);
-        return `<li><a href="#${esc(a.id)}/${esc(m.id)}"${m.complet ? ` title="${esc(m.complet)}"` : ""}><span class="mat-pastille">${visuel(m, "📚")}</span><span class="mat-t"><b>${esc(m.nom)}${m !== AUTRES ? badgeAcces("m:" + m.id) : ""}</b><small>${[n ? pluriel(n, "outil") : "Pas encore d'outil", m.prof].filter(Boolean).map(esc).join(" · ")}</small></span>${ouverte ? "" : `<span class="mat-etat" aria-label="Accès restreint">${iconeEtat(etatDe("m:" + m.id))}</span>`}<span class="annee-fleche">${CHEVRON}</span></a></li>`;
-      }).join("")}</ul>
+    const mats = matieresVisibles(a);
+    return `<section class="an" aria-labelledby="an-${esc(a.id)}">
+      <header class="an-tete">${a.image ? `<span class="tuile an-img" aria-hidden="true">${imageAdmin(a.image)}</span>` : ""}<h2 id="an-${esc(a.id)}">${esc(a.sous || a.nom)}${badgeAcces("a:" + a.id)}</h2><span class="sub">${a.sous ? `${esc(a.nom)}<span class="an-nb"> · ${pluriel(mats.length, "matière")}</span>` : pluriel(mats.length, "matière")}</span>
+        <a class="an-tout" href="#${esc(a.id)}">Tous les outils<span class="sr-only"> de ${esc(a.nom)}</span>${CHEVRON}</a></header>
+      <ul class="cours-grille">${mats.map((m) => carteMatiere(a, m)).join("")}</ul>
     </section>`;
   };
   const tuile = (a) => {
-    if (a.verrou) { const sous = a.sous || ""; return `<div class="annee-tuile verrou"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>${esc(/bient[oô]t/i.test(sous) ? sous : sous ? sous + " · bientôt" : "Bientôt")}</small></span>${ICONE_VERROU}</div>`; }
-    if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-tuile protegee" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>${maint ? "En maintenance" : "Accès restreint"}</small></span>${maint ? ICONE_MAINT : ICONE_VERROU}</a>`; }
-    return `<a class="annee-tuile" href="#${esc(a.id)}" style="--c: ${couleurAnnee(a)};"><span class="annee-tuile-t"><b>${esc(a.nom)}</b><small>Pas encore de matière</small></span>${badgeAcces("a:" + a.id)}</a>`;
+    if (a.verrou) { const sous = a.sous || ""; return `<div class="annee-tuile verrou"><span><b>${esc(a.nom)}</b><small>${esc(/bient[oô]t/i.test(sous) ? sous : sous ? sous + " · bientôt" : "Bientôt")}</small></span>${ICONE_VERROU}</div>`; }
+    if (fermeeParMdp(a)) { const maint = etatDe("a:" + a.id) === "maint"; return `<a class="annee-tuile" href="#${esc(a.id)}"><span><b>${esc(a.nom)}</b><small>${maint ? "En maintenance" : "Accès restreint"}</small></span>${maint ? ICONE_MAINT : ICONE_VERROU}</a>`; }
+    return `<a class="annee-tuile" href="#${esc(a.id)}"><span><b>${esc(a.nom)}</b><small>Pas encore de matière</small></span>${badgeAcces("a:" + a.id)}</a>`;
   };
   const autres = annees.filter((a) => !pleine(a));
-  return `<div class="annees-secs">${annees.filter(pleine).map(section).join("")}</div>
-    ${autres.length ? `<section class="annees-autres" aria-labelledby="annees-t"><h2 class="annees-t" id="annees-t">${autres.every((a) => a.verrou) ? "Bientôt" : "Autres années"}</h2><div class="annees-tuiles">${autres.map(tuile).join("")}</div></section>` : ""}`;
+  return `${annees.filter(pleine).map(section).join("")}
+    ${autres.length ? `<section class="an" aria-labelledby="annees-t"><header class="an-tete"><h2 id="annees-t">${autres.every((a) => a.verrou) ? "Bientôt" : "Autres années"}</h2></header><div class="annees-tuiles">${autres.map(tuile).join("")}</div></section>` : ""}`;
 }
 /** « Reprendre » : le dernier outil ouvert (localStorage dernier-outil), s'il est toujours visible pour ce compte. */
 function repriseCours() {
@@ -330,12 +361,10 @@ function repriseCours() {
   try { id = localStorage.getItem("dernier-outil") || ""; } catch {}
   const o = id && outilsVisibles().find((x) => x.id === id);
   if (!o) return "";
-  const p = place(o), an = anneeDe(p.annee), mm = Number(localStorage.getItem("maitrise:" + o.id));
-  return `<a class="cours-reprise" href="${esc(o.fichier)}" data-outil="${esc(o.id)}">
-    <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-    <span class="cours-reprise-t"><small>Reprendre</small><b>${esc(o.titre)}</b><span>${[an && an.nom, p.matiere ? p.matiere.nom : ""].filter(Boolean).map(esc).join(" · ")}${Number.isFinite(mm) && mm > 0 ? ` · maîtrise ${Math.round(mm)} %` : ""}</span>${Number.isFinite(mm) && mm > 0 ? `<span class="jauge"><i style="width:${Math.min(100, Math.round(mm))}%"></i></span>` : ""}</span>
-    <span class="annee-fleche">${CHEVRON}</span>
-  </a>`;
+  const p = place(o), an = anneeDe(p.annee), av = avancement(o);
+  return `<a class="reprise" href="${esc(o.fichier)}" data-outil="${esc(o.id)}">${tuileOutil(o)}
+    <span class="reprise-t"><b>${esc(o.titre)}</b><small>${((ou) => (av ? `<span class="reprise-ou">${ou} · </span><span class="reprise-av">${esc(av.texte)}</span>` : ou))([p.matiere && p.matiere.nom !== o.titre ? p.matiere.nom : "", an && an.nom].filter(Boolean).map(esc).join(" · "))}</small></span>
+    <span class="reprise-go">Reprendre${CHEVRON}</span></a>`;
 }
 
 /* Lexique de M.E., pour la recherche rapide (chargé seulement si l'outil est visible) */
@@ -469,7 +498,16 @@ const dateLongue = (cle, annee) => majuscule(premierDuMois(fmtDate(cle, { weekda
 const heure = (h) => { const [H, M] = h.split(":"); return Number(H) + "h" + (M === "00" ? "" : M); };
 const horaire = (e) => (e.debut ? heure(e.debut) + (e.fin ? " – " + heure(e.fin) : "") : "Toute la journée");
 const nomEv = (e) => e.matiere || e.titre || typeEv(e).nom;
-const teinteEv = (e) => teinte(e.matiere || e.titre || e.type);
+/* Couleur d'un cours : celle de la matière du site qui lui correspond (champ agenda de outils.js), sinon tirée de son nom. */
+const TEINTES_COURS = new Map();
+function teinteCours(nom) {
+  if (!TEINTES_COURS.has(nom)) {
+    const t = sansAccents(nom), o = OUTILS.find((x) => x.agenda?.matiere && new RegExp(x.agenda.matiere).test(t));
+    TEINTES_COURS.set(nom, o ? teinteMatiere(o.matiere) : teinte(nom));
+  }
+  return TEINTES_COURS.get(nom);
+}
+const teinteEv = (e) => teinteCours(e.matiere || e.titre || e.type);
 /** Événements triés par date puis heure. */
 function evenementsCal(tous = C.calendrierLocal(calId())) {
   return Object.entries(tous).map(([id, e]) => ({ id, ...e }))
@@ -536,8 +574,8 @@ function placerJour(liste) {
 /** Bloc d'un événement dans la grille horaire. */
 function blocEv(x, h0) {
   const { e, s, f } = x, court = f - s < 50, m = maintenant(), enCours = e.date === C.jourCle() && e.etat !== "annule" && s <= m && m < f, badges = badgeEv(e);
-  return `<button class="cal-bloc${classeEv(e)}${court ? " court" : ""}${enCours ? " encours" : ""}" type="button" data-ev="${esc(e.id)}"
-    style="--h:${teinteEv(e)};--d:${s - h0 * 60};--l:${f - s};--i:${x.i};--n:${x.n}${enCours ? `;--p:${Math.round(((m - s) / (f - s)) * 100)}%` : ""}" title="${esc(nomEv(e) + " · " + horaire(e))}">
+  return `<button class="cal-bloc${classeEv(e)}${court ? " court" : x.n > 1 && f - s < 80 ? " serre" : ""}${enCours ? " encours" : ""}" type="button" data-ev="${esc(e.id)}"
+    style="--h:${teinteEv(e)};--d:${s - h0 * 60};--l:${f - s};--i:${x.i};--n:${x.n}${enCours ? `;--p:${Math.round(((m - s) / (f - s)) * 100)}` : ""}" title="${esc(nomEv(e) + " · " + horaire(e))}">
     ${badges ? `<span class="cal-ev-haut">${badges}</span>` : ""}<b class="cal-nom">${esc(nomEv(e))}</b><span class="cal-heure">${horaire(e)}</span>
     ${e.salle ? `<small class="cal-salle">${ICO_LIEU}${esc(e.salle)}</small>` : ""}${e.prof ? `<small>${esc(e.prof)}</small>` : ""}${e.note ? `<small class="cal-note">${esc(e.note)}</small>` : ""}</button>`;
 }
@@ -548,7 +586,7 @@ function ligneAgenda(e, j, hl) {
   const enCours = auj && e.debut && minutes(e.debut) <= m && m < finEv(e);
   return `<button class="cal-ag${classeEv(e)}${passe ? " passe" : ""}" type="button" data-ev="${esc(e.id)}" style="--h:${teinteEv(e)}">
     <span class="cal-ag-h">${e.debut ? `<b>${heure(e.debut)}</b>${e.fin ? `<small>${heure(e.fin)}</small>` : ""}` : "<small>Journée</small>"}</span>
-    <span class="cal-ag-corps">${enCours && e.etat !== "annule" ? `<i class="cal-ag-now" style="--p:${Math.round(((m - minutes(e.debut)) / Math.max(1, finEv(e) - minutes(e.debut))) * 100)}%" aria-hidden="true"></i>` : ""}<span class="cal-ev-haut">${badgeEv(e)}${enCours && e.etat !== "annule" ? `<span class="cal-encours">En cours · encore ${dureeH(finEv(e) - m)}</span>` : ""}</span>
+    <span class="cal-ag-corps">${enCours && e.etat !== "annule" ? `<i class="cal-ag-now" style="--p:${Math.round(((m - minutes(e.debut)) / Math.max(1, finEv(e) - minutes(e.debut))) * 100)}" aria-hidden="true"></i>` : ""}<span class="cal-ev-haut">${badgeEv(e)}${enCours && e.etat !== "annule" ? `<span class="cal-encours">En cours · encore ${dureeH(finEv(e) - m)}</span>` : ""}</span>
       <b class="cal-nom">${T(nomEv(e))}</b>${e.titre && e.matiere ? `<small>${T(e.titre)}</small>` : ""}
       ${e.prof || e.salle ? `<small class="cal-ag-det">${e.prof ? `<span>${ICONE.user}${T(e.prof)}</span>` : ""}${e.salle ? `<span>${ICO_LIEU}${T(e.salle)}</span>` : ""}</small>` : ""}
       ${e.note ? `<small class="cal-ag-note${hl ? "" : " court"}">${T(e.note)}</small>` : ""}</span></button>`;
@@ -776,7 +814,7 @@ function puceFiltres(evs) {
   const bascule = mats.length > vues.length || CAL.mats ? `<button class="puce cal-puce cal-mats" type="button" data-mats aria-expanded="${!!CAL.mats}">${CAL.mats ? "Moins de matières" : `Matières<b>${mats.length}</b>`}${CHEVRON}</button>` : "";
   const puce = (k, html, cl) => `<button class="puce cal-puce${cl ? " " + cl : ""}" type="button" data-filtre="${esc(k)}" aria-pressed="${CAL.f.has(k)}">${html}</button>`;
   return FILTRES_TYPE.filter(([k]) => k !== "etat" || evs.some((e) => ETATS_EV[e.etat])).map(([k, t]) => puce("t:" + k, esc(t), k === "examen" ? "examen" : "")).join("")
-    + (mats.length ? `<span class="cal-sep" aria-hidden="true"></span>` + vues.map((n) => puce("m:" + n, `<i style="--h:${teinte(n)}" aria-hidden="true"></i>${esc(n)}`)).join("") + bascule : "");
+    + (mats.length ? `<span class="cal-sep" aria-hidden="true"></span>` + vues.map((n) => puce("m:" + n, `<i style="--h:${teinteCours(n)}" aria-hidden="true"></i>${esc(n)}`)).join("") + bascule : "");
 }
 /** Période affichée : semaine, mois ou quinzaine (vue Liste). */
 function titrePeriode() {
@@ -952,7 +990,7 @@ function ouvrirEvenement(id) {
         ${ligne(ICONES.calendrier, esc(dateLongue(e.date, true)))}${ligne(ICO_HEURE, horaire(e))}
         ${ligne(ICONE.user, esc(e.prof))}${ligne(ICO_LIEU, esc(e.salle))}${ligne(ICONES.info, esc(e.note))}
       </ul></div>
-    ${((l) => (l.length ? `<div class="cal-reviser"><h4>Réviser</h4>${l.map((o) => `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}"><span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span><span><b>${esc(o.titre)}</b><small>${esc([anneeDe(place(o).annee)?.nom, o.type].filter(Boolean).join(" · "))}</small></span>${CHEVRON}</a>`).join("")}</div>` : ""))(outilsEvenement(e))}
+    ${((l) => (l.length ? `<div class="cal-reviser"><h4>Réviser</h4>${l.map((o) => `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}">${tuileOutil(o)}<span><b>${esc(o.titre)}</b><small>${esc([anneeDe(place(o).annee)?.nom, o.type].filter(Boolean).join(" · "))}</small></span>${CHEVRON}</a>`).join("")}</div>` : ""))(outilsEvenement(e))}
     <div class="modal-btns">
       <button class="btn" type="button" data-ics>${ICO_AGENDA}Ajouter à l'agenda</button>
       ${jeSuisAdmin ? `<button class="btn btn-primary" type="button" data-modif>${ICONES.crayon}Modifier</button><button class="btn" type="button" data-dupli>Dupliquer</button><button class="btn btn-danger" type="button" data-suppr>${ICONES.poubelle}Supprimer</button>` : ""}
@@ -993,22 +1031,21 @@ const telechargerIcs = (id, e) => enregistrerIcs(slug(nomEv(e)) + "-" + e.date, 
 
 /* ---------- Mes cours : toutes les années ---------- */
 function vueCours() {
-  const ouvertes = CAT.annees.filter((a) => !anneeMasquee(a) && !a.verrou && !fermeeParMdp(a));
-  const nbM = ouvertes.reduce((n, a) => n + matieresVisibles(a).length, 0), nbO = ouvertes.reduce((n, a) => n + outilsAnnee(a).length, 0);
+  const ouvertes = CAT.annees.filter((a) => !anneeMasquee(a) && !a.verrou && !fermeeParMdp(a)), nbM = ouvertes.reduce((n, a) => n + matieresVisibles(a).length, 0);
   vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete cours-tete"><h1>Mes cours</h1><p class="sub">${nbM ? `${pluriel(nbM, "matière")} et ${pluriel(nbO, "outil")} de révision` : "Les matières s'ajouteront ici au fil des cours."}</p></header>
+    <header class="page-tete"><h1>Mes cours</h1>${nbM ? "" : `<p class="sub">Les matières s'ajouteront ici au fil des cours.</p>`}</header>
     ${repriseCours()}
     ${cartesAnnees()}
   </div></div>`;
   brancherDernierOutil();
 }
 
-/* ---------- Une année : ses matières l'une sous l'autre, chacune avec ses outils ---------- */
-
+/* ---------- Une année : tous ses outils en une liste, dans l'ordre des matières, avec leurs onglets ---------- */
+const listeOutils = (liste, options) => `<div class="outils">${liste.map((o) => ligneOutil(o, options)).join("")}</div>`;
 function vueAnnee(id) {
   const a = anneeDe(id);
   const tete = `<nav class="ariane" aria-label="Fil d'Ariane"><a href="#cours">Mes cours</a><span aria-hidden="true">›</span><span>${esc(a.nom)}</span></nav>
-    <header class="page-tete"><h1><span class="pastille-annee" style="--c: ${couleurAnnee(a)};"></span>${esc(a.nom)}${a.sous ? ` <span class="titre-sous">· ${esc(a.sous)}</span>` : ""}</h1></header>`;
+    <header class="page-tete"><h1>${esc(a.nom)}${a.sous ? ` <span class="titre-sous">${esc(a.sous)}</span>` : ""}</h1></header>`;
   const page = (html) => `<div class="page"><div class="page-corps">${tete}${html}</div></div>`;
   if (a.verrou) { vue.innerHTML = page(`<div class="vide">${ICONE_VERROU}<h2>${esc(a.nom)} est verrouillé</h2><p>Ce parcours sera ouvert prochainement.</p></div>`); return; }
   if (!ouverte(a)) {
@@ -1020,45 +1057,56 @@ function vueAnnee(id) {
   const matieres = matieresVisibles(a);
   if (!matieres.length) {
     vue.innerHTML = page(vide(ICONE.grille, `Pas encore de matière en ${a.nom}`, "Les matières s'ajouteront ici au fil des cours.")
-      + (jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin</span><a class="btn" href="#admin">Ajouter une matière dans Admin ▸ Organisation</a></div>` : ""));
+      + (jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin</span><a class="btn" href="#admin">Ajouter une matière dans Admin ▸ Contenus</a></div>` : ""));
     return;
   }
-  vue.innerHTML = page(`<div class="matieres">${matieres.map((m) => {
-    const liste = outilsMatiere(a, m);
-    return `<section class="matiere-bloc" aria-label="${esc(m.complet || m.nom)}">
-      <a class="matiere-tete" href="#${esc(a.id)}/${esc(m.id)}">
-        <span class="matiere-visuel">${visuel(m, "📚")}</span>
-        <div class="matiere-nom"><h2>${esc(m.complet || m.nom)}${m === AUTRES ? "" : badgeAcces("m:" + m.id)}</h2><p class="sub">${[m.complet ? m.nom : "", m.prof, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div>
-        <span class="matiere-fleche">${CHEVRON}</span>
-      </a>
-      ${!matiereOuverte(m === AUTRES ? null : m) ? carteVerrou("m:" + m.id, m.complet || m.nom) : liste.length ? `<div class="lignes">${liste.map((o) => ligneOutil(o, true)).join("")}</div>` : `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`}
-      ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
-    </section>`;
-  }).join("")}</div>`);
+  // matières fermées à cette personne : une carte (mot de passe, message) ; sans outil encore : une ligne
+  const fermees = matieres.filter((m) => m !== AUTRES && !matiereOuverte(m)), libres = matieres.filter((m) => !fermees.includes(m));
+  const lignes = libres.map((m) => {
+    const outils = outilsMatiere(a, m);
+    return outils.length ? outils.map((o) => ligneOutil(o, { onglets: true, matiere: m })).join("") : `<div class="outil vide-outil"><a class="outil-lien" href="#${esc(a.id)}/${esc(m.id)}">${tuileMatiere(m)}<span class="outil-t"><b>${esc(m.complet || m.nom)}</b><small>Pas encore de contenu</small></span></a></div>`;
+  }).join("");
+  vue.innerHTML = page(`${lignes ? `<div class="outils">${lignes}</div>` : ""}${fermees.map((m) => carteVerrou("m:" + m.id, m.complet || m.nom)).join("")}
+    ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(a.nom)}</span><button class="btn" type="button" data-creer-m="">Créer un outil ici</button><a class="btn" href="#admin">Gérer les matières</a></div>` : ""}`);
   brancherMatieres(id);
 }
 function brancherMatieres(id) {
-  const mat = (x) => (x === AUTRES.id ? null : x);
+  const mat = (x) => (!x || x === AUTRES.id ? null : x);
   vue.querySelectorAll("[data-placer-m]").forEach((b) => (b.onclick = () => placerOutil(id, mat(b.dataset.placerM))));
   vue.querySelectorAll("[data-creer-m]").forEach((b) => (b.onclick = () => formNouvelOutil(id, mat(b.dataset.creerM))));
   brancherVerrous(vue, route);
   brancherLignes();
 }
 
-/* ---------- Une matière : ses outils, et leurs catégories avec la maîtrise ---------- */
+/* ---------- Une matière : prochaines séances du calendrier, puis ses outils avec leurs onglets ---------- */
+/** Séances à venir liées aux outils de la matière (seulement pour l'année du groupe dont le calendrier est affiché) : 3 au plus. */
+function seancesMatiere(a, m) {
+  const an = "p" + (/\d/.exec(nomCal(calId())) || [""])[0], auj = C.jourCle(), t = maintenant();
+  if (a.id !== an) return [];
+  const ids = new Set(outilsMatiere(a, m).map((o) => o.id));
+  return evenementsCal().filter((e) => e.etat !== "annule" && !C.sansCours(e) && (e.date > auj || (e.date === auj && (!e.debut || finEv(e) > t))) && outilsEvenement(e).some((o) => ids.has(o.id))).slice(0, 3);
+}
+const ligneSeance = (e) => `<li><button type="button" class="seance${classeEv(e)}" data-seance="${esc(e.id)}">
+    <span class="seance-j"><b>${esc(majuscule(fmtDate(e.date, { weekday: "short", day: "numeric", month: "short" })))}</b><small>${esc(horaire(e))}</small></span>
+    <span class="seance-t"><span>${esc(e.note || e.titre || nomEv(e))}</span>${e.salle ? `<small>${esc(e.salle)}</small>` : ""}</span>${badgeEv(e)}${CHEVRON}</button></li>`;
 function vueMatiere(id, m) {
   const a = anneeDe(id);
   if (!ouverte(a)) return vueAnnee(id);
-  const titre = m.complet || m.nom, liste = outilsMatiere(a, m), ouverteM = matiereOuverte(m === AUTRES ? null : m);
+  const titre = m.complet || m.nom, liste = outilsMatiere(a, m), ouverteM = matiereOuverte(m === AUTRES ? null : m), seances = ouverteM ? seancesMatiere(a, m) : [];
   vue.innerHTML = `<div class="page"><div class="page-corps">
     <nav class="ariane" aria-label="Fil d'Ariane"><a href="#cours">Mes cours</a><span aria-hidden="true">›</span><a href="#${esc(a.id)}">${esc(a.nom)}</a><span aria-hidden="true">›</span><span>${esc(titre)}</span></nav>
-    <header class="page-tete matiere-page"><span class="matiere-visuel">${visuel(m, "📚")}</span><div><h1>${esc(titre)}${m === AUTRES ? "" : badgeAcces("m:" + m.id)}</h1><p class="sub">${[m.complet && m !== AUTRES ? m.nom : "", m.prof, a.nom, pluriel(liste.length, "outil")].filter(Boolean).map(esc).join(" · ")}</p></div></header>
-    ${!ouverteM ? carteVerrou("m:" + m.id, titre) : !liste.length ? `<p class="vide-mini">Pas encore d'outil dans cette matière.</p>`
-      : liste.map((o) => `<section class="bloc matiere-outil" aria-label="${esc(o.titre)}"><div class="lignes">${ligneOutil(o, true)}</div></section>`).join("")}
+    <header class="page-tete matiere-page">${tuileMatiere(m, "grande")}<div><h1>${esc(titre)}${m === AUTRES ? "" : badgeAcces("m:" + m.id)}</h1><p class="sub">${[m.prof, a.sous || a.nom].filter(Boolean).map(esc).join(" · ")}</p></div></header>
+    ${!ouverteM ? carteVerrou("m:" + m.id, titre) : !liste.length ? `<p class="vide-mini">Pas encore de contenu dans cette matière.</p>` : liste.map((o) => carteOutil(o, liste.length === 1)).join("")}
+    ${seances.length ? `<section class="bloc" aria-labelledby="t-seances"><h2 class="bloc-t" id="t-seances">Prochaines séances</h2><ul class="seances">${seances.map(ligneSeance).join("")}</ul></section>` : ""}
     ${ouverteM && liste.length ? `<div class="matiere-gerer"><button class="btn" type="button" data-gerer-m>${ICONES.reglages}<span>Valider ou réinitialiser la matière</span></button></div>` : ""}
     ${jeSuisAdmin ? `<div class="admin-raccourcis"><span class="sub">Admin · ${esc(m.nom)}</span><button class="btn" type="button" data-placer-m="${esc(m.id)}">Placer un outil ici</button><button class="btn" type="button" data-creer-m="${esc(m.id)}">Créer un outil ici</button></div>` : ""}
   </div></div>`;
   brancherMatieres(id);
+  if (ouverteM && liste.length && !Object.keys(C.calendrierLocal(calId())).length) { // appareil qui n'a pas encore ouvert le calendrier : lu une fois
+    const r = rendu;
+    C.chargerCalendrier(calId()).then((c) => { if (r === rendu && Object.keys(c).length && !modal.open) vueMatiere(id, m); });
+  }
+  vue.querySelectorAll("[data-seance]").forEach((b) => (b.onclick = () => ouvrirEvenement(b.dataset.seance)));
   $("[data-gerer-m]")?.addEventListener("click", () => gererProgression(liste.filter((o) => !verrouOutil(o)).map((o) => o.id), titre, route));
   brancherDernierOutil();
 }
@@ -1086,31 +1134,32 @@ function parOutil(liste) {
   return [...g.values()];
 }
 function listeParOutil(liste, mode) {
-  return `<div class="groupes-revision">${parOutil(liste).map((g) => {
+  return `<div class="outils">${parOutil(liste).map((g) => {
     const o = OUTILS.find((x) => x.id === g.outil);
-    return `<div class="carte groupe-revision">
-      <div class="groupe-revision-tete"><span class="lo-emoji" style="--h:${teinte(o?.matiere || g.outil)}" aria-hidden="true">${esc(o?.emoji || "📝")}</span>
-        <span><b>${esc(o?.titre || g.outil)}</b><small>${pluriel(g.total, "question")}</small></span>
-        <a class="btn" href="${lienRevision(mode, g.outil)}">${mode === "revoir" ? "Revoir" : "Refaire"}</a></div>
-      <div class="puces-mat">${[...g.cats].map(([c, n]) => `<span>${esc(c)} · ${n}</span>`).join("")}</div>
-    </div>`;
+    return `<div class="outil rev"><a class="outil-lien" href="${lienRevision(mode, g.outil)}">${tuileOutil(o)}
+      <span class="outil-t"><b>${esc(o?.titre || g.outil)}</b><small>${[...g.cats].map(([c, n]) => `${esc(c)}${g.cats.size > 1 ? ` (${n})` : ""}`).join(", ")}</small></span>
+      <span class="rev-n">${pluriel(g.total, "question")}${CHEVRON}</span></a></div>`;
   }).join("")}</div>`;
 }
+/** Bascule entre les deux pages de révision (téléphone et tablette ; sur ordinateur, la barre latérale les donne toutes les deux). */
+const basculeRevision = (page, dus, err) => `<nav class="segmente bascule-rev" aria-label="Révisions">${[["revoir", "À revoir", dus], ["erreurs", "Mes erreurs", err]].map(([k, t, n]) => `<a href="#${k}"${k === page ? ' aria-current="page"' : ""}>${t}${n ? ` <b>${n}</b>` : ""}</a>`).join("")}</nav>`;
 function vueRevoir() {
-  const dus = questionsDues();
-  const tous = C.revisionsLocales();
-  const total = Object.keys(tous).length;
+  const dus = questionsDues(), total = Object.keys(C.revisionsLocales()).length;
   vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>À revoir</h1><p class="sub">La répétition espacée repropose chaque question juste avant qu'elle ne soit oubliée : le lendemain si elle est manquée ; sinon après 2, 4, 7, 15 puis 30 jours, à chaque échéance réussie. Au maximum 20 questions par jour.</p></header>
-    ${dus.length ? `<div class="carte bandeau-action"><span><b>${pluriel(dus.length, "question")} pour aujourd'hui</b><small>≈ ${Math.max(1, Math.round(dus.length * 0.5))} min</small></span><a class="btn btn-primary" href="${lienRevision("revoir")}">${ICONE_JOUER}Commencer</a></div>${listeParOutil(dus, "revoir")}`
-      : vide(ICONE_REVOIR, "Rien à revoir aujourd'hui", total ? "Tout est à jour." : "Les questions travaillées dans les outils apparaîtront ici à l'échéance prévue.")}
+    <header class="page-tete"><h1>À revoir</h1><p class="sub">Chaque question revient juste avant d'être oubliée\u00a0: le lendemain si elle est manquée, sinon après 2, 4, 7, 15 puis 30 jours. 20 questions par jour au maximum.</p></header>
+    ${basculeRevision("revoir", dus.length, questionsRatees().length)}
+    ${dus.length ? `<section class="carte action-rev"><div><h2>${pluriel(dus.length, "question")} pour aujourd'hui</h2><p>Environ ${pluriel(Math.max(1, Math.round(dus.length * 0.5)), "minute")}, toutes matières mélangées.</p></div><a class="btn btn-primary" href="${lienRevision("revoir")}">${ICONE_JOUER}Commencer</a></section>
+      <section class="bloc" aria-labelledby="t-rev-m"><h2 class="bloc-t" id="t-rev-m">Par matière</h2>${listeParOutil(dus, "revoir")}</section>`
+      : vide(ICONE_REVOIR, "Rien à revoir aujourd'hui", total ? "Tout est à jour." : "Les questions travaillées dans les QCM reviennent ici à l'échéance prévue.")}
   </div></div>`;
 }
 function vueErreurs() {
   const err = questionsRatees();
   vue.innerHTML = `<div class="page"><div class="page-corps">
     <header class="page-tete"><h1>Mes erreurs</h1><p class="sub">Chaque question manquée arrive ici. Elle en sort dès qu'elle est réussie, ou avec le choix « Je la connais ».</p></header>
-    ${err.length ? `<div class="carte bandeau-action"><span><b>${pluriel(err.length, "question")} à refaire</b><small>avec la correction de chaque proposition</small></span><a class="btn btn-primary" href="${lienRevision("erreurs")}">${ICONE_JOUER}Tout refaire</a></div>${listeParOutil(err, "erreurs")}`
+    ${basculeRevision("erreurs", questionsDues().length, err.length)}
+    ${err.length ? `<section class="carte action-rev"><div><h2>${pluriel(err.length, "question")} à refaire</h2><p>Avec la correction de chaque proposition.</p></div><a class="btn btn-primary" href="${lienRevision("erreurs")}">${ICONE_JOUER}Tout refaire</a></section>
+      <section class="bloc" aria-labelledby="t-err-m"><h2 class="bloc-t" id="t-err-m">Par matière</h2>${listeParOutil(err, "erreurs")}</section>`
       : vide(ICONE_ERREUR, "Aucune erreur pour l'instant", "Les questions manquées dans les QCM s'ajoutent ici automatiquement.")}
   </div></div>`;
 }
@@ -1124,10 +1173,10 @@ function ouvrirPalette() {
     m.classList.add("modal-palette");
     const champ = $("#pal-q", m), liste = $("#pal-liste", m);
     const entrees = [
-      ...outilsVisibles().map((o) => ({ titre: o.titre, sous: [o.type, o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), href: o.fichier, ico: esc(o.emoji || "📝"), outil: o.id })),
-      ...CAT.matieres.filter((x) => ouverte(anneeDe(x.annee)) && matiereOuverte(x)).map((x) => ({ titre: x.complet || x.nom, sous: `Matière · ${anneeDe(x.annee).nom}${x.prof ? " · " + x.prof : ""}`, href: "#" + x.annee + "/" + x.id, ico: visuel(x, "📚") })),
+      ...outilsVisibles().map((o) => ({ titre: o.titre, sous: [o.type, o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), href: o.fichier, ico: visuelOutil(o), h: teinteMatiere(o.matiere), outil: o.id })),
+      ...CAT.matieres.filter((x) => ouverte(anneeDe(x.annee)) && matiereOuverte(x)).map((x) => ({ titre: x.complet || x.nom, sous: `Matière · ${anneeDe(x.annee).nom}${x.prof ? " · " + x.prof : ""}`, href: "#" + x.annee + "/" + x.id, ico: visuelMatiere(x), h: teinteMatiere(nomOrigine(x)) })),
       ...CAT.annees.filter((a) => !a.verrou && !anneeMasquee(a)).map((a) => ({ titre: `${a.nom}${a.sous ? " · " + a.sous : ""}`, sous: "Année", href: "#" + a.id, ico: ICONES.calendrier })),
-      ...outilsVisibles().flatMap((o) => categoriesDe(o).filter((c) => c.etat === "ouvert").map((c) => ({ titre: c.nom, sous: `Catégorie · ${o.titre}`, href: c.href, ico: esc(o.emoji || "📝"), outil: o.id }))),
+      ...outilsVisibles().flatMap((o) => categoriesDe(o).filter((c) => c.etat === "ouvert").map((c) => ({ titre: c.nom, sous: `Catégorie · ${o.titre}`, href: c.href, ico: visuelOutil(o), h: teinteMatiere(o.matiere), outil: o.id }))),
       ...(LEXIQUE || []).map((t) => ({ titre: t.t, sous: "Lexique M.E. · " + String(t.d || "").slice(0, 70), href: "outils/me-revision.html#lexique", ico: "Aa", outil: "me-revision" })),
       ...((CAT.masques.duodenum || []).includes("digestion") ? [] : LEXIQUE_DUO || []).map(([t, , d]) => ({ titre: t, sous: "Lexique duodénum · " + String(d || "").slice(0, 70), href: "outils/duodenum.html#lexique", ico: "Aa", outil: "duodenum" })),
       ...(LEXIQUE_HEM || []).filter((t) => !(CAT.masques.hematologie || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique hématologie · " + String(t.d || "").slice(0, 70), href: "outils/hematologie.html#lexique/" + t.id, ico: "Aa", outil: "hematologie" })),
@@ -1153,7 +1202,7 @@ function ouvrirPalette() {
       vus = entrees.filter((e) => !q || sansAccents(e.titre + " " + e.sous).includes(q)).sort((a, b) => rang(a) - rang(b)).slice(0, 12);
       sel = Math.min(sel, Math.max(0, vus.length - 1));
       liste.innerHTML = vus.length ? vus.map((e, i) => `<a class="palette-item${i === sel ? " sel" : ""}" role="option" aria-selected="${i === sel}" href="${esc(e.href)}" data-i="${i}">
-        <span class="palette-ico" aria-hidden="true">${e.ico}</span><span class="palette-txt"><b>${esc(e.titre)}</b><small>${esc(e.sous)}</small></span></a>`).join("")
+        <span class="palette-ico${e.h == null ? "" : " tuile"}"${e.h == null ? "" : ` style="--h:${e.h}"`} aria-hidden="true">${e.ico}</span><span class="palette-txt"><b>${esc(e.titre)}</b><small>${esc(e.sous)}</small></span></a>`).join("")
         : `<p class="vide-mini">Aucun résultat.</p>`;
       liste.querySelectorAll("a").forEach((a) => (a.onclick = () => {
         const e = vus[+a.dataset.i];
@@ -1253,8 +1302,8 @@ $("#arbre-cours").addEventListener("click", (e) => {
 function majBarreLaterale(actif, matiere) {
   const dus = questionsDues().length, err = questionsRatees().length;
   const b1 = $("#compte-revoir"), b2 = $("#compte-erreurs");
-  if (b1) { b1.textContent = dus > 19 ? "20" : String(dus); b1.hidden = !dus; }
-  if (b2) { b2.textContent = String(err); b2.hidden = !err; }
+  if (b1) { b1.innerHTML = `${dus}<span class="sr-only"> ${dus > 1 ? "questions" : "question"}</span>`; b1.hidden = !dus; }
+  if (b2) { b2.innerHTML = `${err}<span class="sr-only"> ${err > 1 ? "questions" : "question"}</span>`; b2.hidden = !err; }
   const arbre = $("#arbre-cours");
   if (!arbre) return;
   const ouverts = lireArbre();
@@ -1284,44 +1333,67 @@ function majBarreLaterale(actif, matiere) {
   }).join("") + "</ul>";
 }
 
-/* Un outil = une ligne : emoji, titre, type, meilleur score, favori. */
 /** Maîtrise d'un module de révision (calculée et gardée par le module lui-même), ou null. */
 function maitriseModule(id) { try { const m = localStorage.getItem("maitrise:" + id); return m == null ? null : Math.max(0, Math.min(100, Number(m) || 0)); } catch { return null; } }
-function ligneOutil(o, cats = false, gerer = false) {
+const badgesOutil = (o) => `${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${o.beta ? ` <span class="badge-nouveau">Bêta</span>` : ""}${o.prive ? ` <span class="badge-nouveau">Privé</span>` : ""}${badgeAcces("o:" + o.id)}${C.estValide(o.id) ? ` <span class="badge-valide">Validé</span>` : ""}`;
+function actionsOutil(o, gerer) {
+  const fav = C.favorisLocaux().has(o.id);
+  return `<span class="outil-actions">
+      ${gerer ? `<button class="action gerer" type="button" data-gerer="${esc(o.id)}" aria-label="Valider ou réinitialiser ${esc(o.titre)}" title="Valider ou réinitialiser">${ICONES.reglages}</button>` : ""}
+      <button class="action com" type="button" data-com="${esc(o.id)}" aria-label="Commentaires sur ${esc(o.titre)}" title="Commentaires">${ICONE_BULLE}<span class="com-n"></span></button>
+      <button class="action like${fav ? " on" : ""}" type="button" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}" title="Favori">${ICONE.coeur}</button>
+    </span>`;
+}
+const chapitresIndisponibles = (o) => { const n = chapitresFermes(o).length; return n ? `<button class="lien outil-chapitres" type="button" data-chapitres="${esc(o.id)}">${pluriel(n, "chapitre")} indisponible${n > 1 ? "s" : ""}</button>` : ""; };
+/** Un outil en une ligne (année, favoris, recherche, profil). onglets : liens directs vers ses onglets ; matiere : matière affichée si elle ajoute quelque chose ;
+    gerer : bouton « Valider ou réinitialiser ». */
+function ligneOutil(o, { onglets = false, matiere = null, gerer = false } = {}) {
   const ferme = verrouOutil(o);
   if (ferme) {
     const e = C.ecranCible(CAT, ferme, o.titre);
-    return `<div class="ligne-outil ferme"><button class="lo-lien" type="button" data-deverrouiller="${esc(ferme)}" data-nom="${esc(o.titre)}">
-      <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}</b><small>${esc(o.type || "Outil")}</small><span class="lo-cadenas">${iconeEtat(e.etat)}${e.etat === "maint" ? "En maintenance" : e.mdp ? "Accès par mot de passe" : "Réservé aux comptes autorisés"}</span></span></button></div>`;
+    return `<div class="outil ferme"><button class="outil-lien" type="button" data-deverrouiller="${esc(ferme)}" data-nom="${esc(o.titre)}">${tuileOutil(o)}
+      <span class="outil-t"><b>${esc(o.titre)}</b><small class="outil-cadenas">${iconeEtat(e.etat)}${e.etat === "maint" ? "En maintenance" : e.mdp ? "Accès par mot de passe" : "Réservé aux comptes autorisés"}</small></span></button></div>`;
   }
-  const liste = cats === true ? ongletsDe(o) : [];
-  const chaps = chapitresFermes(o);
-  const s = C.scoreLocal(o.id);
-  const mm = maitriseModule(o.id);
-  const fav = C.favorisLocaux().has(o.id);
-  return `<div class="ligne-outil" data-id="${esc(o.id)}">
-    <a class="lo-lien" href="${esc(o.fichier)}">
-      <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
-      <span class="lo-txt"><b>${esc(o.titre)}${place(o).nouveau ? ` <span class="badge-nouveau">Nouveau</span>` : ""}${o.beta ? ` <span class="badge-nouveau">Bêta</span>` : ""}${o.prive ? ` <span class="badge-nouveau">Privé</span>` : ""}${badgeAcces("o:" + o.id)}${C.estValide(o.id) ? ` <span class="badge-valide">Validé</span>` : ""}</b><small>${esc(o.type || "Outil")}${mm != null ? ` · maîtrise ${mm} %` : ""}${s ? ` · meilleur score ${s.best}/${s.total}` : ""}</small>
-        <span class="lo-desc">${esc(o.description)}</span>
-        ${mm != null ? `<span class="jauge"><i style="width:${mm}%"></i></span>` : s ? `<span class="jauge"><i style="width:${Math.round((s.best / s.total) * 100)}%"></i></span>` : ""}</span>
-    </a>
-    <span class="lo-actions">
-      ${gerer ? `<button class="action gerer" type="button" data-gerer="${esc(o.id)}" aria-label="Valider ou réinitialiser ${esc(o.titre)}">${ICONES.reglages}</button>` : ""}
-      <button class="action com" type="button" data-com="${esc(o.id)}" aria-label="Commentaires sur ${esc(o.titre)}">${ICONE_BULLE}<span class="com-n"></span></button>
-      <button class="action like${fav ? " on" : ""}" type="button" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}">${ICONE.coeur}</button>
-    </span>
-    ${chaps.length ? `<button class="lien lo-chapitres" type="button" data-chapitres="${esc(o.id)}">${pluriel(chaps.length, "chapitre")} indisponible${chaps.length > 1 ? "s" : ""}</button>` : ""}
-    ${liste.length ? `<nav class="lo-onglets" aria-label="Onglets de ${esc(o.titre)}">${liste.map((t) => `<a href="${esc(t.href)}" data-outil="${esc(o.id)}">${esc(t.nom)}</a>`).join("")}</nav>` : ""}
+  const liste = onglets ? ongletsDe(o) : [], av = avancement(o), nomM = matiere && (matiere.complet || matiere.nom);
+  return `<div class="outil" data-id="${esc(o.id)}">
+    <a class="outil-lien" href="${esc(o.fichier)}" data-outil="${esc(o.id)}">${tuileOutil(o)}
+      <span class="outil-t"><b>${esc(o.titre)}${badgesOutil(o)}</b><small>${[nomM && nomM !== o.titre ? nomM : "", matiere && insecable(matiere.prof), o.type || "Outil"].filter(Boolean).map(esc).join(" · ")}</small>
+        ${av ? `<span class="outil-av">${jauge(av.pct)}<small>${esc(majuscule(av.texte))}</small></span>` : ""}</span></a>
+    ${actionsOutil(o, gerer)}
+    ${chapitresIndisponibles(o)}
+    ${liste.length ? `<nav class="outil-onglets" aria-label="Onglets de ${esc(o.titre)}">${liste.map((t) => `<a href="${esc(t.href)}" data-outil="${esc(o.id)}">${esc(t.nom)}</a>`).join("")}</nav>` : ""}
   </div>`;
+}
+/* Icônes des onglets : les mêmes que dans la barre des modules. */
+const ICO_ONGLETS = (() => {
+  const livre = '<path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5z"/><path d="M4 19.5A1.5 1.5 0 0 0 5.5 21H20v-3"/><path d="M8 7h8M8 11h6"/>', cases = '<rect x="3" y="3.5" width="7" height="7" rx="1.5"/><rect x="3" y="13.5" width="7" height="7" rx="1.5"/><path d="M13.5 7h7.5M13.5 17h7.5M4.8 7l1.5 1.5 2.4-3"/>',
+    chemin = '<circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.5 19H16a3.5 3.5 0 0 0 0-7H8a3.5 3.5 0 0 1 0-7h7.5"/>', stetho = '<path d="M6 3H5v6a4 4 0 0 0 8 0V3h-1"/><path d="M9 13v2a5 5 0 0 0 10 0v-2"/><circle cx="19" cy="11" r="2"/>';
+  return { resume: '<path d="M5 4h14v16H5z"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/>', fiches: livre, fiche: livre, theorie: livre, annales: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>', qcm: cases, quiz: cases,
+    jeux: '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r=".6" fill="currentColor"/><circle cx="17.8" cy="14" r=".6" fill="currentColor"/>', cartes: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>',
+    lexique: '<path d="M4 6h10M4 12h7M4 18h9"/><circle cx="17.5" cy="14.5" r="3.5"/><path d="M20 17l2 2"/>', parcours: chemin, plan: chemin, apprendre: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.8.6 1.5 1.6 1.5 2.6V17h4v-.5c0-1 .7-2 1.5-2.6A6 6 0 0 0 12 3z"/>',
+    digestion: '<path d="M12 3 3 8l9 5 9-5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 4.5 9-4.5"/>', clinique: stetho, cas: stetho, techniques: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="M3.5 6l1.3 1.3L7 5M3.5 12l1.3 1.3L7 11M3.5 18l1.3 1.3L7 17"/>',
+    tirage: '<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.3" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.3" fill="currentColor"/>', frise: '<path d="M6 3v18"/><circle cx="6" cy="6.5" r="2" fill="currentColor"/><circle cx="6" cy="12.5" r="2" fill="currentColor"/><circle cx="6" cy="18.5" r="2" fill="currentColor"/><path d="M11.5 6.5H20M11.5 12.5H17M11.5 18.5H20"/>',
+    "3d": '<path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/>' };
+})();
+/** Un outil en carte (page d'une matière) : description entière, avancement, questions du jour et erreurs, onglets en tuiles. seul : son titre répète celui de la matière. */
+function carteOutil(o, seul) {
+  if (verrouOutil(o)) return listeOutils([o]);
+  const av = avancement(o), n = questionsDues().filter((e) => e.o === o.id).length, err = questionsRatees().filter((e) => e.o === o.id).length, liste = ongletsDe(o);
+  return `<section class="carte fiche-outil outil" data-id="${esc(o.id)}" aria-labelledby="t-${esc(o.id)}">
+    <div class="fo-tete">${seul ? "" : tuileOutil(o)}<div><h2 id="t-${esc(o.id)}">${esc(o.titre)}${badgesOutil(o)}</h2><p class="sub">${esc(o.type || "Outil")}</p></div>${actionsOutil(o)}</div>
+    ${o.description ? `<p class="fo-desc">${esc(o.description)}</p>` : ""}
+    ${av || n || err ? `<div class="fo-etat">${av ? `<span class="outil-av">${jauge(av.pct)}<small>${esc(majuscule(av.texte))}</small></span>` : ""}${n ? `<a href="${lienRevision("revoir", o.id)}">${ICONE_REVOIR}${n} à revoir</a>` : ""}${err ? `<a href="${lienRevision("erreurs", o.id)}">${ICONE_ERREUR}${pluriel(err, "erreur")}</a>` : ""}</div>` : ""}
+    ${chapitresIndisponibles(o)}
+    ${liste.length ? `<nav class="fo-onglets" aria-label="Onglets de ${esc(o.titre)}">${liste.map((t) => `<a href="${esc(t.href)}" data-outil="${esc(o.id)}">${svg(ICO_ONGLETS[t.id] || ICO_ONGLETS.fiches)}<span>${esc(t.nom)}</span></a>`).join("")}</nav>`
+      : `<a class="btn btn-primary fo-ouvrir" href="${esc(o.fichier)}" data-outil="${esc(o.id)}">Ouvrir</a>`}
+  </section>`;
 }
 
 function brancherLignes() {
   vue.querySelectorAll("[data-deverrouiller]").forEach((b) => (b.onclick = () => modalVerrou(b.dataset.deverrouiller, b.dataset.nom)));
   vue.querySelectorAll("[data-gerer]").forEach((b) => (b.onclick = () => { const o = OUTILS.find((x) => x.id === b.dataset.gerer); if (o) gererProgression([o.id], o.titre, route); }));
   vue.querySelectorAll("[data-chapitres]").forEach((b) => (b.onclick = () => modalChapitres(OUTILS.find((o) => o.id === b.dataset.chapitres))));
-  vue.querySelectorAll(".ligne-outil:not(.ferme)").forEach((el) => {
+  vue.querySelectorAll(".outil[data-id]").forEach((el) => {
     const id = el.dataset.id;
     const like = $(".like", el);
     like.onclick = () => {
@@ -1333,7 +1405,6 @@ function brancherLignes() {
       void like.offsetWidth;
       like.classList.add("pop");
     };
-    $(".lo-lien", el).addEventListener("click", () => { try { localStorage.setItem("dernier-outil", id); } catch {} });
     $("[data-com]", el).onclick = () => ouvrirCommentaires(OUTILS.find((o) => o.id === id));
   });
   brancherDernierOutil();
@@ -1427,7 +1498,7 @@ function vueRecherche() {
     recherche = champ.value;
     const q = sansAccents(recherche.trim());
     const liste = outilsVisibles().filter((o) => !q || sansAccents(`${o.titre} ${o.matiere} ${o.description}`).includes(q));
-    $("#resultats").innerHTML = liste.length ? `<div class="lignes">${liste.map(ligneOutil).join("")}</div>` : vide(ICONE.loupe, "Aucun résultat", "Aucun outil ne correspond à cette recherche.");
+    $("#resultats").innerHTML = liste.length ? listeOutils(liste) : vide(ICONE.loupe, "Aucun résultat", "Aucun outil ne correspond à cette recherche.");
     brancherLignes();
   };
   champ.addEventListener("input", maj);
@@ -1439,7 +1510,7 @@ function vueRecherche() {
 function vueFavoris() {
   const fav = C.favorisLocaux();
   const liste = outilsVisibles().filter((o) => fav.has(o.id));
-  vue.innerHTML = `<div class="page"><div class="page-corps"><header class="page-tete"><h1>Favoris</h1><p class="sub">Les outils marqués d'un cœur, à portée de main.</p></header>` + (liste.length ? `<div class="lignes">${liste.map(ligneOutil).join("")}</div>`
+  vue.innerHTML = `<div class="page"><div class="page-corps"><header class="page-tete"><h1>Favoris</h1><p class="sub">Les outils marqués d'un cœur, à portée de main.</p></header>` + (liste.length ? listeOutils(liste, { onglets: true })
     : vide(ICONE.coeur, "Aucun favori", "Le bouton en forme de cœur, sur chaque outil, l'ajoute à cette liste.")) + `</div></div>`;
   brancherLignes();
 }
@@ -1500,13 +1571,13 @@ function vueProfil() {
   const u = C.utilisateur();
   const st = statsLocales();
   const joues = outilsVisibles().filter((o) => C.scoreLocal(o.id) || maitriseModule(o.id) != null || C.estValide(o.id));
-  const stats = `<div class="stat-cartes">
-      <div class="carte stat-carte"><b>${st.faits}</b><span>QCM terminé${st.faits > 1 ? "s" : ""}</span></div>
-      <div class="carte stat-carte"><b>${st.reussite == null ? "–" : st.reussite + " %"}</b><span>de réussite</span></div>
-      <div class="carte stat-carte"><b>${st.favoris}</b><span>favori${st.favoris > 1 ? "s" : ""}</span></div>
-    </div>`;
+  const stats = `<dl class="stats-profil">
+      <div><dt>QCM terminé${st.faits > 1 ? "s" : ""}</dt><dd>${st.faits}</dd></div>
+      <div><dt>Réussite</dt><dd>${st.reussite == null ? "–" : st.reussite + " %"}</dd></div>
+      <div><dt>À revoir</dt><dd>${questionsDues().length}</dd></div>
+    </dl>`;
   const mesQcm = `<section class="bloc" aria-labelledby="t-mes-qcm"><div class="bloc-tete"><h2 id="t-mes-qcm">${u ? "Mes QCM" : "Sur cet appareil"}</h2></div>
-      ${joues.length ? `<div class="lignes">${joues.map((o) => ligneOutil(o, false, true)).join("")}</div>` : `<p class="sub">Les QCM terminés apparaîtront ici, avec le meilleur score de chacun.</p>`}</section>`;
+      ${joues.length ? listeOutils(joues, { gerer: true }) : `<p class="sub">Les QCM terminés apparaîtront ici, avec le meilleur score de chacun.</p>`}</section>`;
   const tete = `<header class="page-tete page-tete-ligne"><div><h1>Profil</h1>${u ? `<p class="sub">Compte, progression et activité.</p>` : ""}</div>
       <a class="btn" href="#reglages">${ICONES.reglages}Réglages</a></header>`;
   const page = (html) => { vue.innerHTML = `<div class="page"><div class="page-corps">${tete}${html}</div></div>`; };
@@ -2100,6 +2171,8 @@ function vueAPropos() {
         <p>Illustrations de l'Anatomie musculo-squelettique (planches à légender, muscles, pronosupination, rotation de l'atlas) : images calculées pour le site à partir du modèle <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a> ; structures choisies, recalées et colorées, numéros et légendes françaises ajoutés pour le site.</p>
         <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site ; planches des fiches dessinées au trait à partir de ce modèle. Illustrations du crâne de <a href="https://smart.servier.com" target="_blank" rel="noopener">Servier Medical Art</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), légendes ajoutées.</p>
         <p>Histoire et concept : gravures et photographies anciennes, recadrées pour le site. <a href="https://wellcomecollection.org/" target="_blank" rel="noopener">Wellcome Collection</a>, domaine public : crâne de cheval (1877, détouré), saignée d'après J. Gillray (1804), John Wesley, Benjamin Rush par W. S. Leney d'après T. Sully (1814), carte des États libres et esclavagistes (1856), artères et veines (1806, montage de deux figures), écureuils par J. Bower d'après J. Stewart, os temporal (1852), dure-mère par W. H. Lizars (vers 1827) ; Abraham Lincoln d'après M. Brady (1864), sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="https://www.loc.gov/pictures/" target="_blank" rel="noopener">Library of Congress</a>, sans restriction connue : A. T. Still (1914), Andrew Jackson, « American Progress » d'après J. Gast (1873), « Gold Mining in California » de Currier &amp; Ives (vers 1871). <a href="https://archive.org/details/autobiographyand00stiliala" target="_blank" rel="noopener">Internet Archive</a>, domaine public : portraits et dessins de l'autobiographie de Still (1897), brochure de l'American School of Osteopathy (1899-1900), portrait de J. M. Littlejohn (« Chicago: Its History and Its Builders », 1912).</p>
+        <p>Icônes des matières : <a href="https://healthicons.org/" target="_blank" rel="noopener">Health Icons</a> (Resolve to Save Lives), domaine public (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr" target="_blank" rel="noopener">CC0 1.0</a>) ; main : <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, sous <a href="icones/LICENCE-LUCIDE.txt" target="_blank" rel="noopener">licence ISC</a> ; duodénum, atome, fiche, QCM et boîte dessinés pour le site.</p>
+        <p>Police de caractères : <a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a> (The Inter Project Authors), sous <a href="polices/LICENCE.txt" target="_blank" rel="noopener">licence SIL OFL 1.1</a>.</p>
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">
@@ -2142,7 +2215,7 @@ const jourIso = (ms) => new Date(ms).toLocaleDateString("sv-SE");
    Les membres ne téléchargent pas ce fichier. Il reprend les fonctions de l'appli sous le nom « appli » (carte d'import d'index.html) : même
    adresse que celle de la page, donc jamais une deuxième copie de l'appli, même si une mise en ligne a lieu pendant que la page est ouverte. */
 let moduleAdmin = null;
-const chargerAdmin = () => (moduleAdmin ||= import("./admin.js?v=15022993").catch((e) => { moduleAdmin = null; throw e; }));
+const chargerAdmin = () => (moduleAdmin ||= import("./admin.js?v=79e109e4").catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;
@@ -2177,6 +2250,15 @@ function classeVue(largeur, nom) {
   vue.classList.add("entree");
 }
 
+/** Onglet de la page ouverte ; au téléphone, « Mes erreurs » n'a pas d'onglet à elle : « À revoir » reste allumé (les deux pages sont liées en haut). */
+function marquerOnglet(nom) {
+  document.querySelectorAll(".tab").forEach((t) => {
+    const actif = t.dataset.vue === nom;
+    t.classList.toggle("actif", actif);
+    t.classList.toggle("actif-tel", nom === "erreurs" && t.dataset.vue === "revoir");
+    if (actif) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
+  });
+}
 let hashPrecedent = "#accueil";
 function route() {
   // #retour (recherche Ctrl K, liens) : fenêtre « Faire un retour » par-dessus la page précédente
@@ -2200,11 +2282,7 @@ function route() {
     classeVue("moyenne", nom);
     document.title = "Éditeur · EOPour les nuls";
     majBarreLaterale("admin");
-    document.querySelectorAll(".tab").forEach((t) => {
-      const actif = t.dataset.vue === "admin";
-      t.classList.toggle("actif", actif);
-      if (actif) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
-    });
+    marquerOnglet("admin");
     return vueEditeur(nom.slice(5));
   }
   const [idAnnee, idMatiere] = nom.split("/");
@@ -2217,18 +2295,10 @@ function route() {
   document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · EOPour les nuls`;
   majBarreLaterale(annee || cle, matiere && matiere.id);
   if (annee) {
-    document.querySelectorAll(".tab").forEach((t) => {
-      const actif = t.dataset.vue === "cours";
-      t.classList.toggle("actif", actif);
-      if (actif) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
-    });
+    marquerOnglet("cours");
     return matiere ? vueMatiere(annee, matiere) : vueAnnee(annee);
   }
-  document.querySelectorAll(".tab").forEach((t) => {
-    const actif = t.dataset.vue === onglet;
-    t.classList.toggle("actif", actif);
-    if (actif) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
-  });
+  marquerOnglet(onglet);
   VUES[cle]();
 }
 
@@ -2324,8 +2394,8 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 /* Fonctions et données reprises par admin.js (CAT, catPublie et rendu y restent à jour : liens vivants des modules). */
 export {
   $, anneeDe, ANNONCE_JOURS, appliquerCatalogue, avatar, BADGE_PREMIUM, C, CAL, calId, carteRetour, CAT, catPublie, CHEVRON, choisirFichier, confirmer,
-  dateDe, dateLongue, decaler, depuis, dessinerCalendrier, esc, fermerModal, fmtDate, GROUPE_CAL, ICO_HEURE, ICO_PLUS, ICONE, ICONE_BULLE, ICONE_MAINT,
-  ICONE_REVOIR, ICONE_VERROU, ICONES, jourIso, lienSite, lundiDe, matiereDe, matieresAnnee, modal, modeVerrou, nomCal, nomEv, ORIG, OUTILS,
-  ouvrirCommentaires, ouvrirModal, place, pluriel, rendu, route, sansAccents, slug, svg, teinte, toast, typeEv, TYPES_EV, vide, visuel, voirCapture,
-  vue, vueAccueil,
+  dateDe, dateLongue, decaler, depuis, dessinerCalendrier, dessinIcone, esc, fermerModal, fmtDate, GROUPE_CAL, ICO_HEURE, ICO_PLUS, ICONE, ICONE_BULLE,
+  ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU, iconeConnue, ICONES, ICONES_MATIERES, jourIso, lienSite, lundiDe, matiereDe, MATIERES, matieresAnnee, modal,
+  modeVerrou, nomCal, nomEv, nomOrigine, ORIG, OUTILS, ouvrirCommentaires, ouvrirModal, place, pluriel, rendu, route, sansAccents, slug, svg, toast,
+  tuileMatiere, tuileOutil, typeEv, TYPES_EV, vide, visuelOutil, voirCapture, vue, vueAccueil,
 };

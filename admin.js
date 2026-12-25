@@ -5,10 +5,10 @@
    ===================================================================== */
 import {
   $, anneeDe, ANNONCE_JOURS, appliquerCatalogue, avatar, BADGE_PREMIUM, C, CAL, calId, carteRetour, CAT, catPublie, CHEVRON, choisirFichier, confirmer,
-  dateDe, dateLongue, decaler, depuis, dessinerCalendrier, esc, fermerModal, fmtDate, GROUPE_CAL, ICO_HEURE, ICO_PLUS, ICONE, ICONE_BULLE, ICONE_MAINT,
-  ICONE_REVOIR, ICONE_VERROU, ICONES, jourIso, lienSite, lundiDe, matiereDe, matieresAnnee, modal, modeVerrou, nomCal, nomEv, ORIG, OUTILS,
-  ouvrirCommentaires, ouvrirModal, place, pluriel, rendu, route, sansAccents, slug, svg, teinte, toast, typeEv, TYPES_EV, vide, visuel, voirCapture,
-  vue, vueAccueil,
+  dateDe, dateLongue, decaler, depuis, dessinerCalendrier, dessinIcone, esc, fermerModal, fmtDate, GROUPE_CAL, ICO_HEURE, ICO_PLUS, ICONE, ICONE_BULLE,
+  ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU, iconeConnue, ICONES, ICONES_MATIERES, jourIso, lienSite, lundiDe, matiereDe, MATIERES, matieresAnnee, modal,
+  modeVerrou, nomCal, nomEv, nomOrigine, ORIG, OUTILS, ouvrirCommentaires, ouvrirModal, place, pluriel, rendu, route, sansAccents, slug, svg, toast,
+  tuileMatiere, tuileOutil, typeEv, TYPES_EV, vide, visuelOutil, voirCapture, vue, vueAccueil,
 } from "appli";
 
 /* ---------- Admin ---------- */
@@ -113,7 +113,7 @@ function paletteAdmin() {
     for (const l of lignes) E.push({ groupe: "Personnes", titre: l.nom, sous: [l.email, etatAcces(l, d.mode)[1]].filter(Boolean).join(" · "), mots: l.compte?.note || "",
       ico: `<span class="av-s">${avatar({ nom: l.nom, photo: l.membre.photo, avatar: l.membre.avatar, image: l.membre.image })}</span>`, faire: () => fichePersonne(l, d.mode) });
   }
-  for (const o of OUTILS.filter((x) => !place(x).supprime)) E.push({ groupe: "Outils", titre: o.titre, sous: [o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), ico: esc(o.emoji || "📝"), mots: o.id,
+  for (const o of OUTILS.filter((x) => !place(x).supprime)) E.push({ groupe: "Outils", titre: o.titre, sous: [o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), ico: visuelOutil(o), mots: o.id,
     faire: async () => {
       outilDeplie = o.id; chercheOutils = ""; filtreOutils = "";
       await allerAdmin("contenus");
@@ -168,7 +168,7 @@ async function vueAdmin() {
   if (r !== rendu) return;
   if (!$("#style-admin")) {
     const css = document.createElement("link");
-    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=326e13ea";
+    css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=a4ad74e2";
     document.head.append(css);
   }
   let d = null, erreur = "";
@@ -364,7 +364,7 @@ function sectionApercu(z, d, lignes) {
   }
   const top = Object.entries(parOutil).sort((x, y) => y[1].n - x[1].n).slice(0, 6);
   const recents = lignes.filter((l) => !l.admin && !aLaCorbeille(l) && enMs(l.membre.creeLe)).sort((x, y) => enMs(y.membre.creeLe) - enMs(x.membre.creeLe)).slice(0, 5);
-  const titreOutil = (id) => OUTILS.find((o) => o.id === id) || { titre: id, emoji: "📝" };
+  const titreOutil = (id) => OUTILS.find((o) => o.id === id) || { titre: id };
   // À traiter : ce qui attend une décision de l'admin
   const attente = lignes.filter((l) => etat(l) === "attente");
   const finProche = lignes.filter((l) => etat(l) === "temporaire" && l.compte.expire - Date.now() < 7 * 864e5);
@@ -985,7 +985,7 @@ function fichePersonne(l, mode) {
   if (!l) return;
   const m = l.membre, a = activiteDe(m), jours = joursRecents(14), [cl, lib] = etatAcces(l, mode, true);
   const scores = Object.entries(m.scores || {}).filter(([, s]) => s && s.total > 0)
-    .map(([id, s]) => ({ o: OUTILS.find((x) => x.id === id) || { titre: id, emoji: "📝" }, s }))
+    .map(([id, s]) => ({ o: OUTILS.find((x) => x.id === id) || { titre: id }, s }))
     .sort((x, y) => y.s.best / y.s.total - x.s.best / x.s.total);
   const r = reussiteDe(m), cree = enMs(m.creeLe);
   const actifs30 = joursRecents(30).filter((j) => Number(a[C.jourCle(j)]) > 0).length;
@@ -1002,7 +1002,7 @@ function fichePersonne(l, mode) {
     </div>
     <p class="sub fiche-legende">Parties sur 14 jours</p>
     ${barresJours(jours.map((x) => Number(a[C.jourCle(x)]) || 0), jours, "parties")}
-    ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.emoji || "📝")} ${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
+    ${scores.length ? `<details class="fiche-plus"><summary>${CHEVRON}Meilleurs scores (${scores.length})</summary><div class="fiche-scores">${scores.map(({ o, s }) => `<div><span>${esc(o.titre)}</span><b>${s.best}/${s.total}</b></div>`).join("")}</div></details>` : ""}`;
   const hist = () => historiqueMembre({ uid: l.uid, nom: l.nom });
   const fiche = (html) => `<div class="fiche-perso">${html}</div>`;
   if (l.admin) return ouvrirModal(fiche(`${tete}${rapides(false)}${stats}<p class="sub fiche-note">Compte d'administration.</p>
@@ -1489,7 +1489,7 @@ const ICO = {
 };
 const btnAdm = (act, id, ico, label, classe = "") => `<button class="icon-btn adm-ico ${classe}" type="button" data-adm="${act}" data-id="${esc(id)}" aria-label="${esc(label)}" title="${esc(label)}">${ico}</button>`;
 const optAnnees = (sel) => CAT.annees.map((x) => `<option value="${esc(x.id)}"${x.id === sel ? " selected" : ""}>${esc(x.nom)}${x.verrou ? " (verrouillée)" : ""}</option>`).join("") + `<option value="-"${sel === "-" ? " selected" : ""}>Aucune (hors accueil)</option>`;
-const optMat = (an, sel) => `<option value="">Autres</option>` + CAT.matieres.filter((m) => m.annee === an).map((m) => `<option value="${esc(m.id)}"${m.id === sel ? " selected" : ""}>${esc(m.emoji || "")} ${esc(m.nom)}</option>`).join("");
+const optMat = (an, sel) => `<option value="">Autres</option>` + CAT.matieres.filter((m) => m.annee === an).map((m) => `<option value="${esc(m.id)}"${m.id === sel ? " selected" : ""}>${esc(m.nom)}</option>`).join("");
 const TYPES_PERSO = { qcm: "QCM", fiche: "Fiche / schéma", tog: "Techniques" };
 
 /* ---------- Admin ▸ Contenus : calendrier, années, matières, outils (une ligne par outil, dépliée pour la régler) ---------- */
@@ -1498,7 +1498,7 @@ function sectionContenus(z) {
   const a = anneeDe(anneeAdmin);
   const matieres = a ? matieresAnnee(a) : [];
   const nbOutils = (m) => OUTILS.filter((o) => place(o).matiere?.id === m.id).length;
-  const ligneMat = (m, i) => `<div class="ligne adm-ligne"><span class="ligne-ico adm-visuel" aria-hidden="true">${visuel(m, "📚")}</span>
+  const ligneMat = (m, i) => `<div class="ligne adm-ligne">${tuileMatiere(m, "petite")}
       <span class="ligne-txt"><b>${esc(m.nom)}</b><small>${esc([m.complet, m.prof].filter(Boolean).join(" · ") || "Nom complet et enseignant à renseigner")} · ${pluriel(nbOutils(m), "outil")}${C.verrouDe(CAT, "m:" + m.id) ? " · " + esc(resumeVerrou("m:" + m.id)) : ""}</small></span>
       ${i ? btnAdm("monter-mat", m.id, ICO.haut, "Monter " + m.nom) : ""}${btnAdm("acces", "m:" + m.id, ICONE_VERROU, "Accès à " + m.nom)}${btnAdm("modifier-mat", m.id, ICO.crayon, "Modifier " + m.nom)}${btnAdm("suppr-mat", m.id, ICO.poubelle, "Supprimer " + m.nom, "danger")}</div>`;
   const presents = OUTILS.filter((o) => !place(o).supprime), jetes = OUTILS.filter((o) => place(o).supprime);
@@ -1512,10 +1512,9 @@ function sectionContenus(z) {
     <div class="adm-catalogue">
     <section class="adm-organisation">
     <div class="adm-panneau-titre"><h2>Années</h2><a href="#accueil" class="lien" aria-label="Modifier le calendrier sur l’accueil">Calendrier ↗</a></div>
-    <div class="stories adm-annees" role="group" aria-label="Choisir l'année à organiser">
-      ${CAT.annees.map((x) => `<button class="story${x.id === anneeAdmin ? " actif" : ""}" type="button" data-adm="voir-annee" data-id="${esc(x.id)}" aria-pressed="${x.id === anneeAdmin}">
-        <span class="story-ring"><span class="story-bulle adm-bulle">${x.image ? `<img class="visuel" data-media="${esc(x.image)}" alt="">` : esc(x.nom)}</span></span><span class="story-nom">${x.verrou ? ICONE_VERROU : ""}${esc(x.nom)}</span></button>`).join("")}
-      <button class="story" type="button" data-adm="ajout-annee" data-id=""><span class="story-ring adm-plus"><span class="story-bulle">${ICO.plus}</span></span><span class="story-nom">Ajouter</span></button>
+    <div class="adm-annees" role="group" aria-label="Choisir l'année à organiser">
+      ${CAT.annees.map((x) => `<button class="adm-an" type="button" data-adm="voir-annee" data-id="${esc(x.id)}" aria-pressed="${x.id === anneeAdmin}">${x.verrou ? ICONE_VERROU : ""}${esc(x.nom)}</button>`).join("")}
+      <button class="adm-an" type="button" data-adm="ajout-annee" data-id="">${ICO.plus}Ajouter</button>
     </div>
     ${a ? `<div class="groupe">
       <div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${a.verrou ? ICONE_VERROU : ICONES.calendrier}</span>
@@ -1538,7 +1537,7 @@ function sectionContenus(z) {
     <div class="adm-filtres"><div class="adm-puces-f" role="group" aria-label="Filtrer les outils">${filtres.filter(([f]) => !f || nb(f)).map(([f, nom]) => `<button class="puce" type="button" data-foutil="${esc(f)}" aria-pressed="${filtreOutils === f}">${esc(nom)}<b>${nb(f)}</b></button>`).join("")}</div></div>
     <div class="groupe adm-outils" id="out-liste"></div>
     ${jetes.length ? `<h2>Corbeille des outils</h2>
-    <div class="groupe">${jetes.map((o) => `<div class="ligne adm-ligne"><span class="ligne-ico" aria-hidden="true">${esc(o.emoji || "📝")}</span>
+    <div class="groupe">${jetes.map((o) => `<div class="ligne adm-ligne">${tuileOutil(o, "petite")}
       <span class="ligne-txt"><b>${esc(o.titre)}</b><small>Supprimé</small></span>
       <button class="btn btn-sm" type="button" data-restaurer="${esc(o.id)}">Restaurer</button></div>`).join("")}</div>` : ""}</section></div>`;
 
@@ -1582,7 +1581,7 @@ function ligneOutilAdm(o) {
   const imgs = (CAT.images || {})[o.id] || {};
   return `<div class="adm-o${ouvert ? " ouvert" : ""}${p.cache ? " adm-cache" : ""}">
     <button class="adm-o-tete" type="button" data-deplier="${esc(o.id)}" aria-expanded="${ouvert}" aria-controls="o-${esc(o.id)}">
-      <span class="lo-emoji" style="--h:${teinte(o.matiere)}" aria-hidden="true">${esc(o.emoji || "📝")}</span>
+      ${tuileOutil(o, "petite")}
       <span class="ligne-txt"><b>${esc(o.titre)}${o.perso ? ` <span class="badge-mini">${esc(TYPES_PERSO[o.typePerso] || "Perso")}</span>` : ""}</b><small class="${!p.cache && an?.verrou ? "erreur" : ""}">${esc(ou)}</small></span>
       <span class="adm-o-etats">${etats.map(([cl, t]) => `<span class="acces-badge acces-${cl}">${esc(t)}</span>`).join("")}</span>
       <span class="chevron adm-o-chev" aria-hidden="true">${CHEVRON}</span>
@@ -1595,7 +1594,7 @@ function ligneOutilAdm(o) {
       <div class="adm-puces">
         <button class="puce" type="button" data-champ="visible" aria-pressed="${!p.cache}">${ICO.oeil} ${p.cache ? "Caché" : "Visible"}</button>
         <button class="puce" type="button" data-champ="nouveau" aria-pressed="${p.nouveau}">${ICONES.etoile} Badge « Nouveau »</button>
-        ${o.typePerso === "tog" ? `<a class="puce" href="${esc(o.fichier)}">${ICO.crayon} Modifier les techniques</a>` : o.perso ? `<a class="puce" href="#edit-${esc(o.id)}">${ICO.crayon} Modifier le contenu</a>` : `<button class="puce" type="button" data-champ="affichage">${ICO.crayon} Titre et emoji</button>`}
+        ${o.typePerso === "tog" ? `<a class="puce" href="${esc(o.fichier)}">${ICO.crayon} Modifier les techniques</a>` : o.perso ? `<a class="puce" href="#edit-${esc(o.id)}">${ICO.crayon} Modifier le contenu</a>` : `<button class="puce" type="button" data-champ="affichage">${ICO.crayon} Titre et icône</button>`}
         <button class="puce" type="button" data-champ="acces" aria-pressed="${!!verrou}">${ICONE_VERROU} ${verrou ? esc(resumeVerrou("o:" + o.id)) : "Accès"}</button>
         <button class="puce" type="button" data-champ="commentaires">${ICONE_BULLE} Commentaires</button>
         <a class="puce" href="${esc(o.fichier)}" target="_blank" rel="noopener">${ICO_EXTERNE} Ouvrir</a>
@@ -1644,27 +1643,53 @@ function brancherOutil(el) {
   el.querySelectorAll("[data-catimg]").forEach((b) => (b.onclick = () => imageCategorie(o, b.dataset.catimg)));
 }
 
-/** Titre et emoji d'un outil codé (outils.js reste la valeur d'origine ; champs vides = retour à l'origine). */
+/** Choix de l'icône d'une matière ou d'un outil : « Automatique » (icône de la matière), une icône du site, ou un emoji.
+    Renvoie { html, brancher(m), valeur() → { icone, emoji } } ; tous deux vides = automatique. */
+function champIcone({ icone = "", emoji = "", auto = "" }) {
+  const v = { icone: iconeConnue(icone) ? icone : "", emoji: icone ? "" : emoji };
+  let racine = null;
+  const marquer = () => {
+    racine.querySelectorAll("[data-ic]").forEach((b) => b.setAttribute("aria-pressed", String(!v.emoji && b.dataset.ic === v.icone)));
+    const champ = $("[data-ic-emoji]", racine);
+    if (champ.value.trim() !== v.emoji) champ.value = v.emoji;
+  };
+  const bouton = (cle, nom, dessin) => `<button type="button" data-ic="${esc(cle)}" aria-pressed="false" aria-label="${esc(nom)}" title="${esc(nom)}">${dessin}</button>`;
+  return {
+    html: `<fieldset class="ch-icone" data-ch-icone><legend class="sub">Icône</legend>
+      <div class="ch-icones">${bouton("", "Automatique", auto ? `${auto}<small>Auto</small>` : "Auto")}${ICONES_MATIERES.map(([k, nom, ]) => bouton(k, nom, dessinIcone(k))).join("")}</div>
+      <label class="ch-emoji"><span class="sub">Ou un emoji</span><input class="champ" data-ic-emoji maxlength="8" autocomplete="off"></label></fieldset>`,
+    brancher(m) {
+      racine = $("[data-ch-icone]", m);
+      racine.querySelectorAll("[data-ic]").forEach((b) => (b.onclick = () => { v.icone = b.dataset.ic; v.emoji = ""; marquer(); }));
+      $("[data-ic-emoji]", racine).oninput = (e) => { v.emoji = e.target.value.trim(); if (v.emoji) v.icone = ""; marquer(); };
+      marquer();
+    },
+    valeur: () => ({ ...v }),
+  };
+}
+
+/** Titre et icône d'un outil codé (outils.js reste la valeur d'origine ; champs vides = retour à l'origine). */
 function formOutil(o) {
-  const d = ORIG.get(o.id) || { titre: o.titre, emoji: o.emoji };
-  ouvrirModal(`<h3>Titre et emoji</h3><p class="sub">Valeurs d'origine : ${esc(d.emoji || "")} ${esc(d.titre)}</p>
+  const d = ORIG.get(o.id) || { titre: o.titre, emoji: "" }, p = CAT.outils[o.id] || {};
+  const ic = champIcone({ icone: p.icone, emoji: p.emoji && p.emoji !== d.emoji ? p.emoji : "" });
+  ouvrirModal(`<h3>Titre et icône</h3><p class="sub">Titre d'origine : ${esc(d.titre)}</p>
     <form id="f-outil" class="adm-form" novalidate>
       <label class="sub" for="fo-titre">Titre</label><input class="champ" id="fo-titre" maxlength="60" placeholder="${esc(d.titre)}">
-      <label class="sub" for="fo-emoji">Emoji</label><input class="champ" id="fo-emoji" maxlength="8" placeholder="${esc(d.emoji || "")}">
+      ${ic.html}
       <div class="modal-btns"><button class="btn btn-primary" type="submit">Enregistrer</button><button class="btn" type="button" data-fermer>Annuler</button></div>
     </form>`, (f) => {
-    const p = CAT.outils[o.id] || {};
     $("#fo-titre", f).value = p.titre || "";
-    $("#fo-emoji", f).value = p.emoji || "";
+    ic.brancher(f);
     $("#f-outil", f).onsubmit = (e) => {
       e.preventDefault();
-      const c = copieCat(), titre = $("#fo-titre", f).value.trim(), emoji = $("#fo-emoji", f).value.trim(), pl = place(o);
+      const c = copieCat(), titre = $("#fo-titre", f).value.trim(), v = ic.valeur(), pl = place(o);
       const x = { ...(c.outils[o.id] || {}), annee: pl.annee, matiere: pl.matiere ? pl.matiere.id : null, cache: pl.cache };
       if (titre && titre !== d.titre) x.titre = titre; else delete x.titre;
-      if (emoji && emoji !== d.emoji) x.emoji = emoji; else delete x.emoji;
+      if (v.icone) x.icone = v.icone; else delete x.icone;
+      if (v.emoji) x.emoji = v.emoji; else delete x.emoji;
       c.outils[o.id] = x;
       fermerModal();
-      publierCat(c, "Outil renommé");
+      publierCat(c, "Outil modifié");
     };
   });
 }
@@ -1694,7 +1719,7 @@ function imageCategorie(o, cid) {
 }
 
 /** Champ « image » d'un formulaire (année, matière, maintenance) : renvoie { html, brancher(m), valeur() }. */
-function champImage(actuelle, cote, nom, { titre = "Image de la bulle (facultatif)", vide = "Aucune image : l'emoji est utilisé", classe = "" } = {}) {
+function champImage(actuelle, cote, nom, { titre = "Image (facultatif)", vide = "Aucune image", classe = "" } = {}) {
   let val = actuelle || "";
   const dessin = () => `${val ? `<img class="champ-img-apercu ${classe}" data-media="${esc(val)}" alt="">` : `<span class="champ-img-vide">${vide}</span>`}
     <button class="btn" type="button" data-img-choisir>${val ? "Changer" : "Choisir une image"}</button>
@@ -1867,14 +1892,13 @@ function formAnnee(a) {
 }
 
 function formMatiere(m, annee) {
-  const img = champImage(m?.image, 512, () => "matière " + ($("#mt-nom")?.value || ""));
+  const img = champImage(m?.image, 512, () => "matière " + ($("#mt-nom")?.value || ""), { titre: "Image (facultatif, à la place de l'icône)", vide: "Aucune image : l'icône est utilisée" });
+  const origine = MATIERES[nomOrigine(m)] || "📚", ic = champIcone({ icone: m?.icone, emoji: m?.emoji && m.emoji !== origine && m.emoji !== "📚" ? m.emoji : "" });
   ouvrirModal(`<h3>${m ? "Modifier la matière" : "Ajouter une matière"}</h3>
     <form id="form-mat" class="adm-form">
-      <label class="sub" for="mt-nom">Nom court (sous la bulle)</label>
-      <input class="champ" id="mt-nom" maxlength="24" required placeholder="ex. Viscéral">
-      <label class="sub" for="mt-emoji">Emoji de la bulle</label>
-      <input class="champ" id="mt-emoji" maxlength="8" placeholder="ex. 🫁">
-      <div class="emojis adm-emojis">${["🦴", "🫀", "🧠", "🫁", "🩺", "🩸", "🧬", "💪", "🦵", "🖐️", "👶", "📚"].map((e) => `<button type="button" data-e="${e}">${e}</button>`).join("")}</div>
+      <label class="sub" for="mt-nom">Nom court</label>
+      <input class="champ" id="mt-nom" maxlength="40" required placeholder="ex. Viscéral">
+      ${ic.html}
       ${img.html}
       <label class="sub" for="mt-complet">Nom complet (facultatif)</label>
       <input class="champ" id="mt-complet" maxlength="60" placeholder="ex. Ostéopathie viscérale">
@@ -1886,14 +1910,13 @@ function formMatiere(m, annee) {
       </div>
     </form>`, (f) => {
     $("#mt-nom", f).value = m?.nom || "";
-    $("#mt-emoji", f).value = m?.emoji || "📚";
     $("#mt-complet", f).value = m?.complet || "";
     $("#mt-prof", f).value = m?.prof || "";
     img.brancher(f);
-    f.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => { $("#mt-emoji", f).value = b.dataset.e; }));
+    ic.brancher(f);
     $("#form-mat", f).onsubmit = (e) => {
       e.preventDefault();
-      const v = { nom: $("#mt-nom", f).value.trim(), emoji: $("#mt-emoji", f).value.trim() || "📚", image: img.valeur(), complet: $("#mt-complet", f).value.trim(), prof: $("#mt-prof", f).value.trim() };
+      const v = { nom: $("#mt-nom", f).value.trim(), icone: ic.valeur().icone, emoji: ic.valeur().emoji || origine, image: img.valeur(), complet: $("#mt-complet", f).value.trim(), prof: $("#mt-prof", f).value.trim() };
       if (!v.nom) return;
       const c = copieCat();
       if (m) Object.assign(c.matieres.find((x) => x.id === m.id), v);
@@ -1915,8 +1938,6 @@ function formNouvelOutil(annee, matiere) {
       </div>
       <label class="sub" for="no-titre">Titre</label>
       <input class="champ" id="no-titre" maxlength="60" required placeholder="ex. QCM Rachis lombaire">
-      <label class="sub" for="no-emoji">Emoji</label>
-      <input class="champ" id="no-emoji" maxlength="8" value="📝">
       <label class="sub" for="no-desc">Description courte (facultatif)</label>
       <input class="champ" id="no-desc" maxlength="140" placeholder="ex. 20 questions d'annales corrigées">
       <div class="adm-choix">
@@ -1933,7 +1954,6 @@ function formNouvelOutil(annee, matiere) {
     f.querySelectorAll("[data-type]").forEach((b) => (b.onclick = () => {
       type = b.dataset.type;
       f.querySelectorAll("[data-type]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      if ($("#no-emoji", f).value === "📝" || $("#no-emoji", f).value === "🗂️") $("#no-emoji", f).value = type === "qcm" ? "📝" : "🗂️";
     }));
     const selAn = $("#no-annee", f), selMat = $("#no-mat", f);
     const majMat = (sel) => { selMat.innerHTML = optMat(selAn.value, sel); selMat.disabled = selAn.value === "-"; };
@@ -1944,7 +1964,7 @@ function formNouvelOutil(annee, matiere) {
       const titre = $("#no-titre", f).value.trim();
       if (!titre) return;
       const id = (slug(titre).slice(0, 40) + "-" + Date.now().toString(36)).replace(/^-+/, "");
-      const meta = { perso: true, type, titre, emoji: $("#no-emoji", f).value.trim() || "📝", description: $("#no-desc", f).value.trim(), annee: selAn.value, matiere: selMat.value || null, cache: true };
+      const meta = { perso: true, type, titre, emoji: type === "qcm" ? "📝" : "🗂️", description: $("#no-desc", f).value.trim(), annee: selAn.value, matiere: selMat.value || null, cache: true };
       fermerModal();
       try {
         await C.enregistrerContenu(id, { type, titre, questions: [], blocs: [] });
@@ -1965,7 +1985,7 @@ function placerOutil(annee, matiere) {
   const m = matiereDe(matiere);
   ouvrirModal(`<h3>Placer un outil dans ${esc(m ? m.nom : "Autres")}</h3>
     <div class="dest-liste">${OUTILS.map((o) => { const p = place(o); const an = anneeDe(p.annee); return `<button class="ligne" type="button" data-placer="${esc(o.id)}">
-      <span class="ligne-ico" aria-hidden="true">${esc(o.emoji || "📝")}</span><span class="ligne-txt"><b>${esc(o.titre)}</b><small>${p.cache ? "caché · " : ""}actuellement : ${an ? esc(an.nom) : "hors accueil"}${p.matiere ? " › " + esc(p.matiere.nom) : ""}</small></span></button>`; }).join("")}</div>
+      ${tuileOutil(o, "petite")}<span class="ligne-txt"><b>${esc(o.titre)}</b><small>${p.cache ? "caché · " : ""}actuellement : ${an ? esc(an.nom) : "hors accueil"}${p.matiere ? " › " + esc(p.matiere.nom) : ""}</small></span></button>`; }).join("")}</div>
     <div class="modal-btns"><button class="btn" type="button" data-fermer>Annuler</button></div>`, (f) => {
     f.querySelectorAll("[data-placer]").forEach((b) => (b.onclick = () => {
       const c = copieCat();
