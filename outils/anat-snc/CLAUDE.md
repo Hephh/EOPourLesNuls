@@ -27,5 +27,5 @@
   correction et note sur 20 à la fin (`noteCC` : légendes reconnues par `J.correspond`, questions rédigées estimées d'après les mots-clés, « Compter
   juste » pour corriger l'estimation) ; sujets 1 et 2, ou sujet inédit tiré au hasard (`sujetInedit` : deux planches, deux questions rédigées, six QCM,
   barème du sujet 1) ; 20 dernières copies dans `S.cc`, note par `enregistrerScore(id, note, 20)`.
-  Progression : localStorage `anat-snc` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc`, réglage `anat-snc-aide` ; `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC` d'index.html). Écarts entre cours, notes et
+  Progression : localStorage `anat-snc` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc`, réglage `anat-snc-aide` ; `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC` d'appli.js). Écarts entre cours, notes et
   manuels : « À vérifier » ou « Corrigé », jamais corrigés en silence (22/12/2026 : modèle des trois cerveaux). Textes au style nominal, sans tutoiement.

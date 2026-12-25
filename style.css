@@ -1585,7 +1585,7 @@ dialog.modal.modal-cal { width: min(560px, calc(100vw - 32px)); }
 .cal-coche { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: .9rem; }
 .cal-coche input { flex: none; width: 20px; height: 20px; accent-color: var(--accent); }
 
-/* Calendrier : recherche instantanée, filtres en puces, vue Liste, cours annulés ou modifiés (index.html, dessinerCorps) */
+/* Calendrier : recherche instantanée, filtres en puces, vue Liste, cours annulés ou modifiés (appli.js, dessinerCorps) */
 .cal-cherche { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .cal-champ { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 8px 0 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--muted); }
 .cal-champ:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }

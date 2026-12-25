@@ -1,4 +1,4 @@
-/* Lecture d'un emploi du temps .ics exporté d'HyperPlanning (Admin ▸ Importer un emploi du temps, index.html : formImportCal).
+/* Lecture d'un emploi du temps .ics exporté d'HyperPlanning (Admin ▸ Importer un emploi du temps, admin.js : formImportCal).
    Module à part pour être testé sans navigateur : node --test tests/*.test.mjs. Aucune dépendance.
    Renvoie [[id, événement]] triés par date et heure ; id stable « hp<numéro du cours> » (réimporter met à jour). */
 export function lireIcs(texte) {

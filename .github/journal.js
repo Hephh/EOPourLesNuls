@@ -1,6 +1,6 @@
 // Journal des modifications (demande du 08/12/2026 : « des logs avec les nouveautés ajoutées ou corrigées dans l'admin ») :
 // écrit journal.json (les 300 derniers commits de la branche publiée, sans les fusions) avant chaque mise en ligne.
-// Lu par Admin ▸ Site ▸ Journal des modifications (index.html : journalModifs). Jamais dans le dépôt.
+// Lu par Admin ▸ Site ▸ Journal des modifications (admin.js : journalModifs). Jamais dans le dépôt.
 // Type : « correction » si le titre le dit (Correction, corrigé, bug…), sinon « nouveaute ». Titre d'un commit de correction : « … : correction … ».
 const { execSync } = require("child_process"), fs = require("fs");
 const brut = execSync("git log --no-merges -n 300 --format=%h%x1f%s%x1f%cI%x1f%b%x1e", { maxBuffer: 1 << 24 }).toString();

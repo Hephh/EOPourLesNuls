@@ -44,7 +44,7 @@
   quatre QCM au format CC, 2 points ; deux questions à réponse courte, 4 points). QCM : filtre « Format CC » ou « Choix unique » ; en format CC, cases à
   cocher et bouton Valider même avec une seule réponse exacte. Cartes : définitions, chiffres, annales (pas de paquet nerfs crâniens).
   Progression : localStorage `anat-snc-p2` (synchronisée par `enregistrerModule`), maîtrise `maitrise:anat-snc-p2`, réglage `anat-snc-p2-aide` ;
-  `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC2` d'index.html) ; crédit dans À propos ▸ Contenus.
+  `revision.html` (`MODULES_CAS`) ; lexique dans la recherche Ctrl K (`LEXIQUE_SNC2` d'appli.js) ; crédit dans À propos ▸ Contenus.
   Privé à sa publication, ouvert à tous le 13/12/2026 (« retire le privé »).
   Écarts du cours signalés, jamais corrigés en silence : « Corrigé » (homocinétique pour holocinétique, première liste de la voie géniculée sans le V ni le VII,
   thermo-allergique, bras antérieur de la capsule pour les axones du VPL, deux communicantes antérieures, artère « cervicale » postérieure, sinus droit

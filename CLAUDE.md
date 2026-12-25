@@ -30,7 +30,10 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 3. Chaque page modifiée regardée à 360 px et sur ordinateur, en clair et en sombre ; aucun lien cassé.
 
 ## Structure
-- `index.html` — l'appli, design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
+- `index.html` (coque : barres de navigation, préchargements), `appli.js` (toutes les vues des membres) et `admin.js` (administration et formulaires du calendrier, chargés par
+  `parAdmin` d'appli.js au premier besoin, seulement par l'administrateur : 25/12/2026, l'accueil des membres pèse moitié moins). `admin.js` importe tout sous le nom « appli » (carte
+  d'import d'index.html), jamais `"./appli.js"` : l'appli serait chargée deux fois. Fonction d'appli.js utile à admin.js : l'ajouter aux deux listes (un test les compare).
+  Design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
   téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours` (Mes cours, 13/12/2026 « range mieux » : « Reprendre » le dernier outil ouvert (localStorage `dernier-outil`, maîtrise `maitrise:<id>`),
@@ -79,7 +82,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   ni CDN), données relues d'abord dans localStorage. Vidéos de l'école (Padlet) : connexion nécessaire.
 - Appli restée ouverte : compte.js (`verifierVersion`, `nouvelleVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
   s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte) ; une page d'outil se recharge seule au retour dans l'appli (08/12/2026, `verifierVersion(true)`), sauf saisie en cours ou fenêtre ouverte (`saisieEnCours`), sinon bandeau « Mettre à jour » (`.maj-version`).
-- `calendrier-ics.js` — `lireIcs` (lecture d'un .ics d'HyperPlanning), module importé par index.html ; testé par `tests/ics.test.mjs` (`tests/` n'est pas publié).
+- `calendrier-ics.js` — `lireIcs` (lecture d'un .ics d'HyperPlanning), module importé par admin.js ; testé par `tests/ics.test.mjs` (`tests/` n'est pas publié).
 - `404.html` — page d'erreur ; seule exception à la règle des chemins relatifs (chemins absolus depuis la racine `/…`).
 - `outils/<id>.html` — un outil = une page (CSS/JS en ligne + `../reglages.js` + `../style.css` + `../compte.js`).
 - `outils/contenu.html?id=…` — page commune des outils **créés depuis l'admin** (QCM, fiche / schéma) : contenu lu dans
@@ -162,7 +165,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Ton sobre : pas de « Bien joué », « Pas mal », « Pas de panique », « Ça… » ; préférer « Série terminée », « Objectif atteint ».
   « Manquée » plutôt que « ratée ». Éviter les accords qui supposent le genre du membre (« Déconnexion effectuée », pas « Déconnecté »).
 - Pas d'emoji dans l'interface (menus, réglages, titres, toasts, boutons) : icônes SVG au trait (`ICONE`, `ICONES` dans
-  `index.html`). Les emojis restent seulement pour le contenu choisi par l'admin (outils, matières) et les avatars.
+  `appli.js`). Les emojis restent seulement pour le contenu choisi par l'admin (outils, matières) et les avatars.
 - **Mode sobre pour tous** (demande du 14/12/2026 : « retire le mode ludique et impose le mode sobre à tous le monde ») : plus de série de jours,
   d'objectif quotidien ni de graphique de la semaine, ni de choix à la première connexion ; derniers restes retirés le 22/12/2026 (« retire mode ludique du site »), jeux et
   séances compris. Ne pas recréer de mode ludique.
@@ -221,7 +224,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `https://github.com/Hephh/EOPourLesNuls/releases/download/apk/EOPourLesNuls.apk` (installation hors Play Store). Notifications par **FCM** (`@capacitor/push-notifications`) :
   compte.js `appliAndroid()`, `jetonNatif`, `enregistrerNatif` → `appareils/{id}` = `{ uid, cal, token, fin, ann, le }` (id aléatoire `appareil-id`, règle `match /appareils/{id}`, **à republier**) ;
   `notifFinPossible`, `activerNotifFin`, `desactiverNotif(Fin)`, `majNotifFin` ont une branche native (jeton relu à chaque ouverture) ; `permissionNotif` / `demanderNotif` remplacent
-  `Notification.*` dans index.html (l'API n'existe pas dans la WebView) ; pas de « Voir un aperçu » dans l'appli. functions/index.js : `envoyer` envoie un message FCM
+  `Notification.*` dans appli.js (l'API n'existe pas dans la WebView) ; pas de « Voir un aperçu » dans l'appli. functions/index.js : `envoyer` envoie un message FCM
   (priorité haute, TTL = durée de garde, canal « rappels », icône `ic_stat`) quand le document porte un `token`, sinon Web Push ; jeton refusé = document effacé.
   **Connexion Google dans l'appli** (demande du 09/12/2026) : la fenêtre Google web est refusée dans une WebView ; `connexionGoogle` utilise donc le plugin `@capacitor-firebase/authentication`
   (`skipNativeAuth`, `rgcfaIncludeGoogle` et minSdk 23 réglés par le workflow) : fenêtre Google native → `idToken` → `signInWithCredential`. **Exige l'empreinte SHA-1 de la clé de signature déclarée dans
@@ -306,11 +309,11 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   l'admin n'a pas placé l'outil) ; elle est enregistrée à la publication suivante de l'admin.
   Outil qui change de `matiere` dans `outils.js` : ajouter l'ancienne à `MATIERES_QUITTEES` (compte.js), car chaque publication de l'admin recopie la place de tous les outils et
   le retiendrait dans l'ancienne (24/12/2026, anatomie musculo-squelettique sortie de l'anatomie du SNC).
-- **Calendrier P2B** (accueil ; emploi du temps du groupe P2B seulement, `GROUPE_CAL` dans index.html, pas de choix d'année ; demande du propriétaire du 03/12/2026 : « un joli calendrier que l'administrateur peut modifier [...] il doit faire
+- **Calendrier P2B** (accueil ; emploi du temps du groupe P2B seulement, `GROUPE_CAL` dans appli.js, pas de choix d'année ; demande du propriétaire du 03/12/2026 : « un joli calendrier que l'administrateur peut modifier [...] il doit faire
   toute la page d'accueil ») : cours, TD / pratique, CC, partiels, autre. `site/calendrier` = `{ evenements: { <id>: { date, debut, fin,
   type: cours | td | cc | partiel | autre, matiere, prof, salle, titre, note, annee, serie } }, majLe }` (lu par les membres, écrit par
   l'admin ; règle `match /site/calendrier`). compte.js : `calendrierLocal()` (localStorage `calendrier`), `chargerCalendrier()`,
-  `enregistrerEvenements({ <id>: événement | null })`, `nouvelIdEvenement()`. index.html : `vueAccueil` / `dessinerCalendrier`
+  `enregistrerEvenements({ <id>: événement | null })`, `nouvelIdEvenement()`. appli.js : `vueAccueil` / `dessinerCalendrier`
   (en-tête `heroCalendrier` : date du jour, cours en cours ou prochain ; vue Semaine = grille horaire sur ordinateur (`placerJour` range
   les cours qui se chevauchent côte à côte, ligne rouge de l'heure actuelle) et bande des jours + agenda du jour sur téléphone ; vue Mois ;
   choix gardé dans `calendrier-vue` ; couleur d'une matière : `--h` → `--ev-fond`,
@@ -416,7 +419,7 @@ Suivi des modifications (demande du 06/12/2026 : « affiche les modifications en
 firestore.rules). reglages.js : le bandeau bêta affiche la dernière modification ; un appui ouvre le panneau `.beta-panneau` (historique, détails
 dépliables) ; `beta.json` relu toutes les 30 s tant que la page est visible, bouton « Actualiser » quand un nouveau commit est publié.
 **Journal des modifications** (demande du 08/12/2026 : « des logs avec les nouveautés ajoutées ou corrigées dans l'admin ») : Admin ▸ Site ▸
-« Journal des modifications » (`journalModifs` d'index.html) : `journal.json` = `{ le, entrees: [{ commit, titre, le, details, type }] }`, écrit à chaque
+« Journal des modifications » (`journalModifs` d'admin.js) : `journal.json` = `{ le, entrees: [{ commit, titre, le, details, type }] }`, écrit à chaque
 mise en ligne (main et bêta) par `.github/journal.js` à partir des 300 derniers commits (sans les fusions), jamais dans le dépôt ; groupé par jour,
 filtres Tout, Nouveautés, Corrections ; sur la bêta, en tête, ce qui n'est pas encore publié (`beta.json`). Type « correction » si le titre contient
 correction, corrigé, bug, ne… plus (`TYPE_CORRECTION` / `CORRECTION`) : **titre de commit = phrase claire pour le propriétaire** (« Matière : ce qui
@@ -426,12 +429,12 @@ bouton de la fenêtre Version bêta → `publierBeta(b)` de compte.js : publie d
 nouveau ruleset puis `releases/cloud.firestore`), puis met la version de la bêta en ligne (`restaurerVersion`). **Cela ne fusionne pas la branche
 dans `main`** : fusionner la branche dans `main` avant ou avec le push suivant sur `main`, sinon ce push remet en ligne l'ancien site.
 **Outil en validation** (demande du 06/12/2026 : « les nouveautés sur le module physio restent dans beta le temps que je valide ») : `beta: true` sur
-une entrée de `OUTILS` = visible seulement sur l'adresse bêta (badge « Bêta ») ; sur le site principal il est caché partout (`place()` d'index.html)
+une entrée de `OUTILS` = visible seulement sur l'adresse bêta (badge « Bêta ») ; sur le site principal il est caché partout (`place()` d'appli.js)
 et sa page affiche « Pas encore ouvert » (`verrousFermes` de compte.js → cible `b:<id>`, aussi écartée par `revision.html`). Ainsi `main` peut
 recevoir toute la branche sans mettre l'outil en ligne ; pour l'ouvrir : retirer `beta: true` (puis `node .github/versions.js`). Actuellement : aucun (`physio-sn` ouvert le 06/12/2026).
 **Outil privé** (13/12/2026, réponse à « Publier sur le site ? » : « Oui mais mets le en privé ») : `prive: true` sur une entrée de `OUTILS` = publié mais visible
 seulement par l'administrateur, sur le site comme sur la bêta (badge « Privé », mention dans Admin ▸ Contenus) ; pour les autres comptes il est absent de
-l'accueil, de la barre latérale, de la recherche et des révisions (`place()` d'index.html : `enBeta` si `!jeSuisAdmin`), et sa page affiche « Pas encore
+l'accueil, de la barre latérale, de la recherche et des révisions (`place()` d'appli.js : `enBeta` si `!jeSuisAdmin`), et sa page affiche « Pas encore
 ouvert » (`verrousFermes` de compte.js, cible `b:<id>`, d'après `droitsActuels().admin` ; en observation d'un compte, vu comme ce compte). Pour l'ouvrir à
 tous : retirer `prive: true` (puis `node .github/versions.js`). Actuellement : aucun (`anat-snc-p2` ouvert le 13/12/2026).
 Ancienne adresse https://hephh.github.io/EOPourLesNuls/ (GitHub Pages) : à désactiver sur sa demande.
