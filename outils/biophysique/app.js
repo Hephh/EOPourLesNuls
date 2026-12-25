@@ -282,7 +282,7 @@ function vueAnnales() {
   const parCh = (l, f) => { const chs = chsVus().filter((ch) => l.some((e) => e.ch === ch)); return barreAcc(`<p>${pl(l.length, "question")}</p>`) + `<div class="acc">${chs.map((ch) => { const x = l.filter((e) => e.ch === ch); return accordeon("a-" + ACFG.mode + "-" + ch, "", esc(NOMS[ch]), H.annee[ch] + " · " + pl(x.length, "question"), `<dl class="cq2">${x.map(f).join("")}</dl>`, "", { ouvert: chs.length === 1 }); }).join("")}</div>`; };
   const n = qcmMode ? lQ.length : lA.length;
   h.innerHTML = `<div class="fhead"><h2>Annales</h2><p>${tous.filter((a) => su(a.id)).length} / ${tous.length} réponses sues</p></div>${barreAnnee()}
-    <div class="modes"><div class="seg" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="an-mode" data-v="${k}" aria-pressed="${ACFG.mode === k}">${t}</button>`).join("")}</div></div>
+    <div class="modes"><div class="seg plein" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="an-mode" data-v="${k}" aria-pressed="${ACFG.mode === k}">${t}</button>`).join("")}</div></div>
     ${choixCh("an-ch", (c) => (qcmMode ? QS : H.annales).filter((q) => q.ch === c).length, ACFG.ch)}
     <div class="bp-inter"><label class="inter"><input type="checkbox" data-act="an-rev"${ACFG.rev ? " checked" : ""}><span>${qcmMode ? "Pas encore réussies seulement" : "Non sues seulement"}</span></label>${ACFG.mode === "tableau" || qcmMode ? `<label class="inter"><input type="checkbox" data-act="an-masque"${ACFG.masque ? " checked" : ""}><span>Masquer les réponses</span></label>` : ""}</div>
     <p class="aide">${aide}</p>`

@@ -281,7 +281,7 @@ if ($('zones') && D.pathologies) {
   let zsel = ''; const ssel = new Set();
   const okP = (p) => (!zsel || p.z.includes(zsel)) && [...ssel].every((s) => p.s.includes(s));
   const okS = (p) => [...ssel].every((s) => p.s.includes(s));
-  $('zones').innerHTML = ZG.map(([id, x0, x1, y0, y1, L, cx]) => '<g class="zone" data-z="' + id + '" role="button" tabindex="0" aria-pressed="false"><rect class="zr" clip-path="url(#tclip)" x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '"/>' + L.map((t, i) => '<text class="zt" x="' + cx + '" y="' + (y0 + 30 + i * 16) + '" text-anchor="middle">' + esc(t) + '</text>').join('') + '<circle class="zb" cx="' + cx + '" cy="' + (y0 + 72) + '" r="11"/><text class="zbt" x="' + cx + '" y="' + (y0 + 76.5) + '" text-anchor="middle"></text></g>').join('');
+  $('zones').innerHTML = ZG.map(([id, x0, x1, y0, y1, L, cx]) => '<g class="zone" data-z="' + id + '" role="button" tabindex="0" aria-pressed="false"><rect class="zr" clip-path="url(#tclip)" x="' + x0 + '" y="' + y0 + '" width="' + (x1 - x0) + '" height="' + (y1 - y0) + '"/>' + L.map((t, i) => '<text class="zt" x="' + cx + '" y="' + (y0 + 30 + i * 16) + '" text-anchor="middle">' + esc(t) + ' </text>').join('') + '<circle class="zb" cx="' + cx + '" cy="' + (y0 + 72) + '" r="11"/><text class="zbt" x="' + cx + '" y="' + (y0 + 76.5) + '" text-anchor="middle"></text></g>').join('');
   $('zx').innerHTML = ['dos', 'epaule'].map((z) => '<button type="button" data-z="' + z + '" aria-pressed="false">' + esc(D.zones[z]) + '</button>').join('');
   $('sx').innerHTML = Object.keys(D.signes).map((k) => '<button type="button" data-s="' + k + '" aria-pressed="false">' + esc(D.signes[k]) + '</button>').join('');
   const dessinerClinique = () => {

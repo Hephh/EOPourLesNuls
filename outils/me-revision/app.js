@@ -185,7 +185,7 @@ function stamps(q){return q.src==='an'?stampAn('Annale · '+q.ref):q.src==='va'?
 /* fiche en blocs */
 function vFiche(){
  const s=sel(),bs=blocsOf(s),bd=bs.filter(b=>bDone(b.id)).length;
- const jump=s.map(ch=>`${s.length>1?`<h4>${esc(chName(ch))}</h4>`:''}${BL[ch].blocs.map(b=>`<button type="button" data-act="jump" data-id="${b.id}" class="${bDone(b.id)?'on':''}">${b.title.replace(/<[^>]+>/g,'')}</button>`).join('')}`).join('');
+ const jump=s.map(ch=>`${s.length>1?`<h3>${esc(chName(ch))}</h3>`:''}${BL[ch].blocs.map(b=>`<button type="button" data-act="jump" data-id="${b.id}" class="${bDone(b.id)?'on':''}">${b.title.replace(/<[^>]+>/g,'')}</button>`).join('')}`).join('');
  const secs=s.map(ch=>{const c=CH[ch],B=BL[ch];return `<section class="chsec" id="c-${ch}"><div class="ch-h"><span class="cat-f">${thumb(c.fig,c.id)}</span><h2>${esc(c.name)}</h2></div><p class="src">Source : ${esc(c.src)}</p>${ntH(proc(B.intro))}
   ${B.blocs.map(b=>`<article class="bloc" id="b-${b.id}"><h3>${b.title}</h3>${ntH(proc(b.html))}<button class="okh" data-act="bloc" data-id="${b.id}" aria-pressed="${bDone(b.id)}">${ic('check')}<span>${bDone(b.id)?'Compris':'J\'ai compris'}</span></button></article>`).join('')}
   <div class="fiche-end"><button class="mb" data-act="qcm-ch" data-id="${ch}">${ic('qcm')}QCM : ${esc(chName(ch))}</button><button class="mb alt" data-act="lex-ch" data-id="${ch}">${ic('abc')}Lexique du chapitre</button></div></section>`}).join('');
@@ -231,9 +231,9 @@ function vCartes(){
  if(CARD.i>=CARD.deck.length)return `<div class="flash">${top}<div class="card fl-end"><h2>Paquet terminé</h2><p class="tally"><span><i style="background:var(--ok)"></i>${CARD.ok} je savais</span><span><i style="background:var(--red)"></i>${CARD.ko} à revoir</span></p><div class="row"><button class="mb" data-act="deck" data-f="rev"${CARD.ko?'':' disabled'}>${ic('redo')}Revoir les ${CARD.ko} à revoir</button><button class="mb alt" data-act="deck" data-f="all">Tout le paquet</button></div></div></div>`;
  const t=TERM[CARD.deck[CARD.i]];
  return `<div class="flash">${top}
- <div class="fl-card${CARD.flip?' flip':''}" role="button" tabindex="0" data-act="flip" aria-label="Retourner la carte"><div class="fl-in">
- <div class="fl-f"><span class="fl-ch">${esc(CH[t.ch].short||CH[t.ch].name)}</span><h2>${esc(t.t)}</h2><span class="tap">Afficher la définition</span></div>
- <div class="fl-b"><h3>${esc(t.t)}</h3>${figFor(t)?`<div class="bigfig">${figFor(t)}</div>`:''}<p class="def">${nt(t.d,{skip:[t.id]})}</p>${t.r?`<div class="box ret"><h4>${ic('bulb')}Pour retenir</h4><p>${nt(t.r,{skip:[t.id]})}</p></div>`:''}</div>
+ <div class="fl-card${CARD.flip?' flip':''}" data-act="flip"><div class="fl-in">
+ <div class="fl-f"${CARD.flip?' inert':''}><span class="fl-ch">${esc(CH[t.ch].short||CH[t.ch].name)}</span><h2>${esc(t.t)}</h2><button class="tap" type="button" data-act="flip">Afficher la définition</button></div>
+ <div class="fl-b" tabindex="-1"${CARD.flip?'':' inert'}><h3>${esc(t.t)}</h3>${figFor(t)?`<div class="bigfig">${figFor(t)}</div>`:''}<p class="def">${nt(t.d,{skip:[t.id]})}</p>${t.r?`<div class="box ret"><h4>${ic('bulb')}Pour retenir</h4><p>${nt(t.r,{skip:[t.id]})}</p></div>`:''}</div>
  </div></div>
  <div class="fl-acts"><button class="mb nob" data-act="again">À revoir</button><button class="mb okb" data-act="know">Je savais</button></div></div>`}
 
@@ -354,7 +354,7 @@ document.addEventListener('click',e=>{
  case'lexf':LEX.f=b.dataset.f;render();break;
  case'cards':buildDeck(sub==='lexique'?LEX.f:'all');go('cartes');break;
  case'deck':buildDeck(b.dataset.f);render();break;
- case'flip':CARD.flip=!CARD.flip;b.classList.toggle('flip',CARD.flip);break;
+ case'flip':{CARD.flip=!CARD.flip;const c=$('.fl-card'),r=c.querySelector('.fl-f'),v=c.querySelector('.fl-b');c.classList.toggle('flip',CARD.flip);r.inert=CARD.flip;v.inert=!CARD.flip;(CARD.flip?v:r.querySelector('.tap')).focus({preventScroll:true});break}
  case'know':case'again':{const t=CARD.deck[CARD.i];markTerm(t,a==='know');a==='know'?CARD.ok++:CARD.ko++;CARD.i++;CARD.flip=false;render();break}
  case'tknow':case'tagain':markTerm(id,a==='tknow');toast(a==='tknow'?'Noté : connu':'Noté : à revoir');if($('#terms'))$('#terms').innerHTML=lexList();if($('#sheet').classList.contains('on'))closeSheet();break;
  case'qterm':closeSheet();startQuiz(QS.filter(q=>(q.t||[]).includes(id)).map(q=>q.id),TERM[id].t);break;
@@ -390,7 +390,7 @@ document.addEventListener('keydown',e=>{
  /* mots du lexique : des « span » (un bouton couperait la ligne avant lui), ouverts aussi au clavier */
  if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('span[role=button][data-act]')){e.preventDefault();e.target.click();return}
  if(e.key==='Escape'&&$('#sheet').classList.contains('on')){closeSheet();return}
- if(sub==='cartes'&&CARD&&CARD.i<CARD.deck.length&&!e.target.closest('input')){if(e.key===' '||e.key==='Enter'){e.preventDefault();const c=$('.fl-card');if(c)c.click()}else if(e.key==='ArrowRight'){const k=$('[data-act=know]');if(k)k.click()}else if(e.key==='ArrowLeft'){const k=$('[data-act=again]');if(k)k.click()}}
+ if(sub==='cartes'&&CARD&&CARD.i<CARD.deck.length&&!e.target.closest('input')){if((e.key===' '||e.key==='Enter')&&!e.target.closest('button,a,select')){e.preventDefault();const c=$('.fl-card');if(c)c.click()}else if(e.key==='ArrowRight'){const k=$('[data-act=know]');if(k)k.click()}else if(e.key==='ArrowLeft'){const k=$('[data-act=again]');if(k)k.click()}}
 });
 $('#scrim').addEventListener('click',closeSheet);
 

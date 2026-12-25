@@ -188,7 +188,7 @@ dialog.modal.modal-hist { width: min(640px, calc(100vw - 32px)); }
 .hist-type.ko { background: var(--ko-soft); color: var(--ko); }
 .hist-type.info { background: var(--accent-soft); color: var(--accent-ink); }
 .hist-det { color: var(--muted); font-weight: 500; }
-.hist-qs { margin-top: 4px; padding: 6px 10px; border-left: 3px solid var(--ko); border-radius: 0 8px 8px 0; background: var(--ko-soft); }
+.hist-qs { margin-top: 4px; padding: 6px 10px; border-radius: 8px; background: var(--ko-soft); }
 .hist-qs small { display: block; color: var(--ko); font-size: .72rem; font-weight: 700; }
 .hist-qs ul { margin: 2px 0 0; padding-left: 16px; font-size: .82rem; }
 .hist-qs li { padding: 1px 0; overflow-wrap: anywhere; }
@@ -343,7 +343,7 @@ dialog.modal.modal-env { width: min(600px, calc(100vw - 32px)); }
 .rt-filtres { display: grid; gap: 10px; margin-bottom: 12px; }
 .rt-filtres .segmente b { color: var(--muted); font-variant-numeric: tabular-nums; }
 .rt-types { display: flex; flex-wrap: wrap; gap: 6px; }
-.modal .rt-cite { padding: 8px 12px; border-left: 3px solid var(--line); color: var(--text); white-space: pre-line; }
+.modal .rt-cite { padding: 10px 12px; border-radius: 10px; background: var(--bg-2); color: var(--text); white-space: pre-line; }
 .rt-notif { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .9rem; }
 .rt-notif input { width: 18px; height: 18px; accent-color: var(--accent); }
 .adm-corps .rt-filtres { margin: 12px 12px 12px; }

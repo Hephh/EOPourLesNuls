@@ -120,7 +120,6 @@
 
 /* ---------- 5. cas cliniques ---------- */
 .modes{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:6px 0 10px}
-.modes .seg{flex-wrap:wrap}
 .casl{display:grid;gap:6px 32px;padding:20px 22px;border:1px solid var(--line);border-radius:16px;background:var(--surface);box-shadow:var(--ombre)}
 @media (max-width:520px){.casl{padding:16px 14px;border-radius:14px}}
 @container duo (min-width:760px){.casl{grid-template-columns:minmax(0,.85fr) minmax(0,1fr)}}
@@ -159,7 +158,7 @@ dl.cq2{display:grid;align-content:start}
 .fb b:first-child{font:700 1.05rem var(--titre)}
 .fb.bien b:first-child{color:var(--ok)} .fb.mal b:first-child{color:var(--ko)}
 .fb .mn{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
-.pied-s{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:10px;margin-top:14px;padding:10px 0;background:linear-gradient(to top,var(--bg) 78%,transparent)}
+.pied-s{position:sticky;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));z-index:6;display:flex;gap:10px;margin-top:14px;padding:10px 0;background:linear-gradient(to top,var(--bg) 78%,transparent)}
 .pied-s .btn{flex:1;min-height:50px}
 @media(min-width:1000px){.pied-s{bottom:0}}
 .rappel{width:100%;min-height:104px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;resize:vertical}
@@ -203,8 +202,6 @@ dl.cq2{display:grid;align-content:start}
 @media(max-width:400px){.mtabs a{font-size:.62rem}}
 /* téléphone : filtres sur une ligne, tableaux empilés */
 @container duo (max-width:599px){
-  .modes .seg{display:grid;grid-auto-flow:column;grid-auto-columns:auto;width:100%}
-  .modes .seg button{padding:8px 4px;font-size:.92rem}
 }
 @media(max-width:600px){
   .stack td[data-l=""]{grid-template-columns:1fr}
@@ -254,7 +251,7 @@ div.an-tags{display:flex;margin:8px 0 -2px}
 .fig svg[data-an] .fl{stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
 
 /* passages signalés « +++ » ou « au partiel » dans les notes de cours (pn) */
-.pn-src{margin:-2px 0 14px;padding:10px 14px;border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:var(--accent-soft);font-size:.9rem;line-height:1.5}
+.pn-src{margin:-2px 0 14px;padding:10px 14px;border-radius:10px;background:var(--accent-soft);font-size:.9rem;line-height:1.5}
 .pn-src b{display:block;color:var(--accent-ink);font-size:.78rem;letter-spacing:.02em;text-transform:uppercase}
 .pn-src q{display:block;margin-top:4px;font-style:italic;quotes:"« " " »"}
 .pn-src small{display:block;margin-top:6px;color:var(--muted)}
@@ -341,8 +338,16 @@ li.non>.pl-li .pl-n,.cc-res li.non .pl-n{background:var(--ko);border-color:var(-
 .jx-pl-t{flex:1;min-width:0;display:grid;gap:2px}
 .jx-pl-t b{font-weight:650;line-height:1.25}
 .jx-pl-t small{color:var(--muted);font-size:.82rem}
-.jx-rep{flex:none;display:grid;place-content:center;gap:0;min-width:86px;min-height:68px;border-radius:14px}
-.jx-rep small{font-size:.74rem;font-weight:600;color:var(--muted)}
+.jx-pls{gap:8px}
+.jx-pls li{gap:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;transition:border-color .15s}
+.jx-pls .jx-pl{min-height:72px;padding:7px 10px 7px 7px;border:0;border-radius:0;background:none;box-shadow:none}
+.jx-pls .jx-mini{width:56px;height:56px}
+.jx-pls .jx-pl-t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.jx-rep{flex:none;display:grid;place-items:center;align-content:center;gap:2px;width:74px;min-height:72px;padding:6px 4px;border:0;border-left:1px solid var(--line-2);background:none;color:var(--accent-ink);font:inherit;font-size:.78rem;font-weight:700;cursor:pointer}
+.jx-rep .jx-ico{width:20px;height:20px}
+.jx-rep small{font:700 .7rem/1.2 Inter,system-ui,sans-serif;color:var(--ok);font-variant-numeric:tabular-nums}
+@media(hover:hover){.jx-pls li:hover{border-color:color-mix(in srgb,var(--accent) 50%,var(--line))}.jx-rep:hover{background:var(--bg-2)}}
+.jx-rep:focus-visible,.jx-pls .jx-pl:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .jx-best{flex:none;padding:3px 8px;border-radius:99px;background:var(--ok-soft);color:var(--ok);font:700 .76rem/1.4 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .jx-cs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:10px;margin-top:12px}
 .jx-c{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:66px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;text-align:left;cursor:pointer;box-shadow:var(--ombre)}

@@ -106,11 +106,14 @@ window.NOTIONS={
  /* HTML → même HTML, notions ajoutées hors des boutons, titres et légendes */
  html(h,o){o=opts(o);h=String(h||'');
   h.replace(/data-act="term" data-id="([^"]+)"/g,(m,id)=>{o.seen.add(id);return m});
-  let depth=0;
+  let depth=0,z=null; /* z : élément role="button" ou role="img" en cours (terme déjà cliquable, schéma décrit) : rien à relier dedans */
   return h.split(/(<[^>]+>)/).map(part=>{
    if(part.charAt(0)==='<'){const m=part.match(/^<(\/?)([a-zA-Z0-9]+)/);
-    if(m&&NOREL.test(m[2])&&!/\/>$/.test(part))depth+=m[1]?-1:1;if(depth<0)depth=0;return part}
-   return depth?part:wrap(part,o,true)}).join('')},
+    if(m&&!/\/>$/.test(part)){const t=m[2].toLowerCase(),d=m[1]?-1:1;
+     if(z){if(t===z.t&&!(z.n+=d))z=null}else if(d>0&&/ role="(?:button|img)"/.test(part))z={t,n:1};
+     if(NOREL.test(t))depth=Math.max(0,depth+d)}
+    return part}
+   return depth||z?part:wrap(part,o,true)}).join('')},
  /* ids des notions présentes dans un texte, dans l'ordre */
  find(s){const ids=[];let m;RE.lastIndex=0;s=String(s||'');
   while((m=RE.exec(s))){let g=1;while(m[g]===undefined)g++;const id=PATS[g-1].id;if(!ids.includes(id))ids.push(id)}return ids}

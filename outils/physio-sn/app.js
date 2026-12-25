@@ -368,14 +368,14 @@ const LEC = window.creerLecture({ id: ID, H, NOMS, COURTS, PAGES, chsVus, vu, av
   apres: (h, ch) => { lierTout(h); if (ch) marquerAnnales(h); }, montre: (b) => { if (b.w === "pa") majPA(); }, actif: () => vue === "fiches", adresse: (a) => { arg = a; } });
 function vueFiches() { LEC.afficher($("v-fiches"), arg); }
 function pageTransverse(page) {
-  if (page === "partiel") return `<p class="sub">Points que l'enseignant a annoncés pour le partiel : passages marqués « +++ » ou « au partiel » dans les notes de cours (cités), et sujets des annales les mieux notés.</p>` + chsVus().map((ch) => {
+  if (page === "partiel") return `<p class="aide">Points que l'enseignant a annoncés pour le partiel : passages marqués « +++ » ou « au partiel » dans les notes de cours (cités), et sujets des annales les mieux notés.</p>` + chsVus().map((ch) => {
     const l = H.fiches[ch].blocs.filter((b) => b.p);
     return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><ul class="prog-l">${l.map((b) => `<li><a href="#fiches/${ch}/${b.id}"><span><b>${esc(b.t)}</b>${b.pn ? `<small>Notes de cours : ${b.pn.map((c) => "« " + esc(c) + " »").join(" ; ")}</small>` : ""}${(b.an || []).length ? `<small>Annales : ${b.an.filter((id) => CAS[id]).map((id) => esc(CAS[id].t)).join(", ")}</small>` : ""}</span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>`).join("")}</ul>` : "";
   }).join("");
   if (page === "chiffres") return chsVus().map((ch) => { const l = H.chiffres.filter((c) => c.ch === ch); return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><table class="chif"><tbody>${l.map((c) => `<tr><td>${esc(c.q)}</td><td>${esc(c.r)}</td></tr>`).join("")}</tbody></table>` : ""; }).join("");
   const k = PAGES[page][1];
-  const intro = page === "verifier" ? `<p class="sub">Sur ces points, le cours et le livre (Tortora et Derrickson) divergent ou restent imprécis. La version enseignée en cours reste la référence pour le partiel ; en cas de doute, demander confirmation à l'enseignant.</p>`
-    : page === "corrections" ? `<p class="sub">Erreurs relevées dans les notes de cours, les fiches d'élèves ou les corrigés d'annales qui circulent, avec la version exacte.</p>` : "";
+  const intro = page === "verifier" ? `<p class="aide">Sur ces points, le cours et le livre (Tortora et Derrickson) divergent ou restent imprécis. La version enseignée en cours reste la référence pour le partiel ; en cas de doute, demander confirmation à l'enseignant.</p>`
+    : page === "corrections" ? `<p class="aide">Erreurs relevées dans les notes de cours, les fiches d'élèves ou les corrigés d'annales qui circulent, avec la version exacte.</p>` : "";
   return intro + chsVus().map((ch) => {
     const l = H.fiches[ch].blocs.flatMap((b) => (b.n || []).filter((n) => n[0] === k).map((n) => `<p class="nt ${k}"><b>${esc(b.t)}</b><span>${n[1]}</span></p>`));
     const ext = page === "memos" ? H.cas.filter((c) => c.ch === ch).flatMap((c) => c.qs.filter((q) => q.m).map((q) => `<p class="nt memo"><b>${esc(c.t)}</b><span>${esc(q.m)}</span></p>`))
@@ -462,7 +462,7 @@ function vueAnnales() {
   const modes = [["tableau", "Tableau"], ["reflexes", "Cartes"], ["rappel", "Rappel"], ["qcm", "QCM"], ["sujet", "Sujet"]];
   const aide = { tableau: "Les questions des partiels précédents, avec la réponse modèle (corrigée) et les mots-clés attendus. Réponses masquées : appuyer pour les découvrir.", reflexes: "Une carte par question : la question en quelques mots au recto, la réponse modèle au verso.", rappel: "Répondre par écrit, puis comparer : les mots-clés attendus sont repérés dans la réponse.", qcm: "Les mêmes questions en QCM et choix unique, pour vérifier les notions.", sujet: "Toutes les questions de la sélection, dans l'ordre, rédigées comme au partiel. Note estimée à la fin d'après les mots-clés repérés : un repère, pas une note officielle." }[CFG.mode];
   h.innerHTML = `<div class="fhead"><h2>Annales</h2><p>${ks.filter(su).length} / ${ks.length} réponses sues</p></div>
-    <div class="modes"><div class="seg" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="cas-mode" data-v="${k}" aria-pressed="${CFG.mode === k}">${t}</button>`).join("")}</div></div>
+    <div class="modes"><div class="seg plein" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="cas-mode" data-v="${k}" aria-pressed="${CFG.mode === k}">${t}</button>`).join("")}</div></div>
     <div class="filtres"><label class="choix-w"><span class="sr-only">Chapitre</span><select class="choix-l" data-chg="cas-ch"><option value="">Tous les chapitres (${total.length})</option>${chsCas().map((x) => `<option value="${x}"${CFG.ch === x ? " selected" : ""}>${esc(NOMS[x])} (${total.filter((y) => y.ch === x).length})</option>`).join("")}</select></label>
       <label class="inter"><input type="checkbox" data-act="cas-rev"${CFG.rev ? " checked" : ""}><span>Non sues seulement</span></label>${CFG.mode === "tableau" ? `<label class="inter"><input type="checkbox" data-act="cas-masque"${CFG.masque ? " checked" : ""}><span>Masquer les réponses</span></label>` : ""}</div>
     <p class="aide">${aide}</p>`

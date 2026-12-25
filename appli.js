@@ -1342,7 +1342,7 @@ function actionsOutil(o, gerer) {
   const fav = C.favorisLocaux().has(o.id);
   return `<span class="outil-actions">
       ${gerer ? `<button class="action gerer" type="button" data-gerer="${esc(o.id)}" aria-label="Valider ou réinitialiser ${esc(o.titre)}" title="Valider ou réinitialiser">${ICONES.reglages}</button>` : ""}
-      <button class="action com" type="button" data-com="${esc(o.id)}" aria-label="Commentaires sur ${esc(o.titre)}" title="Commentaires">${ICONE_BULLE}<span class="com-n"></span></button>
+      <button class="action com" type="button" data-com="${esc(o.id)}" title="Commentaires">${ICONE_BULLE}<span class="com-n"></span><span class="sr-only"> commentaires sur ${esc(o.titre)}</span></button>
       <button class="action like${fav ? " on" : ""}" type="button" aria-pressed="${fav}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}" title="Favori">${ICONE.coeur}</button>
     </span>`;
 }
@@ -2229,7 +2229,7 @@ let moduleAdmin = null;
 const styleAdmin = () => new Promise((fini) => {
   if ($("#style-admin")) return fini();
   const css = document.createElement("link");
-  css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=9e70e693";
+  css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=495fc1e0";
   css.onload = css.onerror = fini;
   document.head.append(css);
 });
@@ -2344,9 +2344,7 @@ let jeSuisAdmin = false;
     dès l'ouverture d'après le dernier état connu sur l'appareil, puis après chaque vérification du compte. */
 const membrePremium = () => C.estMembrePremium();
 function marquerPremium() {
-  const oui = membrePremium();
-  document.documentElement.toggleAttribute("data-premium", oui);
-  document.querySelectorAll("a.marque").forEach((a) => a.setAttribute("aria-label", `EOPour les nuls${oui ? " Premium" : ""}, aujourd'hui`));
+  document.documentElement.toggleAttribute("data-premium", membrePremium());
 }
 marquerPremium();
 /* progression reprise d'un autre appareil (retour dans l'appli) : la page affichée suit, sauf saisie ou fenêtre ouverte */

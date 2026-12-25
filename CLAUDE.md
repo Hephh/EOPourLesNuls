@@ -10,7 +10,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 | Sujet | Pages | Consignes |
 |---|---|---|
 | Révision M.E. (P2, M. Boucherat) | `outils/me-revision.html` | `outils/me-revision/CLAUDE.md` |
-| Duodénum, estomac (P2, Viscéral) | `outils/duodenum.html`, `outils/estomac.html`, moteur `outils/viscere/` | `outils/viscere/CLAUDE.md` |
+| **Présentation commune des modules** ; duodénum, estomac (P2, Viscéral) | `outils/duodenum.html`, `outils/estomac.html`, moteur `outils/viscere/` | `outils/viscere/CLAUDE.md` |
 | Hématologie (P1) | `outils/hematologie.html` | `outils/hematologie/CLAUDE.md` |
 | Physiologie du SN (P2) | `outils/physio-sn.html` | `outils/physio-sn/CLAUDE.md` |
 | Physiologie endocrinienne, urinaire et reproduction (P2) | `outils/physio-endoc.html` | `outils/physio-endoc/CLAUDE.md` |
@@ -26,7 +26,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 ## Avant chaque commit
 1. `node .github/versions.js` : numéros `?v=` recalculés d'après le contenu des fichiers, partout (jamais à la main ; seules les icônes gardent le leur, une icône
    qui change d'adresse fait réinstaller l'appli). Oublié, les appareils gardent l'ancien fichier avec une page neuve ; un test et la mise en ligne le vérifient.
-2. `node --test tests/*.test.mjs` : calendrier, progression, rappels, contenus des modules (identifiants, une réponse juste par question, lexiques), versions et liens. Tout passe.
+2. `node --test tests/*.test.mjs` : calendrier, progression, rappels, contenus des modules (identifiants, une réponse juste par question, lexiques), versions et liens, feuilles de style (accolades), icônes, aperçu des liens. Tout passe.
 3. Chaque page modifiée regardée à 360 px et sur ordinateur, en clair et en sombre ; aucun lien cassé.
 
 ## Structure
@@ -35,7 +35,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   d'import d'index.html), jamais `"./appli.js"` : l'appli serait chargée deux fois. Fonction d'appli.js utile à admin.js : l'ajouter aux deux listes (un test les compare).
   Design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
   ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
-  téléphone. Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
+  téléphone (Aujourd'hui, Cours, À revoir avec le nombre du jour, Favoris, Profil ; « Mes erreurs » par la bascule en tête d'À revoir, `basculeRevision` ; barre identique à celle des
+  modules : style.css « Barre du bas », hauteur `--nav-h`, à utiliser pour tout ce qui se colle au-dessus). Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours` (Mes cours, 13/12/2026 « range mieux » : « Reprendre » le dernier outil ouvert (localStorage `dernier-outil`, maîtrise `maitrise:<id>`),
   une section par année ouverte avec toutes ses matières en lignes (pastille, nombre d'outils, enseignant), années verrouillées, protégées ou vides
   en tuiles compactes ; `cartesAnnees`, `repriseCours`), `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
@@ -46,10 +47,15 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
 - `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
   (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; hématologie : `H.questions()` de `cas.js` ; outils créés dans l'admin :
-  `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon.
-- `outils.js` — **liste des outils** (`OUTILS`, avec leur `annee`), années (`ANNEES`), emoji des matières (`MATIERES`),
+  `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon. Attend la réponse du compte (`C.pret`, 8 s au plus) avant d'annoncer « Rien à
+  revoir ». Styles communs avec `contenu.html` et le modèle de QCM : `outils/qcm.css` (classes `rv-`).
+- `outils.js` — **liste des outils** (`OUTILS`, avec leur `annee`), années (`ANNEES`), icône et teinte des matières (`ICONES_DE_MATIERES`), emoji d'origine (`MATIERES`),
   nom complet et enseignant d'une matière (`INFOS_MATIERES`). Seul endroit à modifier pour qu'un outil apparaisse.
-- `style.css` — thème partagé (clair/sombre via `data-theme`, dégradé de la marque, composants). À réutiliser partout.
+- `icones-matieres.js` — icônes des matières et des outils (25/12/2026, à la place des emojis, différents d'un appareil à l'autre) : une seule famille au trait, dessin par `dessinIcone(clé)`,
+  même teinte partout (cours, recherche, révisions, calendrier) ; `icone` d'un outil dans outils.js. Le choix de l'admin (icône, emoji ou image) passe avant. Sources et licences : en tête du fichier.
+- `style.css` — thème partagé (clair/sombre via `data-theme`, composants). À réutiliser partout. Dessin (25/12/2026) : une seule police, Inter ; dégradé de la marque dans le logo seulement ;
+  séparations par filets et surfaces, jamais de bordure épaisse colorée sur un côté ni de carte dans une carte ; couleur d'accent pour l'action et la page ouverte.
+  Styles réservés à l'administration : `admin.css`, chargée avec admin.js (`styleAdmin` d'appli.js). Impression : `@media print` (voir « Impression »).
 - `reglages.js` — réglages de l'appareil (thème, taille du texte, animations, options des QCM, notifications, hors connexion).
   Script **classique** chargé dans le `<head>` de chaque page, juste après `<meta name="theme-color">` :
   il applique le thème avant l'affichage. Lecture : `window.Reglages.lire()`. **Mode économie** (réglage `economie` : auto | on | off, Réglages ▸
@@ -68,7 +74,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - `manifest.webmanifest`, `icones/` — appli installable (écran d'accueil). Logo du 06/12/2026 (image fournie par le propriétaire, cadre cuivré,
   rachis et main ; « rends le texte un peu plus visible ») : plaque du texte assombrie et ombre autour des lettres, fond transparent,
   PNG en 256 couleurs : `icone-192.png` (aussi favicon de toutes les pages), `icone-512.png`, `icone-maskable-512.png` (logo à 80 % sur fond
-  bleu nuit, pour Android), `apple-touch-icon.png` (180 px, fond bleu nuit). La marque « EO » de la barre latérale reste en texte (logo illisible à 32 px).
+  bleu nuit, pour Android), `apple-touch-icon.png` (180 px, fond bleu nuit). `partage.jpg` (1200 × 630) = image des liens envoyés sur WhatsApp, Discord… (balises `og:` de chaque page,
+  adresse absolue obligatoire). Raccourcis de l'appli installée : `shortcuts` du manifeste. La marque « EO » de la barre latérale reste en texte (logo illisible à 32 px).
 - `sw.js` — service worker, rien à modifier quand le site change (sauf notifications : `push`, `notificationclick`). Requêtes en `cache: "no-cache"`, comme les en-têtes de `firebase.json`.
   Page : réseau d'abord, copie servie au bout de 4 s (`DELAI_PAGE`), 1,5 s si le site entier est gardé (`DELAI_GARDE`) ; une seule copie par page, quelle que soit sa question
   (`clePage`). Fichier versionné (`?v=`), image, modèle 3D, police (`STATIQUE`) : copie d'abord, revérifiée en arrière-plan. Autre fichier (json, script sans `?v=`) : réseau
@@ -83,6 +90,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Appli restée ouverte : compte.js (`verifierVersion`, `nouvelleVersion`) relit l'ETag de la page au retour dans l'appli et toutes les 10 min ;
   s'il a changé, l'accueil se recharge seul (sauf fenêtre ouverte) ; une page d'outil se recharge seule au retour dans l'appli (08/12/2026, `verifierVersion(true)`), sauf saisie en cours ou fenêtre ouverte (`saisieEnCours`), sinon bandeau « Mettre à jour » (`.maj-version`).
 - `calendrier-ics.js` — `lireIcs` (lecture d'un .ics d'HyperPlanning), module importé par admin.js ; testé par `tests/ics.test.mjs` (`tests/` n'est pas publié).
+- **Impression** (25/12/2026) : bouton « Imprimer » sur ordinateur (en-tête des modules : `installerImpression` de compte.js ; calendrier) ou Ctrl P. `reglages.js` passe en thème clair et déplie
+  les volets le temps d'imprimer ; `@media print` de style.css retire menus et boutons ; `viscere/style.css` sort tous les blocs du chapitre, réponses masquées = lignes à remplir ; semaine du
+  calendrier sur une page A4 en paysage. Absent de l'appli Android. Sujets blancs de l'anatomie musculo-squelettique : impression propre au module.
 - `404.html` — page d'erreur ; seule exception à la règle des chemins relatifs (chemins absolus depuis la racine `/…`).
 - `outils/<id>.html` — un outil = une page (CSS/JS en ligne + `../reglages.js` + `../style.css` + `../compte.js`).
 - `outils/contenu.html?id=…` — page commune des outils **créés depuis l'admin** (QCM, fiche / schéma) : contenu lu dans
@@ -112,7 +122,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 ## Ajouter un outil
 1. Créer `outils/<id>.html` (minuscules, tirets, sans accents ni espaces).
    Pour un QCM : copier le modèle, changer le titre et l'emoji de l'en-tête, remplacer seulement `QUESTIONS`.
-   Garder dans le `<head>` : `<meta name="theme-color">` puis `<script src="../reglages.js?v=…"></script>`.
+   Garder dans le `<head>` : la description, les trois balises d'aperçu (`og:site_name`, `og:image`, `twitter:card`), `<meta name="theme-color">` puis `<script src="../reglages.js?v=…"></script>`.
 2. Ajouter son entrée dans `OUTILS` (`outils.js`) : `id` (= nom du fichier sans .html), `titre`, `annee` ("P1"…"P5"),
    `matiere`, `type`, `description`, `fichier`, `emoji`, et `onglets` si la page a des onglets (`[[hash, nom]]`). Réutiliser exactement l'orthographe d'une `matiere` existante
    (nouvelle matière : son emoji dans `MATIERES`, et si besoin son nom complet et son enseignant dans `INFOS_MATIERES`). `agenda: { matiere, note }` = cours du calendrier liés
@@ -132,7 +142,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   réviser → Anki, Quizlet ; emploi du temps → Pronote, HyperPlanning) : ce que leurs utilisateurs aiment, réclament et reprochent (avis des stores,
   forums, recherche web quand elle est disponible) ; appliquer les attentes les plus citées et dire dans la réponse lesquelles ont été retenues.
   Doute réel sur l'intention, ou choix qui change le résultat : poser la question (`AskUserQuestion`) avant de construire.
-- Chemins **relatifs** uniquement (le site reste ainsi déplaçable), sauf `404.html`.
+- Chemins **relatifs** uniquement (le site reste ainsi déplaçable), sauf `404.html` et l'image d'aperçu (`og:image`).
 - Rangées de puces (chapitres, filtres) : retour à la ligne, jamais de défilement horizontal qui sort de l'écran (demande du 08/12/2026).
 - Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone
   agrandie par `padding-block` + `margin-block` négatif (même place à l'écran) ; seuls les liens dans le texte font exception.
@@ -174,7 +184,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Tout le site exige un compte connecté. `reglages.js` masque la page (`html[data-acces="attente"]`) tant que compte.js n'a pas
   confirmé la connexion, sauf si l'appareil a une session connue (localStorage `session`). compte.js : `acces()` (ok, attente,
   refuse), `surAuth()` après chaque réponse de Firebase Auth, `adresseRetour()` (page à rouvrir après la connexion,
-  sessionStorage `retour`). L'accueil (`<html data-porte>`) affiche l'écran de connexion (`vuePorte`), les autres pages y
+  sessionStorage `retour`). L'accueil (`<html data-porte>`) affiche l'écran de connexion (`vuePorte` ; cadre `cadrePorte`, commun à la connexion, à un accès refusé et à la maintenance,
+  crédit du crâne visible sur place car À propos est réservé aux membres), les autres pages y
   renvoient ; `404.html` est publique (`<html data-public>`). **Toute nouvelle page doit importer compte.js** (sinon elle reste masquée).
 - Être connecté ne suffit pas : l'accès du compte doit être valide (Admin ▸ Comptes, voir plus bas). compte.js le vérifie
   à chaque connexion (`verifierCompte()`, puis `refusAcces()` = `{ raison: attente | suspendu | expire, expire }`) ; un compte
@@ -401,6 +412,8 @@ sinon (ou si l'action échoue, onglet Actions du dépôt), demander au propriét
 `cd ~/eo-deploy && git pull && firebase deploy --only hosting,firestore:rules --project eopourlesnuls`
 (cette commande publie aussi `firestore.rules` : plus besoin de les coller dans la console)
 (si Firebase refuse : `firebase login --no-localhost`, c'est lui qui saisit le code).
+En-têtes de sécurité (`firebase.json`) : posés sur `/` et `**/*.html` seulement (page impossible à intégrer dans un autre site, caméra, micro et position refusés), jamais sur `/__/auth/`, que la
+connexion Google ouvre dans un cadre.
 Versions (demande du 03/12/2026 : « reverse les versions depuis l'espace admin ») : Admin ▸ Site ▸ Historique des mises en ligne
 (`historiqueVersions`) liste les mises en ligne de Firebase Hosting et remet en ligne une version (compte.js : `versionsSite`, `restaurerVersion`,
 API `firebasehosting.googleapis.com/v1beta1`, jeton OAuth Google, portée `auth/firebase`, demandé par une fenêtre Google sur une seconde

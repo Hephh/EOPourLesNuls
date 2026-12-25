@@ -1236,7 +1236,7 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 .cal-bloc.encours::before { background: linear-gradient(var(--ko) calc(var(--p) * 1%), var(--ev-trait) 0); }
 .cal-bloc .cal-nom { color: var(--ev-encre); font-size: .84rem; line-height: 1.2; overflow-wrap: normal; -webkit-hyphens: auto; hyphens: auto; }
 .cal-bloc .cal-heure { white-space: nowrap; }
-.cal-bloc .cal-heure { font-size: .72rem; }
+.cal-bloc .cal-heure { color: color-mix(in srgb, var(--muted) 72%, var(--text)); font-size: .72rem; }
 .cal-bloc small { max-width: 100%; color: var(--muted); font-size: .72rem; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-bloc .cal-ev-haut { gap: 4px; margin-bottom: 2px; }
 .cal-bloc .cal-badge { font-size: .62rem; }
@@ -1561,7 +1561,7 @@ html[data-observation] .beta-panneau { bottom: calc(var(--nav-h) + env(safe-area
   background: color-mix(in srgb, var(--surface) 88%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6);
   box-shadow: 0 1px 2px rgba(0, 0, 0, .06), 0 8px 24px rgba(0, 0, 0, .12), 0 24px 48px -12px rgba(0, 0, 0, .18);
-  transform: translateX(-50%); animation: annonce-entre .45s cubic-bezier(.2, .9, .25, 1.15);
+  transform: translateX(-50%); animation: annonce-entre .45s cubic-bezier(.2, .8, .2, 1);
 }
 @media (prefers-reduced-transparency: reduce) { .annonce-pop { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 .annonce-pop.sort, .annonce-site.sort { opacity: 0; transition: opacity .25s, transform .25s; }
@@ -1708,7 +1708,7 @@ form.fb-corps > .fb-pied { position: sticky; bottom: calc(-18px - env(safe-area-
 .fb-merci { justify-items: center; text-align: center; padding-top: 18px; outline: none; }
 .fb-merci p { max-width: 34ch; margin: -6px 0 4px; color: var(--muted); }
 .fb-merci .fb-pied { width: 100%; }
-.fb-ok { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); animation: fb-pop2 .35s cubic-bezier(.2, 1.4, .4, 1); }
+.fb-ok { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); animation: fb-pop2 .35s cubic-bezier(.2, .8, .2, 1); }
 .fb-ok svg { width: 40px; height: 40px; }
 .fb-ok-t { stroke-dasharray: 16; stroke-dashoffset: 16; animation: fb-trace .35s .15s ease-out forwards; }
 @keyframes fb-pop2 { from { transform: scale(.6); opacity: 0; } }
@@ -1737,12 +1737,12 @@ form.fb-corps > .fb-pied { position: sticky; bottom: calc(-18px - env(safe-area-
 .rt-statut { flex: none; padding: 3px 10px; border-radius: 99px; background: var(--bg-2); color: var(--muted); font-size: .75rem; font-weight: 700; }
 .rt-statut.s-nouveau { background: var(--accent-soft); color: var(--accent-ink); }
 .rt-statut.s-encours { background: var(--premium-soft); color: var(--premium); }
-.rt-statut.s-fait { background: var(--ok-soft); color: var(--ok); }
+.rt-statut.s-fait { background: var(--ok-soft); color: color-mix(in srgb, var(--ok) 78%, var(--text)); }
 :root[data-theme="dark"] .rt-statut, :root[data-theme="dark"] .rt-ico { color: var(--text); }
 .rt-txt { margin: 0; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.5; }
 .rt-img { justify-self: start; padding: 0; border: 0; border-radius: 10px; background: none; cursor: zoom-in; }
 .rt-img img { display: block; max-width: 180px; max-height: 120px; border: 1px solid var(--line); border-radius: 10px; object-fit: cover; }
-.rt-rep { padding: 10px 12px; border-left: 3px solid var(--accent); border-radius: 4px 12px 12px 4px; background: var(--bg-2); }
+.rt-rep { padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
 .rt-rep span { display: flex; align-items: center; gap: 6px; color: var(--accent-ink); font-size: .78rem; font-weight: 700; }
 .rt-rep p { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
 :root[data-theme="dark"] .rt-rep span { color: var(--text); }
@@ -1795,6 +1795,26 @@ dialog.modal.modal-capture { width: min(900px, calc(100vw - 24px)); }
   nav.mtabs .mt-marque img { flex: none; width: 34px; height: 34px; }
   .mt-marque b { margin-left: 3px; font: 700 1rem/1 var(--titre); letter-spacing: -.01em; white-space: nowrap; }
 }
+
+/* Barre du bas (téléphone), la même à l'accueil et dans les modules : colonnes égales, fond translucide, pastille derrière l'icône de la page ouverte
+   (18/12/2026, ostéopathie crânienne : « barre du bas trop moche » ; partout depuis le 25/12/2026) */
+@media (max-width: 999px) {
+  :root { --nav-h: 65px; }
+  nav.tabbar, nav.mtabs { padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: 0 -6px 18px -12px rgba(0, 0, 0, .18); }
+  html[data-leger] :is(nav.tabbar, nav.mtabs) { background: var(--surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  nav.tabbar .tab, nav.mtabs a { gap: 4px; height: auto; min-height: 52px; padding: 0 1px; color: var(--muted); font-size: .6875rem; font-weight: 600; letter-spacing: -.01em; -webkit-tap-highlight-color: transparent; }
+  nav.tabbar .tab-label { font-size: inherit; }
+  nav.tabbar .tab svg, nav.mtabs a svg { box-sizing: content-box; width: 22px; height: 22px; padding: 4px 16px; border-radius: 999px; stroke-width: 1.9; transition: background-color .2s, color .2s; }
+  nav.tabbar .tab:is(.actif, .actif-tel), nav.mtabs a[aria-current=page] { background: none; color: var(--text); font-weight: 700; }
+  nav.tabbar .tab:is(.actif, .actif-tel) svg, nav.mtabs a[aria-current=page] svg { background: var(--accent-soft); color: var(--accent-ink); stroke-width: 2.2; }
+  nav.tabbar .tab:active svg, nav.mtabs a:active svg { background: var(--bg-2); }
+  nav.mtabs a span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav.mtabs:has(> a:nth-child(7)) a svg { padding-inline: 11px; }
+  nav.tabbar .tab-avatar { margin-block: 2px; }
+  nav.tabbar .tab-revoir .tab-compte { top: -3px; left: calc(50% + 6px); }
+}
+@media (max-width: 380px) { nav.mtabs a { font-size: .625rem; } nav.mtabs a svg { padding-inline: 12px; } }
+@media (max-width: 999px) and (prefers-reduced-motion: reduce) { nav.tabbar .tab svg, nav.mtabs a svg { transition: none; } }
 
 /* Bouton « Imprimer » des modules (compte.js, installerImpression) : ordinateur seulement */
 .imp-ouvrir { display: none; }

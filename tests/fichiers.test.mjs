@@ -1,4 +1,4 @@
-// Fichiers du site : versions (?v=) à jour, liste hors connexion complète, aucun lien vers un fichier absent.
+// Fichiers du site : versions (?v=) à jour, liste hors connexion complète, aucun lien vers un fichier absent, feuilles de style et en-têtes des pages.
 // node --test tests/*.test.mjs
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -58,4 +58,47 @@ test("Firebase : même version préchargée par les pages et chargée par compte
   const cdn = /const CDN = "([^"]+)"/.exec(fs.readFileSync(path.join(RACINE, "compte.js"), "utf8"))[1];
   for (const p of ["index.html", ...fs.readdirSync(path.join(RACINE, "outils")).filter((f) => f.endsWith(".html")).map((f) => "outils/" + f)])
     for (const m of fs.readFileSync(path.join(RACINE, p), "utf8").matchAll(/https:\/\/www\.gstatic\.com\/firebasejs\/[^"]*\//g)) assert.equal(m[0], cdn, p);
+});
+
+test("feuilles de style : accolades fermées, aucun bloc sans sélecteur", () => {
+  const feuilles = [];
+  (function parcourir(d) {
+    for (const e of fs.readdirSync(path.join(RACINE, d), { withFileTypes: true })) {
+      const f = d ? d + "/" + e.name : e.name;
+      if (/^(\.|functions|android-app|tests|node_modules)/.test(f)) continue;
+      if (e.isDirectory()) parcourir(f);
+      else if (f.endsWith(".css")) feuilles.push([f, fs.readFileSync(path.join(RACINE, f), "utf8")]);
+      else if (f.endsWith(".html")) for (const m of fs.readFileSync(path.join(RACINE, f), "utf8").matchAll(/<style>([\s\S]*?)<\/style>/g)) feuilles.push([f, m[1]]);
+    }
+  })("");
+  assert.ok(feuilles.length > 15);
+  for (const [f, brut] of feuilles) {
+    // commentaires et chaînes neutralisés, lignes gardées
+    const t = brut.replace(/\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'/g, (x) => x.replace(/[^\n]/g, "_"));
+    let prof = 0, debut = 0;
+    for (let i = 0; i < t.length; i++) {
+      const c = t[i], ici = () => f + " ligne " + t.slice(0, i).split("\n").length;
+      if (c === "{") { assert.ok(t.slice(debut, i).replace(/_/g, " ").trim(), "bloc sans sélecteur : " + ici()); prof++; debut = i + 1; }
+      else if (c === "}") { prof--; debut = i + 1; assert.ok(prof >= 0, "accolade fermante en trop : " + ici()); }
+      else if (c === ";") debut = i + 1;
+    }
+    assert.equal(prof, 0, "accolade non fermée : " + f);
+  }
+});
+
+test("icônes : connues pour chaque outil et chaque matière", async () => {
+  const { OUTILS, ICONES_DE_MATIERES } = await import("../outils.js"), { iconeConnue } = await import("../icones-matieres.js");
+  for (const [nom, [cle, teinte]] of Object.entries(ICONES_DE_MATIERES)) assert.ok(iconeConnue(cle) && teinte >= 0 && teinte <= 360, nom + " : icône ou teinte inconnue");
+  for (const o of OUTILS) assert.ok(o.icone ? iconeConnue(o.icone) : ICONES_DE_MATIERES[o.matiere], o.id + " : ni icône connue, ni matière avec une icône");
+});
+
+test("pages des outils : description, aperçu des liens partagés et lecteur des fiches", () => {
+  assert.ok(fs.existsSync(path.join(RACINE, "icones/partage.jpg")));
+  for (const f of ["index.html", ...fs.readdirSync(path.join(RACINE, "outils")).filter((x) => x.endsWith(".html")).map((x) => "outils/" + x)]) {
+    const t = fs.readFileSync(path.join(RACINE, f), "utf8");
+    assert.match(t, /<meta name="description" content="[^"]{20,}">/, f);
+    assert.match(t, /<meta property="og:image" content="https:\/\/eopourlesnuls\.web\.app\/icones\/partage\.jpg">/, f);
+    const app = /src="([\w-]+\/app\.js)/.exec(t);
+    if (app && fs.readFileSync(path.join(RACINE, "outils", app[1]), "utf8").includes("creerLecture(")) assert.ok(t.indexOf("viscere/lecture.js") > 0 && t.indexOf("viscere/lecture.js") < t.indexOf(app[1]), f + " : viscere/lecture.js avant " + app[1]);
+  }
 });

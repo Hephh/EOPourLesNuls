@@ -169,7 +169,7 @@ dl.cq2{display:grid;align-content:start}
 .fb b:first-child{font:700 1.05rem var(--titre)}
 .fb.bien b:first-child{color:var(--ok)} .fb.mal b:first-child{color:var(--ko)}
 .fb .mn{padding-top:6px;border-top:1px solid color-mix(in srgb,var(--text) 12%,transparent)}
-.pied-s{position:sticky;bottom:calc(56px + env(safe-area-inset-bottom));z-index:6;display:flex;gap:10px;margin-top:14px;padding:10px 0;background:linear-gradient(to top,var(--bg) 78%,transparent)}
+.pied-s{position:sticky;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));z-index:6;display:flex;gap:10px;margin-top:14px;padding:10px 0;background:linear-gradient(to top,var(--bg) 78%,transparent)}
 .pied-s .btn{flex:1;min-height:50px}
 @media(min-width:1000px){.pied-s{bottom:0}}
 .rappel{width:100%;min-height:104px;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;resize:vertical}

@@ -128,7 +128,7 @@ thorax:`
 `,
 
 cotes:`
-<div class="box ast"><h4>Pas de cours sur les côtes dans les supports</h4><p>Cette fiche regroupe ce que demandent les annales. Elle est à compléter avec le cours sur les côtes s'il existe : les explications marquées « lecture probable » sont déduites du corrigé.</p></div>
+<div class="box ast"><h3>Pas de cours sur les côtes dans les supports</h3><p>Cette fiche regroupe ce que demandent les annales. Elle est à compléter avec le cours sur les côtes s'il existe : les explications marquées « lecture probable » sont déduites du corrigé.</p></div>
 <h3>Bras de pompe et anse de seau</h3>
 <figure data-fig="cotes_axes" data-cap="Bras de pompe : axe costo-corporéale + costo-transversaire du même côté. Anse de seau : axe costo-vertébrale → chondro-sternale."></figure>
 <ul><li>[[bras-de-pompe|Bras de pompe]] (BP) : surtout les côtes hautes ; l'extrémité antérieure monte et avance. Son axe suit le col de la côte : articulations <b>costo-corporéale et costo-transversaire homolatérales</b> (corrigé).</li><li>[[anse-de-seau|Anse de seau]] (AS) : surtout les côtes basses ; la partie latérale monte.</li><li>[[cote-inspi-expi|BPI, BPE, ASI, ASE]] : côte bloquée en inspiration (I) ou en expiration (E).</li></ul>
@@ -141,7 +141,7 @@ cotes:`
 `,
 
 bases:`
-<div class="box ast"><h4>Rappels de vocabulaire</h4><p>Ce chapitre ne correspond pas à un cours du CC : il explique le vocabulaire que les cours utilisent sans le définir (arthrodie, condylienne, toroïde…).</p></div>
+<div class="box ast"><h3>Rappels de vocabulaire</h3><p>Ce chapitre ne correspond pas à un cours du CC : il explique le vocabulaire que les cours utilisent sans le définir (arthrodie, condylienne, toroïde…).</p></div>
 <h3>Les types d'articulations du cours</h3>
 <div class="scroll"><table class="stack"><thead><tr><th>Type</th><th>Surfaces</th><th>Axes</th><th>Dans le cours</th></tr></thead><tbody>
 <tr><td>[[arthrodie|Arthrodie]]</td><td>Planes</td><td>Glissements</td><td>Os du carpe, médio-carpienne externe, acromio-claviculaire</td></tr>

@@ -319,14 +319,14 @@ const LEC = window.creerLecture({ id: ID, H, NOMS, COURTS, PAGES, chsVus, vu, av
   apres: (h, ch) => { lierTout(h); if (ch) marquerAnnales(h); }, actif: () => vue === "fiches", adresse: (a) => { arg = a; } });
 function vueFiches() { LEC.afficher($("v-fiches"), arg); }
 function pageTransverse(page) {
-  if (page === "annales") return `<p class="sub">Blocs des fiches dont le contenu a déjà été demandé : sujets de CC corrigés et QCM posés en cours. Dans les fiches, les passages concernés sont surlignés.</p>` + chsVus().map((ch) => {
+  if (page === "annales") return `<p class="aide">Blocs des fiches dont le contenu a déjà été demandé : sujets de CC corrigés et QCM posés en cours. Dans les fiches, les passages concernés sont surlignés.</p>` + chsVus().map((ch) => {
     const l = H.fiches[ch].blocs.filter((b) => (b.an || []).some((id) => CAS[id]));
     return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><ul class="prog-l">${l.map((b) => `<li><a href="#fiches/${ch}/${b.id}"><span><b>${esc(b.t)}</b><small>${b.an.filter((id) => CAS[id]).map((id) => esc(CAS[id].t)).join(", ")}</small></span><span></span><span class="fl-d" aria-hidden="true">›</span></a></li>`).join("")}</ul>` : "";
   }).join("");
   if (page === "chiffres") return chsVus().map((ch) => { const l = H.chiffres.filter((c) => c.ch === ch); return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><table class="chif"><tbody>${l.map((c) => `<tr><td>${esc(c.q)}</td><td>${esc(c.r)}</td></tr>`).join("")}</tbody></table>` : ""; }).join("");
   const k = PAGES[page][1];
-  const intro = page === "verifier" ? `<p class="sub">Sur ces points, le cours, les corrigés et les manuels d'anatomie divergent ou restent imprécis. La version enseignée en cours reste la référence pour le CC ; en cas de doute, demander confirmation à l'enseignant.</p>`
-    : page === "corrections" ? `<p class="sub">Erreurs relevées dans les supports ou les corrigés qui circulent, avec la version exacte.</p>` : "";
+  const intro = page === "verifier" ? `<p class="aide">Sur ces points, le cours, les corrigés et les manuels d'anatomie divergent ou restent imprécis. La version enseignée en cours reste la référence pour le CC ; en cas de doute, demander confirmation à l'enseignant.</p>`
+    : page === "corrections" ? `<p class="aide">Erreurs relevées dans les supports ou les corrigés qui circulent, avec la version exacte.</p>` : "";
   return intro + chsVus().map((ch) => {
     const l = H.fiches[ch].blocs.flatMap((b) => (b.n || []).filter((n) => n[0] === k).map((n) => `<p class="nt ${k}"><b>${esc(b.t)}</b><span>${n[1]}</span></p>`));
     const ext = page === "memos" ? H.cas.filter((c) => c.ch === ch).flatMap((c) => c.qs.filter((q) => q.m).map((q) => `<p class="nt memo"><b>${esc(c.t)}</b><span>${esc(q.m)}</span></p>`))
@@ -355,7 +355,7 @@ function vueAnnales() {
   const total = H.cas.filter((c) => vu(c.ch)), ks = CQ();
   const aide = { tableau: "Les questions des sujets de CC et les QCM posés en cours, avec la réponse attendue (corrigée) et les mots-clés. Réponses masquées : appuyer pour les découvrir.", reflexes: "Une carte par question : la question en quelques mots au recto, la réponse attendue au verso.", rappel: "Répondre par écrit, puis comparer : les mots-clés attendus sont repérés dans la réponse.", qcm: "Les mêmes questions en QCM et choix unique, pour vérifier les notions." }[CFG.mode];
   h.innerHTML = `<div class="fhead"><h2>Annales</h2><p>${CFG.mode === "cc" ? (S.cc.length ? pl(S.cc.length, "copie corrigée", "copies corrigées") : "Aucune copie corrigée") : ks.filter(su).length + " / " + ks.length + " réponses sues"}</p></div>
-    <div class="modes"><div class="seg" role="group" aria-label="Mode">${MODES_AN.map(([k, t]) => `<button type="button" data-act="cas-mode" data-v="${k}" aria-pressed="${CFG.mode === k}">${t}</button>`).join("")}</div></div>`
+    <div class="modes"><div class="seg plein" role="group" aria-label="Mode">${MODES_AN.map(([k, t]) => `<button type="button" data-act="cas-mode" data-v="${k}" aria-pressed="${CFG.mode === k}">${t}</button>`).join("")}</div></div>`
     + (CFG.mode === "cc" ? ecranCC() : `<div class="filtres"><label class="choix-w"><span class="sr-only">Chapitre</span><select class="choix-l" data-chg="cas-ch"><option value="">Tous les chapitres (${total.length})</option>${chsCas().map((x) => `<option value="${x}"${CFG.ch === x ? " selected" : ""}>${esc(NOMS[x])} (${total.filter((y) => y.ch === x).length})</option>`).join("")}</select></label>
       <label class="inter"><input type="checkbox" data-act="cas-rev"${CFG.rev ? " checked" : ""}><span>Non sues seulement</span></label>${CFG.mode === "tableau" ? `<label class="inter"><input type="checkbox" data-act="cas-masque"${CFG.masque ? " checked" : ""}><span>Masquer les réponses</span></label>` : ""}</div>
     <p class="aide">${aide}</p>`
@@ -411,7 +411,7 @@ const nomSujet = (id) => (id === "x" ? "Sujet inédit" : (H.sujets.find((x) => x
 function ecranCC() {
   const res = (id) => S.cc.filter((x) => x.id === id), meil = (id) => { const l = res(id); return l.length ? Math.max(...l.map((x) => (20 * x.s) / x.m)) : null; };
   const carte = (id, t, desc) => `<article class="cc-sj"><div><h3>${esc(t)}</h3><p>${desc}</p>${meil(id) != null ? `<p class="cc-meil">Meilleure note : <b>${fmt(meil(id))}/20</b> · ${pl(res(id).length, "copie")}</p>` : ""}</div><button class="btn btn-primary" type="button" data-act="cc-go" data-id="${id}">Commencer : 30 minutes</button></article>`;
-  return `<p class="sub">Conditions du contrôle : 30 minutes chronométrées, copie sur une page (schémas à légender, questions rédigées, QCM), correction et note sur 20 à la fin. Légendes reconnues malgré les accents et les petites fautes de frappe ; questions rédigées estimées d'après les mots-clés attendus.</p>
+  return `<p class="aide">Conditions du contrôle : 30 minutes chronométrées, copie sur une page (schémas à légender, questions rédigées, QCM), correction et note sur 20 à la fin. Légendes reconnues malgré les accents et les petites fautes de frappe ; questions rédigées estimées d'après les mots-clés attendus.</p>
     <div class="cc-sjs">${H.sujets.filter((sj) => partiesSujet(sj).length).map((sj) => carte(sj.id, sj.t, esc(sj.bareme) + (sj.manque ? " " + esc(sj.manque) : ""))).join("")}${carte("x", "Sujet inédit", "Nouveau tirage à chaque copie : deux schémas parmi les planches du module, deux questions rédigées, six QCM ; barème du sujet 1, sur 20.")}</div>
     ${S.cc.length ? `<h3 class="groupe-t">Dernières copies</h3><ul class="qlist">${S.cc.slice(-6).reverse().map((x) => `<li>${esc(x.d || "")} · ${esc(nomSujet(x.id))} : <b>${fmt((20 * x.s) / x.m)}/20</b></li>`).join("")}</ul>` : ""}`;
 }

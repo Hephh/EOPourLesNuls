@@ -302,7 +302,7 @@ function vueFiches() { LEC.afficher($("v-fiches"), arg); }
 function pageTransverse(page) {
   if (page === "chiffres") return chsVus().map((ch) => { const l = H.chiffres.filter((c) => c.ch === ch); return l.length ? `<h3 class="groupe-t">${esc(NOMS[ch])}</h3><table class="chif"><tbody>${l.map((c) => `<tr><td>${esc(c.q)}</td><td>${esc(c.r)}</td></tr>`).join("")}</tbody></table>` : ""; }).join("");
   const k = PAGES[page][1];
-  const intro = page === "verifier" ? `<p class="sub">Sur ces points, le cours et les ouvrages de référence divergent ou restent imprécis. La version enseignée en cours reste la référence pour le contrôle ; en cas de doute, demander confirmation à l'enseignant.</p>` : "";
+  const intro = page === "verifier" ? `<p class="aide">Sur ces points, le cours et les ouvrages de référence divergent ou restent imprécis. La version enseignée en cours reste la référence pour le contrôle ; en cas de doute, demander confirmation à l'enseignant.</p>` : "";
   return intro + chsVus().map((ch) => {
     const l = H.fiches[ch].blocs.flatMap((b) => (b.n || []).filter((n) => n[0] === k).map((n) => `<p class="nt ${k}"><b>${esc(b.t)}</b><span>${n[1]}</span></p>`));
     const ext = page === "memos" ? H.cas.filter((c) => c.ch === ch).flatMap((c) => c.qs.filter((q) => q.m).map((q) => `<p class="nt memo"><b>${esc(c.t)}</b><span>${esc(q.m)}</span></p>`)) : [];
@@ -349,7 +349,7 @@ function vueCas() {
   const modes = [["tableau", "Tableau"], ["reflexes", "Réflexes"], ["rappel", "Rappel actif"], ["qcm", "QCM"]];
   const aide = { tableau: "Situation, question, réponse attendue, mots-clés. Réponses masquées : appuyer pour les découvrir.", reflexes: "Une carte par question : la situation en quelques mots au recto, la réponse attendue au verso.", rappel: "Répondre par écrit, puis comparer : les mots-clés attendus sont repérés dans la réponse.", qcm: "Choix unique et QCM, comme au contrôle." }[CFG.mode];
   h.innerHTML = `<div class="fhead"><h2>Cas cliniques</h2><p>${ks.filter(su).length} / ${ks.length} réponses sues</p></div>
-    <div class="modes"><div class="seg" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="cas-mode" data-v="${k}" aria-pressed="${CFG.mode === k}">${t}</button>`).join("")}</div></div>
+    <div class="modes"><div class="seg plein" role="group" aria-label="Mode">${modes.map(([k, t]) => `<button type="button" data-act="cas-mode" data-v="${k}" aria-pressed="${CFG.mode === k}">${t}</button>`).join("")}</div></div>
     <div class="filtres"><label class="choix-w"><span class="sr-only">Chapitre</span><select class="choix-l" data-chg="cas-ch"><option value="">Tous les chapitres (${total.length})</option>${chsCas().map((x) => `<option value="${x}"${CFG.ch === x ? " selected" : ""}>${esc(NOMS[x])} (${total.filter((y) => y.ch === x).length})</option>`).join("")}</select></label>
       <label class="inter"><input type="checkbox" data-act="cas-rev"${CFG.rev ? " checked" : ""}><span>Non sus seulement</span></label>${CFG.mode === "tableau" ? `<label class="inter"><input type="checkbox" data-act="cas-masque"${CFG.masque ? " checked" : ""}><span>Masquer les réponses</span></label>` : ""}</div>
     <p class="aide">${aide}</p>`
