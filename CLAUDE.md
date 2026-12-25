@@ -98,7 +98,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - `outils/contenu.html?id=…` — page commune des outils **créés depuis l'admin** (QCM, fiche / schéma) : contenu lu dans
   `contenus/{id}`, images dans `medias/{id}`. Le propriétaire ajoute le contenu lui-même : ne pas coder un QCM en dur
   s'il peut passer par Admin ▸ Organisation ▸ Créer un outil.
-- `outils/qcm-hemato-exemple.html` — modèle de QCM à copier (mode examen, chrono, vibrations déjà gérés).
+- `outils/qcm-hemato-exemple.html` — modèle de QCM à copier (mode examen, chrono, vibrations déjà gérés), visible seulement par l'administrateur (`prive`).
 - `.claude/skills/` — skills de Claude Code (non publiées : dossier caché ignoré par firebase.json). Revue du 22/12/2026 à la demande du propriétaire (« garde les
   utiles pertinents ») : gardées `impeccable` (design d'une interface existante ; lit PRODUCT.md), `web-perf` (mesures avec le serveur MCP chrome-devtools),
   `diagnosing-bugs` (reproduire un bug avant de le corriger), `writing-for-agents` (retouches des consignes). Les 34 autres sont retirées (récupérables dans git) :
@@ -449,5 +449,5 @@ recevoir toute la branche sans mettre l'outil en ligne ; pour l'ouvrir : retirer
 seulement par l'administrateur, sur le site comme sur la bêta (badge « Privé », mention dans Admin ▸ Contenus) ; pour les autres comptes il est absent de
 l'accueil, de la barre latérale, de la recherche et des révisions (`place()` d'appli.js : `enBeta` si `!jeSuisAdmin`), et sa page affiche « Pas encore
 ouvert » (`verrousFermes` de compte.js, cible `b:<id>`, d'après `droitsActuels().admin` ; en observation d'un compte, vu comme ce compte). Pour l'ouvrir à
-tous : retirer `prive: true` (puis `node .github/versions.js`). Actuellement : aucun (`anat-snc-p2` ouvert le 13/12/2026).
+tous : retirer `prive: true` (puis `node .github/versions.js`). Actuellement : `qcm-hemato-exemple` (modèle de QCM, caché aux membres à la demande du propriétaire le 25/12/2026).
 Ancienne adresse https://hephh.github.io/EOPourLesNuls/ (GitHub Pages) : à désactiver sur sa demande.

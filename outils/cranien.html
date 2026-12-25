@@ -46,7 +46,7 @@
 <script src="cranien/app.js?v=2bdff287"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, Premium (vidéos de l'école), répétition espacée, score, progression synchronisée.
-import * as Compte from "../compte.js?v=e6f49c2d";
+import * as Compte from "../compte.js?v=61346de8";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

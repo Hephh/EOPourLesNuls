@@ -25,7 +25,8 @@ export const OUTILS = [
     type: "QCM · 7 questions",
     description: "Réponses multiples, correction expliquée, erreurs à refaire.",
     fichier: "outils/qcm-hemato-exemple.html",
-    emoji: "🩸"
+    emoji: "🩸",
+    prive: true
   },
   {
     id: "hematologie",

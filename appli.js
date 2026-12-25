@@ -2,9 +2,9 @@
    Accueil d'EOPour les nuls : calendrier, cours, révisions, favoris, profil, réglages (chargé par index.html, module ES).
    L'administration est dans admin.js, chargée seulement par l'administrateur (parAdmin, plus bas).
    ===================================================================== */
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=7607096d";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=0d243eae";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=e6f49c2d";
+import * as C from "./compte.js?v=61346de8";
 
 const R = window.Reglages;
 
