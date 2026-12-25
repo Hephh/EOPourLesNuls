@@ -35,13 +35,12 @@ function vibrer(ok) { try { const r = window.Reglages ? window.Reglages.lire() :
 const C = () => window.Compte || null;
 const msg = (e, defaut) => { try { return (C() && C().messageErreur(e)) || defaut; } catch (x) { return defaut; } };
 const voixDispo = () => 'speechSynthesis' in window;
-function parler(texte, fin) {
+function parler(texte) {
   if (!voixDispo()) return;
   try {
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; u.rate = 0.98;
     const v = speechSynthesis.getVoices().find((x) => /^fr/i.test(x.lang)); if (v) u.voice = v;
-    if (fin) u.onend = fin;
     speechSynthesis.speak(u);
   } catch (e) {}
 }
@@ -468,7 +467,7 @@ function antisecheHtml(ts, titre) {
   const parCh = chVisibles().filter((c) => ts.some((t) => t.ch === c.id));
   return '<div class="anti">' + (titre ? '<h3>' + esc(titre) + '</h3>' : '')
     + parCh.map((c) => '<h4>' + esc(c.nom) + '</h4><ul>' + ts.filter((t) => t.ch === c.id).map((t) => '<li><b>' + esc(t.titre) + '.</b> ' + esc(resumeDe(t)) + '</li>').join('') + '</ul>').join('')
-    + '</div>' + (voixDispo() ? '<button class="btn" type="button" data-act="ecouter">' + ICO.audio + '<span>Écouter l\'antisèche</span></button>' : '');
+    + '</div>';
 }
 function avecQuoi(ts) {
   const n = ts.length, nv = ts.filter(aVideo).length, na = ts.filter((t) => aAnim(t.id)).length;
@@ -494,7 +493,7 @@ function rendreTechniques(cible) {
     + '<div class="seg vue-fiche" role="group" aria-label="Affichage"><button type="button" data-fiche="fiches" aria-pressed="' + (S.vueFiche !== 'antiseche') + '">Fiches détaillées</button><button type="button" data-fiche="antiseche" aria-pressed="' + (S.vueFiche === 'antiseche') + '">Antisèche</button></div>'
     + '</div>';
   if (S.vueFiche === 'antiseche') {
-    h += '<div class="pband">' + antisecheHtml(act, 'Antisèche') + '<p class="sub petit">Une ligne par technique : installation, prise clé, mouvement, action. À relire la veille, ou à écouter le matin même.</p></div>';
+    h += '<div class="pband">' + antisecheHtml(act, 'Antisèche') + '<p class="sub petit">Une ligne par technique : installation, prise clé, mouvement, action. À relire la veille ou le matin même.</p></div>';
   } else {
     for (const c of chVisibles().filter((x) => selection().includes(x.id))) {
       const liste = ts.filter((t) => t.ch === c.id);
@@ -854,7 +853,7 @@ function etapeHtml(e) {
     }
     case 'antiseche': {
       const ts = scope(), faibles = ts.filter((x) => S.ap.faibles.includes(x.id) || (etat(x.id) && etat(x.id).b < 3));
-      return sur('Antisèche') + '<h3 class="ap-q">L\'essentiel, à lire ou à écouter</h3><p class="sub">Dernière lecture, points faibles d\'abord.</p>'
+      return sur('Antisèche') + '<h3 class="ap-q">L\'essentiel, à lire</h3><p class="sub">Dernière lecture, points faibles d\'abord.</p>'
         + antisecheHtml(faibles.length ? faibles.concat(ts.filter((x) => !faibles.includes(x))) : ts, '') + suite('Terminer');
     }
     case 'fin': return finHtml();
@@ -1547,13 +1546,6 @@ function action(a, b) {
     case 'ch-ajouter': editerChapitre(null); return;
     case 'ch-modifier': editerChapitre(b.dataset.ch); return;
     case 'ch-cacher': cacherChapitre(b.dataset.ch); return;
-    case 'ecouter': {
-      const lab = b.querySelector('span');
-      if (voixDispo() && speechSynthesis.speaking) { taire(); if (lab) lab.textContent = 'Écouter l\'antisèche'; return; }
-      const zone = b.previousElementSibling; if (!zone) return;
-      parler(zone.innerText.replace(/→/g, ', puis ').replace(/\s+/g, ' '), () => { if (lab && lab.isConnected) lab.textContent = 'Écouter l\'antisèche'; });
-      if (lab) lab.textContent = 'Arrêter la lecture';
-    }
   }
 }
 
