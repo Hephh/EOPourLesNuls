@@ -535,3 +535,6 @@ details.orig p{margin:6px 0}
 .perf-b{display:block;height:6px;border-radius:99px;background:var(--bg2);overflow:hidden}
 .perf-b i{display:block;height:100%;border-radius:99px}
 .qcompo-aside .qquick{grid-template-columns:1fr;margin:0}
+
+/* impression : la fiche seule (règles communes : ../style.css) */
+@media print{.somm,.cats,.fl-acts{display:none!important}}

@@ -910,3 +910,20 @@ details.choix .lchips{padding:0 10px 12px}
 .lect-corps>.dbloc>h3{display:flex;align-items:flex-start;gap:10px}
 .lect-corps>.dbloc>h3::before{content:attr(data-n);flex:none;display:grid;place-items:center;width:28px;height:28px;margin-top:-1px;border-radius:9px;background:var(--ch);color:var(--surface);font:700 .86rem/1 Inter,system-ui,sans-serif}
 .lect-corps>.dbloc>h3:focus{outline:none}
+
+/* impression : tous les blocs du chapitre, sans les commandes (règles communes : ../style.css) */
+@media print{
+  .lect-corps>.dbloc[hidden]{display:block!important}
+  .lect-corps>.dbloc+.dbloc{margin-top:9mm}
+  .lect-intro[hidden]{display:block!important}
+  .lect-fin,.lect-nav,.lect-prog,.lect-haut,.reprise,.lexbar,.filtres,.chips,.aide,.dview .seg,.panneau-pied,.lx-aide,.juge-t,.compris,.bp-inter,.choix-seul{display:none!important}
+  .fig{max-width:125mm;margin-inline:auto}
+  .fig.pl-fig{break-inside:auto} .fig>svg{break-inside:avoid}
+  /* réponses masquées : lignes à remplir à la main */
+  .voile{height:22mm;border:0!important;border-radius:0!important;background:repeating-linear-gradient(#0000 0 calc(7.3mm - .3mm),#b9bec7 calc(7.3mm - .3mm) 7.3mm)!important;color:transparent!important}
+  .acc-i,.som-l a{border-color:#d5d8de!important}
+  .acc-i{break-inside:auto}
+  .acc-i>summary .chev{display:none}
+  #duo .bgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:0 8mm;align-items:start}
+  .defx,.nt a{border:0;text-decoration:none}
+}

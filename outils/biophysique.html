@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Biophysique · EOPour les nuls</title>
 <meta name="description" content="Révision de biophysique pour le partiel de P2 : questions de P2 (énergie, ondes, chaleur) et de P1, annales corrigées, QCM, examen blanc, tableaux à connaître, cartes et lexique.">
+<meta property="og:site_name" content="EOPourLesNuls">
+<meta property="og:image" content="https://eopourlesnuls.web.app/icones/partage.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
-<script src="../reglages.js?v=656ba4ca"></script>
+<script src="../reglages.js?v=daa7184e"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png?v=2">
-<link rel="stylesheet" href="../style.css?v=09a381a7">
-<link rel="stylesheet" href="viscere/style.css?v=e4c7916d">
+<link rel="stylesheet" href="../style.css?v=b568242b">
+<link rel="stylesheet" href="viscere/style.css?v=7bc493a2">
 <link rel="stylesheet" href="physio-sn/style.css?v=099aa395">
 <link rel="stylesheet" href="biophysique/style.css?v=a85ee206">
 </head>
@@ -42,7 +45,7 @@
 <script src="biophysique/app.js?v=32187c69"></script>
 <script type="module">
 // Comptes du site : accès réservé aux membres, répétition espacée (« À revoir », « Mes erreurs »), score, progression synchronisée.
-import * as Compte from "../compte.js?v=44ea3bd0";
+import * as Compte from "../compte.js?v=e6f49c2d";
 window.Compte = Compte;
 Compte.chargerCatalogue().then((c) => window.dispatchEvent(new CustomEvent("catalogue", { detail: c })));
 Compte.pret.then(() => window.dispatchEvent(new Event("compte-pret")));

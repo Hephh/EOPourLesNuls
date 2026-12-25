@@ -2809,6 +2809,18 @@ function installerBoutonRetour() {
   b.title = "Faire un retour";
   b.onclick = () => ouvrirRetour();
   h.append(b);
+  installerImpression();
+}
+
+/** Modules : bouton « Imprimer » de l'en-tête (ordinateur ; ni appli Android, ni crâne 3D). Chapitre des fiches en entier, volets dépliés : styles d'impression de style.css. */
+function installerImpression() {
+  const b = document.querySelector("header.top .fb-ouvrir");
+  if (!b || document.querySelector(".imp-ouvrir") || typeof window.print !== "function" || appliAndroid() || /cranien/.test(location.pathname)) return;
+  const i = document.createElement("button");
+  i.type = "button"; i.className = "imp-ouvrir"; i.title = "Imprimer ou enregistrer en PDF";
+  i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/></svg><span class="sr-only">Imprimer ou enregistrer en PDF</span>';
+  i.onclick = () => window.print();
+  b.before(i);
 }
 
 /** Modules : la marque du site en tête de la barre latérale (ordinateur), lien vers l'accueil ; masquée au téléphone (styles des modules, .mt-marque). */

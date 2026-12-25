@@ -7,7 +7,7 @@ const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const RACINE = path.join(__dirname, "..");
 const TYPES = /\.(html|js|css|json|webmanifest|webp|png|jpe?g|svg|bin|woff2)$/i;
 // dossiers et fichiers non publiés (firebase.json ▸ ignore), ou inutiles sans connexion
-const HORS = /^(functions|android-app|tests|node_modules)(\/|$)|(^|\/)\.|^(firebase\.json|sw\.js|404\.html|hors-ligne\.json|journal\.json|beta\.json)$|^outils\/qcm-hemato-exemple\.html$|^icones\/(icone-512|icone-maskable-512|apple-touch-icon)\.png$/;
+const HORS = /^(functions|android-app|tests|node_modules)(\/|$)|(^|\/)\.|^(firebase\.json|sw\.js|404\.html|hors-ligne\.json|journal\.json|beta\.json)$|^outils\/qcm-hemato-exemple\.html$|^icones\/(icone-512\.png|icone-maskable-512\.png|apple-touch-icon\.png|partage\.jpg)$/;
 // Firebase (connexion et données) : fichiers versionnés de Google, gardés à part par sw.js
 const MODULES_FIREBASE = ["app", "auth", "firestore"];
 

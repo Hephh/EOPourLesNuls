@@ -247,6 +247,22 @@
     document.head.appendChild(l);
   });
 
+  /* impression, ou « Enregistrer en PDF » : thème clair et volets dépliés le temps d'imprimer (mise en page : style.css, @media print) */
+  var imp = null;
+  addEventListener("beforeprint", function () {
+    if (imp) return;
+    var d = document.documentElement;
+    imp = [].filter.call(document.querySelectorAll("details.acc-i:not([open]), details.corrige:not([open])"), function (x) { return x.offsetParent; });
+    d.setAttribute("data-theme", "light"); d.removeAttribute("data-nuance");
+    imp.forEach(function (x) { x.open = true; });
+  });
+  addEventListener("afterprint", function () {
+    if (!imp) return;
+    imp.forEach(function (x) { x.open = false; });
+    imp = null;
+    appliquer();
+  });
+
   window.Reglages = { DEFAUTS: DEFAUTS, lire: lire, ecrire: ecrire, appliquer: appliquer, reinitialiser: reinitialiser, appareilLeger: appareilLeger };
   appliquer();
 
