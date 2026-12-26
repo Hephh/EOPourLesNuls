@@ -892,7 +892,7 @@
     const id = rest[0];
     if (id) {
       const ch = H.theorie.find((c) => c.id === id);
-      if (ch) return chapitre(ch);
+      if (ch) return chapitre(ch, +rest[1]);
       const p = PAGES_TH.find((x) => x[0] === id);
       if (p) return pageTh(p, rest.slice(1).join("/"));
     }
@@ -901,13 +901,15 @@
       <section class="cr-groupe"><h3>Chapitres</h3><ul class="cr-liste">${H.theorie.map((c, i) => `<li><a class="cr-ligne" href="#theorie/${c.id}"><span class="cr-num">${i + 1}</span><span class="cr-lt">${esc(c.nom)}<small>${c.blocs.length} fiches</small></span><span class="cr-etat ${S.lu[c.id] ? "su" : "neuf"}" title="${S.lu[c.id] ? "Lu" : "Non lu"}"><span class="cr-sr">${S.lu[c.id] ? "Lu" : "Non lu"}</span></span></a></li>`).join("")}</ul></section>
       <section class="cr-groupe"><h3>Tableaux</h3><ul class="cr-liste">${PAGES_TH.map(([pid, nom, d]) => `<li><a class="cr-ligne" href="#theorie/${pid}"><span class="cr-lt">${esc(nom)}<small>${esc(d)}</small></span><span class="cr-chev">${IC.droite}</span></a></li>`).join("")}</ul></section></div>`;
   }
-  function chapitre(ch) {
+  /** rang : bloc visé (#theorie/<chapitre>/<rang>, depuis « Revoir le cours » ou la recherche du site). */
+  function chapitre(ch, rang) {
     titre(ch.nom);
     const i = H.theorie.indexOf(ch), av = H.theorie[i - 1], ap = H.theorie[i + 1];
     if (!S.lu[ch.id]) { S.lu[ch.id] = 1; save(); }
     $("#v-theorie").innerHTML = `<article class="etroit cr-chap"><a class="cr-retour" href="#theorie">${IC.gauche}Théorie</a><h2>${esc(ch.nom)}</h2>
       ${ch.blocs.map((b) => `<section class="dbloc"><h3>${esc(b.t)}</h3>${b.fig === "biseau" ? FIG_BISEAU : ""}<div class="cr-texte">${typo(b.h)}</div>${b.v ? `<p class="cr-note verif"><b>À vérifier</b> · ${aVerifier(b.v)}</p>` : ""}</section>`).join("")}
       <nav class="cr-pn" aria-label="Chapitres voisins">${av ? `<a href="#theorie/${av.id}">${IC.gauche}<span><small>Chapitre précédent</small>${esc(av.nom)}</span></a>` : "<span></span>"}${ap ? `<a class="suiv" href="#theorie/${ap.id}"><span><small>Chapitre suivant</small>${esc(ap.nom)}</span>${IC.droite}</a>` : "<span></span>"}</nav></article>`;
+    if (rang > 0) setTimeout(() => $$("#v-theorie .dbloc")[rang - 1]?.scrollIntoView({ block: "start" }), 0); // après le retour en haut de page
   }
   /* q : terme cherché (#theorie/lexique/<terme>, depuis la recherche Ctrl K de l'accueil) */
   function pageTh([id, nom], q) {
@@ -1070,11 +1072,12 @@
     if (s.i >= s.qs.length) return finQcm();
     titre("QCM");
     const { q, o } = s.qs[s.i], multi = o.filter((x) => x.ok).length > 1;
+    const outils = C()?.outilsQuestion?.(ID, q.id, { ch: q.ch, t: q.q, corrigee: s.fait }) || ""; // marquer, revoir le cours, signaler (compte.js)
     let fb = "";
     if (s.fait) {
       const juste = o.every((x, k) => x.ok === s.sel.has(k));
-      fb = `<div class="fb ${juste ? "bien" : "mal"}"><b>${juste ? "Exact" : "Inexact"}</b>${q.e ? " · " + esc(q.e) : ""}</div><button type="button" class="btn btn-primary" data-act="qcm-suiv">${s.i + 1 < s.qs.length ? "Question suivante" : "Résultat"}</button>`;
-    } else if (multi) fb = `<button type="button" class="btn btn-primary" data-act="qcm-valider"${s.sel.size ? "" : " disabled"}>Valider</button>`;
+      fb = `<div class="fb ${juste ? "bien" : "mal"}"><b>${juste ? "Exact" : "Inexact"}</b>${q.e ? " · " + esc(q.e) : ""}</div>${outils}<button type="button" class="btn btn-primary" data-act="qcm-suiv">${s.i + 1 < s.qs.length ? "Question suivante" : "Résultat"}</button>`;
+    } else fb = outils + (multi ? `<button type="button" class="btn btn-primary" data-act="qcm-valider"${s.sel.size ? "" : " disabled"}>Valider</button>` : "");
     z.innerHTML = `<div class="etroit qcm">
       <div class="tr-etat"><span>Question <b>${s.i + 1}</b>&nbsp;/&nbsp;${s.qs.length}</span><button type="button" class="btn btn-sm" data-act="qcm-stop">Arrêter</button></div>
       <div class="meter"><i style="width:${Math.round(s.i / s.qs.length * 100)}%"></i></div>

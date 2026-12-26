@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Révision · EOPour les nuls</title>
-<meta name="description" content="Questions à revoir et erreurs, toutes matières mélangées, en répétition espacée.">
+<meta name="description" content="Questions à revoir, erreurs et séances sur mesure, toutes matières mélangées.">
 <meta property="og:site_name" content="EOPourLesNuls">
 <meta property="og:image" content="https://eopourlesnuls.web.app/icones/partage.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -12,232 +12,19 @@
 <script src="../reglages.js?v=daa7184e"></script>
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icones/icone-192.png?v=2">
-<link rel="stylesheet" href="../style.css?v=700315f5">
-<link rel="stylesheet" href="qcm.css?v=39a88cf3">
+<link rel="stylesheet" href="../style.css?v=48f30988">
+<link rel="stylesheet" href="qcm.css?v=46280b09">
 </head>
 <body>
 <header class="rv-tete">
-  <a class="icon-btn" id="rv-quitter" href="../index.html#accueil" aria-label="Quitter la révision"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
+  <a class="icon-btn" id="rv-quitter" href="../index.html#revoir" aria-label="Quitter la révision"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></a>
   <div class="rv-segments" id="rv-segments" aria-hidden="true"></div>
+  <span class="rv-chrono" id="rv-chrono" role="timer" aria-label="Temps restant" hidden></span>
   <span class="rv-compte" id="rv-compte"></span>
 </header>
 <main id="rv-page"><p class="rv-etat-page">Chargement…</p></main>
-
-<script type="module">
-import * as C from "../compte.js?v=61346de8";
-
-const $ = (s, r = document) => r.querySelector(s);
-const JUSTE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
-const FAUX = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg>';
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const params = new URLSearchParams(location.search);
-const MODE = params.get("mode") === "erreurs" ? "erreurs" : "revoir";
-const FILTRE = params.get("outil") || "";
-const R = window.Reglages ? window.Reglages.lire() : {};
-const VIBRER = R.vibrations !== false && typeof navigator.vibrate === "function";
-/** Clé d'une question écrite dans l'admin (même calcul que outils/contenu.html). */
-const cleQ = (t) => { let h = 5381; for (const c of String(t)) h = ((h * 33) ^ c.codePointAt(0)) >>> 0; return "q" + h.toString(36); };
-$("#rv-quitter").href = "../index.html#" + (MODE === "erreurs" ? "erreurs" : "revoir");
-
-function charger(src) {
-  return new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.append(s); });
-}
-
-/* Modules viscéraux (moteur viscere/) : fichier de données et variable globale qu'il définit */
-const VISCERE = { duodenum: ["duodenum/donnees.js?v=09f354dd", "DUODENUM"], estomac: ["estomac/donnees.js?v=40da8740", "ESTOMAC"] };
-/* Modules à fiches et questions rédigées (H.questions() : QCM et choix unique) : données, questions (un ou plusieurs fichiers, dans l'ordre), variable globale */
-const MODULES_CAS = { hematologie: ["hematologie/donnees.js?v=582002c6", "hematologie/cas.js?v=84bb837b", "HEMATO"], "physio-sn": ["physio-sn/donnees.js?v=0ab79f96", "physio-sn/annales.js?v=047cdb1f", "PHYSIOSN"], "anat-snc": ["anat-snc/donnees.js?v=07b18acf", "anat-snc/annales.js?v=1edbf326", "ANATSNC"], "anat-snc-p2": ["anat-snc-p2/donnees.js?v=951986a0", "anat-snc-p2/annales.js?v=6bb7cfa5", "ANATSNC2"], "physio-endoc": ["physio-endoc/donnees.js?v=31418cf5", "physio-endoc/annales.js?v=6a68f60d", "PHYSIOENDOC"], "anat-msq": ["anat-msq/donnees.js?v=1f899be8", ["anat-msq/muscles.js?v=74b0b3b9", "anat-msq/annales.js?v=1ddd5e5f"], "ANATMSQ"], "histoire-concept": ["histoire-concept/donnees.js?v=3bca5d2c", "histoire-concept/annales.js?v=02735e44", "HISTOIRE"], biophysique: ["biophysique/donnees.js?v=617722c6", "biophysique/donnees.js?v=617722c6", "BIOPHY"], cranien: ["cranien/donnees.js?v=c0f07c67", "cranien/donnees.js?v=c0f07c67", "CRANIEN"] };
-/* Questions de chaque source, sous une même forme : { q, opts: [{ texte, bonne, pourquoi }], ex, image, ch, source } */
-async function questions(entrees) {
-  const res = new Map();
-  const outils = [...new Set(entrees.map((e) => e.o))];
-  const cat = C.catalogueLocal() || { outils: {} }; // relu par demarrer()
-  for (const o of outils) {
-    if (o === "me-revision") {
-      window.CONTENT = window.CONTENT || {};
-      if (!window.CONTENT.qcm) { await charger("me-revision/content.js?v=b5606455"); await charger("me-revision/qcm.js?v=b107ab7d"); }
-      const chs = Object.fromEntries((window.CONTENT.chapters || []).map((c) => [c.id, c.short || c.name]));
-      for (const q of window.CONTENT.qcm || []) {
-        res.set(o + "|" + q.id, { q: q.q, opts: q.o.map(([texte, bonne, pourquoi]) => ({ texte, bonne: !!bonne, pourquoi: pourquoi || "" })), ex: q.ex || "",
-          ch: q.ch, chNom: chs[q.ch] || "", source: q.src === "an" ? "Annale" + (q.ref ? " · " + q.ref.split(",")[0] : "") : q.src === "va" ? "Variante d'annale" : "Entraînement", outilNom: "Révision M.E." });
-      }
-    } else if (VISCERE[o]) {
-      const [fichier, globale] = VISCERE[o];
-      if (!window[globale]) await charger(fichier);
-      const D = window[globale];
-      for (const q of D?.quiz || []) {
-        // o[0] est la bonne réponse : on mélange les propositions
-        const opts = q.o.map((texte, k) => ({ texte, bonne: k === 0, pourquoi: "" }));
-        for (let k = opts.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; }
-        res.set(o + "|" + q.id, { q: q.q, opts, seul: true, ex: q.e || "",
-          ch: q.ch, chNom: D.chapitres[q.ch] || "", source: q.g === "verif" ? "Point à vérifier" : "Entraînement", outilNom: D.titre });
-      }
-    } else if (MODULES_CAS[o]) {
-      const [donnees, cas, globale] = MODULES_CAS[o];
-      if (!window[globale]) await charger(donnees);
-      if (window[globale] && !window[globale].questions) for (const f of [].concat(cas)) await charger(f);
-      const H = window[globale];
-      for (const q of H?.questions ? H.questions() : []) {
-        const opts = q.o.map(([texte, bonne, pourquoi]) => ({ texte, bonne: !!bonne, pourquoi: pourquoi || "" }));
-        for (let k = opts.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [opts[k], opts[j]] = [opts[j], opts[k]]; }
-        res.set(o + "|" + q.id, { q: q.q, contexte: q.cas ? q.cas.t + ". " + q.cas.sc : "", opts, seul: !q.multi && opts.filter((x) => x.bonne).length === 1, ex: [q.r && "Réponse attendue : " + q.r, q.e, q.m && "Mnémo : " + q.m].filter(Boolean).join("\n"),
-          ch: q.ch, chNom: H.chapitres[q.ch] || "", source: (q.multi ? "QCM" : "Choix unique") + (q.cas ? (H.nomCas ? " · " + H.nomCas : o === "physio-sn" ? " · annale" : " · cas clinique") : ""), outilNom: H.titre });
-      }
-    } else if (cat.outils?.[o]?.perso) {
-      const d = await C.contenu(o);
-      for (const q of d?.questions || []) {
-        res.set(o + "|" + cleQ(q.q), { q: q.q, opts: q.choix.map((texte, k) => ({ texte, bonne: q.bonnes.includes(k), pourquoi: "" })), ex: q.explication || "", image: q.image || "",
-          ch: null, chNom: "", source: "QCM", outilNom: cat.outils[o].titre || "QCM" });
-      }
-    }
-  }
-  return res;
-}
-
-let serie = [], i = 0, choisis = new Set(), corrige = false, resultats = [], quand = null, apres = null;
-
-function segments() {
-  $("#rv-segments").innerHTML = serie.map((_, k) => `<i class="${resultats[k] === true ? "ok" : resultats[k] === false ? "ko" : k === i ? "cour" : ""}"></i>`).join("");
-  $("#rv-compte").textContent = serie.length ? `${Math.min(i + 1, serie.length)} / ${serie.length}` : "";
-}
-
-const texteBilan = () => {
-  const ok = resultats.filter((x) => x === true).length, ko = resultats.filter((x) => x === false).length;
-  return `${ok} juste${ok > 1 ? "s" : ""} · ${ko} fausse${ko > 1 ? "s" : ""} · ${serie.length - ok - ko} restante${serie.length - ok - ko > 1 ? "s" : ""}`;
-};
-
-function afficher() {
-  const it = serie[i];
-  choisis = new Set();
-  corrige = false;
-  quand = null;
-  segments();
-  $("#rv-page").innerHTML = `<div class="rv-corps">
-    <div class="rv-main">
-      <div class="rv-puces"><span class="src">${esc(it.source)}</span><span>${esc(it.outilNom)}${it.chNom ? " · " + esc(it.chNom) : ""}</span></div>
-      ${it.contexte ? `<p class="rv-contexte">${esc(it.contexte)}</p>` : ""}
-      <h1 id="rv-question" class="rv-question">${esc(it.q)}</h1>
-      <img id="rv-image" class="rv-image" alt="" hidden>
-      <p class="rv-consigne">${it.seul ? "Une seule réponse juste" : "Une ou plusieurs réponses justes"}<span class="rv-aide"> · touches 1 à ${it.opts.length} pour cocher, Entrée pour valider</span></p>
-      <div class="rv-opts" id="rv-opts">${it.opts.map((o, k) => `<button class="rv-opt${it.seul ? " seul" : ""}" type="button" data-k="${k}" aria-pressed="false">
-        <span class="rv-lettre">${"ABCDEFGH"[k]}</span><span class="rv-opt-txt"><span>${esc(o.texte)}</span><span class="rv-pourquoi" hidden>${esc(o.pourquoi)}</span></span><span class="rv-etat" aria-hidden="true"></span></button>`).join("")}</div>
-      <div id="rv-correction" class="rv-suite"></div>
-      <div class="rv-actions"><button class="btn btn-primary" type="button" id="rv-action" disabled>Valider</button></div>
-    </div>
-    <aside class="rv-aside">
-      <section class="carte"><b>${MODE === "erreurs" ? "Mes erreurs" : "À revoir"}</b>
-        <span id="rv-bilan">${texteBilan()}</span>
-        <small>${MODE === "erreurs" ? "Une question réussie sort de « Mes erreurs »." : "Une question réussie revient plus tard ; manquée, elle revient demain."}</small></section>
-    </aside>
-  </div>`;
-  if (it.image) C.media(it.image).then((d) => { const img = $("#rv-image"); if (d && img) { img.src = d; img.hidden = false; } });
-  document.querySelectorAll(".rv-opt").forEach((b) => (b.onclick = () => basculer(+b.dataset.k)));
-  $("#rv-action").onclick = action;
-  window.scrollTo({ top: 0 });
-}
-
-function basculer(k) {
-  if (corrige) return;
-  if (choisis.has(k)) choisis.delete(k); else { if (serie[i].seul) choisis.clear(); choisis.add(k); } // réponse unique : la précédente est remplacée
-  document.querySelectorAll(".rv-opt").forEach((b) => b.setAttribute("aria-pressed", String(choisis.has(+b.dataset.k))));
-  $("#rv-action").disabled = !choisis.size;
-}
-
-function valider() {
-  const it = serie[i];
-  corrige = true;
-  const juste = it.opts.every((o, k) => o.bonne === choisis.has(k));
-  resultats[i] = juste;
-  apres = C.noterReponse(it.outil, it.qid, juste, { ch: it.ch, t: it.q });
-  const bil = $("#rv-bilan");
-  if (bil) bil.textContent = texteBilan();
-  if (VIBRER) navigator.vibrate(juste ? 35 : [70, 50, 70]);
-  document.querySelectorAll(".rv-opt").forEach((b) => {
-    const k = +b.dataset.k, o = it.opts[k], coche = choisis.has(k);
-    b.disabled = true;
-    if (o.bonne && coche) b.classList.add("ok");
-    else if (!o.bonne && coche) b.classList.add("ko");
-    else if (o.bonne) b.classList.add("manque");
-    $(".rv-etat", b).innerHTML = o.bonne ? (coche ? JUSTE : it.seul ? JUSTE : JUSTE + "à cocher") : coche ? FAUX : "";
-    const p = $(".rv-pourquoi", b);
-    p.hidden = !o.pourquoi;
-  });
-  const bonnes = it.opts.map((o, k) => (o.bonne ? "ABCDEFGH"[k] : "")).filter(Boolean).join(", ").replace(/, (\w)$/, " et $1");
-  $("#rv-correction").innerHTML = `<section class="rv-correction ${juste ? "ok" : "ko"}" aria-live="polite">
-      <p class="rv-verdict">${juste ? "Juste" : bonnes.length > 1 ? `Faux : les bonnes réponses sont ${esc(bonnes)}` : `Faux : la bonne réponse est ${esc(bonnes)}`}</p>
-      ${it.ex ? `<p>${esc(it.ex)}</p>` : ""}
-    </section>
-    <section class="rv-quand" aria-label="Quand la revoir">
-      <span>Prochaine révision de cette question</span>
-      <button class="btn" type="button" data-quand="bientot" aria-pressed="false">Bientôt</button>
-      <button class="btn" type="button" data-quand="jours" aria-pressed="false">Dans quelques jours</button>
-      <button class="btn" type="button" data-quand="sue" aria-pressed="false">Je la connais</button>
-    </section>`;
-  document.querySelectorAll("[data-quand]").forEach((b) => (b.onclick = () => {
-    quand = b.dataset.quand;
-    C.planifierRevision(it.outil, it.qid, quand, apres);
-    document.querySelectorAll("[data-quand]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  }));
-  segments();
-  const btn = $("#rv-action");
-  btn.textContent = i + 1 < serie.length ? "Question suivante" : "Voir le bilan";
-  btn.disabled = false;
-  $("#rv-correction").scrollIntoView({ block: "nearest", behavior: "smooth" });
-}
-
-function action() {
-  if (!corrige) { if (choisis.size) valider(); return; }
-  i++;
-  if (i < serie.length) afficher(); else bilan();
-}
-
-function bilan() {
-  C.noterActivite();
-  const ok = resultats.filter((x) => x === true).length;
-  segments();
-  $("#rv-compte").textContent = "Terminé";
-  const reste = MODE === "erreurs" ? C.erreurs().length : C.aRevoir().length;
-  $("#rv-page").innerHTML = `<div class="rv-etat-page">
-    <h1>Série terminée</h1>
-    <p class="rv-score">${ok} / ${serie.length}</p>
-    <p>${ok === serie.length ? "Toutes les réponses sont exactes." : "Les questions manquées reviennent demain et restent dans « Mes erreurs »."}${reste ? ` Il en reste ${reste} ${MODE === "erreurs" ? "dans vos erreurs" : "à revoir aujourd'hui"}.` : ""}</p>
-    <div class="btns">${reste ? `<a class="btn btn-primary" href="revision.html?mode=${MODE}">Continuer (${reste})</a>` : ""}<a class="btn${reste ? "" : " btn-primary"}" href="../index.html#accueil">Retour à Aujourd'hui</a></div>
-  </div>`;
-}
-
-document.addEventListener("keydown", (e) => {
-  if (!serie.length || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[1-8]$/.test(e.key) && !corrige) { const k = +e.key - 1; if (k < serie[i].opts.length) { basculer(k); e.preventDefault(); } }
-  else if (e.key === "Enter" && document.activeElement?.tagName !== "A") { e.preventDefault(); action(); }
-});
-
-/** Questions à jouer. Rien sur l'appareil (page ouverte directement, première connexion) : la progression du compte arrive d'abord, 8 s au plus. */
-async function aJouer() {
-  const lire = () => (MODE === "erreurs" ? C.erreurs() : C.aRevoir()).filter((e) => !FILTRE || e.o === FILTRE);
-  if (!lire().length) await Promise.race([C.pret, new Promise((ok) => setTimeout(ok, 8000))]);
-  return lire();
-}
-async function demarrer() {
-  let entrees = await aJouer();
-  // outils à accès restreint sans accès, catégories masquées ou verrouillées : écartés de la série
-  const cat = (await C.chargerCatalogue()) || C.catalogueLocal();
-  if (cat) {
-    const fermes = new Set();
-    for (const o of new Set(entrees.map((e) => e.o))) if ((await C.verrousFermes(cat, o)).length) fermes.add(o);
-    entrees = entrees.filter((e) => !fermes.has(e.o) && !(e.ch && (cat.masques?.[e.o] || []).includes(e.ch)));
-  }
-  const banque = await questions(entrees);
-  serie = entrees.map((e) => ({ ...banque.get(e.o + "|" + e.q), outil: e.o, qid: e.q, ch: e.ch })).filter((x) => x.q);
-  if (MODE === "erreurs") serie = serie.slice(0, 20);
-  if (!serie.length) {
-    $("#rv-page").innerHTML = `<div class="rv-etat-page"><h1>${MODE === "erreurs" ? "Aucune erreur à refaire" : "Rien à revoir aujourd'hui"}</h1>
-      <p>${MODE === "erreurs" ? "Les questions manquées apparaissent ici." : "Les questions travaillées apparaîtront ici à l'échéance prévue."}</p>
-      <div class="btns"><a class="btn btn-primary" href="../index.html#cours">Mes cours</a><a class="btn" href="../index.html#accueil">Aujourd'hui</a></div></div>`;
-    return;
-  }
-  afficher();
-}
-demarrer();
-</script>
+<dialog class="modal" id="rv-dlg"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+<script type="module" src="revision.js?v=c711ac4b"></script>
 </body>
 </html>

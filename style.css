@@ -450,6 +450,26 @@ button.ligne:hover, a.ligne:hover { background: var(--bg-2); }
 .segmente.cinq button:nth-child(n + 4) { grid-column: span 3; }
 .note { margin: 16px 16px 0; color: var(--muted); font-size: .8rem; text-align: center; }
 
+/* ---------- Outils d'une question (compte.js, outilsQuestion) : marquer, revoir le cours, signaler ---------- */
+.q-outils { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.q-outil { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 11px; background: none; color: var(--muted); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
+.q-outil svg { width: 19px; height: 19px; }
+@media (hover: hover) { .q-outil:hover { background: var(--bg-2); color: var(--text); } }
+.q-outil[aria-pressed="true"] { color: var(--accent-ink); }
+.q-outil[aria-pressed="true"] svg { fill: currentColor; }
+.q-outils > .q-outil:first-child { margin-left: -12px; }
+.q-cours { flex: 1 0 100%; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--text); text-decoration: none; }
+.q-cours[hidden] { display: none; }
+.q-cours svg { flex: none; width: 21px; height: 21px; color: var(--accent-ink); }
+.q-cours span { display: grid; min-width: 0; color: var(--muted); font-size: .84rem; line-height: 1.35; }
+.q-cours b { color: var(--text); font-size: .95rem; font-weight: 600; }
+.q-cours b:empty { display: none; }
+.q-cours span:has(b:empty) { color: var(--text); font-size: .95rem; font-weight: 600; }
+.q-cours + .q-outil { margin-left: -12px; }
+@media (hover: hover) { .q-cours:hover { border-color: var(--accent); } }
+.fb-question { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); font-size: .94rem; line-height: 1.5; }
+.fb-question .fb-leg { display: block; margin-bottom: 2px; }
+
 /* ---------- Fenêtre modale ---------- */
 dialog.modal {
   width: min(420px, calc(100vw - 32px));
@@ -908,12 +928,72 @@ html[data-observation] .topbar::after { content: ""; position: absolute; inset: 
 .action-rev p { margin: 2px 0 0; color: var(--muted); font-size: .9rem; }
 .action-rev .btn { min-width: 150px; }
 @media (max-width: 559px) { .action-rev .btn { flex: 1 0 100%; } }
-.bascule-rev a { flex: 1; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; border-radius: 8px; color: var(--muted); font-size: .92rem; font-weight: 650; text-decoration: none; }
-.bascule-rev a[aria-current] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .18); }
-:root[data-theme="dark"] .bascule-rev a[aria-current] { background: var(--line); }
-.bascule-rev b { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 650; }
-.bascule-rev a[aria-current] b { color: var(--accent-ink); }
-@media (min-width: 1000px) { .bascule-rev { display: none; } }
+/* Page « Réviser » (reviser.js) : questions du jour, accès aux séries, points faibles, matières */
+.hub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+@media (min-width: 900px) {
+  .hub { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); align-items: start; }
+  .hub-jour { min-height: 100%; }
+  .hub-liens { grid-area: 1 / 2 / 2 / 3; }
+  .hub-faibles, .hub-mat { grid-column: 1 / -1; }
+  .hub:has(.hub-faibles:not([hidden])):has(.hub-mat) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hub:has(.hub-faibles:not([hidden])):has(.hub-mat) :is(.hub-faibles, .hub-mat) { grid-column: auto; }
+}
+.rev-mot { white-space: pre; }
+@media (max-width: 559px) { .rev-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } } /* le nombre suffit : le mot reste pour les lecteurs d'écran */
+@media (min-width: 900px) { .hub-jour { flex-direction: column; align-items: flex-start; justify-content: space-between; } .hub-jour h2 { font-size: 1.3rem; } .hub-jour p { font-size: .95rem; } }
+.hub-regle { max-width: 72ch; font-size: .86rem; }
+.hub-liens .tuile, .reprise-seance .tuile { background: var(--accent-soft); color: var(--accent-ink); }
+.hub-liens .tuile svg, .reprise-seance .tuile svg { width: 24px; height: 24px; }
+.reprise-seance { flex-wrap: wrap; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.reprise-seance .reprise-t { flex: 1 1 180px; }
+@media (max-width: 559px) { .reprise-seance .btn { flex: 1; } }
+.q-extrait { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.outil.rev:has(.outil-actions) .outil-lien { grid-column: auto; }
+
+/* Séance sur mesure : matières à gauche, options à droite (sous les matières au téléphone, bouton collé en bas) */
+.sm { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+@media (min-width: 900px) {
+  .sm { grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr); align-items: start; }
+  .sm-options { position: sticky; top: 20px; }
+  .sm-histo { grid-column: 1 / -1; }
+}
+.sm-matieres { display: grid; gap: 24px; }
+.sm .bloc-tete .lien { min-height: 44px; margin-block: -12px; }
+.sm-outil { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.sm-outil + .sm-outil { border-top: 1px solid var(--line-2); }
+.sm-tete { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 11px 0 11px 16px; cursor: pointer; }
+.sm-tete input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.sm-tete .tuile { width: 40px; height: 40px; border-radius: 11px; }
+.sm-tete .outil-t { min-height: 0; }
+.sm-plus { display: grid; place-items: center; width: 48px; height: 48px; margin-right: 4px; border: 0; border-radius: 11px; background: none; color: var(--muted); cursor: pointer; }
+.sm-plus svg { width: 18px; height: 18px; transition: transform .15s; }
+.sm-plus[aria-expanded="true"] svg { transform: rotate(90deg); }
+.sm-chs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 16px 16px; }
+.sm-chs[hidden] { display: none; }
+.sm .puce { min-height: 44px; }
+.sm-options .carte { display: grid; gap: 10px; }
+.sm-options h2 { margin: 8px 0 0; font-size: .95rem; font-weight: 650; }
+.sm-options h2:first-child { margin-top: 0; }
+.sm-filtres { display: flex; flex-wrap: wrap; gap: 8px; }
+.sm-options .segmente button { min-height: 44px; }
+.sm-annales { width: calc(100% + 20px); margin: 2px -10px 0; padding: 8px 10px; border: 0; border-radius: 12px; }
+.sm-temps { display: grid; gap: 10px; }
+.sm-temps[hidden] { display: none; }
+.sm-lancer { display: grid; gap: 10px; margin-top: 8px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.sm-lancer p { margin: 0; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.sm-lancer b { color: var(--text); font-weight: 650; }
+.sm-lancer .btn { width: 100%; }
+@media (max-width: 899px) {
+  /* toujours sous le pouce, au-dessus de la barre du bas */
+  .sm-lancer { position: fixed; right: 0; bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px)); left: 0; z-index: 4; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--surface); }
+  .sm-lancer p { display: grid; font-size: .86rem; line-height: 1.4; }
+  .sm-lancer p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sm-lancer .btn { width: auto; }
+  .page-corps:has(.sm) { padding-bottom: 76px; }
+}
+@media (hover: hover) { .sm-outil:hover, .sm-annales:hover { background: color-mix(in srgb, var(--bg) 70%, var(--surface)); } .sm-plus:hover { background: var(--bg-2); color: var(--text); } }
+.sm-histo .seance { cursor: default; }
+.sm-histo .seance:hover { background: none; }
 
 /* Recherche rapide (Ctrl K) */
 dialog.modal-palette { width: min(640px, calc(100vw - 24px)); max-width: none; margin-top: 10vh; padding: 0; }
@@ -956,7 +1036,7 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 }
 
 /* Entrée des pages en fondu (coupée par le réglage « Animations » et par « réduire les animations ») */
-.vue.entree { animation: vue-entree .24s ease-out both; }
+.vue.entree { animation: vue-entree .24s ease-out backwards; } /* pas « both » : un transform conservé décalerait les éléments fixes de la page (.sm-lancer) */
 @keyframes vue-entree { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .vue.entree { animation: none; } }
 

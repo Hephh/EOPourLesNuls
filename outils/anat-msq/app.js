@@ -1017,8 +1017,6 @@ function listeLex(cible) {
 /* ---------- séries (questions, cartes, rappel) ---------- */
 const itemQ = (q) => ({ k: "q", q, ordre: q.src === "props" ? [0, 1] : shuf(q.o.map((_, i) => i)), sel: [], fini: false });
 const itemR = (c, i) => ({ k: "r", cas: c, i, key: cleCas(c, i), ch: c.ch, txt: "", ouvert: false });
-const LIEN_MU = {};
-for (const ch of CHS) for (const b of H.fiches[ch].blocs) if (b.mu) LIEN_MU[b.mu] = "#fiches/" + ch + "/" + b.id;
 function lancer(v, items, o) {
   if (!items.length) { toast("Aucune question dans cette sélection"); return; }
   if (v === "annales" && location.hash !== "#annales") history.replaceState(null, "", "#annales");
@@ -1036,6 +1034,8 @@ function rendreSerie(h) {
   if (it.k === "f" && it.tourne && it.sauf) h.querySelectorAll(`.defx[data-def="${it.sauf}"]`).forEach((a) => a.replaceWith(a.textContent));
 }
 const lettre = (i) => "ABCDEFGHIJKLMNO"[i];
+/** Marquer, revoir le cours, signaler : barre commune à tous les modules (compte.js). fini : question corrigée. */
+const outilsQ = (q, fini) => { const C = window.Compte; return C && C.outilsQuestion ? C.outilsQuestion(ID, q.id, { ch: q.ch, t: q.q, corrigee: !!fini }) : ""; };
 function corpsQ(it, s) {
   const q = it.q, fini = it.fini, vf = q.src === "props";
   const opts = it.ordre.map((k, i) => {
@@ -1045,9 +1045,9 @@ function corpsQ(it, s) {
     return `<button class="opt${cl}" type="button" data-act="opt" data-k="${k}" aria-pressed="${coche}"${fini ? " disabled" : ""}><span class="k">${lettre(i)}</span><span>${esc(t)}${et && !vf ? ` <span class="et">(${et})</span>` : ""}${fini && pq ? `<span class="pq" data-lex>${esc(pq)}</span>` : ""}</span></button>`;
   }).join("");
   const ok = fini && juste(it);
-  const fb = fini ? `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" : "Faux"}</b>${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}${q.mu ? `<div class="fb-mu">${H.imageMuscle(q.mu, "mu-r")}<dl>${ORTF.filter(([k]) => H.muscle[q.mu].c[k]).map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(H.muscle[q.mu].c[k])}</dd></div>`).join("")}</dl></div>${LIEN_MU[q.mu] ? `<p><a href="${LIEN_MU[q.mu]}">Fiche du muscle</a></p>` : ""}` : ""}</div>` : "";
+  const fb = fini ? `<div class="fb ${ok ? "bien" : "mal"}" aria-live="polite"><b>${ok ? "Juste" : "Faux"}</b>${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}${q.mu ? `<div class="fb-mu">${H.imageMuscle(q.mu, "mu-r")}<dl>${ORTF.filter(([k]) => H.muscle[q.mu].c[k]).map(([k, t]) => `<div><dt>${t}</dt><dd>${esc(H.muscle[q.mu].c[k])}</dd></div>`).join("")}</dl></div>` : ""}</div>` : "";
   const pied = `<div class="pied-s">${fini ? `<button class="btn btn-primary" type="button" data-act="suivant">${s.i + 1 < s.items.length ? "Suivante" : "Voir le bilan"}</button>` : q.multi ? `<button class="btn btn-primary" type="button" data-act="valider"${it.sel.length ? "" : " disabled"}>Valider</button>` : ""}</div>`;
-  return `<p class="etiq"><b>${vf ? "Exact ou non" : q.multi ? "Plusieurs réponses" : "Choix unique"}</b><span>${vf ? "" : SRC[q.src] + " · "}${esc(NOMS[q.ch])}</span></p><h2 class="qtxt">${esc(q.q)}</h2><p class="consigne">${vf ? "Cette proposition est-elle exacte ?" : q.multi ? "Plusieurs réponses exactes." : "Une seule réponse exacte."}</p><div class="opts">${opts}</div>${fb}${pied}`;
+  return `<p class="etiq"><b>${vf ? "Exact ou non" : q.multi ? "Plusieurs réponses" : "Choix unique"}</b><span>${vf ? "" : SRC[q.src] + " · "}${esc(NOMS[q.ch])}</span></p><h2 class="qtxt">${esc(q.q)}</h2><p class="consigne">${vf ? "Cette proposition est-elle exacte ?" : q.multi ? "Plusieurs réponses exactes." : "Une seule réponse exacte."}</p><div class="opts">${opts}</div>${fb}${outilsQ(q, fini)}${pied}`;
 }
 const juste = (it) => it.q.o.every((o, k) => !!o[1] === it.sel.includes(k));
 function corpsF(it) {
@@ -1095,7 +1095,7 @@ function bilanSerie(s) {
     <div class="btns">${faux.length ? `<button class="btn btn-primary" type="button" data-act="refaire">Refaire ${pl(faux.length, "question manquée", "questions manquées")}</button>` : ""}<button class="btn${faux.length ? "" : " btn-primary"}" type="button" data-act="quitter">Retour</button></div>
     ${faux.length ? `<h3 class="groupe-t">À reprendre</h3>${faux.map(([x]) => corrige(x, false)).join("")}` : ""}</div>`;
 }
-const corrige = (it, ok) => { const q = it.q; return `<details class="corrige ${ok ? "ok" : "ko"}"><summary><b>${ok ? "Juste" : "Faux"}</b><span>${esc(q.q)}</span></summary><ul data-lex>${q.o.map((o, k) => { const c = it.sel.includes(k); return `<li>${o[1] ? "<b>" : ""}${esc(o[0])}${o[1] ? "</b> (réponse juste)" : c ? " (réponse donnée)" : ""}${!o[1] && c && o[2] ? " : " + esc(o[2]) : ""}</li>`; }).join("")}</ul>${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}</details>`; };
+const corrige = (it, ok) => { const q = it.q; return `<details class="corrige ${ok ? "ok" : "ko"}"><summary><b>${ok ? "Juste" : "Faux"}</b><span>${esc(q.q)}</span></summary><ul data-lex>${q.o.map((o, k) => { const c = it.sel.includes(k); return `<li>${o[1] ? "<b>" : ""}${esc(o[0])}${o[1] ? "</b> (réponse juste)" : c ? " (réponse donnée)" : ""}${!o[1] && c && o[2] ? " : " + esc(o[2]) : ""}</li>`; }).join("")}</ul>${q.e ? `<p data-lex>${esc(q.e)}</p>` : ""}${outilsQ(q, true)}</details>`; };
 
 
 /* jeux (jeux.js) */

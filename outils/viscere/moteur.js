@@ -173,6 +173,10 @@ $('cd-shuf').addEventListener('click', () => { S.order = shuf(D.cartes.map((c) =
 
 /* ---------- quiz ---------- */
 let qs = [], qi = 0, sc = 0, manquees = [], repondu = false, complet = true, pendQuiz = false;
+/* marquer, revoir le cours, signaler : barre commune à tous les modules (compte.js), sous la correction */
+if ($('q-fb')) $('q-fb').insertAdjacentHTML('afterend', '<div id="q-barre"></div>');
+const outilsQ = (q, fini) => { const C = window.Compte; $('q-barre').innerHTML = C && C.outilsQuestion ? C.outilsQuestion(ID, q.id, { ch: q.ch, t: q.q, corrigee: fini }) : ''; };
+addEventListener('compte-pret', () => { if (qs.length && $('q-barre') && !$('q-barre').innerHTML) outilsQ(QUEST[qs[qi]] || QUEST[qs[0]], repondu); }); // quiz ouvert par son adresse : dessiné avant l'arrivée de compte.js
 function lancerQuiz(liste, estComplet) {
   qs = shuf(liste).slice(0, QN()); qi = 0; sc = 0; manquees = []; complet = !!estComplet;
   $('q-end').hidden = true; $('qbox').hidden = false;
@@ -187,6 +191,7 @@ function afficherQuestion() {
   $('q-text').textContent = q.q;
   $('q-opts').innerHTML = shuf(q.o.map((t, i) => ({ t, ok: i === 0 }))).map((o, i) => '<button type="button" class="opt" data-ok="' + (o.ok ? 1 : 0) + '"><span class="k">' + (i + 1) + '</span><span>' + esc(o.t) + '</span></button>').join('');
   $('q-fb').hidden = true; $('q-next').hidden = true;
+  outilsQ(q, false);
 }
 function repondre(btn) {
   if (repondu) return; repondu = true;
@@ -195,6 +200,7 @@ function repondre(btn) {
   if (ok) sc++; else manquees.push(id);
   const fb = $('q-fb'); fb.className = 'fb ' + (ok ? 'bien' : 'mal'); fb.innerHTML = '<b>' + (ok ? 'Exact.' : 'Inexact.') + '</b> ' + esc(q.e); fb.hidden = false;
   $('q-score').textContent = sc;
+  outilsQ(q, true);
   vibrer(ok);
   /* répétition espacée du site (« À revoir », « Mes erreurs », maîtrise par catégorie) */
   try { if (window.Compte) window.Compte.noterReponse(ID, id, ok, { ch: q.ch, t: q.q }); } catch (e) {}
@@ -257,6 +263,7 @@ if ($('reset')) $('reset').addEventListener('click', () => {
 });
 
 /* ---------- lexique (facultatif) ---------- */
+let chercherTerme = null; // adresse #lexique/<terme> : terme cherché d'office
 if ($('lx-q') && D.lexique) {
   let lxc = '';
   const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -272,6 +279,7 @@ if ($('lx-q') && D.lexique) {
   $('lx-c').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; lxc = b.dataset.c; dessinerLexique(); });
   $('lx-q').addEventListener('input', dessinerLexique);
   dessinerLexique();
+  chercherTerme = (t) => { lxc = ''; $('lx-q').value = t; dessinerLexique(); };
 }
 
 /* ---------- clinique : carte de l'abdomen (facultative) ---------- */
@@ -815,6 +823,7 @@ function route() {
   let h = decodeURIComponent((location.hash || '').slice(1));
   // #cat-<catégorie> (menu du site) : la page de cette catégorie, sinon son premier bloc de la fiche
   if (h.startsWith('cat-')) { const k = CSS.escape(h.slice(4)), b = document.querySelector('.dview[data-ch="' + k + '"]') || document.querySelector('.dbloc[data-ch="' + k + '"]'); h = b ? b.id.replace(/^v-/, '') : ''; }
+  if (h.startsWith('lexique/') && chercherTerme) { chercherTerme(h.slice(8)); h = 'lexique'; }
   let v = VUES.includes(h) ? h : vueDe(h) || VUES[0];
   if (!vueOuverte(v)) v = VUES[0];
   VUES.forEach((x) => { $('v-' + x).hidden = x !== v; });

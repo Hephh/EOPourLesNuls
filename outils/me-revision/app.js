@@ -138,11 +138,17 @@ function steps(){
 /* ---------- routes ---------- */
 const TABS=[['parcours','Parcours','route'],['fiche','Fiche','book'],['cartes','Cartes','cards'],['qcm','QCM','qcm'],['lexique','Lexique','abc']];
 const TITLES={parcours:'Révision M.E.',fiche:'Fiche',cartes:'Cartes',qcm:'QCM',lexique:'Lexique'};
-let sub='parcours';
+let sub='parcours',CIBLE=null;
 function route(){if(document.getElementById('sheet'))closeSheet();let h=(location.hash||'').slice(1);
  /* #cat-<catégorie> (menu du site) : la fiche, limitée à cette catégorie */
  if(h.startsWith('cat-')){const id=h.slice(4);if(ALL.includes(id)){P.prefs.topics=[id];save();CARD=null}h='fiche';history.replaceState(null,'',location.pathname+location.search+'#fiche')}
- sub=TABS.some(t=>t[0]===h)?h:'parcours';render();window.scrollTo(0,0)}
+ /* #fiche/<bloc> (ou c-<catégorie>) et #lexique/<terme> : recherche du site et « Revoir le cours » ; la catégorie visée s'affiche même si elle n'est pas choisie */
+ const [v,cible]=h.split('/');CIBLE=null;
+ if(v==='fiche'&&cible){CIBLE=cible.replace(/^c-/,'').replace(/-\d+$/,'');if(!ALL.includes(CIBLE))CIBLE=null}
+ sub=TABS.some(t=>t[0]===v)?v:'parcours';render();
+ const el=CIBLE&&(document.getElementById('b-'+cible)||document.getElementById('c-'+CIBLE));
+ if(el)el.scrollIntoView({block:'start'});else window.scrollTo(0,0);
+ if(v==='lexique'&&TERM[cible])openTerm(cible)}
 function go(v){if(location.hash!=='#'+v)location.hash=v;else{render();window.scrollTo(0,0)}}
 function render(){
  const m=$('#view');if(!m)return;
@@ -184,7 +190,7 @@ function stamps(q){return q.src==='an'?stampAn('Annale · '+q.ref):q.src==='va'?
 
 /* fiche en blocs */
 function vFiche(){
- const s=sel(),bs=blocsOf(s),bd=bs.filter(b=>bDone(b.id)).length;
+ const s=CIBLE&&!sel().includes(CIBLE)?ALL.filter(id=>id===CIBLE||sel().includes(id)):sel(),bs=blocsOf(s),bd=bs.filter(b=>bDone(b.id)).length;
  const jump=s.map(ch=>`${s.length>1?`<h3>${esc(chName(ch))}</h3>`:''}${BL[ch].blocs.map(b=>`<button type="button" data-act="jump" data-id="${b.id}" class="${bDone(b.id)?'on':''}">${b.title.replace(/<[^>]+>/g,'')}</button>`).join('')}`).join('');
  const secs=s.map(ch=>{const c=CH[ch],B=BL[ch];return `<section class="chsec" id="c-${ch}"><div class="ch-h"><span class="cat-f">${thumb(c.fig,c.id)}</span><h2>${esc(c.name)}</h2></div><p class="src">Source : ${esc(c.src)}</p>${ntH(proc(B.intro))}
   ${B.blocs.map(b=>`<article class="bloc" id="b-${b.id}"><h3>${b.title}</h3>${ntH(proc(b.html))}<button class="okh" data-act="bloc" data-id="${b.id}" aria-pressed="${bDone(b.id)}">${ic('check')}<span>${bDone(b.id)?'Compris':'J\'ai compris'}</span></button></article>`).join('')}
@@ -288,6 +294,8 @@ function record(q,res){const r=P.q[q.id]||[0,0,0,0,0],meme=r[4]===1&&new Date(r[
  try{window.Compte&&window.Compte.noterReponse(ID,q.id,res.perfect,{ch:q.ch,t:q.q})}catch(e){}}
 function vibrer(ok){try{if(R&&R.lire().vibrations!==false&&navigator.vibrate)navigator.vibrate(ok?30:[60,40,60])}catch(e){}}
 function verdict(res){const v=res.perfect?1:res.pts>0?2:3;return `<div class="verdict v${v}">${ic(v===1?'check':v===2?'half':'x')}${v===1?'Tout juste':v===2?'Partiellement juste':'Faux'}<span>${res.pts>0&&P.prefs.bareme!=='tor'?'+':''}${fr(res.pts)} / ${fr(res.max)} pt${res.max>1?'s':''}</span></div>`}
+/* marquer, revoir le cours, signaler : barre commune à tous les modules (compte.js) */
+const outilsQ=(q,fini)=>{const c=window.Compte;return c&&c.outilsQuestion?c.outilsQuestion(ID,q.id,{ch:q.ch,t:q.q,corrigee:fini}):''};
 function vQuestion(review){
  const id=review?Q.ids[Q.rev]:Q.ids[Q.i],q=QID[id],chosen=Q.ans[id]||[],done=review||!!Q.val[id],vf=q.o.length===2;
  const res=done?scoreQ(q,chosen):null;
@@ -304,7 +312,7 @@ function vQuestion(review){
  return `<div class="quiz"><div class="qbar"><button class="ib" data-act="${review?'rback':'quit'}" aria-label="${review?'Retour aux résultats':'Quitter la série'}">${ic(review?'left':'x')}</button><span class="meter"><i style="width:${(pos+(done?1:0))/n*100}%"></i></span><span class="n">${pos+1} / ${n}</span>${tm}</div>
  <div class="qhead"><div class="stamps">${stamps(q)}</div><span class="stamp ch">${esc(chName(q.ch))}${q.ch2?' · '+esc(chName(q.ch2)):''}</span></div>
  <p class="qstem">${nt(q.q)}</p><p class="qtype">${vf?'Vrai ou faux':'Une ou plusieurs réponses justes'}</p>
- <ul class="opts${done?' done':''}">${opts}</ul>${expl}<div class="qfoot">${foot}</div></div>`}
+ <ul class="opts${done?' done':''}">${opts}</ul>${expl}${outilsQ(q,done)}<div class="qfoot">${foot}</div></div>`}
 function vResults(){
  let pts=0,max=0,ok=0,part=0,ko=0;const by={};
  Q.ids.forEach(id=>{const q=QID[id],r=scoreQ(q,Q.ans[id]);pts+=r.pts;max+=r.max;if(r.perfect)ok++;else if(r.pts>0)part++;else ko++;const b=by[q.ch]||(by[q.ch]={p:0,m:0});b.p+=r.pts;b.m+=r.max});

@@ -325,6 +325,7 @@ th{font-size:.875rem;color:var(--muted);font-weight:700}
 .opt.fausse .k{background:var(--ko-plein,var(--ko));color:#fff}
 .opt.terne{border-color:var(--line-2);background:transparent;color:var(--muted)}
 .fb{margin:14px 0;padding:14px 16px;border-radius:14px}
+.q-outils{margin:12px 0 4px}
 .fb.bien{background:var(--ok-soft)}
 .fb.mal{background:var(--ko-soft)}
 .qend{padding-top:8px}

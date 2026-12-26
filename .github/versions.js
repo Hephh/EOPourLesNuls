@@ -1,13 +1,14 @@
 // Numéros de version des fichiers (?v=…) d'après leur contenu : un fichier modifié change d'adresse, donc personne ne garde l'ancien.
 // À lancer avant chaque commit qui touche une page, un script ou une feuille de style :  node .github/versions.js
 // Vérification seule (tests, mise en ligne) : node .github/versions.js --verifier
+// Les index tirés des modules (outils/banque.json, outils/recherche.json : voir index.js) sont refaits d'abord.
 // La version d'un fichier dépend aussi de celles des fichiers qu'il charge : outils.js modifié → compte.js change de version → toutes les pages.
 const fs = require("fs"), path = require("path"), crypto = require("crypto");
 const RACINE = path.join(__dirname, "..");
 const HORS = /^(functions|android-app|tests|node_modules)(\/|$)|(^|\/)\./;
 const TEXTE = /\.(html|js|css|webmanifest)$/;
-// scripts, styles et modèle 3D ; les icônes gardent leur numéro (l'adresse d'une icône qui change fait réinstaller l'appli sur Android)
-const REF = /(["'`(])((?:\/|\.{0,2}\/)?[\w./-]+\.(?:js|css|bin))\?v=[\w.-]+/g;
+// scripts, styles, index et modèle 3D ; les icônes gardent leur numéro (l'adresse d'une icône qui change fait réinstaller l'appli sur Android)
+const REF = /(["'`(])((?:\/|\.{0,2}\/)?[\w./-]+\.(?:js|css|bin|json))\?v=[\w.-]+/g;
 
 function fichiers(dossier = "", racine = RACINE, l = []) {
   for (const e of fs.readdirSync(path.join(racine, dossier), { withFileTypes: true })) {
@@ -46,7 +47,8 @@ function calculer(racine = RACINE) {
 module.exports = { calculer };
 
 if (require.main === module) {
-  const { changes, perdus } = calculer(), verifier = process.argv.includes("--verifier");
+  const verifier = process.argv.includes("--verifier"), index = require("./index.js").mettreAJour(verifier), { changes, perdus } = calculer();
+  if (index.length) { console.log("Index " + (verifier ? "à mettre à jour (node .github/versions.js)" : "mis à jour") + " : " + index.join(", ")); if (verifier) process.exitCode = 1; }
   if (perdus.length) console.log("Fichiers introuvables :\n  " + perdus.join("\n  "));
   if (!changes.length) console.log("Versions à jour.");
   else if (verifier) { console.log("Versions à mettre à jour (node .github/versions.js) :\n  " + changes.map((x) => x[0]).join("\n  ")); process.exitCode = 1; }

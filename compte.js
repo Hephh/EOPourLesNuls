@@ -1639,6 +1639,86 @@ export function maitrise(outil) {
   return res;
 }
 
+/* ---------- Questions marquées et historique des séances (26/12/2026) ----------
+   « marques » = { t, m: { "<outil>|<question>": [chapitre, date en ms] } } et « seances » = { t, h: [{ d: "AAAA-MM-JJTHH:MM", n, ok, s (secondes),
+   x (1 : mode examen), m: "outil,outil" }] } : deux « modules » de plus, donc synchronisés sans règle Firestore à republier. */
+const MAX_MARQUES = 500, MAX_SEANCES = 20;
+const marquesLocales = () => objet(objet(etatModule("marques")).m);
+/** Questions marquées, les plus récentes d'abord : [{ o, q, ch, t }]. */
+export function marquees() {
+  return Object.entries(marquesLocales()).map(([k, v]) => { const i = k.indexOf("|"); return i > 0 && Array.isArray(v) ? { o: k.slice(0, i), q: k.slice(i + 1), ch: typeof v[0] === "string" ? v[0] : null, t: Number(v[1]) || 0 } : null; })
+    .filter(Boolean).sort((a, b) => b.t - a.t);
+}
+export const estMarquee = (outil, question) => Object.prototype.hasOwnProperty.call(marquesLocales(), outil + "|" + question);
+export function marquer(outil, question, oui, ch) {
+  const m = { ...marquesLocales() }, cle = outil + "|" + question;
+  if (oui) m[cle] = [ch || null, Date.now()]; else delete m[cle];
+  const l = Object.entries(m).sort((a, b) => (Number(b[1]?.[1]) || 0) - (Number(a[1]?.[1]) || 0)).slice(0, MAX_MARQUES);
+  const etat = { t: Date.now(), m: Object.fromEntries(l) };
+  ecrire("marques", etat);
+  enregistrerModule("marques", etat);
+  return !!oui;
+}
+/** Dernières séances sur mesure, de la plus récente à la plus ancienne. */
+export function historiqueSeances() {
+  const h = objet(etatModule("seances")).h;
+  return Array.isArray(h) ? h.filter((x) => x && typeof x === "object" && typeof x.d === "string" && Number(x.n) > 0).sort((a, b) => b.d.localeCompare(a.d)) : [];
+}
+export function noterSeance({ n, ok, s = 0, examen = false, outils = [] }) {
+  const d = new Date(), deux = (x) => String(x).padStart(2, "0");
+  const etat = { t: Date.now(), h: [{ d: `${jourCle(d)}T${deux(d.getHours())}:${deux(d.getMinutes())}`, n, ok, s: Math.round(s), x: examen ? 1 : 0, m: [...new Set(outils)].join(",").slice(0, 200) }, ...historiqueSeances()].slice(0, MAX_SEANCES).reverse() };
+  ecrire("seances", etat);
+  enregistrerModule("seances", etat);
+}
+
+/* ---------- Outils d'une question, communs à tous les modules et à revision.js ----------
+   outilsQuestion() rend leur HTML : « Marquer » toujours ; une fois corrigée, « Revoir le cours » (passage précis d'après outils/index-banque.js) et
+   « Signaler » (retour prérempli). Les clics sont pris en charge ici, pour toutes les pages. Styles : .q-outils (style.css). */
+const ICO_Q = {
+  marquer: '<path d="M6.5 20.5V5A1.5 1.5 0 0 1 8 3.5h8A1.5 1.5 0 0 1 17.5 5v15.5L12 16.5z"/>',
+  cours: '<path d="M3.5 5.5A1.5 1.5 0 0 1 5 4h6v15H5a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M20.5 5.5A1.5 1.5 0 0 0 19 4h-6v15h6a1.5 1.5 0 0 1 1.5 1.5z"/>',
+  signaler: '<path d="M5.5 21V4M5.5 4.5h11l-2.3 4 2.3 4h-11"/>',
+};
+const svgQ = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_Q[k]}</svg>`;
+let indexQ = null, lireIndexQ = null, completer = 0; // index-banque.js, chargé à la première question corrigée
+function passageCours(outil, question, ch) {
+  if (!indexQ) return null;
+  const l = indexQ.lienCours(outil, ch, indexQ.banque[outil]?.l.get(question));
+  return l && [new URL("outils/" + l[0], import.meta.url).href, l[1] || nomChapitre(outil, ch)];
+}
+const nomChapitre = (outil, ch) => (indexQ?.banque[outil]?.c.find((c) => c[0] === ch) || [])[1] || "";
+/** Liens « Revoir le cours » affichés avant l'arrivée de l'index : complétés dès qu'il est là. */
+function completerCours() {
+  lireIndexQ ||= import("./outils/index-banque.js?v=b11130a5").then(async (m) => { indexQ = { lienCours: m.lienCours, banque: await m.indexBanque() }; }).catch(() => { lireIndexQ = null; });
+  lireIndexQ.then(() => {
+    for (const z of document.querySelectorAll(".q-outils")) {
+      const a = z.querySelector(".q-cours[hidden]"), l = a && passageCours(z.dataset.outil, z.dataset.q, z.dataset.ch);
+      if (!l) continue;
+      a.href = l[0]; a.hidden = false;
+      if (l[1]) a.querySelector("b").textContent = l[1];
+    }
+  });
+}
+export function outilsQuestion(outil, question, { ch = "", t = "", corrigee = false } = {}) {
+  const l = corrigee ? passageCours(outil, question, ch) : null;
+  if (corrigee && !l && !completer) completer = setTimeout(() => { completer = 0; completerCours(); }, 0);
+  return `<div class="q-outils" data-outil="${echapper(outil)}" data-q="${echapper(question)}" data-ch="${echapper(ch || "")}" data-t="${echapper(coupe(String(t).replace(/\s+/g, " ").trim(), 160))}">
+    ${corrigee ? `<a class="q-cours" href="${l ? echapper(l[0]) : "#"}"${l ? "" : " hidden"}>${svgQ("cours")}<span>Revoir le cours<b>${echapper((l && l[1]) || "")}</b></span></a>` : ""}
+    <button class="q-outil" type="button" data-q-act="marquer" aria-pressed="${estMarquee(outil, question)}">${svgQ("marquer")}<span>Marquer</span></button>
+    ${corrigee ? `<button class="q-outil" type="button" data-q-act="signaler">${svgQ("signaler")}<span>Signaler</span></button>` : ""}
+  </div>`;
+}
+if (typeof document !== "undefined") document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-q-act]"), z = b && b.closest(".q-outils");
+  if (!z) return;
+  const { outil, q, ch, t } = z.dataset;
+  if (b.dataset.qAct === "marquer") {
+    const oui = marquer(outil, q, b.getAttribute("aria-pressed") !== "true", ch);
+    for (const x of document.querySelectorAll(".q-outils")) if (x.dataset.outil === outil && x.dataset.q === q) x.querySelector('[data-q-act="marquer"]')?.setAttribute("aria-pressed", String(oui));
+    dispatchEvent(new CustomEvent("marque", { detail: { outil, q, oui } }));
+  } else ouvrirRetour("erreur", { titre: t, page: [indexQ?.banque[outil]?.t || titrePage(), nomChapitre(outil, ch)].filter(Boolean).join(" · "), url: "outils/revision.html?q=" + outil + ":" + q });
+});
+
 /* ---------- Connexion ---------- */
 function exigerComptes() {
   if (horsConnexion()) throw Object.assign(new Error("Hors connexion"), { code: "app/hors-connexion" });
@@ -2655,14 +2735,15 @@ function pageEnCours() {
   const base = titrePage();
   return coupe(t && !base.includes(t) ? base + " · " + t : base, 120);
 }
-export async function envoyerRetour({ type, texte, avecPage = true, image = "" }) {
+export async function envoyerRetour({ type, texte, avecPage = true, image = "", question = null }) {
   exigerComptes();
   if (!courant) throw Object.assign(new Error("Connexion requise"), { code: "app/connexion-requise" });
   if (!TYPES_RETOUR[type]) throw Object.assign(new Error("Type manquant"), { code: "app/retour" });
-  texte = texteSur(texte, LIM_RETOUR);
+  texte = texteSur(texte, LIM_RETOUR - (question ? 220 : 0));
   if (!texte) throw Object.assign(new Error("Texte manquant"), { code: "app/retour" });
+  if (question) texte += `\n\nQuestion : « ${coupe(question.titre, 160)} »`;
   const { F, db } = fb, a = appareil();
-  const page = avecPage ? pageEnCours() : "", url = avecPage ? coupe(decodeURIComponent(location.pathname.replace(/^.*?\/(outils\/)?([^/]*)$/, "$1$2") || "index.html") + location.search + location.hash, 200) : "";
+  const page = question ? coupe(question.page, 120) : avecPage ? pageEnCours() : "", url = question ? coupe(question.url, 200) : avecPage ? coupe(decodeURIComponent(location.pathname.replace(/^.*?\/(outils\/)?([^/]*)$/, "$1$2") || "index.html") + location.search + location.hash, 200) : "";
   const d = { uid: courant.uid, nom: coupe(courant.nom || "Membre", 40), type, texte, page, url, app: coupe(a.app, 40), nav: coupe(a.nav, 30), os: coupe(a.os, 20),
     ecran: `${innerWidth}×${innerHeight}`, statut: "nouveau", le: F.serverTimestamp() };
   if (image) d.image = image;
@@ -2717,11 +2798,12 @@ export async function supprimerRetour(id) {
 /** Fenêtre « Faire un retour » (toutes les pages) : type, texte, page jointe, capture d'écran ; brouillon gardé dans l'onglet. */
 const CLE_BROUILLON = "retour-brouillon";
 let fbDlg = null;
-export function ouvrirRetour(typeInitial) {
+/** question = { titre, page, url } : retour sur une question précise (bouton « Signaler »), jointe au message. */
+export function ouvrirRetour(typeInitial, question = null) {
   if (!document.body) return;
   if (!courant) { location.href = new URL("index.html#profil", import.meta.url).href; return; }
   let brouillon = {};
-  try { brouillon = JSON.parse(sessionStorage.getItem(CLE_BROUILLON) || "{}") || {}; } catch {}
+  if (!question) try { brouillon = JSON.parse(sessionStorage.getItem(CLE_BROUILLON) || "{}") || {}; } catch {}
   let type = TYPES_RETOUR[typeInitial] ? typeInitial : TYPES_RETOUR[brouillon.type] ? brouillon.type : "", image = "";
   const page = pageEnCours();
   fbDlg?.remove();
@@ -2729,13 +2811,14 @@ export function ouvrirRetour(typeInitial) {
   d.className = "fb-dlg";
   d.setAttribute("aria-labelledby", "fb-titre");
   d.innerHTML = `<form class="fb-corps" novalidate>
-    <header class="fb-tete"><span class="fb-pastille" aria-hidden="true">${ICO_RETOUR}</span><div><h2 id="fb-titre">Faire un retour</h2></div>
+    <header class="fb-tete"><span class="fb-pastille" aria-hidden="true">${ICO_RETOUR}</span><div><h2 id="fb-titre">${question ? "Signaler une question" : "Faire un retour"}</h2></div>
       <button class="fb-x" type="button" data-fb="fermer"><span class="sr-only">Fermer</span>${svgRetour('<path d="M6 6l12 12M18 6 6 18"/>')}</button></header>
-    <fieldset class="fb-types"><legend class="fb-leg">Type de retour</legend>${Object.entries(TYPES_RETOUR).map(([k, [t, s, ico]]) =>
+    ${question ? `<p class="fb-question"><span class="fb-leg">Question concernée</span>${echapper(question.titre)}</p>` : ""}
+    <fieldset class="fb-types"${question ? " hidden" : ""}><legend class="fb-leg">Type de retour</legend>${Object.entries(TYPES_RETOUR).map(([k, [t, s, ico]]) =>
       `<label class="fb-type"><input type="radio" name="fb-type" value="${k}"${k === type ? " checked" : ""}><span class="fb-type-ico">${svgRetour(ico)}</span><span class="fb-type-t"><b>${t}</b><small>${s}</small></span></label>`).join("")}</fieldset>
     <label class="fb-champ"><span class="fb-leg">Message</span><textarea name="texte" rows="4" maxlength="${LIM_RETOUR}" placeholder="Choisir d'abord un type de retour."></textarea></label>
     <div class="fb-extras">
-      ${page ? `<label class="fb-ctx"><input type="checkbox" name="page" checked><span class="fb-ctx-c" aria-hidden="true">${svgRetour('<path d="m5 12.5 4.5 4.5L19 7.5"/>')}</span><span>Joindre la page : <b>${echapper(page)}</b></span></label>` : ""}
+      ${page && !question ? `<label class="fb-ctx"><input type="checkbox" name="page" checked><span class="fb-ctx-c" aria-hidden="true">${svgRetour('<path d="m5 12.5 4.5 4.5L19 7.5"/>')}</span><span>Joindre la page : <b>${echapper(page)}</b></span></label>` : ""}
       <div class="fb-img-zone"><button class="fb-img-btn" type="button" data-fb="image">${svgRetour('<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m21 16-5-5-8 8"/>')}<span>Ajouter une capture</span></button>
         <div class="fb-img" hidden><img alt="Capture jointe"><button type="button" data-fb="sans-image"><span class="sr-only">Retirer la capture</span>${svgRetour('<path d="M6 6l12 12M18 6 6 18"/>')}</button></div></div>
     </div>
@@ -2746,11 +2829,11 @@ export function ouvrirRetour(typeInitial) {
   const f = d.querySelector("form"), ta = f.texte, err = d.querySelector(".fb-err"), compte = d.querySelector(".fb-compte"), env = d.querySelector(".fb-envoyer");
   ta.value = brouillon.texte || "";
   const maj = () => {
-    if (type) ta.placeholder = TYPES_RETOUR[type][3];
+    if (type) ta.placeholder = question ? "Ce qui est faux ou peu clair, et la correction proposée (avec la source si possible)." : TYPES_RETOUR[type][3];
     const n = ta.value.trim().length;
     compte.textContent = n > LIM_RETOUR * 0.8 ? `${n} / ${LIM_RETOUR}` : "";
     env.disabled = !type || !n;
-    try { sessionStorage.setItem(CLE_BROUILLON, JSON.stringify({ type, texte: ta.value })); } catch {}
+    if (!question) try { sessionStorage.setItem(CLE_BROUILLON, JSON.stringify({ type, texte: ta.value })); } catch {}
   };
   f.addEventListener("change", (e) => { if (e.target.name === "fb-type") { type = e.target.value; maj(); err.textContent = ""; if (!ta.value) ta.focus({ preventScroll: true }); } });
   ta.addEventListener("input", maj);
@@ -2782,8 +2865,8 @@ export function ouvrirRetour(typeInitial) {
     if (!ta.value.trim()) { err.textContent = "Écrire le message."; ta.focus(); return; }
     env.disabled = true; env.classList.add("charge"); err.textContent = "";
     try {
-      await envoyerRetour({ type, texte: ta.value, avecPage: !!(f.page && f.page.checked), image });
-      try { sessionStorage.removeItem(CLE_BROUILLON); } catch {}
+      await envoyerRetour({ type, texte: ta.value, avecPage: !!(f.page && f.page.checked), image, question });
+      if (!question) try { sessionStorage.removeItem(CLE_BROUILLON); } catch {}
       f.outerHTML = `<div class="fb-corps fb-merci" tabindex="-1"><span class="fb-ok" aria-hidden="true">${svgRetour('<circle cx="12" cy="12" r="9.5"/><path class="fb-ok-t" d="m7.5 12.5 3 3 6-6.5"/>')}</span>
         <h2>Retour envoyé</h2><p>Merci. La réponse apparaîtra dans Profil ▸ Mes retours.</p>
         <div class="fb-pied"><a class="btn" href="${new URL("index.html#profil", import.meta.url).href}">Mes retours</a><button class="btn btn-primary" type="button" data-fb="fermer">Fermer</button></div></div>`;
@@ -2796,7 +2879,8 @@ export function ouvrirRetour(typeInitial) {
   };
   maj();
   d.showModal();
-  if (!type) d.querySelector(".fb-type input").focus({ preventScroll: true });
+  if (question) ta.focus({ preventScroll: true });
+  else if (!type) d.querySelector(".fb-type input").focus({ preventScroll: true });
 }
 /** Pages d'outils : bouton « Faire un retour » au bout de l'en-tête. */
 function installerBoutonRetour() {

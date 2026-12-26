@@ -4,7 +4,7 @@
    ===================================================================== */
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=0d243eae";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=61346de8";
+import * as C from "./compte.js?v=927b3962";
 
 const R = window.Reglages;
 
@@ -48,6 +48,7 @@ const ICONES = {
   liste: svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
   vibreur: svg('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/>'),
   etoile: svg('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  signet: svg('<path d="M6.5 20.5V5A1.5 1.5 0 0 1 8 3.5h8A1.5 1.5 0 0 1 17.5 5v15.5L12 16.5z"/>'),
   installer: svg('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'),
   telecharger: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
   coche: svg('<circle cx="12" cy="12" r="9"/><path d="m8 12.4 2.8 2.8L16 9.6"/>'),
@@ -1113,7 +1114,7 @@ function vueMatiere(id, m) {
   brancherDernierOutil();
 }
 
-/* ---------- À revoir / Mes erreurs ---------- */
+/* ---------- Révisions : questions à revoir et erreurs ouvertes à cette personne (pages : reviser.js) ---------- */
 /** Question d'un contenu ouvert à cette personne (outil, matière, année, catégorie). */
 function revisable(e) {
   const o = OUTILS.find((x) => x.id === e.o);
@@ -1124,48 +1125,6 @@ function nomCategorie(outil, ch) {
   const o = OUTILS.find((x) => x.id === outil);
   return (o?.categories || []).find(([id]) => id === ch)?.[1] || "";
 }
-function parOutil(liste) {
-  const g = new Map();
-  for (const e of liste) {
-    if (!g.has(e.o)) g.set(e.o, { outil: e.o, total: 0, cats: new Map() });
-    const x = g.get(e.o);
-    x.total++;
-    const c = nomCategorie(e.o, e.ch) || "Sans catégorie";
-    x.cats.set(c, (x.cats.get(c) || 0) + 1);
-  }
-  return [...g.values()];
-}
-function listeParOutil(liste, mode) {
-  return `<div class="outils">${parOutil(liste).map((g) => {
-    const o = OUTILS.find((x) => x.id === g.outil);
-    return `<div class="outil rev"><a class="outil-lien" href="${lienRevision(mode, g.outil)}">${tuileOutil(o)}
-      <span class="outil-t"><b>${esc(o?.titre || g.outil)}</b><small>${[...g.cats].map(([c, n]) => `${esc(c)}${g.cats.size > 1 ? ` (${n})` : ""}`).join(", ")}</small></span>
-      <span class="rev-n">${pluriel(g.total, "question")}${CHEVRON}</span></a></div>`;
-  }).join("")}</div>`;
-}
-/** Bascule entre les deux pages de révision (téléphone et tablette ; sur ordinateur, la barre latérale les donne toutes les deux). */
-const basculeRevision = (page, dus, err) => `<nav class="segmente bascule-rev" aria-label="Révisions">${[["revoir", "À revoir", dus], ["erreurs", "Mes erreurs", err]].map(([k, t, n]) => `<a href="#${k}"${k === page ? ' aria-current="page"' : ""}>${t}${n ? ` <b>${n}</b>` : ""}</a>`).join("")}</nav>`;
-function vueRevoir() {
-  const dus = questionsDues(), total = Object.keys(C.revisionsLocales()).length;
-  vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>À revoir</h1><p class="sub">Chaque question revient juste avant d'être oubliée\u00a0: le lendemain si elle est manquée, sinon après 2, 4, 7, 15 puis 30 jours. 20 questions par jour au maximum.</p></header>
-    ${basculeRevision("revoir", dus.length, questionsRatees().length)}
-    ${dus.length ? `<section class="carte action-rev"><div><h2>${pluriel(dus.length, "question")} pour aujourd'hui</h2><p>Environ ${pluriel(Math.max(1, Math.round(dus.length * 0.5)), "minute")}, toutes matières mélangées.</p></div><a class="btn btn-primary" href="${lienRevision("revoir")}">${ICONE_JOUER}Commencer</a></section>
-      <section class="bloc" aria-labelledby="t-rev-m"><h2 class="bloc-t" id="t-rev-m">Par matière</h2>${listeParOutil(dus, "revoir")}</section>`
-      : vide(ICONE_REVOIR, "Rien à revoir aujourd'hui", total ? "Tout est à jour." : "Les questions travaillées dans les QCM reviennent ici à l'échéance prévue.")}
-  </div></div>`;
-}
-function vueErreurs() {
-  const err = questionsRatees();
-  vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>Mes erreurs</h1><p class="sub">Chaque question manquée arrive ici. Elle en sort dès qu'elle est réussie, ou avec le choix « Je la connais ».</p></header>
-    ${basculeRevision("erreurs", questionsDues().length, err.length)}
-    ${err.length ? `<section class="carte action-rev"><div><h2>${pluriel(err.length, "question")} à refaire</h2><p>Avec la correction de chaque proposition.</p></div><a class="btn btn-primary" href="${lienRevision("erreurs")}">${ICONE_JOUER}Tout refaire</a></section>
-      <section class="bloc" aria-labelledby="t-err-m"><h2 class="bloc-t" id="t-err-m">Par matière</h2>${listeParOutil(err, "erreurs")}</section>`
-      : vide(ICONE_ERREUR, "Aucune erreur pour l'instant", "Les questions manquées dans les QCM s'ajoutent ici automatiquement.")}
-  </div></div>`;
-}
-
 /* ---------- Recherche rapide (Ctrl K) ---------- */
 function ouvrirPalette() {
   ouvrirModal(`<div class="palette">
@@ -1189,8 +1148,10 @@ function ouvrirPalette() {
       ...(LEXIQUE_MSQ || []).filter((t) => !(CAT.masques["anat-msq"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie musculo-squelettique · " + String(t.d || "").slice(0, 70), href: "outils/anat-msq.html#lexique/" + t.id, ico: "Aa", outil: "anat-msq" })),
       ...(LEXIQUE_HIST || []).filter((t) => !(CAT.masques["histoire-concept"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique histoire et concept · " + String(t.d || "").slice(0, 70), href: "outils/histoire-concept.html#lexique/" + t.id, ico: "Aa", outil: "histoire-concept" })),
       ...(LEXIQUE_CRANIEN || []).map(([t, d]) => ({ titre: t, sous: "Lexique ostéopathie crânienne · " + String(d || "").slice(0, 70), href: "outils/cranien.html#theorie/lexique/" + encodeURIComponent(t), ico: "Aa", outil: "cranien" })),
-      { titre: "À revoir", sous: "Page · répétition espacée", href: "#revoir", ico: ICONE_REVOIR },
+      { titre: "Réviser", sous: "Page · questions à revoir, points faibles", href: "#revoir", ico: ICONE_REVOIR },
+      { titre: "Séance sur mesure", sous: "Page · matières, chapitres, mode examen", href: "#entrainement", ico: ICONES.reglages },
       { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
+      { titre: "Questions marquées", sous: "Page", href: "#marquees", ico: ICONES.signet },
       { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
       { titre: "Réglages", sous: "Page · thème, taille du texte, QCM", href: "#reglages", ico: ICONES.reglages },
       { titre: "Profil", sous: "Page · compte et progression", href: "#profil", ico: ICONE.user },
@@ -1227,7 +1188,7 @@ document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if ($(".adm", vue)) paletteAdmin(); else ouvrirPaletteAvecLexique(); }
 });
 /* Navigation au clavier : « g » puis une lettre ouvre une page, « ? » liste les raccourcis. Inactif dans un champ, une fenêtre ouverte ou avec Ctrl, Cmd, Alt. */
-const RACCOURCIS_PAGES = [["a", "accueil", "Aujourd'hui (calendrier)"], ["c", "cours", "Mes cours"], ["r", "revoir", "À revoir"], ["e", "erreurs", "Mes erreurs"], ["f", "favoris", "Favoris"], ["p", "profil", "Profil"], ["s", "reglages", "Réglages"]];
+const RACCOURCIS_PAGES = [["a", "accueil", "Aujourd'hui (calendrier)"], ["c", "cours", "Mes cours"], ["r", "revoir", "Réviser"], ["t", "entrainement", "Séance sur mesure"], ["e", "erreurs", "Mes erreurs"], ["m", "marquees", "Questions marquées"], ["f", "favoris", "Favoris"], ["p", "profil", "Profil"], ["s", "reglages", "Réglages"]];
 let attenteG = 0;
 function aideClavier() {
   const l = (t, d) => `<li><span class="ligne-txt">${d}</span><span>${t}</span></li>`;
@@ -2250,10 +2211,25 @@ const formEvenement = parAdmin("formEvenement"), formImportCal = parAdmin("formI
   formMaintenance = parAdmin("formMaintenance"), placerOutil = parAdmin("placerOutil"), formNouvelOutil = parAdmin("formNouvelOutil"), paletteAdmin = parAdmin("paletteAdmin"),
   vueAdmin = parAdmin("vueAdmin", true), vueEditeur = parAdmin("vueEditeur", true);
 
+/* ---------- Réviser : reviser.js (à revoir, erreurs, questions marquées, séance sur mesure) ----------
+   Chargé à la première de ces pages, ou d'avance dès que l'accueil est affiché et calme : l'ouverture est alors immédiate. */
+let moduleReviser = null;
+const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=3ff6133c").catch((e) => { moduleReviser = null; throw e; }));
+const parReviser = (nom) => async (...a) => {
+  const r = rendu;
+  let m;
+  try { m = await chargerReviser(); } catch (e) {
+    console.warn("Révision non chargée :", e.message);
+    if (r === rendu) vue.innerHTML = `<div class="page">${vide(ICONE_REVOIR, "Page indisponible", C.horsConnexion() ? "Une connexion est nécessaire à la première ouverture." : "Actualiser la page pour réessayer.")}</div>`;
+    return;
+  }
+  if (r === rendu) return m[nom](...a);
+};
+
 /* ---------- Navigation ---------- */
-const VUES = { accueil: vueAccueil, cours: vueCours, revoir: vueRevoir, erreurs: vueErreurs, recherche: vueRecherche, favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
+const VUES = { accueil: vueAccueil, cours: vueCours, revoir: parReviser("vueReviser"), erreurs: parReviser("vueErreurs"), marquees: parReviser("vueMarquees"), entrainement: parReviser("vueEntrainement"), recherche: vueRecherche, favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
 const LARGEUR_VUE = { profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
-const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "À revoir", erreurs: "Mes erreurs", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
+const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "Réviser", erreurs: "Mes erreurs", marquees: "Questions marquées", entrainement: "Séance sur mesure", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
  *  (pas quand la même page est redessinée, par ex. à l'arrivée du catalogue : elle clignoterait). */
@@ -2268,10 +2244,10 @@ function classeVue(largeur, nom) {
   vue.classList.add("entree");
 }
 
-/** Onglet de la page ouverte ; au téléphone, « Mes erreurs » n'a pas d'onglet à elle : « À revoir » reste allumé (les deux pages sont liées en haut). */
+/** Onglet de la page ouverte. Questions marquées et séance sur mesure : « Réviser » ; « Mes erreurs » a son entrée sur ordinateur, pas au téléphone. */
 function marquerOnglet(nom) {
   document.querySelectorAll(".tab").forEach((t) => {
-    const actif = t.dataset.vue === nom;
+    const actif = t.dataset.vue === (nom === "marquees" || nom === "entrainement" ? "revoir" : nom);
     t.classList.toggle("actif", actif);
     t.classList.toggle("actif-tel", nom === "erreurs" && t.dataset.vue === "revoir");
     if (actif) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
@@ -2307,7 +2283,8 @@ function route() {
   const annee = anneeDe(idAnnee) ? idAnnee : null;
   const matiere = !annee || !idMatiere ? null : idMatiere === AUTRES.id ? AUTRES : matieresAnnee(anneeDe(annee)).find((m) => m.id === idMatiere) || null;
   if (annee && nom !== routePrecedente && ouverte(anneeDe(annee))) deplierArbre(anneeDe(annee), matiere);
-  const cle = annee ? "cours" : Object.prototype.hasOwnProperty.call(VUES, nom) ? nom : "accueil";
+  // #entrainement/<outil,outil> : séance sur mesure avec ces outils déjà choisis
+  const cle = annee ? "cours" : idAnnee === "entrainement" ? idAnnee : Object.prototype.hasOwnProperty.call(VUES, nom) ? nom : "accueil";
   const onglet = cle === "reglages" ? "profil" : cle;
   classeVue(annee ? "large" : LARGEUR_VUE[cle] || "large", nom);
   document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · EOPour les nuls`;
@@ -2317,7 +2294,7 @@ function route() {
     return matiere ? vueMatiere(annee, matiere) : vueAnnee(annee);
   }
   marquerOnglet(onglet);
-  VUES[cle]();
+  if (cle === "entrainement") VUES[cle]((idMatiere || "").split(",").filter(Boolean)); else VUES[cle]();
 }
 
 function majOngletProfil(u) {
@@ -2405,13 +2382,17 @@ window.addEventListener("catalogue-lu", (e) => {
   if (location.hash !== "#admin" && !document.body.classList.contains("porte")) route();
 });
 
+// Pages « Réviser » préparées quand l'accueil est affiché et calme (rien avec l'économie de données)
+window.addEventListener("load", () => (window.requestIdleCallback || ((f) => setTimeout(f, 2000)))(() => { if (C.acces() === "ok" && !navigator.connection?.saveData) chargerReviser().catch(() => {}); }, { timeout: 5000 }));
+
 // Appli installable + hors-ligne (réseau d'abord)
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-/* Fonctions et données reprises par admin.js (CAT, catPublie et rendu y restent à jour : liens vivants des modules). */
+/* Fonctions et données reprises par admin.js et reviser.js (CAT, catPublie et rendu y restent à jour : liens vivants des modules). */
 export {
   $, anneeDe, ANNONCE_JOURS, appliquerCatalogue, avatar, BADGE_PREMIUM, C, CAL, calId, carteRetour, CAT, catPublie, CHEVRON, choisirFichier, confirmer,
   dateDe, dateLongue, decaler, depuis, dessinerCalendrier, dessinIcone, esc, fermerModal, fmtDate, GROUPE_CAL, ICO_HEURE, ICO_PLUS, ICONE, ICONE_BULLE,
-  ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU, iconeConnue, ICONES, ICONES_MATIERES, jourIso, lienSite, lundiDe, matiereDe, MATIERES, matieresAnnee, modal,
-  modeVerrou, nomCal, nomEv, nomOrigine, ORIG, OUTILS, ouvrirCommentaires, ouvrirModal, place, pluriel, rendu, route, sansAccents, slug, svg, toast,
-  tuileMatiere, tuileOutil, typeEv, TYPES_EV, vide, visuelOutil, voirCapture, vue, vueAccueil,
+  ICONE_ERREUR, ICONE_JOUER, ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU, iconeConnue, ICONES, ICONES_MATIERES, jauge, jourIso, lienRevision, lienSite, lundiDe,
+  majuscule, matiereDe, MATIERES, matieresAnnee, modal, modeVerrou, nomCal, nomCategorie, nomEv, nomOrigine, ORIG, OUTILS, outilsVisibles, ouvrirCommentaires,
+  ouvrirModal, place, pluriel, questionsDues, questionsRatees, rendu, revisable, route, sansAccents, slug, svg, toast, tuileMatiere, tuileOutil, typeEv, TYPES_EV,
+  vide, visuelOutil, voirCapture, vue, vueAccueil,
 };
