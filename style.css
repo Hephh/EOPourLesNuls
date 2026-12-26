@@ -931,17 +931,25 @@ html[data-observation] .topbar::after { content: ""; position: absolute; inset: 
 /* Page « Réviser » (reviser.js) : questions du jour, accès aux séries, points faibles, matières */
 .hub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
 @media (min-width: 900px) {
-  .hub { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); align-items: start; }
-  .hub-jour { min-height: 100%; }
-  .hub-liens { grid-area: 1 / 2 / 2 / 3; }
-  .hub-faibles, .hub-mat { grid-column: 1 / -1; }
-  .hub:has(.hub-faibles:not([hidden])):has(.hub-mat) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .hub:has(.hub-faibles:not([hidden])):has(.hub-mat) :is(.hub-faibles, .hub-mat) { grid-column: auto; }
+  .hub { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; }
+  .hub-jour { grid-area: 1 / 1; min-height: 100%; }
+  .hub-liens { grid-area: 1 / 2; }
+  .hub-faibles { grid-area: 2 / 1; }
+  .hub-avance { grid-area: 3 / 1; }
+  .hub-mat { grid-area: 2 / 2 / 4 / 3; }
+  .hub:not(:has(.hub-mat)) .hub-avance { grid-area: 2 / 2; }
+  .hub:has(.hub-faibles[hidden]) .hub-avance { grid-area: 2 / 1; }
+  .hub:has(.hub-faibles[hidden]):not(:has(.hub-mat)) .hub-avance, .hub:has(.hub-faibles[hidden]):has(.hub-avance[hidden]) .hub-mat { grid-column: 1 / -1; }
 }
 .rev-mot { white-space: pre; }
 @media (max-width: 559px) { .rev-mot { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } } /* le nombre suffit : le mot reste pour les lecteurs d'écran */
 @media (min-width: 900px) { .hub-jour { flex-direction: column; align-items: flex-start; justify-content: space-between; } .hub-jour h2 { font-size: 1.3rem; } .hub-jour p { font-size: .95rem; } }
 .hub-regle { max-width: 72ch; font-size: .86rem; }
+.hub-avance .outil-t { gap: 0; }
+.hub-avance .outil.rev { padding-block: 11px; }
+#avance-reste { font-size: .9rem; }
+#avance-reste:empty { display: none; }
+#avance-reste a { color: var(--accent-ink); font-weight: 600; }
 .hub-liens .tuile, .reprise-seance .tuile { background: var(--accent-soft); color: var(--accent-ink); }
 .hub-liens .tuile svg, .reprise-seance .tuile svg { width: 24px; height: 24px; }
 .reprise-seance { flex-wrap: wrap; border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }

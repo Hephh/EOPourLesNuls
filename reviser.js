@@ -6,7 +6,7 @@
    correction immédiate ou à la fin, bilan par chapitre, points faibles, questions marquées.
    ===================================================================== */
 import {
-  $, C, CAT, CHEVRON, confirmer, esc, fmtDate, ICONE, ICONE_ERREUR, ICONE_JOUER, ICONES, jauge, lienRevision, ligneRevision, majuscule, nomCategorie, OUTILS, outilsVisibles, place, pluriel,
+  $, anneeDe, C, CAT, CHEVRON, confirmer, esc, fmtDate, ICONE, ICONE_ERREUR, ICONE_JOUER, ICONES, jauge, lienRevision, ligneRevision, majuscule, nomCategorie, OUTILS, outilsVisibles, place, pluriel,
   questionsDues, questionsRatees, rendu, revisable, route, toast, tuileOutil, vide, vue,
 } from "appli";
 import { indexBanque, cleQ } from "./outils/index-banque.js?v=b11130a5";
@@ -90,7 +90,7 @@ function aVenir() {
 }
 const lien = (href, ico, titre, texte, n) => `<div class="outil rev"><a class="outil-lien" href="${href}"><span class="tuile" aria-hidden="true">${ico}</span><span class="outil-t"><b>${titre}</b><small>${texte}</small></span><span class="rev-n">${n == null ? "" : n}${CHEVRON}</span></a></div>`;
 export function vueReviser() {
-  const dus = questionsDues(), err = questionsRatees(), mar = C.marquees().filter(revisable), v = aVenir(), jour = (d) => fmtDate(d, { weekday: "long", day: "numeric", month: "long" });
+  const r = rendu, dus = questionsDues(), err = questionsRatees(), mar = C.marquees().filter(revisable), v = aVenir(), jour = (d) => fmtDate(d, { weekday: "long", day: "numeric", month: "long" });
   vue.innerHTML = `<div class="page"><div class="page-corps">
     <header class="page-tete"><h1>Réviser</h1></header>
     ${carteReprise()}
@@ -106,16 +106,26 @@ export function vueReviser() {
       </div>
       <section class="bloc hub-faibles" aria-labelledby="t-faibles" hidden><h2 class="bloc-t" id="t-faibles">Points faibles</h2><div class="outils" id="faibles"></div></section>
       ${dus.length ? `<section class="bloc hub-mat" aria-labelledby="t-rev-m"><h2 class="bloc-t" id="t-rev-m">À revoir par matière</h2>${listeParOutil(dus, "revoir")}</section>` : ""}
+      <section class="bloc hub-avance" aria-labelledby="t-avance" hidden><h2 class="bloc-t" id="t-avance">Avancement</h2><div class="outils" id="avance"></div><p class="sub" id="avance-reste"></p></section>
     </div>
     <p class="sub hub-regle">Répétition espacée : une question manquée revient le lendemain, une question réussie après 2, 4, 7, 15 puis 30 jours. 20 questions par jour au maximum.</p>
   </div></div>`;
   brancherReprise();
-  dessinerFaibles();
+  indexOuvert().then((index) => { if (r === rendu) { dessinerFaibles(index); dessinerAvancement(index); } });
+}
+/* Barre d'avancement : justes, manquées, et le reste jamais vu */
+const barreAvancement = (a) => { const pct = (n) => ((100 * n) / a.total).toFixed(1) + "%"; return `<span class="prep-barre" aria-hidden="true"><i style="width:${pct(a.justes)}"></i><i class="ko" style="width:${pct(a.manquees)}"></i></span>`; };
+/** Où en est chaque matière commencée (dernière réponse à chaque question) ; un appui prépare une séance sur elle. */
+function dessinerAvancement(index) {
+  const rev = C.revisionsLocales(), l = outilsVisibles().filter((o) => index[o.id] && !C.estValide(o.id)).map((o) => [o, avancement(index, o.id, rev)]), faits = l.filter(([, a]) => a.neuves < a.total), reste = l.filter(([, a]) => a.total && a.neuves === a.total), z = $("#avance");
+  if (!faits.length || !z) return;
+  const vues = (a) => { const p = (100 * (a.total - a.neuves)) / a.total; return (p < 1 ? "moins de 1" : Math.floor(p)) + " %"; }, nom = (o) => esc(o.titre) + (l.filter(([x]) => x.titre === o.titre).length > 1 ? ` (${esc(anneeDe(place(o).annee)?.nom || o.annee)})` : "");
+  z.innerHTML = faits.sort((x, y) => y[1].neuves / y[1].total - x[1].neuves / x[1].total).reverse().map(([o, a]) => `<div class="outil rev"><a class="outil-lien" href="#entrainement/${esc(o.id)}">${tuileOutil(o)}<span class="outil-t"><b>${nom(o)}</b>${barreAvancement(a)}<small>${vues(a)} vues · ${pluriel(a.justes, "juste")} · ${pluriel(a.manquees, "manquée")}</small></span><span class="rev-n">${CHEVRON}</span></a></div>`).join("");
+  $("#avance-reste").innerHTML = reste.length ? `Pas encore ${reste.length > 1 ? "commencées" : "commencée"} : ${reste.map(([o]) => `<a href="#entrainement/${esc(o.id)}">${nom(o)}</a>`).join(", ")}.` : "";
+  z.closest("section").hidden = false;
 }
 /** Chapitres les moins réussis d'après la dernière réponse à chaque question ; un appui lance dix questions du chapitre, les manquées d'abord. */
-async function dessinerFaibles() {
-  const r = rendu, index = await indexOuvert();
-  if (r !== rendu) return;
+function dessinerFaibles(index) {
   const l = pointsFaibles(index, C.revisionsLocales(), { garder: (e) => !C.estValide(e.o) && revisable(e) }).slice(0, 5), z = $("#faibles");
   if (!l.length || !z) return;
   const nom = (x) => index[x.o].c.find((c) => c[0] === x.ch) || ["", "", ""];
@@ -131,10 +141,10 @@ async function dessinerFaibles() {
 export async function dessinerPreparation(zone, outils, jours) {
   const index = await indexOuvert(), rev = C.revisionsLocales();
   if (!zone.isConnected) return;
-  const l = outils.map((o) => [o, index[o.id] ? avancement(index, o.id, rev) : null]), neuves = l.reduce((n, [, a]) => n + (a ? a.neuves : 0), 0), pct = (n, a) => (100 * n / a.total).toFixed(1) + "%";
+  const l = outils.map((o) => [o, index[o.id] ? avancement(index, o.id, rev) : null]), neuves = l.reduce((n, [, a]) => n + (a ? a.neuves : 0), 0);
   const compte = (a) => (a.neuves === a.total ? `${pluriel(a.total, "question")}, aucune vue` : `${pluriel(a.justes, "juste")} · ${pluriel(a.manquees, "manquée")} · ${a.neuves} jamais ${a.neuves > 1 ? "vues" : "vue"}`);
   const parJour = Math.ceil(neuves / Math.max(1, jours)); // au-delà de 60 par jour, le rythme n'a plus de sens : mieux vaut limiter la séance aux chapitres du contrôle
-  zone.innerHTML = l.map(([o, a]) => ligneRevision(o, a && a.total ? `<span class="prep-barre" aria-hidden="true"><i style="width:${pct(a.justes, a)}"></i><i class="ko" style="width:${pct(a.manquees, a)}"></i></span><small>${compte(a)}</small>` : "")).join("")
+  zone.innerHTML = l.map(([o, a]) => ligneRevision(o, a && a.total ? `${barreAvancement(a)}<small>${compte(a)}</small>` : "")).join("")
     + (!neuves || jours < 1 ? "" : parJour > 60 ? "<p>Séance à limiter aux chapitres du contrôle.</p>" : `<p>Pour voir ${neuves > 1 ? `les ${neuves} questions restantes` : "la question restante"} avant le contrôle : ${jours > 1 ? `${parJour} par jour` : "aujourd'hui"}.</p>`);
 }
 const ariane = (titre) => `<nav class="ariane" aria-label="Fil d'Ariane"><a href="#revoir">Réviser</a><span aria-hidden="true">›</span><span>${titre}</span></nav>`;
