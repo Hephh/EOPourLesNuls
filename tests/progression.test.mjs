@@ -2,7 +2,7 @@
 // Une erreur ici = de la progression effacée chez un membre.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { fusion3, fusionModule, correctif, egal, repeter, fusionMaitrises } from "../progression.js";
+import { fusion3, fusionModule, correctif, egal, repeter, fusionMaitrises, fusionNotes } from "../progression.js";
 
 const dans = (auj) => (n) => { const d = new Date(auj + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 test("révision espacée : réussie à chaque échéance, une question revient après 2, 4, 7, 15 puis 30 jours", () => {
@@ -111,4 +111,18 @@ test("maîtrise : le pourcentage tiré de l'état le plus récent, sauf remise �
   // même date (carte devenue à revoir avec le temps) : la valeur recalculée gagne, les deux appareils s'accordent
   assert.deepEqual(fusionMaitrises({ a: [40, 9] }, { a: [40, 9] }, { a: [38, 9] }), { a: [38, 9] });
   assert.deepEqual(fusionMaitrises({ a: [40, 9] }, { a: [38, 9] }, { a: [40, 9] }), { a: [38, 9] });
+});
+
+test("notes personnelles : la dernière modification l'emporte, aucun texte perdu, suppression suivie", () => {
+  const n = (x, d) => ({ x, d, i: "Titre", a: "outils/a.html" }), base = { a: n("Un", 1), b: n("Deux", 1), c: n("Trois", 1) };
+  // ajout de chaque côté, modification d'un seul côté, suppression d'un seul côté
+  assert.deepEqual(fusionNotes(base, { a: n("Un bis", 5), b: base.b, c: base.c, x: n("Ici", 6) }, { a: base.a, c: base.c, y: n("Ailleurs", 7) }), { a: n("Un bis", 5), c: base.c, x: n("Ici", 6), y: n("Ailleurs", 7) });
+  // modifiée des deux côtés : le plus récent d'abord, l'autre à la suite
+  const r = fusionNotes(base, { a: n("Depuis le téléphone", 9) }, { a: n("Depuis l'ordinateur", 8), b: base.b, c: base.c });
+  assert.equal(r.a.x, "Depuis le téléphone\n\nDepuis l'ordinateur");
+  assert.ok(r.a.d > 9 && !r.b && !r.c, "le résultat est plus récent que les deux ; b et c supprimées ici, inchangées là-bas");
+  // l'une reprend déjà l'autre : pas de doublon ; modifiée d'un côté, supprimée de l'autre : gardée
+  assert.equal(fusionNotes(base, { a: n("Un, complété", 9) }, { a: n("Un, compl", 8) }).a.x, "Un, complété");
+  assert.equal(fusionNotes(base, {}, { a: n("Modifiée ailleurs", 9) }).a.x, "Modifiée ailleurs");
+  assert.ok(fusionNotes({}, { a: n("x".repeat(1400), 2) }, { a: n("y".repeat(1400), 1) }).a.x.length <= 1500);
 });

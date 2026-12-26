@@ -2,7 +2,7 @@
    chargerQuestions([[outil, question]…]) : énoncés, propositions et corrections, sous une même forme, lus dans les données de chaque module.
    Nouveau module : ajouter ses fichiers à SOURCES (et à MODULES dans .github/index.js). Questions par chapitre sans charger les modules : index-banque.js. */
 import { cleQ } from "./index-banque.js?v=b11130a5";
-import * as C from "../compte.js?v=76a8a1d0";
+import * as C from "../compte.js?v=f32c2dab";
 
 /** Outil : [variable globale, fichiers à lire dans l'ordre]. */
 export const SOURCES = {

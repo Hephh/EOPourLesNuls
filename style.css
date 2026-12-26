@@ -466,6 +466,33 @@ button.ligne:hover, a.ligne:hover { background: var(--bg-2); }
 .q-cours b:empty { display: none; }
 .q-cours span:has(b:empty) { color: var(--text); font-size: .95rem; font-weight: 600; }
 .q-cours + .q-outil { margin-left: -12px; }
+/* Notes personnelles (outils/notes.js) : sous un bloc de cours ou une question corrigée */
+.mnote { display: grid; gap: 6px; margin: 16px 0 4px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, #f2c14e 15%, var(--surface)); color: var(--text); text-align: left; }
+.mnote.vide { margin: 8px 0 0; padding: 0; background: none; }
+.q-outils .mnote { flex: 1 0 100%; margin: 6px 0 0; }
+.mnote-t { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-size: .86rem; font-weight: 650; }
+.mnote-t small { color: var(--muted); font-size: .8rem; font-weight: 500; }
+.mnote-t .mnote-b { margin: -10px -8px -10px auto; }
+.mnote-x { margin: 0; font-size: .97rem; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.mnote-b { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+.mnote .mnote-b svg { flex: none; display: block; width: 19px; height: 19px; margin: 0; color: inherit; } /* plus précis que « .dbloc svg » des modules (taille des schémas) */
+.mnote-ajout { justify-self: start; margin-left: -8px; }
+.mnote .champ { min-height: 84px; background: var(--surface); resize: vertical; }
+.mnote-p { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.mnote-e { margin-right: auto; color: var(--muted); font-size: .84rem; }
+.mnote-p .btn { min-height: 44px; }
+@media (hover: hover) { .mnote-b:hover { color: var(--accent-ink); } }
+html[data-note] :is(.lect-nav, .pied-s) { position: static; }
+/* Page « Mes notes » */
+.note-l { display: grid; gap: 8px; padding: 14px 16px 16px; }
+.note-l + .note-l { border-top: 1px solid var(--line-2); }
+.note-l h3 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; margin: 0; font-size: 1rem; font-weight: 650; line-height: 1.35; }
+.note-l h3 a { flex: 1; min-width: 0; padding-block: 10px; margin-block: -10px; color: var(--text); overflow-wrap: anywhere; }
+.note-l h3 small { color: var(--muted); font-size: .8rem; font-weight: 500; }
+.note-l .mnote { margin: 0; }
+.btn-imprimer { display: none; }
+@media (min-width: 1000px) and (hover: hover) { .btn-imprimer { display: inline-flex; } }
+.mnote { scroll-margin-bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); }
 @media (hover: hover) { .q-cours:hover { border-color: var(--accent); } }
 .fb-question { margin: 0; padding: 12px 14px; border-radius: 12px; background: var(--bg-2); font-size: .94rem; line-height: 1.5; }
 .fb-question .fb-leg { display: block; margin-bottom: 2px; }
@@ -1994,9 +2021,11 @@ dialog.modal.modal-capture { width: min(900px, calc(100vw - 24px)); }
   html { font-size: 13.5px !important; }
   html, body { background: #fff !important; }
   body { min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
-  .topbar, .tabbar, .mtabs, .pied, .toast, .mtoast, .obs-bandeau, .beta-bandeau, .beta-panneau, header.top :is(.ib, button), .btn, .lienbtn, dialog:not([open]) { display: none !important; }
+  .topbar, .tabbar, .mtabs, .pied, .toast, .mtoast, .obs-bandeau, .beta-bandeau, .beta-panneau, header.top :is(.ib, button, .rch-ouvrir), .btn, .lienbtn, dialog:not([open]) { display: none !important; }
   header.top, header.rv-tete { position: static !important; padding: 0 0 4mm !important; border: 0 !important; background: none !important; backdrop-filter: none !important; }
   main, .vue, .dview { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  .mnote.vide, .mnote-t button, .ariane, .page-tete .sub { display: none !important; }
+  .mnote { break-inside: avoid; }
   h1, h2, h3, h4, summary { break-after: avoid; }
   tr, li, figure, .fig, .nt { break-inside: avoid; }
   p, li, dd { orphans: 3; widows: 3; }

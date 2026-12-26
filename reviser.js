@@ -90,7 +90,7 @@ function aVenir() {
 }
 const lien = (href, ico, titre, texte, n) => `<div class="outil rev"><a class="outil-lien" href="${href}"><span class="tuile" aria-hidden="true">${ico}</span><span class="outil-t"><b>${titre}</b><small>${texte}</small></span><span class="rev-n">${n == null ? "" : n}${CHEVRON}</span></a></div>`;
 export function vueReviser() {
-  const r = rendu, dus = questionsDues(), err = questionsRatees(), mar = C.marquees().filter(revisable), v = aVenir(), jour = (d) => fmtDate(d, { weekday: "long", day: "numeric", month: "long" });
+  const r = rendu, dus = questionsDues(), err = questionsRatees(), mar = C.marquees().filter(revisable), v = aVenir(), nbNotes = C.notes().length, jour = (d) => fmtDate(d, { weekday: "long", day: "numeric", month: "long" });
   vue.innerHTML = `<div class="page"><div class="page-corps">
     <header class="page-tete"><h1>Réviser</h1></header>
     ${carteReprise()}
@@ -102,6 +102,7 @@ export function vueReviser() {
       <div class="outils hub-liens">
         ${lien("#entrainement", ICO.composer, "Séance sur mesure", "Matières, chapitres, durée, mode examen")}
         ${lien("#erreurs", ICONE_ERREUR, "Mes erreurs", err.length ? "Questions manquées, à refaire" : "Aucune erreur pour l'instant", err.length)}
+        ${lien("#notes", ICONES.note, "Mes notes", nbNotes ? "Sous les fiches et les questions" : "Bouton « Ajouter une note » sous chaque bloc de cours", nbNotes)}
         ${lien("#marquees", ICO.marque, "Questions marquées", mar.length ? "Gardées pour plus tard" : "Bouton « Marquer » sous chaque question", mar.length)}
       </div>
       <section class="bloc hub-faibles" aria-labelledby="t-faibles" hidden><h2 class="bloc-t" id="t-faibles">Points faibles</h2><div class="outils" id="faibles"></div></section>
@@ -159,13 +160,28 @@ export function vueErreurs() {
 }
 
 /* ---------- Questions marquées ---------- */
+/** Notes personnelles (compte.js : notes, ecrireNote ; saisie : outils/notes.js), par matière, avec le lien vers le bloc ou la question. */
+export function vueNotes() {
+  const l = C.notes(), visibles = outilsVisibles(), de = (id) => visibles.find((o) => o.id === id) || (id === "tog" ? visibles.find((o) => o.id === "tog-p1") : null), g = new Map(visibles.map((o) => [o.id, []]));
+  for (const n of l) { const k = de(n.o)?.id || ""; if (!g.has(k)) g.set(k, []); g.get(k).push(n); }
+  const groupes = [...g].filter(([, x]) => x.length), ligne = (n, ouvert) => `<article class="note-l"><h3>${ouvert && n.a ? `<a href="${esc(n.a)}">${esc(n.i || "Ouvrir")}</a>` : esc(n.i || "Note")}<small>${/\|q:/.test(n.cle) ? "Question" : "Cours"}</small></h3><div class="mnote" data-cle="${esc(n.cle)}"></div></article>`;
+  vue.innerHTML = `<div class="page"><div class="page-corps">${ariane("Mes notes")}
+    <header class="page-tete page-tete-ligne"><div><h1>Mes notes</h1>${l.length ? `<p class="sub">${pluriel(l.length, "note")}, visible${l.length > 1 ? "s" : ""} dans ce compte seulement.</p>` : ""}</div>${l.length ? `<button class="btn btn-imprimer" type="button" id="notes-imp">${ICONES.imprimer}Imprimer</button>` : ""}</header>
+    ${groupes.length ? groupes.map(([id, x]) => `<section class="bloc" aria-labelledby="t-n-${esc(id || "autres")}"><h2 class="bloc-t" id="t-n-${esc(id || "autres")}">${esc(id ? de(id).titre + (visibles.filter((o) => o.titre === de(id).titre).length > 1 ? ` (${anneeDe(place(de(id)).annee)?.nom || de(id).annee})` : "") : "Contenus fermés")}</h2><div class="outils notes-l">${x.map((n) => ligne(n, id)).join("")}</div></section>`).join("")
+      : vide(ICONES.note, "Aucune note", "« Ajouter une note », sous chaque bloc de cours et chaque question corrigée, la garde ici.")}
+  </div></div>`;
+  if (!l.length) return;
+  const parCle = new Map(l.map((n) => [n.cle, n]));
+  C.chargerNotes().then((N) => vue.querySelectorAll(".notes-l [data-cle]").forEach((z) => { const n = parCle.get(z.dataset.cle); N.monter(z, n.cle, { i: n.i, a: n.a }, () => { if (!C.noteDe(n.cle)) { toast("Note supprimée"); route(); } }); }), (e) => console.warn("Notes :", e.message));
+  $("#notes-imp").onclick = () => print();
+}
 export async function vueMarquees() {
   const l = C.marquees().filter(revisable), r = rendu;
   const page = (html) => { vue.innerHTML = `<div class="page"><div class="page-corps">${ariane("Questions marquées")}<header class="page-tete"><h1>Questions marquées</h1></header>${html}</div></div>`; };
   if (!l.length) return page(vide(ICO.marque, "Aucune question marquée", "Le bouton « Marquer », sous chaque question, la garde ici pour y revenir."));
   page(`<section class="carte action-rev"><div><h2>${pluriel(l.length, "question marquée", "questions marquées")}</h2><p>Une question reste ici tant que la marque n'est pas retirée.</p></div><a class="btn btn-primary" href="${lienRevision("marquees")}">${ICONE_JOUER}Commencer</a></section>
     <div class="outils" id="marquees" aria-busy="true"><p class="vide-mini">Chargement…</p></div>`);
-  const { chargerQuestions } = await import("./outils/banque.js?v=4195757f"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
+  const { chargerQuestions } = await import("./outils/banque.js?v=a168caef"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
   const z = $("#marquees");
   if (r !== rendu || !z) return;
   z.removeAttribute("aria-busy");

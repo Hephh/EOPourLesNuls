@@ -17,9 +17,9 @@ import { analyser, chercher, extrait, morceaux, preparer, simple } from "./outil
 
 /* ---------- Textes des cours ---------- */
 const GROUPE = { l: "lexique", f: "cours", d: "cours", r: "cours", t: "techniques", a: "annales", q: "questions" };
-const NOMS = { lexique: "Lexique", cours: "Cours", techniques: "Techniques", annales: "Annales et cas cliniques", questions: "Questions" };
+const NOMS = { notes: "Mes notes", lexique: "Lexique", cours: "Cours", techniques: "Techniques", annales: "Annales et cas cliniques", questions: "Questions" };
 const COURTS = { ...NOMS, annales: "Annales" };
-const PREFERENCE = { lexique: 8, cours: 6, techniques: 4, annales: 2, questions: 0 }; // à pertinence voisine, la définition puis le cours d'abord
+const PREFERENCE = { notes: 100, lexique: 8, cours: 6, techniques: 4, annales: 2, questions: 0 }; // à pertinence voisine, la définition puis le cours d'abord
 const outilDe = (id) => OUTILS.find((o) => o.id === id);
 const souffler = () => new Promise((ok) => setTimeout(ok));
 
@@ -60,9 +60,10 @@ async function textesAdmin(visibles, base) {
 }
 /** Entrées ouvertes à cette personne : outil visible, chapitre ni masqué ni fermé, technique non retirée. */
 async function textesOuverts() {
-  const visibles = outilsVisibles(), base = await chargerTextes(), ids = new Set(visibles.map((o) => o.id)), tog = C.techniquesLocales(), plus = await textesAdmin(visibles, base);
+  const visibles = outilsVisibles(), base = await chargerTextes(), ids = new Set(visibles.map((o) => o.id)), perso = C.notes().map((n) => ({ ...n, o: n.o === "tog" && !ids.has("tog") ? "tog-p1" : n.o })).filter((n) => ids.has(n.o) && n.a)
+    .map((n) => preparer({ o: n.o, m: "", type: "n", k: "notes", ch: "", id: n.cle, a: n.a, t: n.i, x: n.x, c: outilDe(n.o)?.titre || "", chNom: "" })), tog = C.techniquesLocales(), plus = await textesAdmin(visibles, base);
   const cachesTog = new Set(tog.chapitres.filter((c) => c.cache).map((c) => c.id)), masques = CAT.masques;
-  return base.filter((e) => ids.has(e.o) && !(masques[e.m] || []).includes(e.ch) && !(e.m === "tog" && (tog.techniques[e.id]?.supprime || tog.techniques[e.id]?.titre || cachesTog.has(e.ch)))).concat(plus.filter((e) => ids.has(e.o) && !cachesTog.has(e.ch)));
+  return base.filter((e) => ids.has(e.o) && !(masques[e.m] || []).includes(e.ch) && !(e.m === "tog" && (tog.techniques[e.id]?.supprime || tog.techniques[e.id]?.titre || cachesTog.has(e.ch)))).concat(plus.filter((e) => ids.has(e.o) && !cachesTog.has(e.ch)), perso);
 }
 /** Énoncés de toutes les questions, pour l'administration (questions les plus manquées) : Map « outil|question » → entrée (t : énoncé, chNom : chapitre). */
 export async function titresQuestions() {
@@ -70,6 +71,7 @@ export async function titresQuestions() {
   return new Map([...base, ...await textesAdmin(outilsVisibles(), base)].filter((e) => e.type === "q").map((e) => [e.o + "|" + e.id, e]));
 }
 const adresse = (e) => {
+  if (e.type === "n") return e.a;
   if (e.type === "q") return `outils/revision.html?q=${encodeURIComponent(e.o)}:${encodeURIComponent(e.id)}`;
   if (!e.m) return `outils/contenu.html?id=${encodeURIComponent(e.o)}`;
   const page = `outils/${e.m}.html`;
@@ -79,7 +81,7 @@ const adresse = (e) => {
 /* ---------- Outils, matières, pages et calendrier ---------- */
 const PAGES = [
   ["Réviser", "Questions à revoir, points faibles", "#revoir", ICONE_REVOIR], ["Séance sur mesure", "Matières, chapitres, mode examen", "#entrainement", ICONES.reglages], ["Mes erreurs", "Questions manquées", "#erreurs", ICONE_ERREUR],
-  ["Questions marquées", "Questions gardées de côté", "#marquees", ICONES.signet], ["Calendrier", "Emploi du temps", "#accueil", ICONES.calendrier], ["Favoris", "Outils favoris", "#favoris", ICONE.coeur],
+  ["Questions marquées", "Questions gardées de côté", "#marquees", ICONES.signet], ["Mes notes", "Notes personnelles sous les fiches et les questions", "#notes", ICONES.note], ["Calendrier", "Emploi du temps", "#accueil", ICONES.calendrier], ["Favoris", "Outils favoris", "#favoris", ICONE.coeur],
   ["Réglages", "Thème, taille du texte, QCM, notifications", "#reglages", ICONES.reglages], ["Profil", "Compte et progression", "#profil", ICONE.user], ["À propos", "Crédits, vos données", "#a-propos", ICONES.info],
   ["Faire un retour", "Bug, amélioration, contenu à ajouter, erreur", "#retour", C.iconeRetour()],
 ];
@@ -158,7 +160,7 @@ const indisponible = () => (C.horsConnexion() ? "Cours : une connexion est néce
 /* ---------- Fenêtre rapide ----------
    Le cadre et le champ sont posés par appli.js (ouvrirRecherche), pour que le clavier du téléphone s'ouvre dès l'appui ; ce module y branche les résultats. */
 export function brancherPalette(m) {
-  const champ = $("#pal-q", m), liste = $("#pal-liste", m), tactile = matchMedia("(pointer: coarse)").matches;
+  const champ = $("#pal-q", m), liste = $("#pal-liste", m), avant = $("#pal-avant", m), mot = $("#pal-mot", m), defile = liste?.parentElement, tactile = matchMedia("(pointer: coarse)").matches;
   if (!champ || !liste) return;
   let base = raccourcis(), l = null, erreur = false, vus = [], sel = 0, minuteur = 0, dessine = null; // dessine : recherche affichée
   const option = (html, x) => { const i = vus.push(x) - 1; return `<a class="palette-item${x.cls || ""}" role="option" id="pal-${i}" aria-selected="false" href="${esc(x.href)}" data-i="${i}">${html}</a>`; };
@@ -175,8 +177,10 @@ export function brancherPalette(m) {
     const q = champ.value.trim(), court = simple(q).length < 2;
     vus = [];
     dessine = q;
+    avant.innerHTML = court ? pucesRecentes() : "";
+    mot.innerHTML = "";
     if (court) {
-      liste.innerHTML = pucesRecentes() + groupe("Outils", base.filter((e) => e.outil && !e.sous.startsWith("Chapitre")).map(raccourci)) + groupe("Pages", base.filter((e) => e.cles === "page").map(raccourci));
+      liste.innerHTML = groupe("Outils", base.filter((e) => e.outil && !e.sous.startsWith("Chapitre")).map(raccourci)) + groupe("Pages", base.filter((e) => e.cles === "page").map(raccourci));
       brancher();
       return;
     }
@@ -184,18 +188,19 @@ export function brancherPalette(m) {
     let h = outils.length ? groupe("Outils et pages", outils.map(raccourci)) : "";
     if (seances.length) h += groupe("Calendrier", seances.map((e) => option(`<span class="palette-ico" aria-hidden="true">${ICONES.calendrier}</span><span class="palette-txt"><b>${esc(nomEv(e))}</b><small>${esc(majuscule(fmtDate(e.date, { weekday: "short", day: "numeric", month: "short" })))} · ${esc(horaire(e))}${e.salle ? " · " + esc(e.salle) : ""}</small></span>`, { href: "#accueil", ev: e.id })));
     if (r && r.l.length) {
-      if (precision(r)) h += `<p class="palette-note">${precision(r)}</p>`;
+      if (precision(r)) avant.innerHTML = `<p class="palette-note">${precision(r)}</p>`;
       h += g.map(([k, x]) => groupe(NOMS[k], x.slice(0, k === "questions" || k === "annales" ? 2 : 3).map(({ e }) => option(ligne(e, r.mots), { href: adresse(e), e, mots: r.mots, cls: " res" })))).join("");
       h += option(`<span class="palette-ico" aria-hidden="true">${ICONE.loupe}</span><span class="palette-txt"><b>${r.l.length === 1 ? "Ouvrir la page de recherche" : `Voir les ${r.l.length} résultats`}</b></span>`, { href: lienPage(q), tout: true });
-    } else if (!l) h += `<p class="palette-note" role="status">${erreur ? indisponible() : "Lecture des cours…"}</p>`;
-    liste.innerHTML = h || `<p class="vide-mini" role="status">Aucun résultat pour « ${esc(q)} ».</p>`;
+    } else if (!l) mot.innerHTML = `<p class="palette-note">${erreur ? indisponible() : "Lecture des cours…"}</p>`;
+    else if (!h) mot.innerHTML = `<p class="vide-mini">Aucun résultat pour « ${esc(q)} ».</p>`;
+    liste.innerHTML = h;
     brancher();
   };
   const brancher = () => {
     marquerSel(0);
-    liste.scrollTop = 0;
-    liste.querySelectorAll("[data-rq]").forEach((b) => (b.onclick = () => { champ.value = b.dataset.rq; dessiner(); champ.focus(); }));
-    const oubli = $("[data-roubli]", liste);
+    defile.scrollTop = 0;
+    avant.querySelectorAll("[data-rq]").forEach((b) => (b.onclick = () => { champ.value = b.dataset.rq; dessiner(); champ.focus(); }));
+    const oubli = $("[data-roubli]", avant);
     if (oubli) oubli.onclick = () => { try { localStorage.removeItem(CLE); } catch {} dessiner(); champ.focus(); };
     liste.querySelectorAll("[role=option]").forEach((a) => (a.onclick = (ev) => {
       const x = vus[+a.dataset.i], q = champ.value.trim();
@@ -225,7 +230,7 @@ export function brancherPalette(m) {
       liste.querySelectorAll("[role=option]")[sel]?.click();
     }
   };
-  liste.addEventListener("touchmove", () => champ.blur(), { passive: true }); // clavier du téléphone replié dès que la liste défile
+  defile.addEventListener("touchmove", () => champ.blur(), { passive: true }); // clavier du téléphone replié dès que la liste défile
   const lire = () => textesOuverts().then((x) => { l = x; }, (e) => { erreur = true; console.warn("Textes des cours :", e.message); }).then(() => { if (modal.open && champ.isConnected && champ.value.trim()) { const s = sel; dessiner(); marquerSel(s); } });
   dessiner();
   lire();
@@ -296,7 +301,7 @@ export async function vueRecherche(morceauxHash = []) {
     if (seance) seance.onclick = async () => {
       const rev = C.revisionsLocales(), qs = dansO.filter(({ e }) => e.k === "questions").map(({ e }) => ({ o: e.o, q: e.id, ch: e.ch || "tout", e: rev[e.o + "|" + e.id] || null }));
       retenir(S.q);
-      const { ouvrirSeance } = await import("./reviser.js?v=0d2e6e41");
+      const { ouvrirSeance } = await import("./reviser.js?v=6db8be25");
       ouvrirSeance(choisir(qs, 20, { jour: C.jourCle() }), { titre: "Recherche : " + (r.corrige || S.q.trim()).slice(0, 60) });
     };
     if (manque) manque.onclick = () => C.ouvrirRetour("contenu");

@@ -68,6 +68,18 @@ export function fusionMaitrises(base, a, b, remise = () => 0) {
   }
   return r;
 }
+/** Notes personnelles, { <clé>: { d (ms), x (texte), … } } : chacune suit sa dernière modification, et une note modifiée l'emporte sur sa suppression ailleurs.
+    Modifiée des deux côtés depuis la base : aucun texte n'est perdu, le plus ancien s'ajoute à la suite du plus récent. */
+export function fusionNotes(base, a, b, max = 1500) {
+  const r = {};
+  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const x = a[k], y = b[k], z = base[k], v = fusion3(z, x, y, (Number(x?.d) || 0) >= (Number(y?.d) || 0));
+    if (v === undefined) continue;
+    const autre = v === x ? y : x, double = x && y && !egal(x, y) && !egal(x, z) && !egal(y, z) && !String(v.x).includes(String(autre.x).trim());
+    r[k] = double ? { ...v, x: (v.x + "\n\n" + autre.x).slice(0, max), d: Math.max(Number(x.d) || 0, Number(y.d) || 0) + 1 } : v;
+  }
+  return r;
+}
 /** Ce qui a changé depuis la base : [[chemin, "poser" | "retirer" | "ajouter" | "oter", valeur]]. Seules ces valeurs partent vers le compte :
     une écriture ne touche jamais ce qu'un autre appareil a modifié ailleurs dans le même module. */
 export function correctif(base, etat, chemin = []) {

@@ -6,7 +6,7 @@
    Les pages n'écrivent jamais directement dans Firestore : elles passent ici.
    ===================================================================== */
 import { FIREBASE_CONFIG } from "./firebase-config.js?v=dbaa6a46";
-import { egal, fusion3, fusionModule, fusionMaitrises, correctif, repeter, INTERVALLES } from "./progression.js?v=a7c80b3c";
+import { egal, fusion3, fusionModule, fusionNotes, fusionMaitrises, correctif, repeter, INTERVALLES } from "./progression.js?v=2f5b9a55";
 
 const CDN = "https://www.gstatic.com/firebasejs/13.4.0/";
 
@@ -69,7 +69,7 @@ function viderAppareil() {
     // progression des modules (duodénum, estomac, T.O.G.…) : elle est dans le compte, on ne la laisse pas à un autre membre
     for (const id of listeModules()) localStorage.removeItem(id);
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques" || cle === "droits" || cle === "remise" || cle === "progression-de"
+      if (cle === "favoris" || cle === "activite" || cle === "revisions" || cle === "modules" || cle === "techniques" || cle === "droits" || cle === "remise" || cle === "progression-de" || cle === "seance" || cle === "seance-choix" || cle === "recherches" || cle === "envoi-refuse"
         || cle.startsWith("score:outils/") || cle.startsWith("maitrise:") || cle.startsWith("base:") || cle.startsWith("reinit-vu:")) localStorage.removeItem(cle);
     }
   } catch {}
@@ -648,7 +648,7 @@ async function fusionnerCompte() {
 
   // Progression d'un autre compte restée ici (session expirée sans déconnexion) : jamais versée dans celui-ci
   const proprietaire = lire("progression-de", null);
-  if (proprietaire && proprietaire !== u.uid) { effacerProgressionLocale(); ecrireFavoris(new Set()); try { localStorage.removeItem("base:favoris"); localStorage.removeItem("remise"); } catch {} }
+  if (proprietaire && proprietaire !== u.uid) { effacerProgressionLocale(true); ecrireFavoris(new Set()); try { localStorage.removeItem("base:favoris"); localStorage.removeItem("remise"); } catch {} }
   ecrire("progression-de", u.uid);
 
   // Progression remise à zéro depuis un autre appareil : la copie de cet appareil est plus ancienne, on l'efface d'abord
@@ -705,6 +705,7 @@ async function fusionnerCompte() {
   for (const id of new Set([...Object.keys(dm), ...listeModules()])) {
     if (!idModuleValide(id)) continue;
     if (id === "reinit") { const t = Math.max(Number(etatModule(id)?.t) || 0, Number(dm[id]?.t) || 0); modules[id] = { t, o: rz }; ecrire(id, modules[id]); continue; }
+    if (id === "notes") { const l = objet(etatModule(id)), d = objet(dm[id]), n = fusionNotes(objet(objet(lire("base:notes", null)).n), objet(l.n), objet(d.n)), pareil = egal(n, objet(l.n)); modules[id] = { t: Math.max(Number(l.t) || 0, Number(d.t) || 0) + (pareil ? 0 : 1), n }; if (!pareil) { ecrire(id, modules[id]); change = true; } continue; }
     if (id === "maitrises") { modules[id] = reunirMaitrises(objet(etatModule(id)), objet(dm[id]), remiseModule, () => { change = true; }); continue; }
     const mz = remiseModule(id);
     const apresRz = (e) => (e && typeof e === "object" && !Array.isArray(e) && !(mz && (Number(e.t) || 0) < mz) ? e : null);
@@ -1361,13 +1362,15 @@ export function basculerFavori(id, forcer) {
 }
 
 /** Efface scores et jours d'activité (favoris conservés), ici et sur le compte. false = compte injoignable. */
-function effacerProgressionLocale() {
+/** notes : les notes personnelles aussi (autre compte sur cet appareil) ; une remise à zéro de la progression les garde. */
+function effacerProgressionLocale(notes = false) {
   try {
     for (const cle of Object.keys(localStorage)) {
-      if (cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/") || cle.startsWith("maitrise:") || (cle.startsWith("base:") && cle !== "base:favoris")) localStorage.removeItem(cle);
+      if (cle === "activite" || cle === "revisions" || cle.startsWith("score:outils/") || cle.startsWith("maitrise:") || cle === "seance" || (notes && (cle === "recherches" || cle === "seance-choix")) || (cle.startsWith("base:") && cle !== "base:favoris" && (notes || cle !== "base:notes"))) localStorage.removeItem(cle);
     }
-    for (const id of listeModules()) localStorage.removeItem(id);
-    localStorage.removeItem("modules");
+    const garde = notes ? [] : listeModules().filter((id) => id === "notes");
+    for (const id of listeModules()) if (!garde.includes(id)) localStorage.removeItem(id);
+    if (garde.length) ecrire("modules", garde); else localStorage.removeItem("modules");
   } catch {}
 }
 /* ---------- Valider ou réinitialiser un module (Profil ▸ Mes QCM, page d'une matière) ----------
@@ -1425,7 +1428,8 @@ export async function reinitialiserProgression() {
   await pret;
   if (!fb || !courant) return true;
   try {
-    await fb.F.updateDoc(fb.F.doc(fb.db, "users", courant.uid), { scores: {}, activite: {}, revisions: {}, modules: {}, remise });
+    const ref = fb.F.doc(fb.db, "users", courant.uid), notes = objet(objet((await fb.F.getDoc(ref)).data()).modules).notes; // les notes personnelles restent
+    await fb.F.updateDoc(ref, { scores: {}, activite: {}, revisions: {}, modules: notes ? { notes } : {}, remise });
     return true;
   } catch (e) {
     console.warn("Réinitialisation non synchronisée :", e.code || e.message);
@@ -1659,6 +1663,31 @@ export function marquer(outil, question, oui, ch) {
   enregistrerModule("marques", etat);
   return !!oui;
 }
+/* ---------- Notes personnelles ----------
+   Sous un bloc de cours ou une question corrigée (26/12/2026, attente la plus citée d'AMBOSS et d'UWorld avec les questions marquées). État « notes » =
+   { t, n: { "<outil>|b:<bloc>" ou "<outil>|q:<question>": { d (ms), x (texte), i (intitulé), a (adresse depuis la racine) } } } : un « module » de plus, donc
+   synchronisé sans règle Firestore. Fusion : fusionNotes (progression.js). Saisie : outils/notes.js. Mode observation : jamais montrées. */
+const MAX_NOTES = 300, MAX_NOTE = 1500, notesLocales = () => (OBS ? {} : objet(objet(etatModule("notes")).n));
+const noteSure = (v) => (v && typeof v === "object" && typeof v.x === "string" && v.x.trim() ? { d: Number(v.d) || 0, x: v.x.slice(0, MAX_NOTE), i: String(v.i || "").slice(0, 120), a: /^outils\/[a-z0-9-]+\.html[^"'<>\s]*$/i.test(v.a) ? v.a : "" } : null);
+export const noteDe = (cle) => noteSure(notesLocales()[cle]);
+/** Toutes les notes, la plus récente d'abord : [{ cle, o (outil), d, x, i, a }]. */
+export const notes = () => Object.entries(notesLocales()).map(([cle, v]) => { const n = noteSure(v); return n && { cle, o: cle.split("|")[0], ...n }; }).filter(Boolean).sort((a, b) => b.d - a.d);
+/** Écrit une note (texte vide : supprimée). infos = { i, a }. */
+export function ecrireNote(cle, x, infos = {}) {
+  if (OBS || !/^[A-Za-z0-9-]{1,60}\|[bq]:[A-Za-z0-9_-]{1,80}$/.test(cle)) return null;
+  const n = { ...notesLocales() }, v = noteSure({ ...n[cle], ...infos, x: String(x || "").trim(), d: Date.now() });
+  if (v) n[cle] = v; else delete n[cle];
+  const etat = { t: Date.now(), n: Object.fromEntries(Object.entries(n).sort((a, b) => (Number(b[1]?.d) || 0) - (Number(a[1]?.d) || 0)).slice(0, MAX_NOTES)) };
+  ecrire("notes", etat);
+  enregistrerModule("notes", etat);
+  dispatchEvent(new CustomEvent("note", { detail: cle }));
+  return v;
+}
+let moduleNotes = null;
+const API_NOTES = { noteDe, ecrireNote, max: MAX_NOTE };
+/** Module de saisie, chargé au premier besoin : monter(zone, cle, infos, ouvrir), installer(outil). */
+export const chargerNotes = () => (moduleNotes ||= import("./outils/notes.js?v=d1cd51c2").then((m) => m.creer(API_NOTES)).catch((e) => { moduleNotes = null; throw e; }));
+
 /** Dernières séances sur mesure, de la plus récente à la plus ancienne. */
 export function historiqueSeances() {
   const h = objet(etatModule("seances")).h;
@@ -1678,6 +1707,7 @@ const ICO_Q = {
   marquer: '<path d="M6.5 20.5V5A1.5 1.5 0 0 1 8 3.5h8A1.5 1.5 0 0 1 17.5 5v15.5L12 16.5z"/>',
   cours: '<path d="M3.5 5.5A1.5 1.5 0 0 1 5 4h6v15H5a1.5 1.5 0 0 0-1.5 1.5z"/><path d="M20.5 5.5A1.5 1.5 0 0 0 19 4h-6v15h6a1.5 1.5 0 0 1 1.5 1.5z"/>',
   signaler: '<path d="M5.5 21V4M5.5 4.5h11l-2.3 4 2.3 4h-11"/>',
+  note: '<path d="M19 13.5V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/><path d="M8.5 8.5h7M8.5 12h4M19.5 16.5v5M17 19h5"/>',
 };
 const svgQ = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO_Q[k]}</svg>`;
 let indexQ = null, lireIndexQ = null, completer = 0; // index-banque.js, chargé à la première question corrigée
@@ -1705,7 +1735,9 @@ export function outilsQuestion(outil, question, { ch = "", t = "", corrigee = fa
   return `<div class="q-outils" data-outil="${echapper(outil)}" data-q="${echapper(question)}" data-ch="${echapper(ch || "")}" data-t="${echapper(coupe(String(t).replace(/\s+/g, " ").trim(), 160))}">
     ${corrigee ? `<a class="q-cours" href="${l ? echapper(l[0]) : "#"}"${l ? "" : " hidden"}>${svgQ("cours")}<span>Revoir le cours<b>${echapper((l && l[1]) || "")}</b></span></a>` : ""}
     <button class="q-outil" type="button" data-q-act="marquer" aria-pressed="${estMarquee(outil, question)}">${svgQ("marquer")}<span>Marquer</span></button>
+    ${corrigee && !OBS ? `<button class="q-outil" type="button" data-q-act="note" aria-expanded="false">${svgQ("note")}<span>Note</span></button>` : ""}
     ${corrigee ? `<button class="q-outil" type="button" data-q-act="signaler">${svgQ("signaler")}<span>Signaler</span></button>` : ""}
+    ${corrigee && noteDe(outil + "|q:" + question) ? `<div class="mnote"><p class="mnote-t">Ma note</p><p class="mnote-x">${echapper(noteDe(outil + "|q:" + question).x)}</p></div>` : ""}
   </div>`;
 }
 if (typeof document !== "undefined") document.addEventListener("click", (e) => {
@@ -1716,6 +1748,11 @@ if (typeof document !== "undefined") document.addEventListener("click", (e) => {
     const oui = marquer(outil, q, b.getAttribute("aria-pressed") !== "true", ch);
     for (const x of document.querySelectorAll(".q-outils")) if (x.dataset.outil === outil && x.dataset.q === q) x.querySelector('[data-q-act="marquer"]')?.setAttribute("aria-pressed", String(oui));
     dispatchEvent(new CustomEvent("marque", { detail: { outil, q, oui } }));
+  } else if (b.dataset.qAct === "note") {
+    let zone = z.querySelector(".mnote");
+    if (!zone) { zone = document.createElement("div"); zone.className = "mnote"; z.append(zone); }
+    b.setAttribute("aria-expanded", "true");
+    chargerNotes().then((N) => N.monter(zone, outil + "|q:" + q, { i: t, a: `outils/revision.html?q=${outil}:${q}` }, () => b.setAttribute("aria-expanded", "false"), true)).catch(() => direReseau("Notes indisponibles sans connexion."));
   } else ouvrirRetour("erreur", { titre: t, page: [indexQ?.banque[outil]?.t || titrePage(), nomChapitre(outil, ch)].filter(Boolean).join(" · "), url: "outils/revision.html?q=" + outil + ":" + q });
 });
 
@@ -2891,6 +2928,12 @@ function installerRecherche(entete) {
   entete.append(a);
   document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); location.href = adresse; } });
 }
+/** Modules : une note personnelle sous chaque bloc de cours (outils/notes.js), une fois la page affichée. */
+function installerNotes() {
+  const page = location.pathname.split("/").pop(), id = page.replace(/\.html$/, "");
+  if (OBS || !/^[a-z0-9-]+\.html$/.test(page) || id === "revision" || id === "contenu") return;
+  setTimeout(() => chargerNotes().then((n) => n.installer(id, page)).catch((e) => console.warn("Notes :", e.message)), 0);
+}
 /** Page ouverte depuis la recherche : mots cherchés surlignés (outils/surligner.js), une seule fois. */
 function surlignerRecherche() {
   try {
@@ -2913,6 +2956,7 @@ function installerBoutonRetour() {
   h.append(b);
   installerImpression();
   surlignerRecherche();
+  installerNotes();
 }
 
 /** Modules : bouton « Imprimer » de l'en-tête (ordinateur ; ni appli Android, ni crâne 3D). Chapitre des fiches en entier, volets dépliés : styles d'impression de style.css. */

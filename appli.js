@@ -4,7 +4,7 @@
    ===================================================================== */
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=0d243eae";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=76a8a1d0";
+import * as C from "./compte.js?v=f32c2dab";
 
 const R = window.Reglages;
 
@@ -48,6 +48,8 @@ const ICONES = {
   liste: svg('<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>'),
   vibreur: svg('<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8"/>'),
   etoile: svg('<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>'),
+  imprimer: svg('<path d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/>'),
+  note: svg('<path d="M19 13.5V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6"/><path d="M8.5 8.5h7M8.5 12h4M19.5 16.5v5M17 19h5"/>'),
   signet: svg('<path d="M6.5 20.5V5A1.5 1.5 0 0 1 8 3.5h8A1.5 1.5 0 0 1 17.5 5v15.5L12 16.5z"/>'),
   installer: svg('<rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/>'),
   telecharger: svg('<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>'),
@@ -1060,25 +1062,25 @@ function nomCategorie(outil, ch) {
 /* ---------- Recherche : recherche.js (fenêtre rapide, page #recherche) ----------
    Le cadre et le champ s'ouvrent tout de suite, dans le geste de la personne : le clavier du téléphone suit. Les résultats se branchent dès que le module est là. */
 let moduleRecherche = null;
-const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=0852811d").catch((e) => { moduleRecherche = null; throw e; }));
+const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=14fe0fdf").catch((e) => { moduleRecherche = null; throw e; }));
 function ouvrirRecherche() {
   if (C.acces() !== "ok") return;
   if (modal.open) fermerModal();
   ouvrirModal(`<div class="palette">
       <div class="palette-champ">${ICONE.loupe}<input id="pal-q" type="search" role="combobox" aria-expanded="true" aria-controls="pal-liste" aria-autocomplete="list" aria-label="Rechercher dans les cours, les questions et les outils" placeholder="Chercher dans les cours" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" autofocus><kbd>Échap</kbd><button class="palette-fermer" type="button" data-fermer>Fermer</button></div>
-      <div class="palette-liste" id="pal-liste" role="listbox" aria-label="Résultats"><p class="vide-mini">Chargement…</p></div>
+      <div class="palette-liste"><div id="pal-avant"></div><div id="pal-liste" role="listbox" aria-label="Résultats"></div><div id="pal-mot" role="status"><p class="vide-mini">Chargement…</p></div></div>
     </div>`, (m) => m.classList.add("modal-palette", "pal-cours"));
   $("#pal-q", modal).focus();
   chargerRecherche().then((r) => { if (modal.open && $("#pal-q", modal)) r.brancherPalette(modal); }, (e) => {
     console.warn("Recherche non chargée :", e.message);
-    if (modal.open && $("#pal-liste", modal)) $("#pal-liste", modal).innerHTML = `<p class="vide-mini">${C.horsConnexion() ? "Une connexion est nécessaire à la première recherche." : "Recherche indisponible : actualiser la page."}</p>`;
+    if (modal.open && $("#pal-mot", modal)) $("#pal-mot", modal).innerHTML = `<p class="vide-mini">${C.horsConnexion() ? "Une connexion est nécessaire à la première recherche." : "Recherche indisponible : actualiser la page."}</p>`;
   });
 }
 document.addEventListener("keydown", (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if ($(".adm", vue)) paletteAdmin(); else ouvrirRecherche(); }
 });
 /* Navigation au clavier : « g » puis une lettre ouvre une page, « ? » liste les raccourcis. Inactif dans un champ, une fenêtre ouverte ou avec Ctrl, Cmd, Alt. */
-const RACCOURCIS_PAGES = [["a", "accueil", "Aujourd'hui (calendrier)"], ["c", "cours", "Mes cours"], ["r", "revoir", "Réviser"], ["t", "entrainement", "Séance sur mesure"], ["e", "erreurs", "Mes erreurs"], ["m", "marquees", "Questions marquées"], ["f", "favoris", "Favoris"], ["p", "profil", "Profil"], ["s", "reglages", "Réglages"]];
+const RACCOURCIS_PAGES = [["a", "accueil", "Aujourd'hui (calendrier)"], ["c", "cours", "Mes cours"], ["r", "revoir", "Réviser"], ["t", "entrainement", "Séance sur mesure"], ["e", "erreurs", "Mes erreurs"], ["m", "marquees", "Questions marquées"], ["n", "notes", "Mes notes"], ["f", "favoris", "Favoris"], ["p", "profil", "Profil"], ["s", "reglages", "Réglages"]];
 let attenteG = 0;
 function aideClavier() {
   const l = (t, d) => `<li><span class="ligne-txt">${d}</span><span>${t}</span></li>`;
@@ -1905,7 +1907,7 @@ function vueReglages() {
 
     <h2>Progression</h2>
     <div class="groupe">
-      ${action("reset", ICONE_REVOIR, "Réinitialiser ma progression", `Scores, révisions et jours d'activité${u ? ", aussi sur votre compte" : ""}`, "danger")}
+      ${action("reset", ICONE_REVOIR, "Réinitialiser ma progression", `Scores, révisions et jours d'activité${u ? ", aussi sur votre compte" : ""} ; notes personnelles conservées`, "danger")}
       ${u ? action("supprimer", ICONES.poubelle, "Supprimer mon compte", "Compte et données, définitivement", "danger") : ""}
     </div>
 
@@ -1999,7 +2001,7 @@ function vueAPropos() {
       </div></section>
     <section class="bloc" aria-labelledby="t-ap-donnees"><h2 id="t-ap-donnees" class="ap-h2">Données et confidentialité</h2>
       <div class="carte ap-texte">
-        <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris et jours d'activité sont stockés dans une base hébergée à Paris.</p>
+        <p>Sans compte, la progression reste sur cet appareil. Avec un compte, le nom, l'adresse e-mail et la photo sont gérés par Firebase (Google) ; les scores, révisions, favoris, notes personnelles et jours d'activité sont stockés dans une base hébergée à Paris. Les notes personnelles ne sont montrées ni aux autres membres, ni dans l'administration.</p>
         <p>Pour la sécurité du site, chaque connexion et chaque activité (date et heure, pages consultées, scores, appareil, navigateur, adresse IP et ville approximative) sont enregistrées dans l'historique du compte, visible par l'administrateur seul et effacé après 90 jours. L'adresse IP et la ville sont obtenues auprès du service ipapi.co (ou ipwho.is).</p>
         <p>Notifications de fin de cours et annonces (options des Réglages) : l'adresse d'envoi fournie par le navigateur (Google, Apple ou Mozilla) et le calendrier suivi sont enregistrés pour chaque appareil abonné, puis effacés quand les deux options sont désactivées, à la déconnexion ou à la suppression du compte. Les notifications partent de Firebase (Google) ; l'administrateur peut aussi envoyer un message à un compte par ce moyen.</p>
         <p>L'heure de dernière activité de chaque compte (signe de vie toutes les 3 minutes quand le site est ouvert) permet à l'administrateur de voir qui est connecté ; elle est effacée avec le compte.</p>
@@ -2046,7 +2048,7 @@ const styleAdmin = () => new Promise((fini) => {
   css.onload = css.onerror = fini;
   document.head.append(css);
 });
-const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=72d02275"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
+const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=739e7f35"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;
@@ -2066,7 +2068,7 @@ const formEvenement = parAdmin("formEvenement"), formImportCal = parAdmin("formI
 /* ---------- Réviser : reviser.js (à revoir, erreurs, questions marquées, séance sur mesure) ----------
    Chargé à la première de ces pages, ou d'avance dès que l'accueil est affiché et calme : l'ouverture est alors immédiate. */
 let moduleReviser = null;
-const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=0d2e6e41").catch((e) => { moduleReviser = null; throw e; }));
+const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=6db8be25").catch((e) => { moduleReviser = null; throw e; }));
 /** Page d'un module chargé à la demande ; abandonnée si une autre page s'est ouverte entre-temps. */
 const parModule = (charger, icone) => (nom) => async (...a) => {
   const r = rendu;
@@ -2081,9 +2083,9 @@ const parModule = (charger, icone) => (nom) => async (...a) => {
 const parReviser = parModule(chargerReviser, ICONE_REVOIR), parRecherche = parModule(chargerRecherche, ICONE.loupe);
 
 /* ---------- Navigation ---------- */
-const VUES = { accueil: vueAccueil, cours: vueCours, revoir: parReviser("vueReviser"), erreurs: parReviser("vueErreurs"), marquees: parReviser("vueMarquees"), entrainement: parReviser("vueEntrainement"), recherche: parRecherche("vueRecherche"), favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
+const VUES = { accueil: vueAccueil, cours: vueCours, revoir: parReviser("vueReviser"), erreurs: parReviser("vueErreurs"), marquees: parReviser("vueMarquees"), notes: parReviser("vueNotes"), entrainement: parReviser("vueEntrainement"), recherche: parRecherche("vueRecherche"), favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
 const LARGEUR_VUE = { recherche: "moyenne", profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
-const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "Réviser", erreurs: "Mes erreurs", marquees: "Questions marquées", entrainement: "Séance sur mesure", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
+const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "Réviser", erreurs: "Mes erreurs", marquees: "Questions marquées", notes: "Mes notes", entrainement: "Séance sur mesure", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
  *  (pas quand la même page est redessinée, par ex. à l'arrivée du catalogue : elle clignoterait). */
@@ -2101,7 +2103,7 @@ function classeVue(largeur, nom) {
 /** Onglet de la page ouverte. Questions marquées et séance sur mesure : « Réviser » ; « Mes erreurs » a son entrée sur ordinateur, pas au téléphone. */
 function marquerOnglet(nom) {
   document.querySelectorAll(".tab").forEach((t) => {
-    const actif = t.dataset.vue === (nom === "marquees" || nom === "entrainement" ? "revoir" : nom);
+    const actif = t.dataset.vue === (["marquees", "entrainement", "notes"].includes(nom) ? "revoir" : nom);
     t.classList.toggle("actif", actif);
     t.classList.toggle("actif-tel", nom === "erreurs" && t.dataset.vue === "revoir");
     if (actif) t.setAttribute("aria-current", "page"); else t.removeAttribute("aria-current");
