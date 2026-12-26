@@ -19,6 +19,14 @@
   nouvelle scène ou retouche de `place`, `coude`, `paume`, `doigts` doit être remesurée selon ces limites.
   Les 12 scènes du poignet, de la main et du thorax sont complétées par les 8 techniques de l'épaule (5 P1, 3 P2).
   L'épaule a ses propres étapes, un gros plan sur les prises et un curseur qui suspend la lecture pour examiner une position.
+  Le haut du corps des huit gestes utilise `epaule.bin`, chargé à la demande, avec la 3D simplifiée en secours.
+  Source CC0 [MakeHuman HM08](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)
+  (Data Collection AB, Joel Palmius, Jonas Hauquier et Manuel Bastioni). Fichiers de départ `3dobjs/base.obj`,
+  `rigs/default_weights.mhw`, cibles `macrodetails/caucasian-male-young` et `universal-male-young-maxmuscle-averageweight`
+  (0,37). Adaptation au squelette du cours, occlusion précalculée et découpe du polo. Les deux personnages utilisent
+  les mêmes sommets et deux listes de triangles. Les repères 0 et 1 correspondent au thorax et à la tête, 2 à 23 au
+  membre supérieur gauche, 24 à 45 au droit et 46 à la scapula mobile. Voir `lireModele` et `anatomie` pour le format.
+  Revoir les contacts en gros plan sur le modèle et les angles sur le squelette après toute modification.
   La variante en fente est utilisée en décubitus dorsal pour la gléno-humérale de P1. Les id ne changent jamais (progression, vidéos).
   - Accueil : une seule ligne « Révision T.O.G. » par année, comme M.E. (outils.js : `tog-p1` et `tog`, réorganisation du 02/12/2026 :
     « rearrange l'organisation de tog pour que ça soit mieux » ; avant, 13 lignes : une par chapitre + tirage + apprendre).
