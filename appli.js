@@ -869,11 +869,13 @@ document.addEventListener("keydown", (ev) => {
 
 /** Modules du site liés à un cours ou à un contrôle (champ agenda de outils.js) : d'abord ceux que la note désigne (« Duodénum pratique »),
     sinon ceux de la matière ; les plus proches de l'année du groupe en premier. */
+const anneeCal = () => "p" + (/\d/.exec(nomCal(calId())) || [""])[0]; // « P2B » → p2
 function outilsEvenement(e) {
-  const mat = sansAccents(e.matiere || e.titre), note = sansAccents(e.note + " " + e.titre), an = "p" + (/\d/.exec(nomCal(calId())) || [""])[0];
-  const l = outilsVisibles().filter((o) => o.agenda), par = (k, t) => l.filter((o) => o.agenda[k] && new RegExp(o.agenda[k]).test(t));
+  const mat = sansAccents(e.matiere || e.titre), note = sansAccents(e.note + " " + e.titre), an = anneeCal();
+  const l = outilsVisibles().filter((o) => o.agenda), par = (k, ...t) => l.filter((o) => o.agenda[k] && t.some((x) => new RegExp(o.agenda[k]).test(x)));
   const precis = par("note", note);
-  return (precis.length ? precis : par("matiere", mat)).sort((a, b) => (place(b).annee === an) - (place(a).annee === an)).slice(0, 4);
+  // examen importé d'HyperPlanning : matière « EXAMEN », le vrai sujet n'est que dans le mémo
+  return (precis.length ? precis : par("matiere", mat, ...(typeEv(e).examen ? [note.trim(), sansAccents(e.note).trim()] : []))).sort((a, b) => (place(b).annee === an) - (place(a).annee === an)).slice(0, 4);
 }
 /* L'appli installée reste ouverte des jours : au retour, et chaque minute à l'écran, date du jour, cours en cours et repère de l'heure sont
    remis à jour (sinon l'accueil affichait encore la veille) ; calendrier et annonces relus au bout de 5 min (cours annulé, salle changée). */
@@ -902,7 +904,7 @@ setInterval(actualiserAccueil, 60000);
 function ouvrirEvenement(id) {
   const e = C.calendrierLocal(calId())[id];
   if (!e) return;
-  const t = typeEv(e);
+  const t = typeEv(e), lies = outilsEvenement(e), memeAnnee = lies.filter((o) => place(o).annee === anneeCal()), outils = controleAVenir(e) && memeAnnee.length ? memeAnnee : lies;
   const ligne = (ico, txt) => (txt ? `<li>${ico}<span>${txt}</span></li>` : "");
   ouvrirModal(`<div class="cal-fiche${classeEv(e)}" style="--h:${teinteEv(e)}">
       <span class="cal-fiche-badges">${ETATS_EV[e.etat] ? `<span class="cal-badge etat-${e.etat}">${ETATS_EV[e.etat]}</span>` : ""}<span class="cal-badge${t.examen ? "" : " doux"}">${esc(t.long || t.nom)}</span></span>
@@ -911,18 +913,30 @@ function ouvrirEvenement(id) {
         ${ligne(ICONES.calendrier, esc(dateLongue(e.date, true)))}${ligne(ICO_HEURE, horaire(e))}
         ${ligne(ICONE.user, esc(e.prof))}${ligne(ICO_LIEU, esc(e.salle))}${ligne(ICONES.info, esc(e.note))}
       </ul></div>
-    ${((l) => (l.length ? `<div class="cal-reviser"><h4>Réviser</h4>${l.map((o) => `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}">${tuileOutil(o)}<span><b>${esc(o.titre)}</b><small>${esc([anneeDe(place(o).annee)?.nom, o.type].filter(Boolean).join(" · "))}</small></span>${CHEVRON}</a>`).join("")}</div>` : ""))(outilsEvenement(e))}
+    ${reviserEvenement(e, outils)}
     <div class="modal-btns">
       <button class="btn" type="button" data-ics>${ICO_AGENDA}Ajouter à l'agenda</button>
       ${jeSuisAdmin ? `<button class="btn btn-primary" type="button" data-modif>${ICONES.crayon}Modifier</button><button class="btn" type="button" data-dupli>Dupliquer</button><button class="btn btn-danger" type="button" data-suppr>${ICONES.poubelle}Supprimer</button>` : ""}
       <button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
     $("[data-ics]", m).onclick = () => telechargerIcs(id, e);
     brancherDernierOutil(m);
+    const prep = $("[data-prep]", m);
+    if (prep && outils.length) chargerReviser().then((r) => r.dessinerPreparation(prep, outils, +prep.dataset.prep)).then(() => brancherDernierOutil(m), (x) => console.warn("Préparation :", x.message));
     if (!jeSuisAdmin) return;
     $("[data-modif]", m).onclick = () => formEvenement(id);
     $("[data-dupli]", m).onclick = () => formEvenement(null, { ...e, serie: "" });
     $("[data-suppr]", m).onclick = () => supprimerEvenement(id);
   });
+}
+
+/** Fiche d'un événement : outils liés. Contrôle à venir : préparation (avancement et séance dessinés par reviser.js, dessinerPreparation). */
+const ligneRevision = (o, plus = "") => `<a href="${esc(o.fichier)}" data-outil="${esc(o.id)}">${tuileOutil(o)}<span><b>${esc(o.titre)}</b><small>${esc([anneeDe(place(o).annee)?.nom, o.type].filter(Boolean).join(" · "))}</small>${plus}</span>${CHEVRON}</a>`;
+const controleAVenir = (e) => typeEv(e).examen && e.etat !== "annule" && e.date >= C.jourCle();
+function reviserEvenement(e, outils) {
+  if (!controleAVenir(e)) return outils.length ? `<div class="cal-reviser"><h4>Réviser</h4>${outils.map((o) => ligneRevision(o)).join("")}</div>` : "";
+  const n = Math.round((dateDe(e.date) - dateDe(C.jourCle())) / 864e5), quand = n > 1 ? `dans ${n} jours` : n === 1 ? "demain" : "aujourd'hui";
+  return `<div class="cal-reviser cal-prep"><h4>Préparation <span>${quand}</span></h4><div class="cal-prep-l" data-prep="${n}">${outils.map((o) => ligneRevision(o)).join("")}</div>
+    <a class="btn btn-primary" href="#entrainement${outils.length ? "/" + outils.map((o) => o.id).join(",") : ""}">Préparer une séance</a></div>`;
 }
 
 /** Lignes VEVENT d'un événement (un cours annulé est exporté STATUS:CANCELLED). */
@@ -1046,7 +1060,7 @@ function nomCategorie(outil, ch) {
 /* ---------- Recherche : recherche.js (fenêtre rapide, page #recherche) ----------
    Le cadre et le champ s'ouvrent tout de suite, dans le geste de la personne : le clavier du téléphone suit. Les résultats se branchent dès que le module est là. */
 let moduleRecherche = null;
-const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=898fc913").catch((e) => { moduleRecherche = null; throw e; }));
+const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=69b201e2").catch((e) => { moduleRecherche = null; throw e; }));
 function ouvrirRecherche() {
   if (C.acces() !== "ok") return;
   if (modal.open) fermerModal();
@@ -2050,7 +2064,7 @@ const formEvenement = parAdmin("formEvenement"), formImportCal = parAdmin("formI
 /* ---------- Réviser : reviser.js (à revoir, erreurs, questions marquées, séance sur mesure) ----------
    Chargé à la première de ces pages, ou d'avance dès que l'accueil est affiché et calme : l'ouverture est alors immédiate. */
 let moduleReviser = null;
-const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=33786d18").catch((e) => { moduleReviser = null; throw e; }));
+const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=aa21a749").catch((e) => { moduleReviser = null; throw e; }));
 /** Page d'un module chargé à la demande ; abandonnée si une autre page s'est ouverte entre-temps. */
 const parModule = (charger, icone) => (nom) => async (...a) => {
   const r = rendu;
@@ -2240,10 +2254,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 /* Fonctions et données reprises par admin.js, reviser.js et recherche.js (CAT, catPublie et rendu y restent à jour : liens vivants des modules). */
 export {
   $, anneeDe, anneeMasquee, ANNONCE_JOURS, appliquerCatalogue, avatar, BADGE_PREMIUM, brancherLignes, C, CAL, calId, carteRetour, CAT, categoriesDe, catPublie,
-  CHAPITRES_TOG, CHEVRON, choisirFichier, confirmer, dateDe, dateLongue, decaler, depuis, dessinerCalendrier, dessinIcone, esc, evenementsCal, fermerModal, fmtDate,
-  GROUPE_CAL, horaire, ICONE, iconeConnue, ICONES, ICONES_MATIERES, ICONE_BULLE, ICONE_ERREUR, ICONE_JOUER, ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU, ICO_HEURE,
-  ICO_PLUS, jauge, jourIso, lienRevision, lienSite, listeOutils, lundiDe, majuscule, matiereDe, matiereOuverte, MATIERES, matieresAnnee, modal, modeVerrou,
-  nomCal, nomCategorie, nomEv, nomOrigine, ORIG, OUTILS, outilsVisibles, ouverte, ouvrirCommentaires, ouvrirEvenement, ouvrirModal, place, pluriel,
-  questionsDues, questionsRatees, rendu, revisable, route, sansAccents, slug, svg, teinteMatiere, texteEv, toast, tuileMatiere, tuileOutil, typeEv, TYPES_EV,
-  vide, visuelMatiere, visuelOutil, voirCapture, vue, vueAccueil,
+  CHAPITRES_TOG, CHEVRON, choisirFichier, confirmer, dateDe, dateLongue, decaler, depuis, dessinerCalendrier, dessinIcone, esc, evenementsCal, fermerModal,
+  fmtDate, GROUPE_CAL, horaire, ICONE, iconeConnue, ICONES, ICONES_MATIERES, ICONE_BULLE, ICONE_ERREUR, ICONE_JOUER, ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU,
+  ICO_HEURE, ICO_PLUS, jauge, jourIso, lienRevision, lienSite, ligneRevision, listeOutils, lundiDe, majuscule, matiereDe, matiereOuverte, MATIERES,
+  matieresAnnee, modal, modeVerrou, nomCal, nomCategorie, nomEv, nomOrigine, ORIG, OUTILS, outilsVisibles, ouverte, ouvrirCommentaires, ouvrirEvenement,
+  ouvrirModal, place, pluriel, questionsDues, questionsRatees, rendu, revisable, route, sansAccents, slug, svg, teinteMatiere, texteEv, toast, tuileMatiere,
+  tuileOutil, typeEv, TYPES_EV, vide, visuelMatiere, visuelOutil, voirCapture, vue, vueAccueil,
 };

@@ -67,6 +67,12 @@ export function pointsFaibles(index, revisions, { min = 4, seuil = 0.75, garder 
   }
   return [...g.values()].filter((x) => x.vues >= min && x.justes / x.vues < seuil).sort((a, b) => a.justes / a.vues - b.justes / b.vues || b.vues - a.vues);
 }
+/** Avancement d'un outil d'après la dernière réponse à chaque question : { total, justes, manquees, neuves }. */
+export function avancement(index, outil, revisions) {
+  const r = { total: 0, justes: 0, manquees: 0, neuves: 0 };
+  for (const l of Object.values(index[outil]?.q || {})) for (const q of l) { const e = revisions[outil + "|" + q]; r.total++; r[!e ? "neuves" : e.j ? "justes" : "manquees"]++; }
+  return r;
+}
 /** « 12:05 », « 1:02:05 ». */
 export const horloge = (s) => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
 /** « 45 s », « 12 min », « 1 h 05 ». */

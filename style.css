@@ -1495,12 +1495,23 @@ html[data-verrou] body > :not(#ecran-verrou) { display: none !important; }
 
 .cal-reviser { display: grid; gap: 6px; margin-bottom: 16px; }
 .cal-reviser h4 { margin: 0; color: var(--muted); font-size: .82rem; font-weight: 650; }
-.cal-reviser a { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 7px 12px 7px 8px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; }
+.cal-reviser a:not(.btn) { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 7px 12px 7px 8px; border: 1px solid var(--line); border-radius: 12px; color: var(--text); text-decoration: none; }
 .cal-reviser a > span:nth-child(2) { flex: 1; display: grid; min-width: 0; }
 .cal-reviser .tuile { width: 40px; height: 40px; border-radius: 10px; font-size: 1.25rem; }
 .cal-reviser small { overflow: hidden; color: var(--muted); font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
 .cal-reviser a > svg { flex: none; color: var(--muted); }
-@media (hover: hover) { .cal-reviser a:hover { border-color: var(--accent); } }
+@media (hover: hover) { .cal-reviser a:not(.btn):hover { border-color: var(--accent); } }
+/* Contrôle à venir : avancement dans les outils liés et rythme jusqu'à la date */
+.cal-prep h4 { display: flex; justify-content: space-between; gap: 12px; color: var(--text); font-size: .95rem; }
+.cal-prep h4 span { color: var(--muted); font-weight: 500; }
+.cal-prep-l { display: grid; gap: 8px; }
+.cal-prep-l:empty { display: none; }
+.cal-prep-l p { margin: 2px 0 0; color: var(--text); font-size: .9rem; }
+.cal-prep .btn { margin-top: 4px; }
+.cal-prep small { white-space: normal; }
+.prep-barre { display: flex; gap: 2px; height: 6px; margin: 6px 0 3px; overflow: hidden; border-radius: 99px; background: var(--bg-2); }
+.prep-barre i { background: var(--ok); }
+.prep-barre i.ko { background: var(--ko); }
 
 /* Formulaire (admin) */
 

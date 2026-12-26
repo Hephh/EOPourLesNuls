@@ -12,7 +12,7 @@ import {
   listeOutils, majuscule, matiereOuverte, modal, nomEv, nomOrigine, OUTILS, outilsVisibles, ouverte, ouvrirEvenement, place, pluriel, rendu, teinteMatiere, texteEv, vide, visuelMatiere, visuelOutil, vue,
 } from "appli";
 import { cleQ, indexBanque } from "./outils/index-banque.js?v=b11130a5";
-import { choisir } from "./outils/seance.js?v=fe6a6d46";
+import { choisir } from "./outils/seance.js?v=b1d2887f";
 import { analyser, chercher, extrait, morceaux, preparer, simple } from "./outils/trouver.js?v=c471aff7";
 
 /* ---------- Textes des cours ---------- */
@@ -291,7 +291,7 @@ export async function vueRecherche(morceauxHash = []) {
     if (seance) seance.onclick = async () => {
       const rev = C.revisionsLocales(), qs = dansO.filter(({ e }) => e.k === "questions").map(({ e }) => ({ o: e.o, q: e.id, ch: e.ch || "tout", e: rev[e.o + "|" + e.id] || null }));
       retenir(S.q);
-      const { ouvrirSeance } = await import("./reviser.js?v=33786d18");
+      const { ouvrirSeance } = await import("./reviser.js?v=aa21a749");
       ouvrirSeance(choisir(qs, 20, { jour: C.jourCle() }), { titre: "Recherche : " + (r.corrige || S.q.trim()).slice(0, 60) });
     };
     if (manque) manque.onclick = () => C.ouvrirRetour("contenu");

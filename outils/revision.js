@@ -9,7 +9,7 @@
 import * as C from "../compte.js?v=ba3e43d2";
 import { chargerQuestions } from "./banque.js?v=42370c5c";
 import { indexBanque, lienCours } from "./index-banque.js?v=b11130a5";
-import { coder, decoder, parChapitre, horloge, duree } from "./seance.js?v=fe6a6d46";
+import { coder, decoder, parChapitre, horloge, duree } from "./seance.js?v=b1d2887f";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

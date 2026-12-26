@@ -6,11 +6,11 @@
    correction immédiate ou à la fin, bilan par chapitre, points faibles, questions marquées.
    ===================================================================== */
 import {
-  $, C, CAT, CHEVRON, confirmer, esc, fmtDate, ICONE, ICONE_ERREUR, ICONE_JOUER, ICONES, jauge, lienRevision, majuscule, nomCategorie, OUTILS, outilsVisibles, place, pluriel,
+  $, C, CAT, CHEVRON, confirmer, esc, fmtDate, ICONE, ICONE_ERREUR, ICONE_JOUER, ICONES, jauge, lienRevision, ligneRevision, majuscule, nomCategorie, OUTILS, outilsVisibles, place, pluriel,
   questionsDues, questionsRatees, rendu, revisable, route, toast, tuileOutil, vide, vue,
 } from "appli";
 import { indexBanque, cleQ } from "./outils/index-banque.js?v=b11130a5";
-import { candidats, choisir, duree, pointsFaibles } from "./outils/seance.js?v=fe6a6d46";
+import { avancement, candidats, choisir, duree, pointsFaibles } from "./outils/seance.js?v=b1d2887f";
 
 const ICO = {
   composer: ICONES.reglages,
@@ -126,6 +126,16 @@ async function dessinerFaibles() {
     const x = l[+b.dataset.faible], c = candidats(index, new Map([[x.o, new Set([x.ch])]]), { revisions: C.revisionsLocales() });
     ouvrirSeance(choisir(c, 10, { jour: C.jourCle() }), { titre: `${index[x.o].t} : ${nom(x)[2]}` });
   }));
+}
+/** Contrôle du calendrier (appli.js, ouvrirEvenement) : pour chaque outil lié, questions justes, manquées et jamais vues, puis le rythme pour tout voir avant la date. */
+export async function dessinerPreparation(zone, outils, jours) {
+  const index = await indexOuvert(), rev = C.revisionsLocales();
+  if (!zone.isConnected) return;
+  const l = outils.map((o) => [o, index[o.id] ? avancement(index, o.id, rev) : null]), neuves = l.reduce((n, [, a]) => n + (a ? a.neuves : 0), 0), pct = (n, a) => (100 * n / a.total).toFixed(1) + "%";
+  const compte = (a) => (a.neuves === a.total ? `${pluriel(a.total, "question")}, aucune vue` : `${pluriel(a.justes, "juste")} · ${pluriel(a.manquees, "manquée")} · ${a.neuves} jamais ${a.neuves > 1 ? "vues" : "vue"}`);
+  const parJour = Math.ceil(neuves / Math.max(1, jours)); // au-delà de 60 par jour, le rythme n'a plus de sens : mieux vaut limiter la séance aux chapitres du contrôle
+  zone.innerHTML = l.map(([o, a]) => ligneRevision(o, a && a.total ? `<span class="prep-barre" aria-hidden="true"><i style="width:${pct(a.justes, a)}"></i><i class="ko" style="width:${pct(a.manquees, a)}"></i></span><small>${compte(a)}</small>` : "")).join("")
+    + (!neuves || jours < 1 ? "" : parJour > 60 ? "<p>Séance à limiter aux chapitres du contrôle.</p>" : `<p>Pour voir ${neuves > 1 ? `les ${neuves} questions restantes` : "la question restante"} avant le contrôle : ${jours > 1 ? `${parJour} par jour` : "aujourd'hui"}.</p>`);
 }
 const ariane = (titre) => `<nav class="ariane" aria-label="Fil d'Ariane"><a href="#revoir">Réviser</a><span aria-hidden="true">›</span><span>${titre}</span></nav>`;
 export function vueErreurs() {
