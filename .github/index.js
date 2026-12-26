@@ -143,12 +143,16 @@ function recherche() {
       const numero = /Question \d+/.test(c.t || ""), titre = numero || !c.t ? c.sc || c.en : c.t; // « Sujet 1 · Question 2 » ne dit rien du contenu
       mettre("a", c.ch, c.id, texte(titre).replace(/\.$/, ""), joindre([c.t, c.sc, c.en].filter((x) => x && x !== titre), c.qs.map((q) => q.q + " " + q.r)));
     }
-    // lexique
+    // lexique ; « ~ » : autres façons d'écrire le terme, cherchées mais pas affichées
     for (const t of H.lexique || H.terms || []) {
-      if (!Array.isArray(t)) { mettre("l", t.ch, t.id, t.t, joindre(t.d, t.s, t.r, t.c, t.m, t.ex, (t.v || []).filter((v) => v.toLowerCase() !== t.t.toLowerCase()).join(", "))); continue; }
-      // [terme, catégorie, définition] (duodénum) ou [terme, définition] (crânien)
+      if (!Array.isArray(t)) {
+        const autres = [t.syn, ...(t.v || [])].filter((v) => v && v.toLowerCase() !== t.t.toLowerCase());
+        mettre("l", t.ch, t.id, t.t, joindre(t.d, H.terms ? "" : t.s, t.r, t.c, t.m, t.a, t.ex) + (autres.length ? " ~ " + autres.join(", ") : "")); // M.E. (terms) : s = clé du schéma
+        continue;
+      }
+      // [terme, catégorie, définition] (duodénum, onglet « Digestion ») ou [terme, définition] (crânien)
       const def = t.length > 2 ? t[2] : t[1];
-      mettre("l", "", texte(t[0]), t[0], def, (id === "cranien" ? "#theorie/lexique/" : "#lexique/") + encodeURIComponent(t[0]));
+      mettre("l", id === "duodenum" ? "digestion" : "", texte(t[0]), t[0], def, (id === "cranien" ? "#theorie/lexique/" : "#lexique/") + encodeURIComponent(t[0]));
     }
     for (const q of questionsDe(H)) { const ok = q.o.map((x, i) => (Array.isArray(x) ? [x[0], x[1]] : [x, i === 0])).filter((x) => x[1]).map((x) => x[0]); mettre("q", q.ch, q.id, q.q, joindre(q.src === "props" ? "" : ok.join(" ; "), q.e || q.ex || "")); }
     r[id] = l;

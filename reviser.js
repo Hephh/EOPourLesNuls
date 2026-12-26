@@ -42,7 +42,7 @@ async function indexOuvert() {
 const seanceEnCours = () => { const s = lire(CLE); return s && s.v === 1 && Array.isArray(s.l) && s.l.length && !s.fini ? s : null; };
 const faites = (s) => (s.examen ? (s.rep || []).filter((r) => r && r.length).length : (s.res || []).filter((r) => typeof r === "boolean").length);
 /** Enregistre la séance et ouvre la page qui la joue. l = questions choisies (candidats). */
-function ouvrirSeance(l, { titre = "", examen = false, limite = 0 } = {}) {
+export function ouvrirSeance(l, { titre = "", examen = false, limite = 0 } = {}) {
   const partir = () => {
     ecrire(CLE, { v: 1, d: new Date().toISOString(), titre, examen, duree: examen ? limite : 0, ecoule: 0, l: l.map((x) => [x.o, x.q, x.ch === "tout" ? null : x.ch]), ordre: [], rep: [], res: [], i: 0, fini: false });
     location.href = lienRevision("seance");
@@ -145,7 +145,7 @@ export async function vueMarquees() {
   if (!l.length) return page(vide(ICO.marque, "Aucune question marquée", "Le bouton « Marquer », sous chaque question, la garde ici pour y revenir."));
   page(`<section class="carte action-rev"><div><h2>${pluriel(l.length, "question marquée", "questions marquées")}</h2><p>Une question reste ici tant que la marque n'est pas retirée.</p></div><a class="btn btn-primary" href="${lienRevision("marquees")}">${ICONE_JOUER}Commencer</a></section>
     <div class="outils" id="marquees" aria-busy="true"><p class="vide-mini">Chargement…</p></div>`);
-  const { chargerQuestions } = await import("./outils/banque.js?v=ad7f223c"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
+  const { chargerQuestions } = await import("./outils/banque.js?v=42370c5c"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
   const z = $("#marquees");
   if (r !== rendu || !z) return;
   z.removeAttribute("aria-busy");

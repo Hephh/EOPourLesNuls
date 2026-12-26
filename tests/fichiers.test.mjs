@@ -39,20 +39,22 @@ test("pages : aucun fichier local manquant (src, href, import)", () => {
   assert.deepEqual(manquants, []);
 });
 
-test("modules séparés : les noms échangés entre appli.js, admin.js et reviser.js existent des deux côtés", () => {
+test("modules séparés : les noms échangés entre appli.js et ses modules (admin.js, reviser.js, recherche.js) existent des deux côtés", () => {
   const lire = (f) => fs.readFileSync(path.join(RACINE, f), "utf8"), noms = (t) => t.split(",").map((x) => x.trim()).filter(Boolean);
-  const appli = lire("appli.js"), admin = lire("admin.js"), reviser = lire("reviser.js"), page = lire("index.html");
-  const donnes = new Set(noms(/\nexport \{([^}]*)\};\s*$/.exec(appli)[1])), pris = [admin, reviser].flatMap((t) => noms(/^import \{([^}]*)\} from "appli";/m.exec(t)[1]));
-  assert.deepEqual(pris.filter((x) => !donnes.has(x)), [], "repris par admin.js ou reviser.js mais pas donnés par appli.js");
+  const appli = lire("appli.js"), admin = lire("admin.js"), reviser = lire("reviser.js"), recherche = lire("recherche.js"), page = lire("index.html");
+  const donnes = new Set(noms(/\nexport \{([^}]*)\};\s*$/.exec(appli)[1])), pris = [admin, reviser, recherche].flatMap((t) => noms(/^import \{([^}]*)\} from "appli";/m.exec(t)[1]));
+  assert.deepEqual(pris.filter((x) => !donnes.has(x)), [], "repris par un module mais pas donnés par appli.js");
   assert.deepEqual([...donnes].filter((x) => !pris.includes(x)), [], "donnés par appli.js mais plus utilisés");
   // chaque nom repris sert vraiment dans le fichier qui le demande
-  for (const [f, t] of [["admin.js", admin], ["reviser.js", reviser]]) { const m = /^import \{([^}]*)\} from "appli";/m.exec(t); for (const x of noms(m[1])) assert.ok(new RegExp("(?<![\\w$])" + x.replace("$", "\\$") + "(?![\\w$])").test(t.replace(m[0], "")), f + " : " + x + " importé sans servir"); }
+  for (const [f, t] of [["admin.js", admin], ["reviser.js", reviser], ["recherche.js", recherche]]) { const m = /^import \{([^}]*)\} from "appli";/m.exec(t); for (const x of noms(m[1])) assert.ok(new RegExp("(?<![\\w$])" + x.replace("$", "\\$") + "(?![\\w$])").test(t.replace(m[0], "")), f + " : " + x + " importé sans servir"); }
   const vues = [...appli.matchAll(/parReviser\("(\w+)"/g)].map((m) => m[1]);
   assert.ok(vues.length >= 4 && vues.every((v) => new RegExp("export (async )?function " + v + "\\b").test(reviser)), "page absente de reviser.js");
+  assert.match(recherche, /export function brancherPalette\b/);
+  assert.match(recherche, /export async function vueRecherche\b/);
   const offerts = new Set(noms(/\nexport \{([^}]*)\};\s*$/.exec(admin)[1])), appeles = [...appli.matchAll(/parAdmin\("(\w+)"/g)].map((m) => m[1]);
   assert.ok(appeles.length > 5);
   assert.deepEqual(appeles.filter((x) => !offerts.has(x)), [], "appelés par appli.js mais absents d'admin.js");
-  for (const t of [admin, reviser]) assert.doesNotMatch(t, /from "\.\/(appli|compte|outils)\.js/, "deuxième copie de l'appli");
+  for (const t of [admin, reviser, recherche]) assert.doesNotMatch(t, /from "\.\/(appli|compte|outils)\.js/, "deuxième copie de l'appli");
   const v = [...page.matchAll(/appli\.js\?v=(\w+)/g)].map((m) => m[1]);
   assert.equal(v.length, 3, "carte d'import, préchargement, script");
   assert.equal(new Set(v).size, 1);

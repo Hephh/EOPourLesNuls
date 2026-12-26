@@ -4,7 +4,7 @@
    ===================================================================== */
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=0d243eae";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=927b3962";
+import * as C from "./compte.js?v=ba3e43d2";
 
 const R = window.Reglages;
 
@@ -367,88 +367,6 @@ function repriseCours() {
     <span class="reprise-t"><b>${esc(o.titre)}</b><small>${((ou) => (av ? `<span class="reprise-ou">${ou} · </span><span class="reprise-av">${esc(av.texte)}</span>` : ou))([p.matiere && p.matiere.nom !== o.titre ? p.matiere.nom : "", an && an.nom].filter(Boolean).map(esc).join(" · "))}</small></span>
     <span class="reprise-go">Reprendre${CHEVRON}</span></a>`;
 }
-
-/* Lexique de M.E., pour la recherche rapide (chargé seulement si l'outil est visible) */
-let LEXIQUE = null;
-function chargerLexique() {
-  if (LEXIQUE) return Promise.resolve(LEXIQUE);
-  return new Promise((ok) => {
-    const s = document.createElement("script");
-    s.src = "outils/me-revision/content.js?v=b5606455";
-    s.onload = () => { LEXIQUE = (window.CONTENT && window.CONTENT.terms) || []; ok(LEXIQUE); };
-    s.onerror = () => ok([]);
-    document.head.append(s);
-  });
-}
-/* Lexique d'hématologie, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
-let LEXIQUE_HEM = null;
-function chargerLexiqueHem() {
-  if (LEXIQUE_HEM) return Promise.resolve(LEXIQUE_HEM);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/hematologie/donnees.js?v=582002c6").then(() => script("outils/hematologie/lexique.js?v=d823411e")).then(() => (LEXIQUE_HEM = (window.HEMATO && window.HEMATO.lexique) || []));
-}
-/* Lexique de physiologie du SN, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
-let LEXIQUE_SN = null;
-function chargerLexiqueSn() {
-  if (LEXIQUE_SN) return Promise.resolve(LEXIQUE_SN);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/physio-sn/donnees.js?v=0ab79f96").then(() => script("outils/physio-sn/lexique.js?v=021b69a2")).then(() => (LEXIQUE_SN = (window.PHYSIOSN && window.PHYSIOSN.lexique) || []));
-}
-/* Lexique d'anatomie du SNC, pour la recherche rapide (données puis lexique, seulement si l'outil est visible) */
-let LEXIQUE_SNC = null;
-function chargerLexiqueSnc() {
-  if (LEXIQUE_SNC) return Promise.resolve(LEXIQUE_SNC);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/anat-snc/donnees.js?v=07b18acf").then(() => script("outils/anat-snc/lexique.js?v=4bd37c2b")).then(() => (LEXIQUE_SNC = (window.ANATSNC && window.ANATSNC.lexique) || []));
-}
-/* Lexique d'anatomie du SNC de P2 (voies, vascularisation), pour la recherche rapide (seulement si l'outil est visible) */
-let LEXIQUE_SNC2 = null;
-function chargerLexiqueSnc2() {
-  if (LEXIQUE_SNC2) return Promise.resolve(LEXIQUE_SNC2);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/anat-snc-p2/donnees.js?v=951986a0").then(() => script("outils/anat-snc-p2/lexique.js?v=cff0fbfb")).then(() => (LEXIQUE_SNC2 = (window.ANATSNC2 && window.ANATSNC2.lexique) || []));
-}
-/* Lexique de physiologie endocrinienne, urinaire et reproduction, pour la recherche rapide (seulement si l'outil est visible) */
-let LEXIQUE_ENDOC = null;
-function chargerLexiqueEndoc() {
-  if (LEXIQUE_ENDOC) return Promise.resolve(LEXIQUE_ENDOC);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/physio-endoc/donnees.js?v=31418cf5").then(() => script("outils/physio-endoc/lexique.js?v=d8f1ea97")).then(() => (LEXIQUE_ENDOC = (window.PHYSIOENDOC && window.PHYSIOENDOC.lexique) || []));
-}
-/* Lexique d'anatomie musculo-squelettique, pour la recherche rapide (seulement si l'outil est visible) */
-let LEXIQUE_MSQ = null;
-function chargerLexiqueMsq() {
-  if (LEXIQUE_MSQ) return Promise.resolve(LEXIQUE_MSQ);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/anat-msq/donnees.js?v=1f899be8").then(() => script("outils/anat-msq/lexique.js?v=152037ad")).then(() => (LEXIQUE_MSQ = (window.ANATMSQ && window.ANATMSQ.lexique) || []));
-}
-/* Lexique d'histoire et concept, pour la recherche rapide (seulement si l'outil est visible) */
-let LEXIQUE_HIST = null;
-function chargerLexiqueHist() {
-  if (LEXIQUE_HIST) return Promise.resolve(LEXIQUE_HIST);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/histoire-concept/donnees.js?v=3bca5d2c").then(() => script("outils/histoire-concept/lexique.js?v=73d7fbc7")).then(() => (LEXIQUE_HIST = (window.HISTOIRE && window.HISTOIRE.lexique) || []));
-}
-/* Lexique d'ostéopathie crânienne ([terme, définition]), pour la recherche rapide (seulement si l'outil est visible) */
-let LEXIQUE_CRANIEN = null;
-function chargerLexiqueCranien() {
-  if (LEXIQUE_CRANIEN) return Promise.resolve(LEXIQUE_CRANIEN);
-  const script = (src) => new Promise((ok) => { const s = document.createElement("script"); s.src = src; s.onload = s.onerror = () => ok(); document.head.append(s); });
-  return script("outils/cranien/donnees.js?v=c0f07c67").then(() => (LEXIQUE_CRANIEN = (window.CRANIEN && window.CRANIEN.lexique) || []));
-}
-/* Lexique du duodénum, pour la recherche rapide (chargé seulement si l'outil est visible) */
-let LEXIQUE_DUO = null;
-function chargerLexiqueDuo() {
-  if (LEXIQUE_DUO) return Promise.resolve(LEXIQUE_DUO);
-  return new Promise((ok) => {
-    const s = document.createElement("script");
-    s.src = "outils/duodenum/donnees.js?v=09f354dd";
-    s.onload = () => { LEXIQUE_DUO = (window.DUODENUM && window.DUODENUM.lexique) || []; ok(LEXIQUE_DUO); };
-    s.onerror = () => { LEXIQUE_DUO = []; ok(LEXIQUE_DUO); };
-    document.head.append(s);
-  });
-}
-
 
 /** Retient l'outil ouvert (pour « Reprendre ») quand on clique sur un lien qui porte data-outil. */
 function brancherDernierOutil(racine = vue) {
@@ -1125,67 +1043,25 @@ function nomCategorie(outil, ch) {
   const o = OUTILS.find((x) => x.id === outil);
   return (o?.categories || []).find(([id]) => id === ch)?.[1] || "";
 }
-/* ---------- Recherche rapide (Ctrl K) ---------- */
-function ouvrirPalette() {
+/* ---------- Recherche : recherche.js (fenêtre rapide, page #recherche) ----------
+   Le cadre et le champ s'ouvrent tout de suite, dans le geste de la personne : le clavier du téléphone suit. Les résultats se branchent dès que le module est là. */
+let moduleRecherche = null;
+const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=898fc913").catch((e) => { moduleRecherche = null; throw e; }));
+function ouvrirRecherche() {
+  if (C.acces() !== "ok") return;
+  if (modal.open) fermerModal();
   ouvrirModal(`<div class="palette">
-      <label class="palette-champ">${ICONE.loupe}<input id="pal-q" type="search" placeholder="Un outil, une matière, une année, une page…" autocomplete="off" aria-label="Rechercher"><kbd>Échap</kbd></label>
-      <div class="palette-liste" id="pal-liste" role="listbox" aria-label="Résultats"></div>
-    </div>`, (m) => {
-    m.classList.add("modal-palette");
-    const champ = $("#pal-q", m), liste = $("#pal-liste", m);
-    const entrees = [
-      ...outilsVisibles().map((o) => ({ titre: o.titre, sous: [o.type, o.matiere, anneeDe(place(o).annee)?.nom].filter(Boolean).join(" · "), href: o.fichier, ico: visuelOutil(o), h: teinteMatiere(o.matiere), outil: o.id })),
-      ...CAT.matieres.filter((x) => ouverte(anneeDe(x.annee)) && matiereOuverte(x)).map((x) => ({ titre: x.complet || x.nom, sous: `Matière · ${anneeDe(x.annee).nom}${x.prof ? " · " + x.prof : ""}`, href: "#" + x.annee + "/" + x.id, ico: visuelMatiere(x), h: teinteMatiere(nomOrigine(x)) })),
-      ...CAT.annees.filter((a) => !a.verrou && !anneeMasquee(a)).map((a) => ({ titre: `${a.nom}${a.sous ? " · " + a.sous : ""}`, sous: "Année", href: "#" + a.id, ico: ICONES.calendrier })),
-      ...outilsVisibles().flatMap((o) => categoriesDe(o).filter((c) => c.etat === "ouvert").map((c) => ({ titre: c.nom, sous: `Catégorie · ${o.titre}`, href: c.href, ico: visuelOutil(o), h: teinteMatiere(o.matiere), outil: o.id }))),
-      ...(LEXIQUE || []).map((t) => ({ titre: t.t, sous: "Lexique M.E. · " + String(t.d || "").slice(0, 70), href: "outils/me-revision.html#lexique", ico: "Aa", outil: "me-revision" })),
-      ...((CAT.masques.duodenum || []).includes("digestion") ? [] : LEXIQUE_DUO || []).map(([t, , d]) => ({ titre: t, sous: "Lexique duodénum · " + String(d || "").slice(0, 70), href: "outils/duodenum.html#lexique", ico: "Aa", outil: "duodenum" })),
-      ...(LEXIQUE_HEM || []).filter((t) => !(CAT.masques.hematologie || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique hématologie · " + String(t.d || "").slice(0, 70), href: "outils/hematologie.html#lexique/" + t.id, ico: "Aa", outil: "hematologie" })),
-      ...(LEXIQUE_SN || []).filter((t) => !(CAT.masques["physio-sn"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique physiologie du SN · " + String(t.d || "").slice(0, 70), href: "outils/physio-sn.html#lexique/" + t.id, ico: "Aa", outil: "physio-sn" })),
-      ...(LEXIQUE_SNC || []).filter((t) => !(CAT.masques["anat-snc"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc" })),
-      ...(LEXIQUE_SNC2 || []).filter((t) => !(CAT.masques["anat-snc-p2"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie du SNC (P2) · " + String(t.d || "").slice(0, 70), href: "outils/anat-snc-p2.html#lexique/" + t.id, ico: "Aa", outil: "anat-snc-p2" })),
-      ...(LEXIQUE_ENDOC || []).filter((t) => !(CAT.masques["physio-endoc"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique physiologie endocrinienne · " + String(t.d || "").slice(0, 70), href: "outils/physio-endoc.html#lexique/" + t.id, ico: "Aa", outil: "physio-endoc" })),
-      ...(LEXIQUE_MSQ || []).filter((t) => !(CAT.masques["anat-msq"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique anatomie musculo-squelettique · " + String(t.d || "").slice(0, 70), href: "outils/anat-msq.html#lexique/" + t.id, ico: "Aa", outil: "anat-msq" })),
-      ...(LEXIQUE_HIST || []).filter((t) => !(CAT.masques["histoire-concept"] || []).includes(t.ch)).map((t) => ({ titre: t.t, sous: "Lexique histoire et concept · " + String(t.d || "").slice(0, 70), href: "outils/histoire-concept.html#lexique/" + t.id, ico: "Aa", outil: "histoire-concept" })),
-      ...(LEXIQUE_CRANIEN || []).map(([t, d]) => ({ titre: t, sous: "Lexique ostéopathie crânienne · " + String(d || "").slice(0, 70), href: "outils/cranien.html#theorie/lexique/" + encodeURIComponent(t), ico: "Aa", outil: "cranien" })),
-      { titre: "Réviser", sous: "Page · questions à revoir, points faibles", href: "#revoir", ico: ICONE_REVOIR },
-      { titre: "Séance sur mesure", sous: "Page · matières, chapitres, mode examen", href: "#entrainement", ico: ICONES.reglages },
-      { titre: "Mes erreurs", sous: "Page", href: "#erreurs", ico: ICONE_ERREUR },
-      { titre: "Questions marquées", sous: "Page", href: "#marquees", ico: ICONES.signet },
-      { titre: "Favoris", sous: "Page", href: "#favoris", ico: ICONE.coeur },
-      { titre: "Réglages", sous: "Page · thème, taille du texte, QCM", href: "#reglages", ico: ICONES.reglages },
-      { titre: "Profil", sous: "Page · compte et progression", href: "#profil", ico: ICONE.user },
-      { titre: "À propos", sous: "Page · crédits, vos données", href: "#a-propos", ico: ICONES.info },
-      { titre: "Faire un retour", sous: "Bug, amélioration, contenu à ajouter, erreur", href: "#retour", ico: C.iconeRetour() },
-    ];
-    let sel = 0, vus = [];
-    const dessiner = () => {
-      const q = sansAccents(champ.value.trim());
-      const rang = (e) => { const t = sansAccents(e.titre); return !q || t === q ? 0 : t.startsWith(q) ? 1 : t.includes(q) ? 2 : 3; }; // titre exact, début de titre, titre, puis description
-      vus = entrees.filter((e) => !q || sansAccents(e.titre + " " + e.sous).includes(q)).sort((a, b) => rang(a) - rang(b)).slice(0, 12);
-      sel = Math.min(sel, Math.max(0, vus.length - 1));
-      liste.innerHTML = vus.length ? vus.map((e, i) => `<a class="palette-item${i === sel ? " sel" : ""}" role="option" aria-selected="${i === sel}" href="${esc(e.href)}" data-i="${i}">
-        <span class="palette-ico${e.h == null ? "" : " tuile"}"${e.h == null ? "" : ` style="--h:${e.h}"`} aria-hidden="true">${e.ico}</span><span class="palette-txt"><b>${esc(e.titre)}</b><small>${esc(e.sous)}</small></span></a>`).join("")
-        : `<p class="vide-mini">Aucun résultat.</p>`;
-      liste.querySelectorAll("a").forEach((a) => (a.onclick = () => {
-        const e = vus[+a.dataset.i];
-        if (e.outil) { try { localStorage.setItem("dernier-outil", e.outil); } catch {} }
-        fermerModal();
-      }));
-      liste.querySelector(".sel")?.scrollIntoView({ block: "nearest" });
-    };
-    champ.oninput = () => { sel = 0; dessiner(); };
-    champ.onkeydown = (ev) => {
-      if (ev.key === "ArrowDown") { sel = Math.min(sel + 1, vus.length - 1); dessiner(); ev.preventDefault(); }
-      else if (ev.key === "ArrowUp") { sel = Math.max(sel - 1, 0); dessiner(); ev.preventDefault(); }
-      else if (ev.key === "Enter" && vus[sel]) { ev.preventDefault(); liste.querySelectorAll("a")[sel].click(); }
-    };
-    dessiner();
-    champ.focus();
+      <div class="palette-champ">${ICONE.loupe}<input id="pal-q" type="search" role="combobox" aria-expanded="true" aria-controls="pal-liste" aria-autocomplete="list" aria-label="Rechercher dans les cours, les questions et les outils" placeholder="Chercher dans les cours" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" autofocus><kbd>Échap</kbd><button class="palette-fermer" type="button" data-fermer>Fermer</button></div>
+      <div class="palette-liste" id="pal-liste" role="listbox" aria-label="Résultats"><p class="vide-mini">Chargement…</p></div>
+    </div>`, (m) => m.classList.add("modal-palette", "pal-cours"));
+  $("#pal-q", modal).focus();
+  chargerRecherche().then((r) => { if (modal.open && $("#pal-q", modal)) r.brancherPalette(modal); }, (e) => {
+    console.warn("Recherche non chargée :", e.message);
+    if (modal.open && $("#pal-liste", modal)) $("#pal-liste", modal).innerHTML = `<p class="vide-mini">${C.horsConnexion() ? "Une connexion est nécessaire à la première recherche." : "Recherche indisponible : actualiser la page."}</p>`;
   });
 }
 document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if ($(".adm", vue)) paletteAdmin(); else ouvrirPaletteAvecLexique(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if ($(".adm", vue)) paletteAdmin(); else ouvrirRecherche(); }
 });
 /* Navigation au clavier : « g » puis une lettre ouvre une page, « ? » liste les raccourcis. Inactif dans un champ, une fenêtre ouverte ou avec Ctrl, Cmd, Alt. */
 const RACCOURCIS_PAGES = [["a", "accueil", "Aujourd'hui (calendrier)"], ["c", "cours", "Mes cours"], ["r", "revoir", "Réviser"], ["t", "entrainement", "Séance sur mesure"], ["e", "erreurs", "Mes erreurs"], ["m", "marquees", "Questions marquées"], ["f", "favoris", "Favoris"], ["p", "profil", "Profil"], ["s", "reglages", "Réglages"]];
@@ -1215,24 +1091,6 @@ document.addEventListener("keydown", (ev) => {
     if (p) { ev.preventDefault(); location.hash = "#" + p[1]; }
   } else if (ev.key.toLowerCase() === "g") attenteG = Date.now() + 1500;
 });
-/** Les lexiques (M.E., duodénum, hématologie, physiologie du SN, anatomie du SNC de P1 et de P2, anatomie musculo-squelettique, physiologie endocrinienne, ostéopathie crânienne, histoire et concept) sont chargés à la première ouverture, puis la recherche s'ouvre. */
-function ouvrirPaletteAvecLexique() {
-  const vis = (id) => outilsVisibles().some((o) => o.id === id);
-  const attentes = [];
-  if (!LEXIQUE && vis("me-revision")) attentes.push(chargerLexique());
-  if (!LEXIQUE_DUO && vis("duodenum")) attentes.push(chargerLexiqueDuo());
-  if (!LEXIQUE_HEM && vis("hematologie")) attentes.push(chargerLexiqueHem());
-  if (!LEXIQUE_SN && vis("physio-sn")) attentes.push(chargerLexiqueSn());
-  if (!LEXIQUE_SNC && vis("anat-snc")) attentes.push(chargerLexiqueSnc());
-  if (!LEXIQUE_SNC2 && vis("anat-snc-p2")) attentes.push(chargerLexiqueSnc2());
-  if (!LEXIQUE_ENDOC && vis("physio-endoc")) attentes.push(chargerLexiqueEndoc());
-  if (!LEXIQUE_MSQ && vis("anat-msq")) attentes.push(chargerLexiqueMsq());
-  if (!LEXIQUE_CRANIEN && vis("cranien")) attentes.push(chargerLexiqueCranien());
-  if (!LEXIQUE_HIST && vis("histoire-concept")) attentes.push(chargerLexiqueHist());
-  if (!attentes.length) return ouvrirPalette();
-  Promise.all(attentes).then(ouvrirPalette);
-}
-
 /* ---------- Barre latérale : compteurs et arbre « Mes cours » ----------
    Années › matières › outils › catégories, à déplier (ce qui est ouvert est retenu sur l'appareil : localStorage « arbre »).
    Clés : « p2 » (année), « p2/m-… » (matière), « o:… » (outil). */
@@ -1445,28 +1303,6 @@ async function majCompteurs() {
   if (!boutons.length) return;
   const n = await C.nbCommentaires([...new Set(boutons.map((b) => b.dataset.com))]);
   boutons.forEach((b) => { const v = n[b.dataset.com] || 0; const s = $(".com-n", b); if (s) s.textContent = v ? String(v) : ""; });
-}
-
-/* ---------- Recherche ---------- */
-let recherche = "";
-
-function vueRecherche() {
-  vue.innerHTML = `<div class="page"><div class="page-corps">
-    <header class="page-tete"><h1>Recherche</h1><p class="sub astuce-clavier">Astuce sur ordinateur : Ctrl K ouvre la recherche rapide depuis n'importe quelle page.</p></header>
-    <input id="champ" class="champ" type="search" placeholder="Rechercher un QCM, une matière…" aria-label="Rechercher" autocomplete="off" enterkeyhint="search">
-    <div id="resultats"></div></div></div>`;
-  const champ = $("#champ");
-  champ.value = recherche;
-  const maj = () => {
-    recherche = champ.value;
-    const q = sansAccents(recherche.trim());
-    const liste = outilsVisibles().filter((o) => !q || sansAccents(`${o.titre} ${o.matiere} ${o.description}`).includes(q));
-    $("#resultats").innerHTML = liste.length ? listeOutils(liste) : vide(ICONE.loupe, "Aucun résultat", "Aucun outil ne correspond à cette recherche.");
-    brancherLignes();
-  };
-  champ.addEventListener("input", maj);
-  maj();
-  if (matchMedia("(pointer: fine)").matches) champ.focus();
 }
 
 /* ---------- Favoris ---------- */
@@ -2214,21 +2050,23 @@ const formEvenement = parAdmin("formEvenement"), formImportCal = parAdmin("formI
 /* ---------- Réviser : reviser.js (à revoir, erreurs, questions marquées, séance sur mesure) ----------
    Chargé à la première de ces pages, ou d'avance dès que l'accueil est affiché et calme : l'ouverture est alors immédiate. */
 let moduleReviser = null;
-const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=3ff6133c").catch((e) => { moduleReviser = null; throw e; }));
-const parReviser = (nom) => async (...a) => {
+const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=33786d18").catch((e) => { moduleReviser = null; throw e; }));
+/** Page d'un module chargé à la demande ; abandonnée si une autre page s'est ouverte entre-temps. */
+const parModule = (charger, icone) => (nom) => async (...a) => {
   const r = rendu;
   let m;
-  try { m = await chargerReviser(); } catch (e) {
-    console.warn("Révision non chargée :", e.message);
-    if (r === rendu) vue.innerHTML = `<div class="page">${vide(ICONE_REVOIR, "Page indisponible", C.horsConnexion() ? "Une connexion est nécessaire à la première ouverture." : "Actualiser la page pour réessayer.")}</div>`;
+  try { m = await charger(); } catch (e) {
+    console.warn("Page non chargée :", e.message);
+    if (r === rendu) vue.innerHTML = `<div class="page">${vide(icone, "Page indisponible", C.horsConnexion() ? "Une connexion est nécessaire à la première ouverture." : "Actualiser la page pour réessayer.")}</div>`;
     return;
   }
   if (r === rendu) return m[nom](...a);
 };
+const parReviser = parModule(chargerReviser, ICONE_REVOIR), parRecherche = parModule(chargerRecherche, ICONE.loupe);
 
 /* ---------- Navigation ---------- */
-const VUES = { accueil: vueAccueil, cours: vueCours, revoir: parReviser("vueReviser"), erreurs: parReviser("vueErreurs"), marquees: parReviser("vueMarquees"), entrainement: parReviser("vueEntrainement"), recherche: vueRecherche, favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
-const LARGEUR_VUE = { profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
+const VUES = { accueil: vueAccueil, cours: vueCours, revoir: parReviser("vueReviser"), erreurs: parReviser("vueErreurs"), marquees: parReviser("vueMarquees"), entrainement: parReviser("vueEntrainement"), recherche: parRecherche("vueRecherche"), favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
+const LARGEUR_VUE = { recherche: "moyenne", profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
 const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "Réviser", erreurs: "Mes erreurs", marquees: "Questions marquées", entrainement: "Séance sur mesure", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
@@ -2283,8 +2121,8 @@ function route() {
   const annee = anneeDe(idAnnee) ? idAnnee : null;
   const matiere = !annee || !idMatiere ? null : idMatiere === AUTRES.id ? AUTRES : matieresAnnee(anneeDe(annee)).find((m) => m.id === idMatiere) || null;
   if (annee && nom !== routePrecedente && ouverte(anneeDe(annee))) deplierArbre(anneeDe(annee), matiere);
-  // #entrainement/<outil,outil> : séance sur mesure avec ces outils déjà choisis
-  const cle = annee ? "cours" : idAnnee === "entrainement" ? idAnnee : Object.prototype.hasOwnProperty.call(VUES, nom) ? nom : "accueil";
+  // #entrainement/<outil,outil> : séance sur mesure avec ces outils déjà choisis ; #recherche/<texte>/<type>/<outil>
+  const cle = annee ? "cours" : idAnnee === "entrainement" || idAnnee === "recherche" ? idAnnee : Object.prototype.hasOwnProperty.call(VUES, nom) ? nom : "accueil";
   const onglet = cle === "reglages" ? "profil" : cle;
   classeVue(annee ? "large" : LARGEUR_VUE[cle] || "large", nom);
   document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · EOPour les nuls`;
@@ -2294,7 +2132,7 @@ function route() {
     return matiere ? vueMatiere(annee, matiere) : vueAnnee(annee);
   }
   marquerOnglet(onglet);
-  if (cle === "entrainement") VUES[cle]((idMatiere || "").split(",").filter(Boolean)); else VUES[cle]();
+  if (cle === "entrainement") VUES[cle]((idMatiere || "").split(",").filter(Boolean)); else if (cle === "recherche") VUES[cle](nom.split("/").slice(1)); else VUES[cle]();
 }
 
 function majOngletProfil(u) {
@@ -2306,16 +2144,28 @@ function majOngletProfil(u) {
 }
 
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
+/** Compte vérifié ou droits relus : la page se redessine. Fenêtre ouverte ou recherche en cours de saisie : rien ne se ferme ni ne s'efface,
+    la recherche relit les contenus ouverts (« droits-relus ») et la page suit à la fermeture. */
+let redessinAttendu = false;
+function rafraichir() {
+  const saisie = document.activeElement?.id === "champ" && location.hash.startsWith("#recherche");
+  if (C.acces() !== "ok" || document.body.classList.contains("porte") || !(modal.open || saisie)) return route();
+  window.dispatchEvent(new Event("droits-relus"));
+  if (!modal.open || redessinAttendu) return;
+  redessinAttendu = true;
+  const suite = () => { if (modal.open) return modal.addEventListener("close", suite, { once: true }); redessinAttendu = false; route(); };
+  modal.addEventListener("close", suite, { once: true });
+}
 // Réponse du compte (connexion, déconnexion) : écran de connexion ou site ; après la connexion, retour à l'outil ouvert avant
 window.addEventListener("acces", (e) => {
   if (e.detail === "ok") { const r = C.adresseRetour(); if (r) { location.replace(r); return; } }
-  route();
+  rafraichir();
 });
 window.addEventListener("pageshow", (e) => { if (e.persisted) route(); }); // retour d'un QCM : scores à jour
-$("#ouvrir-recherche").onclick = ouvrirPaletteAvecLexique;
+$("#ouvrir-recherche").onclick = ouvrirRecherche;
 $("#ouvrir-retour").onclick = () => C.ouvrirRetour();
 $("#tab-retour").onclick = () => C.ouvrirRetour();
-$("#recherche-k").onclick = ouvrirPaletteAvecLexique;
+$("#recherche-k").onclick = ouvrirRecherche;
 let jeSuisAdmin = false;
 /** Membre Premium (pas l'admin, qui entre partout) : mention « Premium » à côté de la marque et dans le profil,
     dès l'ouverture d'après le dernier état connu sur l'appareil, puis après chaque vérification du compte. */
@@ -2332,7 +2182,7 @@ C.surChangement(async (u) => {
   majOngletProfil(u);
   jeSuisAdmin = await C.estAdmin();
   marquerPremium();
-  route();
+  rafraichir();
   $('.tab[data-vue="admin"]').hidden = !jeSuisAdmin;
   if (u && !jeSuisAdmin && !C.observation()) proposerCalendrier();
   if (u && !C.observation()) proposerInstallation(); // seulement une fois connecté (juste après la création du compte pour un nouveau membre)
@@ -2379,20 +2229,21 @@ route();
 window.addEventListener("catalogue-lu", (e) => {
   if (JSON.stringify(e.detail) === organisation) return;
   appliquerCatalogue(e.detail);
-  if (location.hash !== "#admin" && !document.body.classList.contains("porte")) route();
+  if (location.hash !== "#admin" && !document.body.classList.contains("porte")) rafraichir();
 });
 
 // Pages « Réviser » préparées quand l'accueil est affiché et calme (rien avec l'économie de données)
-window.addEventListener("load", () => (window.requestIdleCallback || ((f) => setTimeout(f, 2000)))(() => { if (C.acces() === "ok" && !navigator.connection?.saveData) chargerReviser().catch(() => {}); }, { timeout: 5000 }));
+window.addEventListener("load", () => (window.requestIdleCallback || ((f) => setTimeout(f, 2000)))(() => { if (C.acces() === "ok" && !navigator.connection?.saveData) { chargerReviser().catch(() => {}); chargerRecherche().catch(() => {}); } }, { timeout: 5000 }));
 
 // Appli installable + hors-ligne (réseau d'abord)
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-/* Fonctions et données reprises par admin.js et reviser.js (CAT, catPublie et rendu y restent à jour : liens vivants des modules). */
+/* Fonctions et données reprises par admin.js, reviser.js et recherche.js (CAT, catPublie et rendu y restent à jour : liens vivants des modules). */
 export {
-  $, anneeDe, ANNONCE_JOURS, appliquerCatalogue, avatar, BADGE_PREMIUM, C, CAL, calId, carteRetour, CAT, catPublie, CHEVRON, choisirFichier, confirmer,
-  dateDe, dateLongue, decaler, depuis, dessinerCalendrier, dessinIcone, esc, fermerModal, fmtDate, GROUPE_CAL, ICO_HEURE, ICO_PLUS, ICONE, ICONE_BULLE,
-  ICONE_ERREUR, ICONE_JOUER, ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU, iconeConnue, ICONES, ICONES_MATIERES, jauge, jourIso, lienRevision, lienSite, lundiDe,
-  majuscule, matiereDe, MATIERES, matieresAnnee, modal, modeVerrou, nomCal, nomCategorie, nomEv, nomOrigine, ORIG, OUTILS, outilsVisibles, ouvrirCommentaires,
-  ouvrirModal, place, pluriel, questionsDues, questionsRatees, rendu, revisable, route, sansAccents, slug, svg, toast, tuileMatiere, tuileOutil, typeEv, TYPES_EV,
-  vide, visuelOutil, voirCapture, vue, vueAccueil,
+  $, anneeDe, anneeMasquee, ANNONCE_JOURS, appliquerCatalogue, avatar, BADGE_PREMIUM, brancherLignes, C, CAL, calId, carteRetour, CAT, categoriesDe, catPublie,
+  CHAPITRES_TOG, CHEVRON, choisirFichier, confirmer, dateDe, dateLongue, decaler, depuis, dessinerCalendrier, dessinIcone, esc, evenementsCal, fermerModal, fmtDate,
+  GROUPE_CAL, horaire, ICONE, iconeConnue, ICONES, ICONES_MATIERES, ICONE_BULLE, ICONE_ERREUR, ICONE_JOUER, ICONE_MAINT, ICONE_REVOIR, ICONE_VERROU, ICO_HEURE,
+  ICO_PLUS, jauge, jourIso, lienRevision, lienSite, listeOutils, lundiDe, majuscule, matiereDe, matiereOuverte, MATIERES, matieresAnnee, modal, modeVerrou,
+  nomCal, nomCategorie, nomEv, nomOrigine, ORIG, OUTILS, outilsVisibles, ouverte, ouvrirCommentaires, ouvrirEvenement, ouvrirModal, place, pluriel,
+  questionsDues, questionsRatees, rendu, revisable, route, sansAccents, slug, svg, teinteMatiere, texteEv, toast, tuileMatiere, tuileOutil, typeEv, TYPES_EV,
+  vide, visuelMatiere, visuelOutil, voirCapture, vue, vueAccueil,
 };

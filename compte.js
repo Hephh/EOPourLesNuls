@@ -819,7 +819,7 @@ async function journaliser(type, quoi, detail, plus = {}) {
   try {
     const { F, db } = fb, uid = courant.uid, l = await lieu();
     await F.addDoc(F.collection(db, "journal", uid, "entrees"), {
-      type, quoi: coupe(quoi, 80), detail: coupe(detail, 160), page: coupe(decodeURIComponent(location.pathname.split("/").pop() || "index.html") + location.hash, 80),
+      type, quoi: coupe(quoi, 80), detail: coupe(detail, 160), page: coupe(decodeURIComponent(location.pathname.split("/").pop() || "index.html") + location.hash.replace(/^#recherche\/.*/, "#recherche"), 80), // le texte cherché n'est pas noté
       le: F.serverTimestamp(), ...l, ...appareil(), ...plus,
     });
   } catch (e) { /* journal facultatif : jamais bloquant */ }
@@ -1266,7 +1266,7 @@ function journalOuverture() {
   let nouvelle = false;
   try { nouvelle = sessionStorage.getItem("journal-onglet") !== courant.uid; sessionStorage.setItem("journal-onglet", courant.uid); } catch {}
   if (nouvelle) journaliser("visite", "Ouverture du site", "");
-  const noter = () => setTimeout(() => { const t = titrePage(), cle = t + location.hash; if (cle === dernierePage) return; dernierePage = cle; journaliser("page", t, ""); }, 400);
+  const noter = () => setTimeout(() => { const t = titrePage(), cle = t + location.hash.replace(/^#recherche\/.*/, "#recherche"); if (cle === dernierePage) return; dernierePage = cle; journaliser("page", t, ""); }, 400);
   noter();
   if (!journalOuverture.ecoute) { journalOuverture.ecoute = true; window.addEventListener("hashchange", () => { if (courant && !OBS) noter(); }); }
 }
@@ -2883,6 +2883,23 @@ export function ouvrirRetour(typeInitial, question = null) {
   else if (!type) d.querySelector(".fb-type input").focus({ preventScroll: true });
 }
 /** Pages d'outils : bouton « Faire un retour » au bout de l'en-tête. */
+/** Modules : loupe de l'en-tête et Ctrl K, vers la recherche dans tous les cours (recherche.js, page #recherche). */
+function installerRecherche(entete) {
+  const a = document.createElement("a"), adresse = new URL("./index.html#recherche", import.meta.url).href;
+  a.className = "rch-ouvrir"; a.href = adresse; a.title = "Rechercher dans tous les cours (Ctrl K)";
+  a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span class="sr-only">Rechercher dans tous les cours</span>';
+  entete.append(a);
+  document.addEventListener("keydown", (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); location.href = adresse; } });
+}
+/** Page ouverte depuis la recherche : mots cherchés surlignés (outils/surligner.js), une seule fois. */
+function surlignerRecherche() {
+  try {
+    const s = JSON.parse(sessionStorage.getItem("surligner") || "null");
+    if (!s) return;
+    sessionStorage.removeItem("surligner");
+    if (Date.now() - s.le < 30000) import("./outils/surligner.js?v=60b95d81").then((m) => m.surligner(s.m)).catch(() => {});
+  } catch {}
+}
 function installerBoutonRetour() {
   if (document.documentElement.hasAttribute("data-porte") || document.querySelector(".fb-ouvrir")) return;
   const h = document.querySelector("header.top, header.rv-tete");
@@ -2892,8 +2909,10 @@ function installerBoutonRetour() {
   b.innerHTML = ICO_RETOUR + '<span class="sr-only">Faire un retour</span>';
   b.title = "Faire un retour";
   b.onclick = () => ouvrirRetour();
+  if (h.matches(".top")) installerRecherche(h);
   h.append(b);
   installerImpression();
+  surlignerRecherche();
 }
 
 /** Modules : bouton « Imprimer » de l'en-tête (ordinateur ; ni appli Android, ni crâne 3D). Chapitre des fiches en entier, volets dépliés : styles d'impression de style.css. */
