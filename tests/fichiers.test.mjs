@@ -21,6 +21,9 @@ test("liste hors connexion : toutes les pages, chaque fichier avec une seule ver
   for (const o of OUTILS) { const f = o.fichier.split(/[?#]/)[0]; if (!/exemple/.test(f)) assert.ok(noms.has(f), f + " absent de la liste"); }
   for (const f of ["index.html", "appli.js", "admin.js", "style.css", "compte.js", "outils/revision.html", "outils/contenu.html", "outils/3d/three.min.js", "polices/inter-latin.woff2", "outils/cranien/crane.bin"]) assert.ok(noms.has(f), f);
   for (const f of ["sw.js", "firestore.rules", "CLAUDE.md", "functions/index.js", "journal.json"]) assert.ok(!noms.has(f), f + " ne doit pas y être");
+  // un fichier de la liste jamais publié ferait échouer tout le téléchargement du site (sw.js attend chaque fichier)
+  const ignores = JSON.parse(fs.readFileSync(path.join(RACINE, "firebase.json"), "utf8")).hosting.ignore.map((g) => new RegExp("^" + g.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*\*\//g, "(.*/)?").replace(/\*\*/g, ".*").replace(/(^|[^.)])\*/g, "$1[^/]*") + "$"));
+  assert.deepEqual([...noms].filter((f) => ignores.some((r) => r.test(f))), [], "dans la liste hors connexion mais jamais publié");
   assert.equal(l.externes.length, 3);
   assert.ok(l.taille > 5e6 && l.taille < 20e6, "taille inattendue : " + l.taille);
 });
