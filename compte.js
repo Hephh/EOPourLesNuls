@@ -2940,9 +2940,10 @@ function surlignerRecherche() {
     const s = JSON.parse(sessionStorage.getItem("surligner") || "null");
     if (!s) return;
     sessionStorage.removeItem("surligner");
-    if (Date.now() - s.le < 30000) import("./outils/surligner.js?v=60b95d81").then((m) => m.surligner(s.m)).catch(() => {});
+    if (Date.now() - s.le < 60000) import("./outils/surligner.js?v=1b3012ba").then((m) => m.surligner(s.m)).catch(() => {});
   } catch {}
 }
+if (typeof document !== "undefined" && /\/outils\//.test(location.pathname)) { if (document.readyState === "loading") addEventListener("DOMContentLoaded", surlignerRecherche); else surlignerRecherche(); }
 function installerBoutonRetour() {
   if (document.documentElement.hasAttribute("data-porte") || document.querySelector(".fb-ouvrir")) return;
   const h = document.querySelector("header.top, header.rv-tete");
@@ -2955,7 +2956,6 @@ function installerBoutonRetour() {
   if (h.matches(".top")) installerRecherche(h);
   h.append(b);
   installerImpression();
-  surlignerRecherche();
   installerNotes();
 }
 

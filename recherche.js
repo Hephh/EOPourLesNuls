@@ -301,7 +301,7 @@ export async function vueRecherche(morceauxHash = []) {
     if (seance) seance.onclick = async () => {
       const rev = C.revisionsLocales(), qs = dansO.filter(({ e }) => e.k === "questions").map(({ e }) => ({ o: e.o, q: e.id, ch: e.ch || "tout", e: rev[e.o + "|" + e.id] || null }));
       retenir(S.q);
-      const { ouvrirSeance } = await import("./reviser.js?v=6db8be25");
+      const { ouvrirSeance } = await import("./reviser.js?v=d1aa8042");
       ouvrirSeance(choisir(qs, 20, { jour: C.jourCle() }), { titre: "Recherche : " + (r.corrige || S.q.trim()).slice(0, 60) });
     };
     if (manque) manque.onclick = () => C.ouvrirRetour("contenu");

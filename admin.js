@@ -438,7 +438,7 @@ const ligneManquee = (x, titres) => { const e = titres.get(x.o + "|" + x.q), o =
 async function resultatsGroupe(d) {
   const revs = d.membres.map((m) => m.revisions), b = bilanGroupe(revs);
   if (b.questions.length < 5) b.questions = bilanGroupe(revs, 2).questions; // petit groupe
-  const [titres, index] = await Promise.all([import("./recherche.js?v=14fe0fdf").then((m) => m.titresQuestions()), indexBanque()]);
+  const [titres, index] = await Promise.all([import("./recherche.js?v=43702913").then((m) => m.titresQuestions()), indexBanque()]);
   b.questions = b.questions.filter((x) => titres.has(x.o + "|" + x.q)); // une question supprimée ne se corrige plus
   return { ...b, titres, index };
 }

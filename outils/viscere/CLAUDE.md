@@ -7,7 +7,7 @@
   schémas SVG redessinés) + `outils/<organe>/donnees.js` (`window.<ORGANE>` : chapitres, cartes, quiz, et en option
   lexique et pathologies), puis `window.MODULE = window.<ORGANE>` avant le moteur. Le moteur lit tout dans la page :
   vues `.dview#v-…`, blocs `button.compris[data-b]`, stations `.stn` posées sur `#rt-prog`, catégorie `data-ch`.
-  Ajouter un organe : copier `estomac.html`, écrire ses données, l'ajouter à `OUTILS` et à `VISCERE` de `revision.html`.
+  Ajouter un organe : copier `estomac.html`, écrire ses données, l'ajouter à `OUTILS`, à `SOURCES` de `outils/banque.js` et à `MODULES` de `.github/index.js`.
   Les `id` des cartes et des questions ne changent jamais (clés de progression ; `noterReponse(<organe>, id, juste, { ch })`).
   **Mode apprentissage** (onglet Apprendre, `#v-apprendre` > `#ap`, demandé en plus du mode fiche) : séance guidée
   d'environ 10 min, méthodes validées pour qui retient difficilement : question avant de lire, un bloc à la fois (contenu

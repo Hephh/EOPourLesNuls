@@ -181,7 +181,7 @@ export async function vueMarquees() {
   if (!l.length) return page(vide(ICO.marque, "Aucune question marquée", "Le bouton « Marquer », sous chaque question, la garde ici pour y revenir."));
   page(`<section class="carte action-rev"><div><h2>${pluriel(l.length, "question marquée", "questions marquées")}</h2><p>Une question reste ici tant que la marque n'est pas retirée.</p></div><a class="btn btn-primary" href="${lienRevision("marquees")}">${ICONE_JOUER}Commencer</a></section>
     <div class="outils" id="marquees" aria-busy="true"><p class="vide-mini">Chargement…</p></div>`);
-  const { chargerQuestions } = await import("./outils/banque.js?v=a168caef"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
+  const { chargerQuestions } = await import("./outils/banque.js?v=10308c04"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
   const z = $("#marquees");
   if (r !== rendu || !z) return;
   z.removeAttribute("aria-busy");

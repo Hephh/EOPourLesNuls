@@ -34,8 +34,8 @@
   seulement dans À propos ▸ Contenus (demandes : « retire la mention » du panneau 3D, puis « retire ce genre de mentions » sous les planches) : ne pas les remettre sur la page. `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
   Tirage (cartes à balayer : droite = Su, gauche = À revoir, toucher = retourner, flèches et espace ; filtre par os ; recto Numéro ou Intitulé
   `cranien-recto` ; reprise des À revoir), 3D, Théorie (chapitres, biseaux, points, orifices, lexique ; `#theorie/lexique/<terme>` filtre le lexique),
-  Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; `revision.html`
-  (`MODULES_CAS`) ; lexique dans Ctrl K (`LEXIQUE_CRANIEN`) ; crédit dans À propos ▸ Contenus. Pas d'image des polycopiés ni du Prezi. Écarts :
+  Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; questions dans
+  `outils/banque.js` (`SOURCES`), techniques, théorie et lexique dans la recherche ; `#theorie/<chapitre>/<rang>` ouvre un bloc ; crédit dans À propos ▸ Contenus. Pas d'image des polycopiés ni du Prezi. Écarts :
   « À vérifier » (lambdoïde de la 19, variante de la 34, ossification du sphénoïde, IV « strabisme convergent », Rinne ; avec leur source, constante `V` de donnees.js et
   `aVerifier` d'app.js : âge d'ossification de la SSB, 95 % du retour veineux), jamais corrigés en silence.
   Vidéos de l'école : **Premium seulement**, identifiants jamais dans un fichier du site (Firestore `premium/cranien`) ; **import automatique** à chaque

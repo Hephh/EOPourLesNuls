@@ -21,7 +21,7 @@
   la progression est un axone myélinisé (étapes = nœuds de Ranvier, l'influx saute jusqu'à la dernière étape atteinte). Widgets des fiches :
   stimulus et réponse (`widgetPA` : fréquence des PA selon l'intensité), course des fibres A, B, C (`widgetCond`). Contrôle des schémas :
   aucune étiquette hors du cadre ni superposée, à 360 px, à chaque étape (mesuré le 06/12/2026 ; refaire la mesure après toute retouche).
-  Progression : localStorage `physio-sn` (synchronisée par `enregistrerModule`), maîtrise `maitrise:physio-sn` ; `revision.html` (`MODULES_CAS`).
+  Progression : localStorage `physio-sn` (synchronisée par `enregistrerModule`), maîtrise `maitrise:physio-sn` ; questions dans `outils/banque.js` (`SOURCES`).
   Onglet Résumé à la place du Programme (08/12/2026 : `H.essentiel`, annales avec `rc` réponse courte, vidéo YouTube en bas). **Écoute retirée du site le 09/12/2026** (demande : « retire toutes les écoutes du site » : onglets Écoute de l'hématologie et de la physiologie du SN, moteur `ecoute/`, fichiers MP3, `generer-audio.py`, bouton « Écouter l'antisèche » des modules viscéraux, puis de T.O.G. le 25/12/2026 ; ne pas les recréer). Écarts entre notes, corrigés et manuel :
   « À vérifier » ou « Corrigé », jamais corrigés en silence (22/12/2026 : 100 milliards de neurones, gliocytes 5 à 50 fois plus nombreux : valeurs du cours, comptages récents
   différents). Textes au style nominal, sans tutoiement.

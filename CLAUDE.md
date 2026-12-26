@@ -26,29 +26,39 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 ## Avant chaque commit
 1. `node .github/versions.js` : numéros `?v=` recalculés d'après le contenu des fichiers, partout (jamais à la main ; seules les icônes gardent le leur, une icône
    qui change d'adresse fait réinstaller l'appli). Oublié, les appareils gardent l'ancien fichier avec une page neuve ; un test et la mise en ligne le vérifient.
+   Refait aussi les deux index tirés des données des modules (`.github/index.js`) : `outils/banque.json` (questions et passage du cours qui y répond) et `outils/recherche.json` (textes).
 2. `node --test tests/*.test.mjs` : calendrier, progression, rappels, contenus des modules (identifiants, une réponse juste par question, lexiques), versions et liens, feuilles de style (accolades), icônes, aperçu des liens. Tout passe.
-3. Chaque page modifiée regardée à 360 px et sur ordinateur, en clair et en sombre ; aucun lien cassé.
+3. `node tests/navigateur/tout.mjs [mot du nom]` après toute retouche de code : environ 450 vérifications dans un vrai navigateur, avec un faux compte (90 s ; `tests/navigateur/CLAUDE.md`). Rien à regarder.
+4. Chaque page modifiée regardée à 360 px et sur ordinateur, en clair et en sombre ; aucun lien cassé.
 
 ## Structure
 - `index.html` (coque : barres de navigation, préchargements), `appli.js` (toutes les vues des membres) et `admin.js` (administration et formulaires du calendrier, chargés par
   `parAdmin` d'appli.js au premier besoin, seulement par l'administrateur : 25/12/2026, l'accueil des membres pèse moitié moins). `admin.js` importe tout sous le nom « appli » (carte
-  d'import d'index.html), jamais `"./appli.js"` : l'appli serait chargée deux fois. Fonction d'appli.js utile à admin.js : l'ajouter aux deux listes (un test les compare).
+  d'import d'index.html), jamais `"./appli.js"` : l'appli serait chargée deux fois. Fonction d'appli.js utile à admin.js : l'ajouter aux deux listes (un test les compare). Même règle pour `reviser.js` (pages « Réviser ») et `recherche.js`, chargés au premier besoin ou une fois
+  l'accueil calme (`parReviser`, `parRecherche`, 26/12/2026).
   Design « tableau de bord » (maquette validée : version ultime, base A) : barre latérale sur
-  ordinateur (Ctrl K, Aujourd'hui, À revoir, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
-  téléphone (Aujourd'hui, Cours, À revoir avec le nombre du jour, Favoris, Profil ; « Mes erreurs » par la bascule en tête d'À revoir, `basculeRevision` ; barre identique à celle des
+  ordinateur (Ctrl K, Aujourd'hui, Réviser, Mes erreurs, Favoris, arbre « Mes cours », Admin, Profil), barre du bas sur
+  téléphone (Aujourd'hui, Cours, Réviser avec le nombre du jour, Favoris, Profil ; barre identique à celle des
   modules : style.css « Barre du bas », hauteur `--nav-h`, à utiliser pour tout ce qui se colle au-dessus). Vues `#accueil` (Aujourd'hui = **calendrier du groupe P2B**, toute la page, voir « Calendrier » plus bas),
   `#cours` (Mes cours, 13/12/2026 « range mieux » : « Reprendre » le dernier outil ouvert (localStorage `dernier-outil`, maîtrise `maitrise:<id>`),
   une section par année ouverte avec toutes ses matières en lignes (pastille, nombre d'outils, enseignant), années verrouillées, protégées ou vides
-  en tuiles compactes ; `cartesAnnees`, `repriseCours`), `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir`, `#erreurs`, `#recherche`, `#favoris`,
-  `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. Recherche rapide Ctrl K (outils, matières, catégories, lexiques des modules : un chargeur `chargerLexique…` par module dans `ouvrirPaletteAvecLexique` ; titre exact d'abord, description en dernier).
+  en tuiles compactes ; `cartesAnnees`, `repriseCours`), `#p1`…`#p5` (matières l'une sous l'autre, outils en cartes), `#<année>/<matière>` (page d'une matière : outils, catégories avec maîtrise), `#revoir` (Réviser), `#erreurs`, `#marquees`, `#notes`,
+  `#entrainement[/outil,outil]`, `#recherche[/texte[/type[/outil]]]`, `#favoris`, `#profil`, `#reglages`, `#a-propos`, `#admin`, `#edit-<id>`. `rafraichir()` : page redessinée quand le compte ou les droits
+  arrivent, sans jamais fermer une fenêtre ouverte ni une saisie.
   Pied de page commun (À propos, Réglages). Barre latérale dépliable année ▸ matière ▸ outil ▸ onglet (`majBarreLaterale`, état gardé sur l'appareil) ;
   sous chaque outil (barre latérale, lignes de l'année et page d'une matière) : ses onglets (Résumé, Fiches, Annales…), champ `onglets: [[hash, nom]]`
   de outils.js, `ongletsDe` (demande du 09/12/2026 : « affiche plutôt les onglets que les thèmes » ; plus de liste des catégories ni de carte « Catégories »). Pages d'outils : `data-fil` et `data-retour` suivent la place
   publiée (`situerPage`), ne jamais y écrire une année en dur, ni de texte explicatif en bas de page. Chaque vue pose `document.title` (`TITRES_VUE`) ; entrée en fondu seulement quand la page change.
-- `outils/revision.html?mode=revoir|erreurs[&outil=id]` — joue « À revoir » / « Mes erreurs » toutes sources mélangées
-  (M.E. : `me-revision/content.js` + `qcm.js` ; modules viscéraux : table `VISCERE` ; hématologie : `H.questions()` de `cas.js` ; outils créés dans l'admin :
-  `contenus/{id}`, clé = `cleQ(énoncé)`). Un nouvel outil codé avec un quiz doit y être ajouté de la même façon. Attend la réponse du compte (`C.pret`, 8 s au plus) avant d'annoncer « Rien à
-  revoir ». Styles communs avec `contenu.html` et le modèle de QCM : `outils/qcm.css` (classes `rv-`).
+- **Réviser** (26/12/2026, « améliore mon site et va aussi loin que tu peux » ; benchmark UWorld, AMBOSS, Anki) : `reviser.js` = questions du jour, reprise d'une séance, séance sur mesure (matières, chapitres,
+  jamais vues / manquées / marquées, annales, nombre, correction immédiate ou mode examen avec chrono), erreurs, notes, questions marquées, points faibles, avancement par matière. Calculs purs : `outils/seance.js` (testé).
+  `outils/revision.html` + `outils/revision.js` jouent tout : `?mode=revoir|erreurs|marquees[&outil=]`, `?mode=seance` (localStorage `seance`, reprise possible), `?s=<questions>&x=1` (séance partagée par un lien),
+  `?q=<outil>:<question>`. Questions chargées par `outils/banque.js` (`SOURCES`), index par `outils/index-banque.js` (`indexBanque`, `lienCours`). Styles `outils/qcm.css` (`rv-`), communs avec `contenu.html`.
+- **Recherche** (26/12/2026) : `recherche.js` = fenêtre rapide (loupe, Ctrl K, plein écran au téléphone) et page de résultats ; `outils/trouver.js` (calculs purs, testés) : accents, pluriels, fautes de frappe,
+  équivalences de nomenclature (`EQUIVALENCES`, « cubitus » et « ulna » : à compléter au besoin), extrait. Ne montre que les contenus ouverts à la personne, et jamais la réponse d'une question. Passage ouvert avec
+  les mots surlignés (`outils/surligner.js`). Le texte cherché n'est pas écrit au journal. Loupe et Ctrl K aussi dans chaque module (`installerRecherche`).
+- **Sous chaque question corrigée** (compte.js, `outilsQuestion`, même barre partout) : « Revoir le cours » (bloc précis), Marquer, Note, Signaler (retour « erreur » avec la question jointe). **Sous chaque bloc de cours** : « Ajouter une
+  note » (`outils/notes.js`, `PLACES` = blocs de chaque module). États de module `marques`, `seances`, `notes` : synchronisés, sans règle Firestore à republier ; notes fusionnées sans perte (`fusionNotes`), gardées à la remise à zéro,
+  masquées en observation, jamais montrées dans l'administration (promesse d'À propos ▸ Données).
 - `outils.js` — **liste des outils** (`OUTILS`, avec leur `annee`), années (`ANNEES`), icône et teinte des matières (`ICONES_DE_MATIERES`), emoji d'origine (`MATIERES`),
   nom complet et enseignant d'une matière (`INFOS_MATIERES`). Seul endroit à modifier pour qu'un outil apparaisse.
 - `icones-matieres.js` — icônes des matières et des outils (25/12/2026, à la place des emojis, différents d'un appareil à l'autre) : une seule famille au trait, dessin par `dessinIcone(clé)`,
@@ -115,6 +125,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 ## Règles communes aux modules de révision
 - Identifiants (questions, cartes, blocs, techniques) = clés de progression : jamais changés ni réutilisés. État gardé dans localStorage et envoyé par `enregistrerModule(id, etat)`
   (`etat.t` = date en ms) ; maîtrise écrite dans localStorage `maitrise:<id>` avant cet appel : compte.js la fait suivre d'un appareil à l'autre (module `maitrises`, `releverMaitrises`, `reunirMaitrises`) ; réponses par `noterReponse(outil, id, juste, { ch, t })`.
+  Sous la correction de chaque question : `outilsQuestion(outil, id, { ch, t, corrigee })` de compte.js (fonction `outilsQ` des modules). Un bloc de fiche garde son identifiant dans le HTML (`bl-<id>`, `b-<id>`…) : adresse, note et lien « Revoir le cours » en dépendent.
 - **Écart entre le cours et une source fiable : note « À vérifier » ou « Corrigé » à côté, avec un lien vers la source (DOI, texte officiel) ; la réponse attendue à l'examen reste celle
   du cours.** Relecture complète le 22/12/2026 (1 248 questions, 71 techniques) : aucune réponse à changer.
 - Textes au style nominal, sans tutoiement. Schémas : sous licence libre, ou du cours avec l'accord de l'enseignant ; toute cible d'une planche se vérifie sur l'image agrandie.
@@ -129,7 +140,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
    (« Réviser » dans la fiche d'un cours), expressions sur le texte sans accents ni majuscules.
 3. En fin de partie : `noterActivite()` (chaque partie) et `enregistrerScore(id, bonnes, total)` (partie complète),
    tous deux de `../compte.js` (déjà fait dans le modèle).
-4. Module avec ses propres fichiers : consignes dans `outils/<id>/CLAUDE.md`, ligne ajoutée au tableau en tête de ce fichier, données ajoutées à `tests/contenus.test.mjs`.
+4. Module avec ses propres fichiers : consignes dans `outils/<id>/CLAUDE.md`, ligne ajoutée au tableau en tête de ce fichier, données ajoutées à `tests/contenus.test.mjs`,
+   à `MODULES` de `.github/index.js` (recherche, séances, liens vers le cours) et à `SOURCES` de `outils/banque.js` (révisions) ; blocs de cours reconnus par `PLACES` d'`outils/notes.js`.
 
 ## Règles
 - **Toujours beau, ergonomique et optimisé** (demande du 09/12/2026 : « faire un truc beau et ergonomique optimisé à chaque fois ») : toute
@@ -263,6 +275,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   depuis un autre appareil). `remise` = date de « Réinitialiser ma progression » : un appareil qui a une remise plus ancienne efface
   sa progression locale à la synchro suivante (`synchroniser()`, règle `profilValide`). La règle `match /users/{uid}` est indispensable (synchro, scores,
   détection de l'admin) : elle avait disparu par erreur avec la messagerie, ne jamais la retirer.
+  Firestore indexe chaque champ (40 000 entrées par document au plus, soit environ 2 200 questions répondues) : `firestore.indexes.json` en exempte la progression et les calendriers ; aucune recherche (`where`, `orderBy`) sur
+  ces champs. Enregistrement refusé par le compte (`echecEnvoi`) : dit à la personne, rappelé dans son profil (`envoiRefuse`), signalable en un appui ; la progression reste sur l'appareil.
 - Admin = UID listé dans `estAdmin()` de `firestore.rules`. L'onglet Admin s'affiche quand les règles
   autorisent la lecture de tous les profils. Il a cinq sections (refonte du 06/12/2026, Retours ajoutés le 16/12) : Aperçu, Contenus, Personnes, Retours et Site (détail plus bas).
 - Admin ▸ Comptes (accès au site et mots de passe) :
@@ -344,7 +358,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   `ETATS_EV`, classe `classeEv` (annulé barré) ; un cours annulé ne compte ni dans « En cours / Prochain » ni dans les heures.
   Vacances et jours fériés (22/12/2026 ; HyperPlanning les exporte comme des cours de 8 h à 20 h) : `C.sansCours(e)`, journées entières sans heures (à l'import, à l'affichage, et une
   fois dans les données publiées, à l'ouverture du site par l'admin), réunies en une période (`congesCal`, `carteConge` avec la date de reprise) ; ni cours, ni rappel, ni heures comptées.
-  Fiche d'un cours ▸ « Réviser » : outils liés (`outilsEvenement`, champ `agenda` de outils.js).
+  Fiche d'un cours ▸ « Réviser » : outils liés (`outilsEvenement`, champ `agenda` de outils.js). CC ou partiel à venir ▸ « Préparation » : avancement dans ces outils, rythme jusqu'à la date, séance
+  déjà réglée (`reviserEvenement`, `dessinerPreparation` de reviser.js) ; seulement dans la fiche, jamais en bandeau.
   Plusieurs calendriers (demande du 03/12/2026 : « un calendrier différent pour certains utilisateurs ») : celui par défaut (`GROUPE_CAL`,
   `site/calendrier`) et des calendriers supplémentaires `calendriers/{id}` = `{ nom, evenements, majLe }` ; un compte suit
   `comptes/{uid}.calendrier` (absent = par défaut ; gardé dans `droits.calendrier`, `C.monCalendrier()`). Admin : bouton « Calendriers »
@@ -368,7 +383,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   barre de cinq sections `.adm-nav` (`SECTIONS_ADMIN`, section gardée dans localStorage `admin-onglet`, pastille = inscriptions en attente, retours nouveaux) :
   **Aperçu** (`sectionApercu` : « À traiter » = inscriptions en attente, accès temporaires qui finissent dans la semaine, accès expirés,
   maintenance active, retours, chacun mène au bon filtre ; chiffres d'activité en une bande ; graphique, outils les plus joués ; présence (fondu quand
-  la liste déborde) ; « Inscriptions récentes » (5 dernières, à la place des séries : mode sobre ; « Toutes » = Personnes triées par inscription)),
+  la liste déborde) ; « Inscriptions récentes » (5 dernières, à la place des séries : mode sobre ; « Toutes » = Personnes triées par inscription) ; « Questions les plus manquées » par le groupe et chapitres les
+  moins réussis (`remplirManquees`, `formManquees`, `bilanGroupe`), à partir des profils déjà lus),
   **Contenus** (`sectionContenus` : calendrier, années, matières ; outils en lignes dépliables `ligneOutilAdm` / `brancherOutil`, une seule
   ouverte (`outilDeplie`), recherche et filtres par année, hors accueil, cachés ; corbeille des outils ; « Titre et emoji » = `formOutil`),
   **Personnes** (`sectionPersonnes` : comptes et membres réunis par `personnesDe`, recherche (nom, e-mail, note), filtres par accès : en attente,
@@ -409,9 +425,10 @@ Site : https://eopourlesnuls.web.app (Firebase Hosting, config `firebase.json`).
 Repo `Hephh/EOPourLesNuls`, branche `main`. Mise en ligne automatique : `.github/workflows/mise-en-ligne.yml` publie site + règles
 à chaque push sur `main`, si le secret GitHub `FIREBASE_SERVICE_ACCOUNT` (clé JSON du compte de service `github-mise-en-ligne`) existe ;
 sinon (ou si l'action échoue, onglet Actions du dépôt), demander au propriétaire de lancer dans Cloud Shell (https://shell.cloud.google.com/?show=terminal) :
-`cd ~/eo-deploy && git pull && firebase deploy --only hosting,firestore:rules --project eopourlesnuls`
+`cd ~/eo-deploy && git pull && firebase deploy --only hosting,firestore:rules,firestore:indexes --project eopourlesnuls`
 (cette commande publie aussi `firestore.rules` : plus besoin de les coller dans la console)
 (si Firebase refuse : `firebase login --no-localhost`, c'est lui qui saisit le code).
+Index Firestore : étape à part du workflow, sur `main` seulement, qui ne bloque jamais la mise en ligne ; si elle avertit d'un droit manquant, le compte de service doit recevoir le rôle « Administrateur d'index Cloud Datastore ».
 En-têtes de sécurité (`firebase.json`) : posés sur `/` et `**/*.html` seulement (page impossible à intégrer dans un autre site, caméra, micro et position refusés), jamais sur `/__/auth/`, que la
 connexion Google ouvre dans un cadre.
 Versions (demande du 03/12/2026 : « reverse les versions depuis l'espace admin ») : Admin ▸ Site ▸ Historique des mises en ligne

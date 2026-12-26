@@ -6,7 +6,7 @@
   apprend bêtement les principaux trucs et les annales » ; « les choses qui tombent en 2e année d'école d'ostéopathie comme l'annale ». Donc : pas d'onglet Jeux,
   annales au centre, chapitres d'annales en premier, le reste du polycopié en complément court.
 - Onglets : Résumé (`#resume` essentiel, mots-clés à masquer ; `#resume/annales` une phrase par question), Annales, Fiches, Frise (`#frise`, `#frise/personnes`,
-  `#frise/citations`), Cartes (`#cartes/<paquet>`), QCM, Lexique (`#lexique/<terme>`, chargé aussi par Ctrl K).
+  `#frise/citations`), Cartes (`#cartes/<paquet>`), QCM, Lexique (`#lexique/<terme>`).
 
 ## Données (scripts classiques, sans accès à la page ; `window.HISTOIRE`)
 - `donnees.js` : 9 chapitres, 99 QCM de cours (4 propositions = choix unique, 5 = une ou plusieurs exactes).
