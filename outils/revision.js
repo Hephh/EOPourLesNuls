@@ -6,10 +6,10 @@
    Séance = { v, d, titre, examen, duree (s, 0 : sans limite), ecoule (s), l: [[outil, question, chapitre]], ordre: [ordre des propositions],
    rep: [propositions choisies], res: [juste ?], i, fini }. Mode étude : correction après chaque question ; mode examen : correction à la fin,
    questions dans l'ordre voulu, temps compté seulement quand la page est à l'écran. Styles : qcm.css (rv-*). */
-import * as C from "../compte.js?v=ba3e43d2";
-import { chargerQuestions } from "./banque.js?v=42370c5c";
+import * as C from "../compte.js?v=76a8a1d0";
+import { chargerQuestions } from "./banque.js?v=4195757f";
 import { indexBanque, lienCours } from "./index-banque.js?v=b11130a5";
-import { coder, decoder, parChapitre, horloge, duree } from "./seance.js?v=b1d2887f";
+import { coder, decoder, parChapitre, horloge, duree } from "./seance.js?v=826189e3";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -124,6 +124,7 @@ function afficher(focus) {
   apres = null;
   entete();
   const consigne = it.vf ? "Proposition exacte ou non" : it.seul ? "Une seule réponse juste" : "Une ou plusieurs réponses justes";
+  const seule = items.length === 1 && !S.examen && !T.note; // une question ouverte par son adresse : rien à résumer à côté
   $("#rv-page").innerHTML = `<div class="rv-corps">
     <div class="rv-main">
       <div class="rv-puces"><span class="src">${esc(it.source)}</span><span>${esc(it.outilNom)}${it.chNom ? " · " + esc(it.chNom) : ""}</span></div>
@@ -139,8 +140,8 @@ function afficher(focus) {
         <button class="btn btn-primary" type="button" id="rv-action">${k + 1 < items.length ? "Suivante" : "Terminer"}</button></div>`
       : `<div class="rv-actions"><button class="btn btn-primary" type="button" id="rv-action"${corrigee || S.rep[k].length ? "" : " disabled"}>${corrigee ? suite() : "Valider"}</button></div>`}
     </div>
-    <aside class="rv-aside">${S.examen ? `<section class="carte rv-lateral"><b>${esc(S.titre || T.nom)}</b>${grille()}<button class="btn" type="button" data-fin>Terminer</button></section>`
-      : `<section class="carte"><b>${esc((MODE === "seance" && S.titre) || T.nom)}</b><span id="rv-bilan">${items.length > 1 ? bilanTexte() : ""}</span>${T.note ? `<small>${T.note}</small>` : ""}</section>`}</aside>
+    ${seule ? "" : `<aside class="rv-aside">${S.examen ? `<section class="carte rv-lateral"><b>${esc(S.titre || T.nom)}</b>${grille()}<button class="btn" type="button" data-fin>Terminer</button></section>`
+      : `<section class="carte"><b>${esc((MODE === "seance" && S.titre) || T.nom)}</b><span id="rv-bilan">${items.length > 1 ? bilanTexte() : ""}</span>${T.note ? `<small>${T.note}</small>` : ""}</section>`}</aside>`}
   </div>`;
   if (it.image) C.media(it.image).then((d) => { const img = $("#rv-image"); if (d && img && S.i === k) { img.src = d; img.hidden = false; } });
   brancherOptions();

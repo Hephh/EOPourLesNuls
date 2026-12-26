@@ -12,7 +12,7 @@ import {
   listeOutils, majuscule, matiereOuverte, modal, nomEv, nomOrigine, OUTILS, outilsVisibles, ouverte, ouvrirEvenement, place, pluriel, rendu, teinteMatiere, texteEv, vide, visuelMatiere, visuelOutil, vue,
 } from "appli";
 import { cleQ, indexBanque } from "./outils/index-banque.js?v=b11130a5";
-import { choisir } from "./outils/seance.js?v=b1d2887f";
+import { choisir } from "./outils/seance.js?v=826189e3";
 import { analyser, chercher, extrait, morceaux, preparer, simple } from "./outils/trouver.js?v=c471aff7";
 
 /* ---------- Textes des cours ---------- */
@@ -63,6 +63,11 @@ async function textesOuverts() {
   const visibles = outilsVisibles(), base = await chargerTextes(), ids = new Set(visibles.map((o) => o.id)), tog = C.techniquesLocales(), plus = await textesAdmin(visibles, base);
   const cachesTog = new Set(tog.chapitres.filter((c) => c.cache).map((c) => c.id)), masques = CAT.masques;
   return base.filter((e) => ids.has(e.o) && !(masques[e.m] || []).includes(e.ch) && !(e.m === "tog" && (tog.techniques[e.id]?.supprime || tog.techniques[e.id]?.titre || cachesTog.has(e.ch)))).concat(plus.filter((e) => ids.has(e.o) && !cachesTog.has(e.ch)));
+}
+/** Énoncés de toutes les questions, pour l'administration (questions les plus manquées) : Map « outil|question » → entrée (t : énoncé, chNom : chapitre). */
+export async function titresQuestions() {
+  const base = await chargerTextes();
+  return new Map([...base, ...await textesAdmin(outilsVisibles(), base)].filter((e) => e.type === "q").map((e) => [e.o + "|" + e.id, e]));
 }
 const adresse = (e) => {
   if (e.type === "q") return `outils/revision.html?q=${encodeURIComponent(e.o)}:${encodeURIComponent(e.id)}`;
@@ -291,7 +296,7 @@ export async function vueRecherche(morceauxHash = []) {
     if (seance) seance.onclick = async () => {
       const rev = C.revisionsLocales(), qs = dansO.filter(({ e }) => e.k === "questions").map(({ e }) => ({ o: e.o, q: e.id, ch: e.ch || "tout", e: rev[e.o + "|" + e.id] || null }));
       retenir(S.q);
-      const { ouvrirSeance } = await import("./reviser.js?v=aa21a749");
+      const { ouvrirSeance } = await import("./reviser.js?v=54ea2a3c");
       ouvrirSeance(choisir(qs, 20, { jour: C.jourCle() }), { titre: "Recherche : " + (r.corrige || S.q.trim()).slice(0, 60) });
     };
     if (manque) manque.onclick = () => C.ouvrirRetour("contenu");

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { candidats, choisir, coder, decoder, parChapitre, pointsFaibles, horloge, duree } from "../outils/seance.js";
+import { avancement, bilanGroupe, candidats, choisir, coder, decoder, duree, horloge, parChapitre, pointsFaibles } from "../outils/seance.js";
 const require = createRequire(import.meta.url), RACINE = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const INDEX = require("../.github/index.js");
 
@@ -83,4 +83,14 @@ test("index à jour (sinon : node .github/versions.js) et complet", async () => 
     assert.equal(f.split(" ").length, x.q[ch].split(" ").length, m + "/" + ch);
     for (const n of f.split(" ")) assert.ok(n === "-" || x.b[n], m + "/" + ch + " : bloc " + n);
   }
+});
+
+test("avancement d'un outil et résultats du groupe", () => {
+  const index = { a: { q: { x: ["1", "2"], y: ["3"] } } }, rev = (q, ch, n, ok) => ({ o: "a", q, ch, n, ok, j: ok > 0 });
+  assert.deepEqual(avancement(index, "a", { "a|1": rev("1", "x", 1, 1), "a|2": rev("2", "x", 2, 0) }), { total: 3, justes: 1, manquees: 1, neuves: 1 });
+  assert.deepEqual(avancement(index, "absent", {}), { total: 0, justes: 0, manquees: 0, neuves: 0 });
+  const groupe = [{ k1: rev("1", "x", 2, 2), k2: rev("2", "x", 2, 0) }, { k1: rev("1", "x", 1, 1), k2: rev("2", "x", 2, 1) }, { k2: rev("2", "x", 1, 0) }, undefined, { k3: { o: "a", q: "3", ch: "y" } }];
+  const r = bilanGroupe(groupe, 2);
+  assert.deepEqual(r.questions.map((x) => [x.q, x.membres, x.essais, x.justes]), [["2", 3, 5, 1], ["1", 2, 3, 3]], "la moins réussie d'abord, trois membres au plus une fois chacun");
+  assert.deepEqual(r.chapitres.map((x) => [x.ch, x.membres, x.essais, x.justes]), [["x", 3, 8, 4]], "un membre compte une fois par chapitre");
 });

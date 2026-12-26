@@ -3,7 +3,7 @@
     "site": "eopourlesnuls",
     "public": ".",
     "predeploy": ["node .github/hors-ligne.js"],
-    "ignore": ["firebase.json", "firestore.rules", "**/CLAUDE.md", "PRODUCT.md", "DESIGN.md", "functions/**", "android-app/**", "**/.*", "**/.*/**", "**/node_modules/**", "**/*.py", "tests/**"],
+    "ignore": ["firebase.json", "firestore.rules", "firestore.indexes.json", "**/CLAUDE.md", "PRODUCT.md", "DESIGN.md", "functions/**", "android-app/**", "**/.*", "**/.*/**", "**/node_modules/**", "**/*.py", "tests/**"],
     "headers": [
       { "source": "/", "headers": [
         { "key": "Cache-Control", "value": "no-cache" },
@@ -21,7 +21,8 @@
     ]
   },
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
   },
   "functions": [
     { "source": "functions", "codebase": "default", "ignore": ["node_modules", ".git", "*.log", "CLAUDE.md"] }

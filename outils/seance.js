@@ -67,6 +67,23 @@ export function pointsFaibles(index, revisions, { min = 4, seuil = 0.75, garder 
   }
   return [...g.values()].filter((x) => x.vues >= min && x.justes / x.vues < seuil).sort((a, b) => a.justes / a.vues - b.justes / b.vues || b.vues - a.vues);
 }
+/** Résultats de tout le groupe, du moins réussi au mieux réussi : membres = [révisions d'un membre] ; une question ou un chapitre compte dès min membres.
+    { questions: [{ o, q, ch, membres, essais, justes }], chapitres: [{ o, ch, membres, essais, justes }] }. */
+export function bilanGroupe(membres, min = 3) {
+  const qs = new Map(), chs = new Map();
+  for (const revs of membres) {
+    const vus = new Set();
+    const noter = (g, k, x, n, ok) => { if (!g.has(k)) g.set(k, { ...x, membres: 0, essais: 0, justes: 0 }); const y = g.get(k); y.essais += n; y.justes += ok; if (!vus.has(k)) { vus.add(k); y.membres++; } };
+    for (const e of Object.values(revs || {})) {
+      if (!e || !e.o || !e.q) continue;
+      const n = Math.max(1, Number(e.n) || 1), ok = Math.min(n, Number.isFinite(Number(e.ok)) ? Math.max(0, Number(e.ok)) : e.j ? 1 : 0);
+      noter(qs, "q|" + e.o + "|" + e.q, { o: e.o, q: e.q, ch: e.ch || "" }, n, ok);
+      if (e.ch) noter(chs, "c|" + e.o + "|" + e.ch, { o: e.o, ch: e.ch }, n, ok);
+    }
+  }
+  const trier = (g) => [...g.values()].filter((x) => x.membres >= min).sort((a, b) => a.justes / a.essais - b.justes / b.essais || b.membres - a.membres);
+  return { questions: trier(qs), chapitres: trier(chs) };
+}
 /** Avancement d'un outil d'après la dernière réponse à chaque question : { total, justes, manquees, neuves }. */
 export function avancement(index, outil, revisions) {
   const r = { total: 0, justes: 0, manquees: 0, neuves: 0 };

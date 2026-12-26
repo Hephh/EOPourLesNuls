@@ -60,6 +60,14 @@ test("modules séparés : les noms échangés entre appli.js et ses modules (adm
   assert.equal(new Set(v).size, 1);
 });
 
+test("index Firestore : la progression et le calendrier n'y entrent pas, et rien ne les cherche par champ", () => {
+  const { fieldOverrides: l } = JSON.parse(fs.readFileSync(path.join(RACINE, "firestore.indexes.json"), "utf8")), conf = JSON.parse(fs.readFileSync(path.join(RACINE, "firebase.json"), "utf8"));
+  assert.equal(conf.firestore.indexes, "firestore.indexes.json");
+  for (const c of ["revisions", "modules", "scores", "activite"]) assert.ok(l.some((x) => x.collectionGroup === "users" && x.fieldPath === c && x.indexes.length === 0), c);
+  const code = ["compte.js", "functions/index.js"].map((f) => fs.readFileSync(path.join(RACINE, f), "utf8")).join("\n");
+  for (const { fieldPath } of l) assert.doesNotMatch(code, new RegExp(`(where|orderBy)\\(\\s*["'\`]${fieldPath}`), fieldPath + " : une recherche par ce champ échouerait");
+});
+
 test("Firebase : même version préchargée par les pages et chargée par compte.js", () => {
   const cdn = /const CDN = "([^"]+)"/.exec(fs.readFileSync(path.join(RACINE, "compte.js"), "utf8"))[1];
   for (const p of ["index.html", ...fs.readdirSync(path.join(RACINE, "outils")).filter((f) => f.endsWith(".html")).map((f) => "outils/" + f)])

@@ -605,8 +605,8 @@ async function demarrer() {
 /** Une fois le compte vérifié, avec le réseau : journal, synchronisation, notifications, annonces. */
 async function suiteSession() {
   if (!OBS) journalOuverture();
-  try { await synchroniser(); }
-  catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
+  try { await synchroniser(); envoiReussi(); }
+  catch (e) { echecEnvoi("Synchro impossible", e); }
   if (!OBS) majNotifFin();
   if (!refus) ecouterAnnonces();
 }
@@ -768,7 +768,7 @@ function champs(chemin, avant, apres) {
    Au plus une fois par minute ; les pages ne sont redessinées que si quelque chose a changé. */
 async function resynchroniser() {
   if (!fb || !courant || refus || OBS || !syncFaite || Date.now() - derniereSync < 60000) return;
-  try { await synchroniser(); } catch (e) { console.warn("Synchro impossible :", e.code || e.message); }
+  try { await synchroniser(); envoiReussi(); } catch (e) { echecEnvoi("Synchro impossible", e); }
 }
 
 /* Profil public (profils/{uid}) : nom et avatar visibles des autres membres connectés,
@@ -1321,7 +1321,7 @@ export async function enregistrerScore(id, best, total) {
     const envoi = F.setDoc(F.doc(db, "users", courant.uid), { scores: { [id]: score }, vuLe: F.serverTimestamp() }, { merge: true }).then(() => true);
     return { score, synchro: (await Promise.race([envoi, pause(4000)])) === true };
   } catch (e) {
-    console.warn("Score non synchronisé :", e.code || e.message);
+    echecEnvoi("Score non synchronisé", e);
     return { score, synchro: false };
   }
 }
@@ -1340,7 +1340,7 @@ export async function noterActivite() {
     try {
       await F.setDoc(F.doc(db, "users", courant.uid), { activite: { [j]: res[j] }, vuLe: F.serverTimestamp() }, { merge: true });
     } catch (e) {
-      console.warn("Activité non synchronisée :", e.code || e.message);
+      echecEnvoi("Activité non synchronisée", e);
     }
   }
   return res[j];
@@ -1510,7 +1510,7 @@ async function envoyerModules() {
     await suivreEnvoiProgression(F.updateDoc(F.doc(db, "users", courant.uid), ...args));
     for (const [id, etat] of Object.entries(lot)) ecrire("base:" + id, etat);
   } catch (err) {
-    console.warn("Modules non synchronisés :", err.code || err.message);
+    echecEnvoi("Modules non synchronisés", err);
     lotModules = { ...lot, ...lotModules }; // nouvel essai à la prochaine sauvegarde ou synchronisation
   }
 }
@@ -1547,7 +1547,7 @@ async function envoyerRevisions() {
   if (!fb || !courant || !Object.keys(lot).length) return;
   lotRevisions = {};
   try { await suivreEnvoiProgression(fb.F.setDoc(fb.F.doc(fb.db, "users", courant.uid), { revisions: lot }, { merge: true })); }
-  catch (err) { console.warn("Révisions non synchronisées :", err.code || err.message); }
+  catch (err) { echecEnvoi("Révisions non synchronisées", err); }
 }
 function majRevision(cle, f) {
   const toutes = revisionsLocales();
@@ -3090,15 +3090,36 @@ function proposerMiseAJour() {
    en bas de l'écran quand il se coupe ou revient. Au retour : compte vérifié, progression envoyée. */
 const ICO_COUPE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.6 5.6A6.5 6.5 0 0 1 18 10a4.5 4.5 0 0 1 2.6 7.6"/><path d="M5.8 9.3A5 5 0 0 0 7.5 19H17"/><path d="m3.5 3.5 17 17"/></svg>';
 let finMot = 0;
-function direReseau(texte, ms = 4500) {
+/** action : [libellé, fonction], bouton facultatif à droite du message. */
+function direReseau(texte, ms = 4500, action = null) {
   let m = document.getElementById("reseau-mot");
   if (!m) { m = Object.assign(document.createElement("div"), { id: "reseau-mot", className: "reseau-mot" }); m.setAttribute("role", "status"); document.body.append(m); }
   m.innerHTML = (reseauCoupe ? ICO_COUPE : "") + "<span></span>";
   m.lastChild.textContent = texte;
+  if (action) { const b = document.createElement("button"); b.type = "button"; b.textContent = action[0]; b.onclick = () => { m.remove(); action[1](); }; m.append(b); }
   clearTimeout(finMot);
   finMot = setTimeout(() => m.remove(), ms);
 }
 const MOT_COUPE = "Hors connexion. La progression sera envoyée au retour du réseau.";
+/* Compte qui refuse un enregistrement (règles, limite, quota), à ne pas confondre avec une coupure : la progression reste sur l'appareil et la personne
+   le sait, une fois par visite, puis dans son profil (envoiRefuse) jusqu'au prochain enregistrement réussi. */
+const PASSAGER = /unavailable|deadline-exceeded|cancelled|aborted|network|unauthenticated|hors-connexion/;
+export const envoiRefuse = () => { const x = lire("envoi-refuse", null); return x && x.code ? x : null; };
+const envoiReussi = () => { try { localStorage.removeItem("envoi-refuse"); } catch {} };
+/** Signalement d'un enregistrement refusé : retour « bug » déjà rédigé. */
+export function signalerRefus() {
+  const x = envoiRefuse();
+  try { sessionStorage.setItem(CLE_BROUILLON, JSON.stringify({ type: "bug", texte: `Progression non enregistrée sur le compte${x ? ` (${x.code})` : ""}.` })); } catch {}
+  ouvrirRetour("bug");
+}
+function echecEnvoi(quoi, e) {
+  console.warn(quoi + " :", (e && (e.code || e.message)) || e);
+  const code = String((e && e.code) || "");
+  if (!code || PASSAGER.test(code) || OBS || reseauCoupe) return;
+  ecrire("envoi-refuse", { code, le: Date.now() });
+  try { if (sessionStorage.getItem("envoi-dit")) return; sessionStorage.setItem("envoi-dit", "1"); } catch {}
+  direReseau("Progression gardée sur cet appareil : le compte n'a pas pu l'enregistrer.", 12000, ["Signaler", signalerRefus]);
+}
 /** Le mot « Hors connexion » a déjà été dit pour cette coupure (dans cet onglet) ; le premier appel le note. */
 function motDit() { try { const d = sessionStorage.getItem("reseau-dit") === "1"; sessionStorage.setItem("reseau-dit", "1"); return d; } catch { return false; } }
 function signalReseau() {

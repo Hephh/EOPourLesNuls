@@ -67,6 +67,23 @@ jobs:
           npx --yes firebase-tools deploy --only hosting,firestore:rules --project eopourlesnuls --non-interactive -m "$MSG"
           rm -f "$RUNNER_TEMP/cle.json"
 
+      # Firestore indexe chaque champ de chaque document, 40 000 entrées au plus : au-delà (environ 2 200 questions répondues), plus rien ne s'enregistre.
+      # firestore.indexes.json retire de l'index la progression et le calendrier, jamais cherchés par champ. Rien n'est effacé.
+      - name: Index Firestore (progression sans limite de questions)
+        if: steps.cle.outputs.ok == '1' && github.ref == 'refs/heads/main'
+        continue-on-error: true # droit nécessaire au compte de service : « Administrateur d'index Cloud Datastore »
+        env:
+          CLE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          printf '%s' "$CLE" > "$RUNNER_TEMP/cle.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/cle.json"
+          if npx --yes firebase-tools deploy --only firestore:indexes --project eopourlesnuls --non-interactive; then
+            echo "::notice::Index Firestore à jour."
+          else
+            echo "::warning::Index Firestore non modifiés : donner au compte de service le rôle « Administrateur d'index Cloud Datastore » (console Google Cloud, IAM)."
+          fi
+          rm -f "$RUNNER_TEMP/cle.json"
+
       - name: Vidéos Premium de l'ostéopathie crânienne (Padlet → Firestore)
         if: steps.cle.outputs.ok == '1' && github.ref == 'refs/heads/main'
         continue-on-error: true # le site reste publié même si Padlet ne répond pas

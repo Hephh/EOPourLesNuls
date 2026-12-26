@@ -10,7 +10,7 @@ import {
   questionsDues, questionsRatees, rendu, revisable, route, toast, tuileOutil, vide, vue,
 } from "appli";
 import { indexBanque, cleQ } from "./outils/index-banque.js?v=b11130a5";
-import { avancement, candidats, choisir, duree, pointsFaibles } from "./outils/seance.js?v=b1d2887f";
+import { avancement, candidats, choisir, duree, pointsFaibles } from "./outils/seance.js?v=826189e3";
 
 const ICO = {
   composer: ICONES.reglages,
@@ -155,7 +155,7 @@ export async function vueMarquees() {
   if (!l.length) return page(vide(ICO.marque, "Aucune question marquée", "Le bouton « Marquer », sous chaque question, la garde ici pour y revenir."));
   page(`<section class="carte action-rev"><div><h2>${pluriel(l.length, "question marquée", "questions marquées")}</h2><p>Une question reste ici tant que la marque n'est pas retirée.</p></div><a class="btn btn-primary" href="${lienRevision("marquees")}">${ICONE_JOUER}Commencer</a></section>
     <div class="outils" id="marquees" aria-busy="true"><p class="vide-mini">Chargement…</p></div>`);
-  const { chargerQuestions } = await import("./outils/banque.js?v=42370c5c"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
+  const { chargerQuestions } = await import("./outils/banque.js?v=4195757f"), banque = await chargerQuestions(l.map((x) => [x.o, x.q]));
   const z = $("#marquees");
   if (r !== rendu || !z) return;
   z.removeAttribute("aria-busy");

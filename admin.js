@@ -10,6 +10,8 @@ import {
   modeVerrou, nomCal, nomEv, nomOrigine, ORIG, OUTILS, ouvrirCommentaires, ouvrirModal, place, pluriel, rendu, route, sansAccents, slug, svg, toast,
   tuileMatiere, tuileOutil, typeEv, TYPES_EV, vide, visuelOutil, voirCapture, vue, vueAccueil,
 } from "appli";
+import { indexBanque } from "./outils/index-banque.js?v=b11130a5";
+import { bilanGroupe } from "./outils/seance.js?v=826189e3";
 
 /* ---------- Admin ---------- */
 const enMs = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : 0);
@@ -395,6 +397,10 @@ function sectionApercu(z, d, lignes) {
       <section class="adm-panneau adm-classement"><h2>Outils les plus utilisés</h2>
         ${top.length ? `<table><thead><tr><th aria-label="Rang">N°</th><th>Outil</th><th>Membres</th><th>Réussite</th></tr></thead><tbody>${outils}</tbody></table>` : `<p class="adm-detail">Aucun score enregistré.</p>`}
       </section>
+      <section class="adm-panneau adm-manquees" hidden>
+        <div class="adm-panneau-titre"><h2>Questions les plus manquées</h2><button class="lien" type="button" id="adm-manq-tout">Tout voir</button></div>
+        <div class="groupe" id="adm-manq"></div>
+      </section>
       </div>
       <div class="adm-col">
       <section class="adm-panneau adm-priorites">
@@ -420,7 +426,51 @@ function sectionApercu(z, d, lignes) {
   $("#adm-inscrits", z).onclick = () => { triPersonnes = "inscription"; allerAdmin("personnes", "tous"); };
   z.querySelectorAll("[data-tache]").forEach((x) => (x.onclick = () => (x.dataset.tache === "maintenance" ? formMaintenance() : x.dataset.tache === "retours" ? (filtreRetours = "atraiter", allerAdmin("retours")) : allerAdmin("personnes", x.dataset.tache))));
   remplirEnLigne(z, lignes, d.mode);
+  remplirManquees(z, d);
   z.querySelectorAll("[data-uid]").forEach((x) => (x.onclick = () => fichePersonne(lignes.find((l) => l.uid === x.dataset.uid), d.mode)));
+}
+
+/* ---------- Aperçu : questions et chapitres les moins réussis par le groupe ----------
+   Réponses de tous les membres, déjà lues avec leur profil (users/{uid}.revisions) : aucune lecture de plus. Une question manquée par beaucoup est
+   difficile, mal formulée ou fausse ; un chapitre peu réussi demande une fiche plus claire. Énoncés : recherche.js (titresQuestions). */
+const erreurs = (x) => Math.round(100 * (1 - x.justes / x.essais));
+const ligneManquee = (x, titres) => { const e = titres.get(x.o + "|" + x.q), o = OUTILS.find((y) => y.id === x.o); return `<a class="ligne adm-manq" href="outils/revision.html?q=${encodeURIComponent(x.o)}:${encodeURIComponent(x.q)}"><span class="ligne-txt"><b>${esc(e ? e.t : "Question retirée")}</b><small>${esc([o ? o.titre : x.o, e && e.chNom, pluriel(x.membres, "membre"), pluriel(x.essais, "réponse")].filter(Boolean).join(" · "))}</small></span><span class="adm-manq-n">${erreurs(x)} %<small>d'erreurs</small></span></a>`; };
+async function resultatsGroupe(d) {
+  const revs = d.membres.map((m) => m.revisions), b = bilanGroupe(revs);
+  if (b.questions.length < 5) b.questions = bilanGroupe(revs, 2).questions; // petit groupe
+  const [titres, index] = await Promise.all([import("./recherche.js?v=226b2ada").then((m) => m.titresQuestions()), indexBanque()]);
+  b.questions = b.questions.filter((x) => titres.has(x.o + "|" + x.q)); // une question supprimée ne se corrige plus
+  return { ...b, titres, index };
+}
+async function remplirManquees(z, d) {
+  const p = $(".adm-manquees", z), l = $("#adm-manq", z);
+  let r;
+  try { r = await resultatsGroupe(d); } catch (e) { console.warn("Questions manquées :", e.message); return; }
+  if (!l.isConnected || !r.questions.length) return;
+  l.innerHTML = r.questions.slice(0, 5).map((x) => ligneManquee(x, r.titres)).join("");
+  p.hidden = false;
+  $("#adm-manq-tout", z).onclick = () => formManquees(r);
+}
+function formManquees(r) {
+  const S = { vue: "questions", outil: "" }, nomO = (id) => { const o = OUTILS.find((x) => x.id === id); return o ? o.titre + (OUTILS.filter((x) => x.titre === o.titre).length > 1 ? ` (${o.annee})` : "") : id; };
+  ouvrirModal(`<h3>Résultats du groupe</h3><p>Part de réponses fausses, tous membres et tous essais confondus.</p>
+    <div class="adm-manq-choix"><div class="adm-courbe-choix" role="group" aria-label="Affichage">${[["questions", "Questions"], ["chapitres", "Chapitres"]].map(([k, n]) => `<button type="button" data-v="${k}">${n}</button>`).join("")}</div><select class="champ" aria-label="Matière"></select></div>
+    <div class="groupe adm-manq-liste"></div><div class="modal-btns"><button class="btn" type="button" data-fermer>Fermer</button></div>`, (m) => {
+    m.classList.add("modal-manquees");
+    const choix = $("select", m), liste = $(".adm-manq-liste", m);
+    const dessiner = () => {
+      const tous = r[S.vue], outils = [...new Set(tous.map((x) => x.o))];
+      if (!outils.includes(S.outil)) S.outil = "";
+      m.querySelectorAll("[data-v]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S.vue)));
+      choix.innerHTML = `<option value="">Toutes les matières</option>${outils.map((o) => `<option value="${esc(o)}"${o === S.outil ? " selected" : ""}>${esc(nomO(o))}</option>`).join("")}`;
+      const l = tous.filter((x) => !S.outil || x.o === S.outil).slice(0, 60);
+      liste.innerHTML = l.map((x) => (S.vue === "questions" ? ligneManquee(x, r.titres) : `<div class="ligne adm-manq"><span class="ligne-txt"><b>${esc((r.index[x.o]?.c.find((c) => c[0] === x.ch) || [])[1] || x.ch)}</b><small>${esc([nomO(x.o), pluriel(x.membres, "membre"), pluriel(x.essais, "réponse")].join(" · "))}</small></span><span class="adm-manq-n">${erreurs(x)} %<small>d'erreurs</small></span></div>`)).join("") || `<p class="adm-detail">Pas encore assez de réponses.</p>`;
+      liste.scrollTop = 0;
+    };
+    m.querySelectorAll("[data-v]").forEach((b) => (b.onclick = () => { S.vue = b.dataset.v; dessiner(); }));
+    choix.onchange = () => { S.outil = choix.value; dessiner(); };
+    dessiner();
+  });
 }
 
 /* ---------- Admin ▸ Personnes : comptes et membres réunis (recherche, filtres par accès, tri, sélection, fiche) ----------

@@ -1,0 +1,12 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    { "collectionGroup": "users", "fieldPath": "revisions", "indexes": [] },
+    { "collectionGroup": "users", "fieldPath": "modules", "indexes": [] },
+    { "collectionGroup": "users", "fieldPath": "scores", "indexes": [] },
+    { "collectionGroup": "users", "fieldPath": "activite", "indexes": [] },
+    { "collectionGroup": "site", "fieldPath": "evenements", "indexes": [] },
+    { "collectionGroup": "calendriers", "fieldPath": "evenements", "indexes": [] },
+    { "collectionGroup": "site", "fieldPath": "techniques", "indexes": [] }
+  ]
+}

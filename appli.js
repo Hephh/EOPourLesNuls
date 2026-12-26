@@ -4,7 +4,7 @@
    ===================================================================== */
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=0d243eae";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=ba3e43d2";
+import * as C from "./compte.js?v=76a8a1d0";
 
 const R = window.Reglages;
 
@@ -1060,7 +1060,7 @@ function nomCategorie(outil, ch) {
 /* ---------- Recherche : recherche.js (fenêtre rapide, page #recherche) ----------
    Le cadre et le champ s'ouvrent tout de suite, dans le geste de la personne : le clavier du téléphone suit. Les résultats se branchent dès que le module est là. */
 let moduleRecherche = null;
-const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=69b201e2").catch((e) => { moduleRecherche = null; throw e; }));
+const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=226b2ada").catch((e) => { moduleRecherche = null; throw e; }));
 function ouvrirRecherche() {
   if (C.acces() !== "ok") return;
   if (modal.open) fermerModal();
@@ -1405,11 +1405,13 @@ function vueProfil() {
       <div class="profil-id"><b>${esc(u.nom)}</b>${u.email ? `<span>${esc(u.email)}</span>` : ""}${membrePremium() ? `<span class="profil-premium">${BADGE_PREMIUM}Vidéos de l'école et contenus réservés</span>` : ""}${u.expire ? `<span>Accès jusqu'au ${new Date(u.expire).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}</span>` : ""}</div>
       <button class="btn" type="button" id="btn-modifier">${ICONES.crayon}Modifier le profil</button>
     </section>
+    ${((x) => (x ? `<div class="carte action-rev envoi-refuse"><div><h2>Progression gardée sur cet appareil</h2><p>Le compte refuse l'enregistrement depuis le ${new Date(x.le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" })} : les autres appareils ne la voient pas.</p></div><button class="btn" type="button" id="btn-refus">Signaler</button></div>` : ""))(C.envoiRefuse())}
     ${stats}${mesQcm}
     <section class="bloc" aria-labelledby="t-mes-retours"><div class="bloc-tete"><h2 id="t-mes-retours">Mes retours</h2><button class="btn btn-sm" type="button" id="btn-retour">${C.iconeRetour()}Faire un retour</button></div>
       <div id="mes-retours"><p class="sub">Chargement…</p></div></section>`);
   $("#btn-modifier").onclick = modalProfil;
   $("#btn-retour").onclick = () => C.ouvrirRetour();
+  if ($("#btn-refus")) $("#btn-refus").onclick = C.signalerRefus;
   remplirMesRetours();
   brancherLignes();
 }
@@ -2040,11 +2042,11 @@ let moduleAdmin = null;
 const styleAdmin = () => new Promise((fini) => {
   if ($("#style-admin")) return fini();
   const css = document.createElement("link");
-  css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=495fc1e0";
+  css.id = "style-admin"; css.rel = "stylesheet"; css.href = "admin.css?v=177b0332";
   css.onload = css.onerror = fini;
   document.head.append(css);
 });
-const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=c20bb3df"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
+const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=5c9014cb"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;
@@ -2064,7 +2066,7 @@ const formEvenement = parAdmin("formEvenement"), formImportCal = parAdmin("formI
 /* ---------- Réviser : reviser.js (à revoir, erreurs, questions marquées, séance sur mesure) ----------
    Chargé à la première de ces pages, ou d'avance dès que l'accueil est affiché et calme : l'ouverture est alors immédiate. */
 let moduleReviser = null;
-const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=aa21a749").catch((e) => { moduleReviser = null; throw e; }));
+const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=54ea2a3c").catch((e) => { moduleReviser = null; throw e; }));
 /** Page d'un module chargé à la demande ; abandonnée si une autre page s'est ouverte entre-temps. */
 const parModule = (charger, icone) => (nom) => async (...a) => {
   const r = rendu;

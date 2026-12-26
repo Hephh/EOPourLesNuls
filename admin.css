@@ -815,3 +815,17 @@ html[data-anim="off"] dialog.modal:has(> .modal-corps > .fiche-perso) { animatio
   .adm .adm-tout { min-height:34px; }
   .adm .adm-bandeau .btn { min-height:34px; height:34px; }
 }
+
+/* Questions les plus manquées (Aperçu), résultats du groupe */
+.adm-manq { align-items:center; gap:14px; }
+.adm-manq .ligne-txt b { display:-webkit-box; overflow:hidden; font-weight:600; line-height:1.35; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.adm-manq-n { flex:none; min-width:62px; color:var(--ko); font-weight:680; font-variant-numeric:tabular-nums; text-align:right; }
+.adm-manq-n small { display:block; color:var(--muted); font-size:.74rem; font-weight:500; }
+dialog.modal-manquees { width:min(720px, calc(100vw - 24px)); max-width:none; }
+.adm-manq-choix { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:10px 20px; margin-bottom:10px; }
+.adm-manq-choix .adm-courbe-choix { border:0; margin:0; }
+.adm-manq-choix button { min-height:44px; background:none; font-weight:600; cursor:pointer; }
+.adm-manq-choix select { width:auto; min-height:44px; max-width:100%; }
+.adm-manquees .lien { flex:none; white-space:nowrap; }
+.groupe.adm-manq-liste { max-height:min(56vh, 520px); margin:0 0 14px; overflow:auto; border:0; border-top:1px solid var(--line-2); border-radius:0; background:none; box-shadow:none; overscroll-behavior:contain; }
+.adm-manq-liste .ligne { padding-inline:2px; }
