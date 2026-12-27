@@ -1,4 +1,4 @@
-/* T.O.G. : poses des 51 gestes d'anim3d-suite.js, mesurées sur tout le cycle (mains à portée, doigts et corps hors de la peau du patient, poignets et avant-bras
+/* T.O.G. : poses des 71 gestes 3D, mesurées sur tout le cycle (mains à portée, doigts et corps hors de la peau du patient, poignets et avant-bras
    dans les amplitudes humaines, aucun bras vrillé ni membre qui saute). Geste refusé ici : `node tests/tog-poses/regler.mjs mains <id>`, puis `vue <id>`, puis regarder l'image. */
 import { mesurer, pourChaque, scenes } from "../tog-poses/regler.mjs";
 import { dit, fermer } from "./banc.mjs";

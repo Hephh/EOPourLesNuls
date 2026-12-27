@@ -1,4 +1,4 @@
-/* T.O.G. : les huit gestes 3D de l'épaule et un geste de chaque autre partie du corps, au téléphone et sur ordinateur (poses des 51 gestes d'anim3d-suite.js : parcours-tog-poses.mjs). Le moteur tait ses erreurs de pose pour ne pas bloquer la page : elles sont rendues visibles ici. */
+/* T.O.G. : les huit gestes 3D de l'épaule et un geste de chaque autre partie du corps, au téléphone et sur ordinateur (poses des 71 gestes : parcours-tog-poses.mjs). Le moteur tait ses erreurs de pose pour ne pas bloquer la page : elles sont rendues visibles ici. */
 import fs from "node:fs";
 import path from "node:path";
 import { RACINE, dit, err, fermer, page, photo } from "./banc.mjs";
@@ -8,8 +8,8 @@ const GESTES = {
   p2: ["ep-gh-levier", "ep-gh-locomotive", "ep-sc-clavicule", "co-flex-ext", "po-rc-circ"],
 };
 const source = fs.readFileSync(path.join(RACINE, "outils/tog/anim3d.js"), "utf8");
-const bavard = source.replace(/catch \(e\) \{ \/\*[^*]*\*\/ \}/g, "catch (e) { console.error('pose', e.message); }").replace(".catch(() => { promesseEpaule = null; })", ".catch((e) => { promesseEpaule = null; console.error('maillage', e.message); })");
-dit("tog : erreurs de pose et de maillage rendues visibles", bavard.split("'pose'").length === 3 && bavard.includes("'maillage'"));
+const bavard = source.replace(/catch \(e\) \{ \/\*[^*]*\*\/ \}/g, "catch (e) { console.error('pose', e.message); }");
+dit("tog : erreurs de pose et de préparation rendues visibles", bavard.split("'pose'").length === 4);
 
 for (const [ecran, l, h, theme] of [["téléphone", 360, 780, "clair"], ["ordinateur", 1440, 900, "sombre"]])
   for (const [annee, ids] of Object.entries(GESTES))
@@ -48,6 +48,20 @@ for (const [ecran, l, h, theme] of [["téléphone", 360, 780, "clair"], ["ordina
         await p.locator(`#t-${id} [data-a="lecture"]`).click();
         await p.waitForTimeout(1200);
         dit(nom + ", lecture", (await p.locator(`#t-${id} .v3d-temps input`).inputValue()) !== avant);
+        if (id === "e1-gh-dd") {
+          // demi-tour, en gros plan : le praticien est alors entre la caméra et l'épaule, son corps doit s'effacer (l'écran était noir)
+          const b = await cadre.boundingBox(), y = b.y + b.height / 2;
+          for (let i = 0; i < 2; i++) {
+            await p.mouse.move(b.x + 200, y);
+            await p.mouse.down();
+            await p.mouse.move(b.x + 43, y, { steps: 6 });
+            await p.mouse.up();
+          }
+          await p.waitForTimeout(600);
+          await photo(p, `${id}-${l}-de-dos`);
+          const sombre = await p.locator(`#t-${id} canvas.v3d`).evaluate((c) => { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i] + d[i + 1] + d[i + 2] < 150) n++; return Math.round((400 * n) / d.length); });
+          dit(nom + ", vue de dos : l'épaule se voit à travers le praticien", sombre < 30, `${sombre} % de l'image cachés`);
+        }
         dit(nom + ", rien ne sort de l'écran", await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       }
       dit(nom + ", sans erreur", !err(p).length, err(p).join(" | "));

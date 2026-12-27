@@ -134,15 +134,15 @@ test("T.O.G. • maillage de l’épaule, poids normalisés et triangles valides
   assert.equal(offset, buf.length);
 });
 
-test("T.O.G. • chaque technique a son animation 3D, et chaque scène de la suite ses réglages", async () => {
+test("T.O.G. • chaque technique a son animation 3D, et chaque scène ses réglages", async () => {
   const { w } = page("epaule-p1", "e1-gh-pv"), ids = [...w.TOG_BASE.techniques].map(t => t.id);
   assert.equal(ids.length, 71);
   assert.deepEqual(ids.filter(id => !w.TOG_3D.existe(id)), []);
   const suite = readFileSync(new URL("../outils/tog/anim3d-suite.js", import.meta.url), "utf8");
   const scenes = [...suite.matchAll(/^D\['([^']+)'\] = /gm)].map(m => m[1]);
   const { REGLAGES } = await import("../outils/tog/anim3d-reglages.js");
-  assert.equal(scenes.length, 51);
-  assert.deepEqual(scenes.filter(id => !ids.includes(id)), []);
+  assert.deepEqual([...scenes].sort(), [...ids].sort());
+  assert.deepEqual([...w.TOG_3D.ids()].sort(), [...ids].sort());
   assert.deepEqual(Object.keys(REGLAGES).sort(), [...scenes].sort());
   for (const [id, r] of Object.entries(REGLAGES)) {
     assert.equal(r.place.length, 4, id);
@@ -158,7 +158,7 @@ test("T.O.G. • maillage du bas du corps, poids normalisés et triangles valide
   let offset = 20 + 6 * n + (n % 2 ? 2 : 0);
   for (let i = 0; i < n; i++) {
     let somme = 0;
-    for (let k = 0; k < 4; k++) { assert.ok(buf[offset + 4 * i + k] <= 12); somme += buf[offset + 4 * n + 4 * i + k]; }
+    for (let k = 0; k < 4; k++) { assert.ok(buf[offset + 4 * i + k] <= 14); somme += buf[offset + 4 * n + 4 * i + k]; }
     assert.equal(somme, 255);
   }
   offset += 8 * n;

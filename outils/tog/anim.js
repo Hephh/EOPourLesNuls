@@ -478,5 +478,5 @@ function monter(el, id, opts) {
   lancer();
   return ctrl;
 }
-window.TOG_ANIM = { existe: (id) => !!A[id], monter, ids: () => Object.keys(A), legendes: (id) => (A[id] ? { etapes: A[id].etapes, cycle: A[id].cycle } : null) };
+window.TOG_ANIM = { existe: (id) => !!A[id], monter, ids: () => Object.keys(A) };
 })();
