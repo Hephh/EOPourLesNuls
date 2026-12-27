@@ -1718,7 +1718,7 @@ function modalSuppression() {
     <p>Votre compte et toute la progression qui y est enregistrée seront effacés définitivement.
       ${google ? "Google vous demandera de confirmer votre identité." : "Saisissez votre mot de passe pour confirmer."}</p>
     <form id="form-suppr">
-      ${google ? "" : `<input class="champ" name="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password">`}
+      ${google ? "" : `<input class="champ" name="mdp" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password">`}
       <p class="erreur" id="erreur-suppr" role="alert" hidden></p>
       <div class="modal-btns">
         <button class="btn btn-danger" type="submit">Supprimer définitivement</button>
@@ -2049,7 +2049,7 @@ const styleAdmin = () => new Promise((fini) => {
   css.onload = css.onerror = fini;
   document.head.append(css);
 });
-const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=ea461bfe"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
+const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=1772a0b3"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;
@@ -2162,6 +2162,8 @@ function majOngletProfil(u) {
     : u ? `<b>${esc(initiale(u.nom))}</b>` : ICONE.user;
 }
 
+// Lien d'évitement : le contenu prend le focus, sans changer l'adresse (« #vue » n'est pas une page)
+$(".skip").addEventListener("click", (ev) => { ev.preventDefault(); vue.focus(); });
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
 /** Compte vérifié ou droits relus : la page se redessine. Fenêtre ouverte ou recherche en cours de saisie : rien ne se ferme ni ne s'efface,
     la recherche relit les contenus ouverts (« droits-relus ») et la page suit à la fermeture. */
