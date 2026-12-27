@@ -6,7 +6,7 @@
    Une prise = un point de peau trouvé par lancer de rayon, la direction des doigts, puis les réglages mesurés de REGLAGES (place du praticien,
    orientation de la main, coude, flexion de chaque doigt) : ils se recalculent, ils ne se devinent pas (tests/tog-poses/regler.mjs).
    ===================================================================== */
-import { REGLAGES } from './anim3d-reglages.js?v=74ed233b';
+import { REGLAGES } from './anim3d-reglages.js?v=fb79f20b';
 
 export default function (o) {
 const { T, M, V3, PI, PI2, H, rad, clamp, doux, S, grp, maille, ell, tourGeo, osEntre, arc, fleche, opa, orienter, orienterMain, monde, ik, phase, transfert, arcTemps, tours, fenetre, ombresDesMains } = o;
@@ -21,24 +21,29 @@ function habiller(pr) {
     ell(pr.thorax, [0.115 * x, 0.316, -0.01], [0.103, 0.046, 0.056], M.polo, [0, 0, -0.23 * x]);
   }
 }
-// place du praticien : { x, z, face, penche, fente, avant } ; REGLAGES[id].place la remplace après mesure
+// place du praticien : { x, z, face, penche, fente, avant } ; REGLAGES[id].place la remplace après mesure. « sol » : table réglée plus bas (sol et praticien remontés)
 function installer(c, id, pose, x, z, place) {
   const reg = REGLAGES[id] || {}, couche = pose !== 'assis';
-  if (pose !== 'sans') c.table({ trou: pose === 'pv' });
+  c.sol = place.sol || 0;
+  if (pose !== 'sans') c.table({ trou: pose === 'pv', sol: c.sol });
   const P = c.patient(pose, { siege: H, epaule: true, entier: true, x, z });
   const pr = c.praticien({ fente: 0.5, penche: 0.3, ...place, epaule: true, entier: true, place: reg.place || [place.x, place.z, place.face, 0.45 * (place.penche ?? 0.3)] });
   if (P.detail) P.actualiserOmbres = ombresDesMains(P.surface, pr);
   habiller(pr);
   c.scene.environmentIntensity = 0.46;
-  pr.placer = (l) => { pr.g.rotation.set(0, l[2], 0); pr.g.position.set(l[0], 0, l[1]); pr.tronc.rotation.x = l[3]; pr.base = pr.g.quaternion.clone(); pr.sol = pr.g.position.clone(); pr.t0 = l[3]; };
+  pr.placer = (l) => { pr.g.rotation.set(0, l[2], 0); pr.g.position.set(l[0], c.sol, l[1]); pr.tronc.rotation.x = l[3]; pr.base = pr.g.quaternion.clone(); pr.sol = pr.g.position.clone(); pr.t0 = l[3]; };
   pr.placer(reg.place || [place.x, place.z, place.face, 0.45 * (place.penche ?? 0.3)]); pr.x0 = pr.thorax.rotation.x; pr.y0 = pr.racine.position.y;
   if (pose === 'dd') {
     P.epauleG.rotation.z = 0.14; P.epauleD.rotation.z = -0.14;
     ell(P.thorax, [0, 0.55, -0.107], [0.106, 0.128, 0.019], M.table);
   } else if (pose === 'pv') {
     P.tete.rotation.set(0.12, -1.22, 0); P.tete.position.z = 0.009;
-    P.epauleG.rotation.z = 0.14;
-    P.epauleD.rotation.set(-0.17, 0, -0.28); P.coudeD.rotation.set(0.15, 0, 0.37); P.poignetD.rotation.y = PI;
+    // bras pendant hors de la table quand l'épaule est près du bord, sinon avant-bras posé à côté de la tête : le bassin et le dos restent dégagés
+    for (const [cc, s] of [['D', -1], ['G', 1]]) {
+      const pend = s * monde(P['epaule' + cc]).z > 0.14;
+      orienter(P['epaule' + cc], pend ? vec(-0.2, -0.26, s * 0.95) : vec(-0.42, -0.1, s * 0.9)); orienter(P['coude' + cc], pend ? vec(-0.05, -1, s * 0.04) : vec(-0.95, -0.12, -s * 0.28));
+      orienterMain(P['poignet' + cc], pend ? vec(1, 0, -s * 0.3) : vec(0, -1, 0), pend ? vec(0, -1, 0) : vec(-1, 0, -s * 0.2)); P['main' + cc].poser('repos', pend ? 1 : 0.5);
+    }
   } else if (pose === 'dl') {
     // Couché sur le côté droit, une main sous la tête, l'autre devant le thorax ; le bassin repose sur la table.
     P.racine.position.y = 0;
@@ -53,6 +58,8 @@ function installer(c, id, pose, x, z, place) {
   k.regard = (obj) => c.regard(pr, obj);
   return k;
 }
+// direction donnée dans le repère d'un os, exprimée dans le monde
+const sens = (parent, x, y, z) => { parent.updateWorldMatrix(true, false); return vec(x, y, z).transformDirection(parent.matrixWorld); };
 // main libre posée sur le ventre : le bras traité ne gêne pas le praticien
 function mainSurVentre(k, cote) {
   const { P } = k, s = cote === 'D' ? -1 : 1, ep = monde(P['epaule' + cote]);
@@ -95,6 +102,8 @@ function balancer(pr, dx, dz, bas) {
   if (n > 1e-6) pr.g.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(a.divideScalar(n), n));
   if (bas !== undefined) pr.tronc.rotation.x = pr.t0 + bas;
 }
+// le praticien s'incline depuis ses hanches : le bassin bascule, les membres inférieurs restent en place
+function incliner(pr, a) { pr.racine.rotation.x += a; for (const cc of ['D', 'G']) pr['hanche' + cc].rotation.x -= a; pr.g.updateMatrixWorld(true); }
 // praticien assis d'une fesse au bord de la table : pied extérieur au sol, l'autre jambe pend devant le bord
 function fesse(pr, cap, tourne, hauteur) {
   pr.racine.position.y = (hauteur ?? H + 0.03) + 0.1;
@@ -157,19 +166,35 @@ function tenir(k, cote, parent, ou, doigts, options) {
   return ancre;
 }
 
+// « liens » des réglages : point attendu dans une boîte du repère d'un os (centre, demi-côtés)  ; même chose pour un coude, un poignet ou une pulpe du praticien
+const dansBoite = (point, parent, centre, demi) => {
+  const l = parent.worldToLocal(point.clone());
+  l.fromArray(l.toArray().map((v, i) => clamp(v, centre[i] - demi[i], centre[i] + demi[i])));
+  return [point, parent.localToWorld(l), 0];
+};
+const coudeDans = (k, cote, parent, centre, demi) => dansBoite(monde(k.pr.bras[cote].bas), parent, centre, demi);
+// partie : poignet, une des parties de la main, ou le numéro d'un doigt (0 = index, 3 = auriculaire) pour sa pulpe
+const partieDans = (k, cote, partie, parent, centre, demi) => { const h = k.pr.bras[cote].H; return dansBoite(monde(partie === 'poignet' ? h.g : h.doigts[partie]?.bout || h.parties[partie]), parent, centre, demi); };
+
+// même chose, le centre étant un point de peau trouvé au départ
+const surPeau = (k, cote, partie, parent, de, vers, demi) => { const p = parent.worldToLocal(peau(k, parent, de, vers).point.clone()).toArray(); return () => partieDans(k, cote, partie, parent, p, demi); };
+
+// bras presque tendu : distance de l'épaule au poignet (0,57 m, coude droit) ; sert aussi aux réglages
+const brasTendu = (k, cote, d) => [monde(k.pr['epaule' + cote]), monde(k.pr.bras[cote].H.g), d || 0.545];
+
 /* ---------- os montrés sous la peau ---------- */
 const os = (par, pos, r, mat, rot) => ell(par, pos, r, mat || M.os, rot);
 // genou : fémur, patella, tibia et fibula
 function osGenou(P, cote) {
   const m = cote === 'D' ? 1 : -1, f = grp(P['hanche' + cote]), t = grp(P['genou' + cote]), K = { femur: f, tibia: t };
   osEntre(f, [0, -0.1, 0], [0, -0.4, 0.002], 0.0135, M.os);
-  for (const s of [-1, 1]) os(f, [s * 0.021, -0.425, -0.006], [0.019, 0.022, 0.028]);
+  for (const s of [-1, 1]) os(f, [s * 0.02, -0.424, -0.006], [0.0175, 0.0205, 0.0255]);
   os(f, [0, -0.41, 0.006], [0.027, 0.022, 0.017]);
   K.patella = grp(f, [0, -0.418, 0.035]); os(K.patella, [0, 0, 0], [0.019, 0.022, 0.0085]);
   os(t, [0, -0.026, -0.002], [0.036, 0.013, 0.024]); os(t, [0, -0.052, 0.012], [0.016, 0.026, 0.015]);
   osEntre(t, [0, -0.04, 0.002], [m * 0.004, -0.39, 0], 0.0125, M.os);
   K.fibula = grp(t, [-m * 0.036, -0.045, -0.014]); os(K.fibula, [0, 0, 0], [0.0105, 0.013, 0.0115]);
-  osEntre(K.fibula, [0, -0.004, 0], [m * 0.008, -0.33, 0.008], 0.0062, M.os);
+  osEntre(K.fibula, [0, -0.004, 0], [m * 0.013, -0.33, 0.008], 0.0062, M.os);
   return K;
 }
 // cheville et pied : chaque os est un groupe ; m = sens du bord médial
@@ -178,7 +203,7 @@ function osPied(P, cote) {
   const dans = (par, base, l) => l.map(([p, r, rot]) => os(par, [m * p[0] - base[0], p[1] - base[1], p[2] - base[2]], r, M.os, rot ? [rot[0], m * rot[1], m * rot[2]] : null));
   const bm = [0, -0.036, 0.042], ba = [0, -0.048, 0.08];
   K.tibia = grp(ge); osEntre(K.tibia, [0, -0.12, 0], [m * 0.006, -0.392, 0], 0.0115, M.os);
-  os(K.tibia, [m * 0.006, -0.396, 0], [0.021, 0.012, 0.018]); os(K.tibia, [m * 0.025, -0.414, 0.002], [0.007, 0.014, 0.011]);
+  os(K.tibia, [m * 0.004, -0.396, 0], [0.019, 0.012, 0.018]); os(K.tibia, [m * 0.0185, -0.413, 0.002], [0.0062, 0.0135, 0.0105]);
   K.fibula = grp(ge); osEntre(K.fibula, [-m * 0.026, -0.12, -0.012], [-m * 0.026, -0.4, -0.008], 0.0058, M.os); os(K.fibula, [-m * 0.027, -0.416, -0.007], [0.0075, 0.018, 0.0095]);
   K.talus = grp(ch); dans(K.talus, [0, 0, 0], [[[0.001, -0.009, 0.002], [0.0165, 0.013, 0.022]], [[0.007, -0.021, 0.029], [0.0125, 0.0105, 0.014]]]);
   K.calca = grp(ch); dans(K.calca, [0, 0, 0], [[[-0.002, -0.049, -0.03], [0.0165, 0.02, 0.026]], [[-0.007, -0.042, 0.006], [0.0145, 0.0165, 0.03]]]);
@@ -215,9 +240,9 @@ function osBassin(P, cote) {
   K.iliaque = aile(cote === 'D' ? -1 : 1); K.autre = aile(cote === 'D' ? 1 : -1);
   K.sacrum = grp(r);
   const geo = new T.SphereGeometry(1, 28, 20), p = geo.attributes.position;
-  for (let i = 0; i < p.count; i++) { const y = p.getY(i), l = 0.6 + 0.4 * y; p.setXYZ(i, 0.05 * p.getX(i) * (l + 0.12), 0.056 * y, 0.0155 * p.getZ(i) - 0.024 * (1 - y * y) + 0.012 * y); }
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), l = 0.6 + 0.4 * y; p.setXYZ(i, 0.05 * p.getX(i) * (l + 0.12), 0.056 * y, 0.014 * p.getZ(i) - 0.02 * (1 - y * y) + 0.01 * y); }
   geo.computeVertexNormals();
-  maille(geo, M.osFixe, K.sacrum, [0, -0.012, -0.063]);
+  maille(geo, M.osFixe, K.sacrum, [0, -0.01, -0.0535]);
   const f = P['hanche' + cote], s = cote === 'D' ? -1 : 1;
   K.femur = grp(f);
   os(K.femur, [-s * 0.004, 0.002, 0], [0.0205, 0.0205, 0.0205]); osEntre(K.femur, [0, 0, 0], [s * 0.036, -0.03, -0.004], 0.0115, M.os);
@@ -231,8 +256,8 @@ function osLombaires(P, scene) {
   for (let n = 0; n <= 5; n++) {
     const g = grp(scene);
     maille(new T.CylinderGeometry(0.0215, 0.0225, 0.0215, 24), M.os, g, [0, 0, -0.024], null, [1, 1, 0.78]);
-    osEntre(g, [0, 0, -0.046], [0, -0.004, -0.074], 0.0052, M.os);
-    os(g, [0, -0.004, -0.076], [0.005, 0.0105, 0.006]);
+    osEntre(g, [0, 0, -0.044], [0, -0.004, -0.065], 0.0052, M.os);
+    os(g, [0, -0.004, -0.0665], [0.005, 0.0105, 0.0058]);
     for (const s of [-1, 1]) osEntre(g, [s * 0.012, 0.002, -0.044], [s * 0.038, 0.004, -0.05], 0.0038, M.os);
     l[n] = g;
   }
@@ -249,7 +274,7 @@ function osLombaires(P, scene) {
   l.maj();
   return l;
 }
-const teinter = (g, mat) => g.traverse((m) => { if (m.isMesh) m.material = mat; });
+const teinter = (g, mat) => g.traverse((m) => { if (m.isMesh && !m.parent.userData.mat) m.material = mat; }); // les flèches gardent leur couleur
 const fl = (par, pts, x) => fleche(par, pts, { r: 0.004, ...x });
 // cercle horizontal (monde) de rayon r : dehors puis dedans
 const cercle = (f, r) => [r * Math.sin(f), r * (1 - Math.cos(f))];
@@ -261,26 +286,27 @@ function reposJambes(P, pose) {
     else { membre(P, c, vec(1, -0.1, s * 0.05), vec(1, -0.015, s * 0.05), vec(0, -1, 0)); pied(P, c, vec(0.45, -0.9, s * 0.05), vec(-0.9, -0.45, 0)); }
   }
 }
-/* « Cravater » : hanche à 90°, genou dans le sillon delto-pectoral interne, jambe sous le bras interne du praticien. */
+/* « Cravater » : genou dans le sillon delto-pectoral interne, jambe sous l'aisselle du praticien ; son bras interne descend en dedans de la cuisse
+   et la main revient par l'avant, au-dessus de la patella. flexion = flexion de hanche en degrés, dedans = adduction (m). */
 function cravate(c, id, x) {
   x = x || {};
-  const k = installer(c, id, 'dd', 0, 0.177, { x: 0.13, z: 0.6, face: -2.05, penche: 0.42, fente: 0.75, avant: 'G', ...x.place });
+  const k = installer(c, id, 'dd', 0, 0.177, { x: 0.16, z: 0.52, face: -1.95, penche: 0.5, tourne: 0.35, fente: 0.75, avant: 'G', ...x.place });
   const { P, pr } = k;
   reposJambes(P, 'dd'); mainSurVentre(k, 'D');
-  const h = HANCHE(P, 'D'), g0 = h.clone().add(V3(x.genou || [-0.05, 0.425, 0.03]));
+  const h = HANCHE(P, 'D'), F = rad(x.flexion || 92), g0 = h.clone().add(V3(x.genou || [0.43 * Math.cos(F), 0.43 * Math.sin(F), 0.03 - (x.dedans || 0)]));
   k.sillon = V3(x.sillon || [-0.115, 0.235, 0.115]);
   k.K = osBassin(P, 'D');
   // le genou se déplace de (dx, dz) ; les épaules du praticien l'accompagnent
   k.genou = (dx, dz, suit) => {
     balancer(pr, dx * (suit ?? 1), dz * (suit ?? 1));
-    genouVers(P, 'D', g0.clone().add(vec(dx, 0, dz)), V3(x.jambe || [0.82, -0.55, -0.16]));
+    genouVers(P, 'D', g0.clone().add(vec(dx, 0, dz)), V3(x.jambe || [0.86, -0.5, -0.04]));
     P.chevilleD.rotation.x = 0.35;
   };
   k.genou(0, 0);
-  k.liens = () => [[pr.thorax.localToWorld(k.sillon.clone()), monde(P.genouD), 0.062]];
+  k.liens = () => { const l = [[pr.thorax.localToWorld(k.sillon.clone()), monde(P.genouD), 0.062]]; if (k.interne) l.push(coudeDans(k, 'D', P.hancheD, [0.125, -0.2, -0.08], [0.04, 0.1, 0.1])); return l; };
   return k;
 }
-const mainInterne = (k, y) => tenir(k, 'D', k.P.hancheD, peau(k, k.P.hancheD, [0, y || -0.33, 0], [1, 0, 0.1]), [0.25, -0.9, -0.1], { coude: [0.7, 0.3, 0.2] });
+const mainInterne = (k, y) => { k.interne = true; return tenir(k, 'D', k.P.hancheD, peau(k, k.P.hancheD, [0.004, y || -0.37, 0], [0.3, 0, 1]), [-0.35, 0.75, 0.55], { coude: [0.35, 1, 0.1] }); };
 
 D['ba-circ-iliaque'] = (c) => {
   const k = cravate(c, 'ba-circ-iliaque'), { P, K } = k;
@@ -296,7 +322,7 @@ D['ba-circ-iliaque'] = (c) => {
     maj(p) { const [x, z] = cercle(tours(p, 0.08, 0.53, 0.98, 2, 2), 0.055); k.genou(x, z - 0.03); opa(trait, 0.6); } };
 };
 D['ba-si-dd'] = (c) => {
-  const k = cravate(c, 'ba-si-dd'), { P, K } = k;
+  const k = cravate(c, 'ba-si-dd', { flexion: 110 }), { P, K } = k;
   const sulcus = peau(k, P.racine, [-0.046, 0.022, -0.05], [0, 0, -1]);
   tenir(k, 'G', P.racine, sulcus, [-0.12, 0.05, -1], { partie: 'indexBout', pose: 'plat', coude: [0.7, 0.6, 0.1] });
   mainInterne(k); k.regard(P.hancheD);
@@ -380,14 +406,14 @@ function tripleFlexion(c, id, x) {
   return k;
 }
 D['ba-triple-flex'] = (c) => {
-  const k = tripleFlexion(c, 'ba-triple-flex', { place: { x: 0.55, z: 0.27, penche: 0.12 } }), { P, pr } = k, K = osBassin(P, 'D');
+  const k = tripleFlexion(c, 'ba-triple-flex', { place: { x: 0.6, z: 0.29, penche: -0.3 } }), { P, pr } = k, K = osBassin(P, 'D');
   const pt = peau(k, P.hancheD, [0, -0.355, 0], [0, 0, 1]);
   tenir(k, 'G', P.hancheD, pt, [-0.35, 0.1, -0.9], { pose: 'entrelace', plie: 0.6, coude: [0.5, 0.5, 0.1] });
   tenir(k, 'D', P.hancheD, pt, [-0.35, 0.1, 0.9], { pose: 'entrelace', plie: 0.6, leve: 0.018, coude: [0.5, 0.5, 0.1] });
-  k.regard(c.ancre(P.racine, [0.08, 0.06, 0.08]));
+  k.regard(c.ancre(P.racine, [0.08, 0.06, 0.08])); k.liens = () => [brasTendu(k, 'D'), brasTendu(k, 'G')];
   fenetre(P, c.ancre(P.hancheD, [-0.03, -0.01, 0]), 0.16, 0.3); teinter(K.femur, M.osMob); teinter(K.iliaque, M.osFixe); teinter(K.autre, M.osFixe);
   const y0 = P.hancheD.position.y, g = monde(P.genouD), tire = fl(c.scene, [[g.x - 0.08, g.y + 0.14, g.z], [g.x + 0.06, g.y + 0.14, g.z]]);
-  return { cam: [-0.55, 1.95, -1.35], cible: [0.12, 1.08, 0.2], detail: [0.0, 1.03, 0.22], cycle: 7600,
+  return { cam: [-0.55, 1.95, -1.35], cible: [0.12, 1.08, 0.2], detail: [0.0, 1.03, 0.22], cycle: 7600, liens: k.liens,
     etapes: [[0, 0.12, 'Assis d’une fesse sur le pied du patient, doigts entrelacés au-dessus de la patella.'],
       [0.12, 0.4, 'Se laisser tomber en arrière, coudes presque tendus : la hanche se met en tension.'],
       [0.4, 0.86, 'Sans perdre la tension, petites tractions en rythme.'],
@@ -401,11 +427,12 @@ D['ba-triple-flex'] = (c) => {
 D['ba-si-pompage'] = (c) => {
   const k = tripleFlexion(c, 'ba-si-pompage', { place: { x: 0.5, z: 0.3, penche: 0.5 }, cheville: [0.26, H + 0.09, 0.2] }), { P, pr } = k, K = osBassin(P, 'D');
   const s = tenir(k, 'G', P.racine, peau(k, P.racine, [-0.046, 0.02, -0.05], [0, 0, -1]), [-0.25, 0.05, -1], { partie: 'indexBout', pose: 'plat', coude: [0.6, 0.6, 0.1] });
-  tenir(k, 'D', P.hancheD, peau(k, P.hancheD, [0, -0.35, 0], [0.35, 0, 1]), [-0.5, 0, 0.8], { coude: [0.7, 0.4, 0.1] });
-  k.regard(P.hancheD);
+  // membre cravaté : le bras interne descend en dedans de la jambe, la main revient par l'avant au-dessus de la patella
+  tenir(k, 'D', P.hancheD, peau(k, P.hancheD, [0.004, -0.36, 0], [0.3, 0, 1]), [-0.35, 0.5, 0.75], { coude: [0.35, 1, 0.1] });
+  k.regard(P.hancheD); k.liens = () => [coudeDans(k, 'D', P.genouD, [0.12, -0.13, 0], [0.04, 0.09, 0.07])];
   fenetre(P, c.ancre(P.racine, [-0.08, 0.005, -0.01]), 0.17, 0.3); teinter(K.iliaque, M.osMob); teinter(K.autre, M.osFixe);
   const y0 = P.racine.position.y, h = HANCHE(P, 'D'), tire = fl(c.scene, [[h.x + 0.05, h.y + 0.27, h.z + 0.1], [h.x + 0.18, h.y + 0.33, h.z + 0.1]]), i0 = K.iliaque.position.clone();
-  return { cam: [-0.75, 1.75, -1.2], cible: [0.05, 1.02, 0.2], detail: [-0.1, 0.93, 0.22], cycle: 3800,
+  return { cam: [-0.75, 1.75, -1.2], cible: [0.05, 1.02, 0.2], detail: [-0.1, 0.93, 0.22], cycle: 3800, liens: k.liens,
     etapes: [[0, 0.14, 'Doigts dans le sulcus, main interne au-dessus de la patella après avoir cravaté le membre.'],
       [0.14, 0.56, 'Reculer : traction dans l’axe du fémur, les doigts tractent les tissus.'],
       [0.56, 1, 'Revenir : les doigts relâchent. Répéter en rythme.']],
@@ -445,22 +472,30 @@ function jambeLevee(c, id, cote, z, place) {
   const base = (dx, dz) => { membre(P, cote, vec(1, -0.1, cote === 'D' ? -0.03 : 0.03), vec(dx, 1, dz)); pied(P, cote, vec(1, 0.12, 0), vec(-0.12, -1, 0)); P['cheville' + cote].rotation.y = 0; P['cheville' + cote].rotation.z = 0; };
   base(0, 0);
   k.jambe = base;
-  k.saisir = (x) => tenir(k, 'D', P['genou' + cote], peau(k, P['genou' + cote], [0, -0.35, 0], [cote === 'D' ? 1 : -1, 0, 0]), [-0.85, 0.05, -0.5], { coude: [0.7, 0.3, 0.2], ...x });
+  // jambe inclinée de a (vers le praticien) et de b (vers les pieds), en radians : la hanche tourne d'autant
+  k.pencheJambe = (a, b) => base(Math.tan(b) / Math.cos(a), Math.tan(a));
+  // jambe éloignée : main en dedans et en avant de la cheville, pouce vers le talon, coude bas près du corps
+  k.saisir = (x) => cote === 'D'
+    ? tenir(k, 'D', P.genouD, peau(k, P.genouD, [0, -0.35, 0], [0.8, 0, 0.6]), [0.6, 0.05, -0.8], { coude: [0.3, 1, 0.2], ...x })
+    : tenir(k, 'D', P.genouG, peau(k, P.genouG, [0, -0.35, 0], [-1, 0, 0]), [-0.85, 0.05, -0.5], { coude: [0.7, 0.3, 0.2], ...x });
   return k;
 }
-const cercleJambe = (p, r) => { const f = tours(p, 0.08, 0.53, 0.98, 2, 2); return [r * Math.sin(f), r * (Math.cos(f) - 1) + r]; };
 D['ba-rot-pv'] = (c) => {
   const k = jambeLevee(c, 'ba-rot-pv', 'D', 0.1), { P } = k, K = osBassin(P, 'D');
   k.saisir();
   tenir(k, 'G', P.racine, peau(k, P.racine, [-0.09, -0.035, -0.02], [-0.8, 0, -0.75]), [-0.35, -0.2, -0.95], { pose: 'appui', coude: [0.6, 0.4, 0.2] });
   k.regard(P.genouD);
   fenetre(P, c.ancre(P.hancheD, [-0.03, -0.01, -0.01]), 0.16, 0.3); teinter(K.femur, M.osMob); teinter(K.iliaque, M.osFixe); teinter(K.autre, M.osFixe);
-  const ch = monde(P.chevilleD), trait = fl(c.scene, cerclePts(ch.add(vec(0, 0.13, 0)), 0.1));
-  return { cam: [-0.75, 2.0, -1.35], cible: [0.28, 1.0, 0.08], detail: [0.1, 0.95, 0.05], cycle: 8800,
+  const ch = monde(P.chevilleD), trait = fl(c.scene, cerclePts(ch.add(vec(0.04, 0.13, -0.05)), 0.08).map(([x, y, z]) => [x, y, ch.z + 2.2 * (z - ch.z)]));
+  return { cam: [-0.75, 2.0, -1.35], cible: [0.28, 1.0, 0.08], detail: [0.1, 0.95, 0.05], cycle: 12800,
     etapes: [[0, 0.1, 'Genou à 90°, prise au-dessus des malléoles. L’autre main sent le grand trochanter.'],
       [0.1, 0.53, 'Circumductions de la jambe : quand elle part en dedans, la hanche tourne en dehors.'],
       [0.53, 1, 'Dans l’autre sens : quand la jambe part en dehors, la hanche tourne en dedans.']],
-    maj(p) { const [x, z] = cercleJambe(p, 0.28); k.jambe(x * 0.8, z); balancer(k.pr, x * 0.1, z * 0.12); opa(trait, 0.6); } };
+    maj(p) {
+      // 30° en dedans (rotation externe), 48° en dehors (rotation interne)
+      const f = tours(p, 0.08, 0.53, 0.98, 1, 1), a = rad(39 * Math.sin(f) - 4.5 * (1 - Math.cos(2 * f))), b = rad(8) * (1 - Math.cos(f));
+      k.pencheJambe(a, b); balancer(k.pr, 0.06 * b, 0.16 * Math.sin(a)); opa(trait, 0.6);
+    } };
 };
 D['ba-si-pv'] = (c) => {
   const k = jambeLevee(c, 'ba-si-pv', 'D', 0.1), { P } = k, K = osBassin(P, 'D');
@@ -469,13 +504,13 @@ D['ba-si-pv'] = (c) => {
   k.regard(P.genouD);
   fenetre(P, c.ancre(P.racine, [-0.06, 0.01, -0.05]), 0.17, 0.3); teinter(K.iliaque, M.osMob); teinter(K.autre, M.osFixe);
   const ouvre = fl(P.racine, [[-0.15, 0.03, -0.1], [-0.19, 0.03, -0.04]]), ferme = fl(P.racine, [[-0.19, 0.03, -0.04], [-0.15, 0.03, -0.1]]);
-  return { cam: [-0.75, 2.0, -1.3], cible: [0.25, 1.0, 0.1], detail: [0.08, 0.96, 0.08], cycle: 8800,
+  return { cam: [-0.75, 2.0, -1.3], cible: [0.25, 1.0, 0.1], detail: [0.08, 0.96, 0.08], cycle: 12800,
     etapes: [[0, 0.1, 'Talon de la main sur le bas du sacrum, coude tendu : le poids du corps le fixe. Genou à 90°.'],
       [0.1, 0.53, 'Jambe en dedans, rotation externe de hanche : la sacro-iliaque bâille en avant.'],
       [0.53, 1, 'Jambe en dehors, rotation interne : l’inverse. La barrière de la hanche est dépassée.']],
     maj(p) {
       const f = tours(p, 0.08, 0.53, 0.98, 2, 2), dedans = p < 0.53, a = (1 - Math.cos(f)) / 2;
-      k.jambe(0.2 * Math.sin(f), (dedans ? 0.62 : -0.55) * a); balancer(k.pr, 0.02 * Math.sin(f), (dedans ? 0.05 : -0.05) * a);
+      k.pencheJambe(rad(dedans ? 42 : -50) * a, 0.16 * Math.sin(f)); balancer(k.pr, 0.02 * Math.sin(f), (dedans ? 0.05 : -0.08) * a);
       K.iliaque.rotation.y = rad(dedans ? 6 : -6) * a; opa(ouvre, dedans ? a : 0); opa(ferme, dedans ? 0 : a);
     } };
 };
@@ -507,16 +542,19 @@ function lateral(c, id, place) {
   return k;
 }
 D['ba-si-volant'] = (c) => {
-  const k = lateral(c, 'ba-si-volant'), { P, pr } = k, K = osBassin(P, 'G');
-  const pose = (t) => { membre(P, 'G', vec(0.28 - 0.42 * t, -0.13, 0.9), vec(0.55, -0.62, -0.32)); pied(P, 'G', vec(0.4, -0.7, 0.6), vec(-0.1, 0.6, 0.8)); };
+  // praticien penché au ras du bassin : genou du patient contre son EIAS, avant-bras de part et d'autre de l'iliaque comme les mains sur un volant
+  const k = lateral(c, 'ba-si-volant', { x: 0.0, z: 0.7, penche: 0.75, fente: 0.9 }), { P, pr } = k, K = osBassin(P, 'G');
+  incliner(pr, 0.4);
+  const h0 = HANCHE(P, 'G'), pose = (t) => { chevilleVers(P, 'G', h0.clone().add(vec(0.37 - 0.13 * t, -0.1, 0.15)), h0.clone().add(vec(-0.1 - 0.3 * t, -0.02, 1))); pied(P, 'G', vec(0.8, -0.25, 0.55), vec(-0.45, 0.25, 0.85)); };
   pose(0);
   const eips = peau(k, P.racine, [0.05, 0.02, -0.03], [0.1, 0, -1]);
-  tenir(k, 'G', K.iliaque, eips, [0.75, -0.55, -0.35], { pose: 'entrelace', plie: 0.5, coude: [0.9, 0.05, -0.1] });
-  tenir(k, 'D', K.iliaque, eips, [-0.75, -0.55, -0.35], { pose: 'entrelace', plie: 0.5, leve: 0.02, coude: [0.9, 0.05, -0.1] });
+  tenir(k, 'G', K.iliaque, eips, [0.75, -0.55, -0.35], { pose: 'entrelace', plie: 0.5, coude: [0.7, 0.8, 0] });
+  tenir(k, 'D', K.iliaque, eips, [-0.75, -0.55, -0.35], { pose: 'entrelace', plie: 0.5, leve: 0.02, coude: [0.7, 0.8, 0] });
+  k.liens = () => [coudeDans(k, 'G', P.racine, [0.17, 0.13, 0.17], [0.05, 0.06, 0.07]), coudeDans(k, 'D', P.racine, [0.17, -0.17, 0.17], [0.05, 0.06, 0.07])];
   k.regard(P.racine);
   fenetre(P, c.ancre(P.racine, [0.06, 0.01, -0.02]), 0.16, 0.32); teinter(K.iliaque, M.osMob); teinter(K.autre, M.osFixe);
   const roue = fl(c.scene, arc([-0.05, H + 0.36, 0.1], 0.13, 20, 200, 'xz')), retour = fl(c.scene, arc([-0.05, H + 0.36, 0.1], 0.13, 200, 20, 'xz'));
-  return { cam: [-0.55, 2.0, -1.25], cible: [0.05, 1.0, 0.15], detail: [-0.02, 0.98, 0.08], cycle: 5200,
+  return { cam: [-0.55, 2.0, -1.25], cible: [0.05, 1.0, 0.15], detail: [-0.02, 0.98, 0.08], cycle: 5200, liens: k.liens,
     etapes: [[0, 0.1, 'Avant-bras horizontaux autour de l’iliaque, mains jointes en regard de l’EIPS.'],
       [0.1, 0.5, 'Augmenter la fente : la hanche fléchit, l’iliaque se postériorise.'],
       [0.5, 1, 'Revenir : l’iliaque s’antériorise, accompagné par les avant-bras.']],
@@ -528,33 +566,35 @@ D['ba-si-volant'] = (c) => {
 
 /* =============== genou =============== */
 D['ge-tire-fesse'] = (c) => {
-  // Bas de jambe tenu entre les cuisses du praticien, au-dessus de ses genoux.
-  const k = installer(c, 'ge-tire-fesse', 'dd', -0.02, 0.2, { x: 0.87, z: 0.5, face: -PI / 2 + 0.05, penche: 0.45, fente: 0 }), { P, pr } = k, K = osGenou(P, 'D');
+  // À califourchon : bas de jambe tenu entre les cuisses du praticien, table basse. e : direction du membre, hors de la table ; w : vers le dehors
+  const k = installer(c, 'ge-tire-fesse', 'dd', -0.02, 0.2, { x: 0.6, z: 0.63, face: -2.085, penche: 0.1, fente: 0, sol: 0.12 }), { P, pr } = k, K = osGenou(P, 'D');
   reposJambes(P, 'dd');
-  const h0 = HANCHE(P, 'D'), g0 = h0.clone().add(vec(0.375, 0.0, 0.21)), y0 = P.hancheD.position.y;
-  const pose = (t, x, y) => {
-    const g = g0.clone().add(vec(0, y, x)), h = HANCHE(P, 'D');
-    membre(P, 'D', g.clone().sub(h), vec(0.93, -0.3, 0.12), vec(-0.05, 1, 0.1));
-    P.genouD.position.y = -0.43 - 0.006 * t; pied(P, 'D', vec(0.5, 0.85, 0.1), vec(-0.85, 0.5, 0));
+  const h0 = HANCHE(P, 'D'), e = vec(0.87, 0, 0.49), w = vec(-0.49, 0, 0.87);
+  // la cheville suit les cuisses du praticien : genou plus fléchi quand il avance (v) ; u : genou porté en dehors ou en dedans
+  const pose = (t, u, v) => {
+    chevilleVers(P, 'D', h0.clone().addScaledVector(e, 0.78 + 0.01 * t - 0.03 * v).add(vec(0, -0.15, 0)), h0.clone().addScaledVector(e, 0.4).add(vec(0, 1, 0)).addScaledVector(w, 0.3 * u));
+    P.genouD.position.y = -0.43 - 0.006 * t; pied(P, 'D', vec(0.62, 0.7, 0.35), vec(-0.6, 0.7, -0.34));
   };
-  pose(0, 0, 0);
-  // genoux fléchis, cuisses serrées sur la jambe du patient
-  const jambesPrat = () => { for (const [cc, s] of [['D', -1], ['G', 1]]) { const h = HANCHE(pr, cc); jambePrat(pr, cc, vec(h.x - 0.6, 0.55, h.z + 0.02 * s), vec(pr.sol.x + 0.02, 0.09, pr.sol.z + 0.12 * s), vec(-1, 0, 0.12 * s)); } };
-  pr.racine.position.y = 0.8; pr.g.updateMatrixWorld(true); jambesPrat();
-  tenir(k, 'G', P.hancheD, peau(k, P.hancheD, [0, -0.43, -0.005], [-1, 0, 0.1]), [-0.92, 0.12, -0.35], { coude: [0.7, 0.5, 0.2] });
-  tenir(k, 'D', P.hancheD, peau(k, P.hancheD, [0, -0.43, -0.005], [1, 0, 0.1]), [-0.92, 0.12, 0.35], { coude: [0.7, 0.5, 0.2] });
+  // genoux fléchis, pieds écartés de part et d'autre de la jambe du patient
+  const appuis = (t, v) => {
+    pr.racine.position.set(0, 0.84 - 0.03 * t, 0.03 * v - 0.02 * t); pr.tronc.rotation.x = pr.t0 - 0.1 * t; pr.g.updateMatrixWorld(true);
+    for (const [cc, s] of [['D', -1], ['G', 1]]) jambePrat(pr, cc, pr.g.localToWorld(vec(0.36 * s, 0.5, 0.7)), pr.g.localToWorld(vec(0.25 * s, 0.09, -0.03)), vec(0.3 * s, 0, 1).transformDirection(pr.g.matrixWorld));
+  };
+  pose(0, 0, 0); appuis(0, 0);
+  for (const [cc, m] of [['G', -1], ['D', 1]]) tenir(k, cc, P.hancheD, peau(k, P.hancheD, [0, -0.432, -0.008], [m, 0, 0]), [-0.61, -0.7, -0.34], { pose: 'berceau', plie: 0.7, coude: [0.35, 0.8, 0.3] });
   k.regard(P.genouD);
   fenetre(P, c.ancre(P.hancheD, [0, -0.43, 0]), 0.115, 0.35); teinter(K.tibia, M.osMob); teinter(K.femur, M.osFixe);
-  const g = monde(P.genouD), tire = fl(c.scene, [[g.x - 0.02, g.y + 0.13, g.z], [g.x + 0.11, g.y + 0.1, g.z]]), trait = fl(c.scene, arc([g.x, g.y, g.z], 0.125, 20, 320, 'yz'));
-  return { cam: [-0.25, 1.85, -0.85], cible: [0.5, 0.95, 0.42], detail: [0.4, 0.92, 0.42], cycle: 9000,
+  const g = monde(P.genouD), q = (a, r) => g.clone().addScaledVector(w, r * Math.cos(rad(a))).add(vec(0, r * Math.sin(rad(a)), 0)).toArray();
+  const tire = fl(c.scene, [g.clone().add(vec(0, 0.13, 0)).toArray(), g.clone().add(vec(0, 0.11, 0)).addScaledVector(e, 0.13).toArray()]), trait = fl(c.scene, Array.from({ length: 24 }, (_, i) => q(20 + 300 * i / 23, 0.125)));
+  return { cam: [-0.45, 1.75, -0.6], cible: [0.45, 1.0, 0.52], detail: [0.4, 0.95, 0.5], cycle: 9000,
     etapes: [[0, 0.1, 'Bas de la jambe entre les cuisses du praticien, genou déverrouillé, paumes sur les interlignes.'],
       [0.1, 0.3, 'Laisser le poids du corps descendre vers l’arrière : traction.'],
       [0.3, 0.64, 'Garder la traction : circumductions internes.'],
       [0.64, 1, 'Circumductions externes, puis relâcher.']],
+    liens: () => [dansBoite(monde(pr.racine), c.scene, [0.6, 0.9, 0.63], [0.03, 1, 0.03])],
     maj(p) {
-      const t = transfert(p, 0.08, 0.28, 0.93, 1), f = tours(p, 0.3, 0.63, 0.94, 2, 2), a = p > 0.3 && p < 0.94 ? 1 : 0;
-      pose(t, 0.032 * Math.sin(f), 0.028 * (1 - Math.cos(f)));
-      pr.racine.position.y = 0.8 - 0.025 * t; pr.racine.position.z = -0.03 * t; pr.g.updateMatrixWorld(true); jambesPrat();
+      const t = transfert(p, 0.08, 0.28, 0.93, 1), f = tours(p, 0.3, 0.63, 0.94, 2, 2), a = p > 0.3 && p < 0.94 ? 1 : 0, v = 1 - Math.cos(f);
+      pose(t, Math.sin(f), v); appuis(t, v);
       opa(tire, t * (1 - 0.8 * a)); opa(trait, 0.8 * a);
     } };
 };
@@ -568,7 +608,7 @@ function genouFace(c, id, place) {
   return k;
 }
 D['ge-essorage'] = (c) => {
-  const k = genouFace(c, 'ge-essorage'), { P, K } = k, cu = P.hancheD.quaternion.clone(), ge = P.genouD.quaternion.clone();
+  const k = genouFace(c, 'ge-essorage', { z: 0.6, penche: 0.55, sol: 0.08 }), { P, K } = k, cu = P.hancheD.quaternion.clone(), ge = P.genouD.quaternion.clone();
   // repères qui tournent autour de l'axe du membre, comme la peau sous les mains
   const haut = grp(P.hancheD, [0, -0.36, 0]), bas = grp(P.genouD, [0, -0.075, 0]);
   tenir(k, 'G', haut, peau(k, haut, [0, 0, 0], [-0.25, 0, 1]), [0.1, -0.35, -0.95], { pose: 'berceau', coude: [0.6, 0.6, 0.2] });
@@ -579,6 +619,7 @@ D['ge-essorage'] = (c) => {
   const b = fl(P.genouD, arc([0, -0.12, 0], 0.09, 40, 150, 'xz')), b2 = fl(P.genouD, arc([0, -0.12, 0], 0.09, 150, 40, 'xz'));
   const q = new T.Quaternion(), Y = vec(0, 1, 0);
   return { cam: [-0.05, 1.7, -0.75], cible: [0.34, 0.92, 0.3], detail: [0.34, 0.9, 0.3], cycle: 4800,
+    liens: () => [brasTendu(k, 'D'), brasTendu(k, 'G')],
     etapes: [[0, 0.5, 'Presser vers la table en tordant : fémur en rotation interne, tibia en rotation externe.'],
       [0.5, 1, 'Relâcher, puis inverser : fémur en rotation externe, tibia en rotation interne.']],
     maj(p) {
@@ -590,14 +631,19 @@ D['ge-essorage'] = (c) => {
     } };
 };
 D['ge-patella'] = (c) => {
-  const k = genouFace(c, 'ge-patella', { penche: 0.68 }), { P, K } = k, r0 = K.patella.position.clone();
-  // la peau suit peu : les pulpes sont solidaires de la patella
-  tenir(k, 'G', K.patella, peau(k, K.patella, [0.012, 0.008, 0], [0.8, 0.3, 0.9]), [0.35, -0.2, -0.9], { partie: 'indexBout', pose: 'pince', plie: 0.6, paume: [0.05, -0.97, 0.22], coude: [0.6, 0.6, 0.2] });
-  tenir(k, 'D', K.patella, peau(k, K.patella, [0.012, -0.008, 0], [0.8, -0.3, 0.9]), [-0.35, -0.2, -0.9], { partie: 'indexBout', pose: 'pince', plie: 0.6, paume: [0.05, -0.97, 0.22], coude: [0.6, 0.6, 0.2] });
+  // table haute, avant-bras posés à la hauteur du genou
+  const k = genouFace(c, 'ge-patella', { z: 0.62, penche: 0.45, sol: -0.2 }), { P, K } = k, r0 = K.patella.position.clone();
+  // la peau suit peu : les pulpes sont solidaires de la patella. Index au bord interne, pouces au bord externe, hypothénars sur le bas du quadriceps et sur la TTA
+  const l = {};
+  for (const [cc, m] of [['G', 1], ['D', -1]]) {
+    tenir(k, cc, K.patella, peau(k, K.patella, [0.012, 0.009 * m, -0.004], [1, 0.25 * m, 0.6]), [0.4 * m, -0.2, -0.9], { partie: 'indexBout', pose: 'empaume', plie: 0.9, paume: [0.3 * m, -0.93, 0.15], coude: [0.8, 0.45, 0.1] });
+    l[cc] = [surPeau(k, cc, 'pouce', K.patella, [-0.012, 0.01 * m, -0.004], [-1, 0.25 * m, 0.6], [0.004, 0.008, 0.004]), m > 0 ? surPeau(k, cc, 'hypo', P.hancheD, [0, -0.345, 0], [0, 0, 1], [0.02, 0.02, 0.004]) : surPeau(k, cc, 'hypo', P.genouD, [0, -0.075, 0], [0, 0, 1], [0.02, 0.02, 0.004])];
+  }
   k.regard(P.genouD);
   fenetre(P, c.ancre(P.hancheD, [0, -0.42, 0.02]), 0.105, 0.3); teinter(K.patella, M.osMob); teinter(K.femur, M.osFixe); teinter(K.tibia, M.osFixe);
   const up = fl(K.patella, [[0, 0, 0.03], [0, 0, 0.085]], { r: 0.003 }), lat = fl(P.hancheD, [[-0.045, -0.418, 0.075], [0.045, -0.418, 0.075]], { r: 0.003, double: true }), lon = fl(P.hancheD, [[0, -0.465, 0.075], [0, -0.37, 0.075]], { r: 0.003, double: true }), rot = fl(P.hancheD, arc([0, -0.418, 0.075], 0.04, 20, 320, 'xy'), { r: 0.003 });
   return { cam: [0.05, 1.55, -0.45], cible: [0.34, 0.93, 0.3], detail: [0.34, 0.93, 0.3], cycle: 12000,
+    liensMain: (cc) => l[cc].map((f) => f()),
     etapes: [[0, 0.16, 'Hypothénars en appui de part et d’autre, pouces et index aux bords de la patella. Traction vers le plafond.'],
       [0.16, 0.38, 'Sans perdre la traction : mobilisations de dehors en dedans.'],
       [0.38, 0.6, 'Puis de haut en bas.'],
@@ -613,14 +659,16 @@ D['ge-patella'] = (c) => {
 D['ge-fibula'] = (c) => {
   const k = tripleFlexion(c, 'ge-fibula', { place: { x: 0.6, z: 0.3, penche: 0.4 }, cheville: [0.3, H + 0.09, 0.19], pole: [-0.2, 1, 0.06] }), { P } = k, K = osGenou(P, 'D');
   const f0 = K.fibula.position.clone();
-  tenir(k, 'G', K.fibula, peau(k, K.fibula, [0, 0, 0], [-1, 0, 0.35]), [-0.85, 0.25, -0.4], { partie: 'commissure', pose: 'pince', coude: [0.6, 0.5, 0.1] });
-  tenir(k, 'D', P.genouD, peau(k, P.genouD, [0, -0.075, 0], [0.7, 0, 1]), [-0.75, 0.35, 0.5], { coude: [0.6, 0.5, 0.1] });
+  tenir(k, 'G', K.fibula, peau(k, K.fibula, [0, 0, 0], [-0.55, 0, 1]), [-0.98, 0.05, -0.1], { partie: 'pouce', pose: 'gachette', plie: [0.62, 0.95, 1, 1], paume: vec(0.1, 0, -1), coude: [0.7, 0.5, 0.2] });
+  tenir(k, 'D', P.genouD, peau(k, P.genouD, [0, -0.075, 0], [0.35, 0, 1]), [-0.5, 0.85, 0], { pose: 'plat', coude: [0.6, 0.5, 0.1] });
   k.regard(P.genouD);
   fenetre(P, c.ancre(P.genouD, [-0.02, -0.03, 0]), 0.115, 0.32); teinter(K.fibula, M.osMob); teinter(K.tibia, M.osFixe); teinter(K.femur, M.os);
   const av = fl(P.genouD, [[-0.075, -0.045, -0.05], [-0.075, -0.045, 0.035]], { r: 0.0035, double: true });
   return { cam: [-0.35, 1.6, 0.95], cible: [0.12, 1.1, 0.22], detail: [0.1, 1.12, 0.22], cycle: 3200,
     etapes: [[0, 0.5, 'Tibia fixé en rotation interne. Pouce et index font glisser la tête fibulaire vers l’avant.'],
       [0.5, 1, 'Puis vers l’arrière, en rythme, sans comprimer le nerf fibulaire commun.']],
+    // pouce devant la tête de la fibula, index derrière ; l'autre paume sur la tubérosité du tibia
+    liensMain: (cc) => (cc === 'G' ? [['index', [-0.045, -0.055, -0.04], [0.01, 0.015, 0.01]]] : [['paume', [0, -0.085, 0.045], [0.015, 0.02, 0.012]]]).map((l) => partieDans(k, cc, l[0], P.genouD, l[1], l[2])),
     maj(p) { const s = S(p); K.fibula.position.set(f0.x - 0.001 * s, f0.y, f0.z + 0.006 * s); opa(av, 0.85); k.jambeP(); } };
 };
 D['ge-ft-pv'] = (c) => {
@@ -746,63 +794,72 @@ D['ch-tt-gliss'] = (c) => {
 
 /* pieds au-delà du bout de la table */
 D['ch-tfi'] = (c) => {
-  const k = piedAuBout(c, 'ch-tfi', { x: 1.42, z: 0.36, penche: 0.42, fente: 0.2 }), { P, pr, K } = k, f0 = K.fibula.position.clone();
-  // cuisse externe sous la plante : pied extérieur posé sur un appui, genou fléchi
-  const cuisse = () => {
-    const h = HANCHE(pr, 'G'); jambePrat(pr, 'G', vec(h.x - 1, h.y + 0.6, h.z), vec(h.x - 0.36, 0.4, h.z), vec(-1, 0, 0));
-  };
-  cuisse(); maille(new T.BoxGeometry(0.34, 0.28, 0.3), M.chaise, c.scene, [1.05, 0.16, 0.45]);
-  const mal = (s) => peau(k, P.genouD, [s * 0.02, -0.415, 0], [s, 0, 0.1]);
-  tenir(k, 'G', K.fibula, mal(-1), [-0.55, 0.75, -0.35], { partie: 'commissure', pose: 'pince', coude: [0.7, 0.5, 0.1] });
-  tenir(k, 'D', P.genouD, mal(1), [-0.55, 0.75, 0.35], { partie: 'commissure', pose: 'pince', coude: [0.7, 0.5, 0.1] });
+  // fente avant : la plante repose contre la cuisse externe du praticien
+  const k = piedAuBout(c, 'ch-tfi', { x: 1.4, z: 0.32, penche: 0.75, fente: 0.6, sol: 0.05 }), { P, pr, K } = k, f0 = K.fibula.position.clone();
+  // pouce devant la malléole, index derrière, avant-bras venant du côté des orteils
+  for (const [cc, par, s] of [['G', K.fibula, -1], ['D', P.genouD, 1]]) tenir(k, cc, par, peau(k, P.genouD, [s * 0.022, -0.4, 0], [s * 0.35, 0, 1]), sens(P.genouD, s * 0.1, 0.9, -0.5), { partie: 'pouce', pose: 'pince', paume: sens(P.genouD, -s * 0.85, 0, -0.5), coude: [0.6, 0.7, 0.1] });
   k.regard(P.chevilleD); fenetre(P, c.ancre(P.chevilleD, [0, 0, 0]), 0.1, 0.3); teinter(K.fibula, M.osMob); teinter(K.tibia, M.osFixe);
-  const ar = fl(P.genouD, [[-0.07, -0.415, 0.03], [-0.07, -0.415, -0.035]], { r: 0.0032 }), av = fl(P.genouD, [[-0.07, -0.415, -0.035], [-0.07, -0.415, 0.03]], { r: 0.0032 });
-  return { cam: [0.55, 1.65, 0.95], cible: [1.08, 0.92, 0.25], detail: [1.08, 0.9, 0.24], cycle: 5200,
+  const ar = fl(P.genouD, [[-0.075, -0.415, 0.03], [-0.075, -0.415, -0.035]], { r: 0.0032 }), av = fl(P.genouD, [[-0.075, -0.415, -0.035], [-0.075, -0.415, 0.03]], { r: 0.0032 });
+  return { cam: [0.35, 1.6, 0.95], cible: [1.08, 0.92, 0.25], detail: [1.06, 0.92, 0.24], cycle: 5200,
+    liens: () => [dansBoite(P.avantD.localToWorld(vec(0, -0.022, 0.02)), pr.hancheG, [0, -0.14, 0.078], [0.03, 0.1, 0.002])],
+    liensMain: (cc) => { const s = cc === 'G' ? -1 : 1; return [partieDans(k, cc, 'index', P.genouD, [s * 0.034, -0.41, -0.03], [0.008, 0.012, 0.01]), partieDans(k, cc, 'poignet', P.genouD, [s * 0.05, -0.47, 0.07], [0.02, 0.02, 0.02])]; },
     etapes: [[0, 0.5, 'Avancer : la cuisse amène la cheville en flexion dorsale, la malléole externe recule.'], [0.5, 1, 'Reculer : flexion plantaire, la malléole externe avance. La malléole interne reste fixe.']],
     maj(p) {
       const s = S(p); k.pose(0, -0.2 * s); balancer(pr, -0.03 * s, 0); K.fibula.position.z = f0.z - 0.0045 * s;
-      pr.g.updateMatrixWorld(true); cuisse(); opa(ar, Math.max(0, s)); opa(av, Math.max(0, -s));
+      opa(ar, Math.max(0, s)); opa(av, Math.max(0, -s));
     } };
 };
-function coupeTalon(k, cote) { return tenir(k, 'G', k.P.chevilleD, peau(k, k.P.chevilleD, [0, -0.05, -0.02], [-0.25, -0.2, -1]), [-0.8, 0.1, -0.6], { pose: 'berceau', coude: [0.6, 0.6, 0.2] }); }
 D['ch-tt-decoapt'] = (c) => {
-  const k = piedAuBout(c, 'ch-tt-decoapt', { x: 1.55, z: 0.27, penche: 0.35, fente: 0.6 }), { P, pr, K } = k;
-  coupeTalon(k);
-  tenir(k, 'D', P.chevilleD, peau(k, P.chevilleD, [0, -0.02, 0.035], [0.15, 1, 0.2]), [-0.1, -0.1, 0.98], { coude: [0.6, 0.5, 0.2] });
+  // jambe levée, pied devant le ventre : le talon repose dans la main externe, la main interne coiffe le cou-de-pied, pouce à la plante
+  const k = piedAuBout(c, 'ch-tt-decoapt', { x: 1.36, z: 0.24, penche: 0.25, fente: 0.4 }), { P, pr, K } = k;
+  const pose = (t, a, b) => { k.pose(1.3 * t, -0.26, 0.29); P.chevilleD.rotateZ(rad(13) * a); P.chevilleD.rotateX(rad(6) * b); };
+  pose(0, 0, 0); k.peau = null;
+  tenir(k, 'G', P.chevilleD, peau(k, P.chevilleD, [0, -0.045, -0.02], [-0.15, -0.3, -1]), sens(P.chevilleD, 0.95, 0.1, -0.2), { pose: 'berceau', paume: sens(P.chevilleD, 0.1, 0.25, 0.95), coude: [0.8, 0.7, 0] });
+  tenir(k, 'D', P.chevilleD, peau(k, P.chevilleD, [0.006, -0.025, 0.045], [0.1, 1, 0.1]), sens(P.chevilleD, -0.95, 0, -0.2), { pose: 'empaume', paume: sens(P.chevilleD, -0.1, -1, 0), coude: [1, 0.4, 0] });
   k.regard(P.chevilleD); fenetre(P, c.ancre(P.chevilleD, [0, -0.005, 0]), 0.105, 0.3); [K.talus, K.calca].forEach((g) => teinter(g, M.osMob)); [K.tibia, K.fibula].forEach((g) => teinter(g, M.osFixe));
-  const y = monde(P.chevilleD), tire = fl(c.scene, [[y.x + 0.02, y.y + 0.2, y.z], [y.x + 0.14, y.y + 0.2, y.z]]), huit = fl(P.chevilleD, Array.from({ length: 30 }, (_, i) => [0.05 * Math.sin(PI2 * i / 30), -0.03 + 0.028 * Math.sin(2 * PI2 * i / 30), 0.225]), { r: 0.0028 });
-  const pose = (t, a, b) => { k.pose(1.3 * t, 0, 0.02 * t); P.chevilleD.rotateZ(rad(13) * a); P.chevilleD.rotateX(rad(6) * b); };
-  return { cam: [0.65, 1.65, -0.75], cible: [1.12, 0.93, 0.22], detail: [1.1, 0.9, 0.2], cycle: 8200,
+  const y = monde(P.chevilleD), tire = fl(c.scene, [[y.x - 0.12, y.y + 0.16, y.z], [y.x, y.y + 0.2, y.z]]), huit = fl(P.chevilleD, Array.from({ length: 30 }, (_, i) => [0.05 * Math.sin(PI2 * i / 30), -0.03 + 0.028 * Math.sin(2 * PI2 * i / 30), 0.225]), { r: 0.0028 });
+  return { cam: [0.4, 1.7, -0.85], cible: [1.06, 1.12, 0.22], detail: [1.05, 1.1, 0.22], cycle: 8200,
+    liensMain: (cc) => (cc === 'D'
+      ? [['poignet', [0.078, 0, 0.05], [0.02, 0.025, 0.02]], [0, [-0.045, -0.02, 0.075], [0.015, 0.02, 0.02]], [3, [-0.042, -0.01, 0.03], [0.015, 0.02, 0.015]], ['pouce', [0.025, -0.075, 0.07], [0.02, 0.015, 0.03]]]
+      : [['poignet', [-0.08, -0.045, -0.05], [0.02, 0.03, 0.025]], [1, [0.035, -0.05, -0.035], [0.015, 0.025, 0.02]]]).map((l) => partieDans(k, cc, l[0], P.chevilleD, l[1], l[2])),
     etapes: [[0, 0.12, 'Une main en coupe derrière le calcanéus, l’autre sur le dos du pied, calée sur le col du talus.'], [0.12, 0.3, 'Traction avec le corps : le talus se dégage de la mortaise.'], [0.3, 1, 'Sans perdre la traction : inversions et éversions enchaînées en 8. Les deux mains restent solidaires.']],
     maj(p) {
       const t = transfert(p, 0.1, 0.28, 0.94, 1), f = PI2 * 2 * arcTemps(p, 0.3, 0.94), [a, b] = suite8(f);
-      pose(t, a, b); balancer(pr, 0.04 * t, 0.02 * a); opa(tire, p < 0.3 ? t : 0.15 * t); opa(huit, p > 0.3 && p < 0.95 ? 0.85 : 0);
+      pose(t, a, b); balancer(pr, 0.03 * t, 0.02 * a); opa(tire, p < 0.3 ? t : 0.15 * t); opa(huit, p > 0.3 && p < 0.95 ? 0.85 : 0);
     } };
 };
 D['ch-sous-tal'] = (c) => {
-  const k = piedAuBout(c, 'ch-sous-tal', { x: 1.42, z: 0.25, penche: 0.35, fente: 0.5 }), { P, pr, K } = k, g = pivoter(P.chevilleD, [K.calca], [0, -0.03, 0]);
-  k.pose(0, -0.16); k.peau = null;
-  tenir(k, 'G', g, peau(k, g, [0, -0.02, -0.015], [-1, 0, -0.1]), [-0.75, 0.1, -0.65], { partie: 'talon', pose: 'berceau', coude: [0.9, 0.1, 0.1] });
-  tenir(k, 'D', g, peau(k, g, [0, -0.02, -0.015], [1, 0, -0.1]), [-0.75, 0.1, 0.65], { partie: 'talon', pose: 'berceau', coude: [0.9, 0.1, 0.1] });
+  // jambe levée, plante contre le sternum ; avant-bras horizontaux de part et d'autre du talon, doigts croisés derrière lui
+  const k = piedAuBout(c, 'ch-sous-tal', { x: 1.36, z: 0.24, penche: 0.75, fente: 0.5 }), { P, pr, K } = k, g = pivoter(P.chevilleD, [K.calca], [0, -0.03, 0]);
+  const pose = (d) => { membre(P, 'D', vec(1, 0.27, 0.02), vec(1, 0.32, 0.02), vec(-0.3, 1, 0.06)); pied(P, 'D', vec(-0.32 - d, 1, 0.03), vec(-1, -0.32 - d, 0)); };
+  pose(0.12); k.peau = null;
+  for (const [cc, s] of [['G', -1], ['D', 1]]) tenir(k, cc, g, peau(k, g, [0, -0.02, -0.02], [s, 0, -0.55]), [-0.25, -0.55, s * 0.8], { partie: 'talon', pose: 'berceau', coude: [1, 0.35, 0.1] });
   k.regard(P.chevilleD); fenetre(P, c.ancre(P.chevilleD, [0, -0.03, 0]), 0.105, 0.3); teinter(K.calca, M.osMob); [K.talus, K.tibia, K.fibula].forEach((x) => teinter(x, M.osFixe));
-  const ab = fl(c.scene, arc([1.12, 0.84, 0.23], 0.15, -40, 40, 'xz'), { r: 0.0035, double: true });
-  return { cam: [0.6, 1.55, -0.75], cible: [1.12, 0.93, 0.22], detail: [1.1, 0.88, 0.2], cycle: 6400, liens: () => [[pr.racine.localToWorld(vec(0, 0.13, 0.115)), P.avantD.localToWorld(vec(0, -0.03, 0.03)), 0.03]],
-    etapes: [[0, 0.2, 'Mains de part et d’autre du calcanéus, doigts entrelacés derrière. Se pencher : flexion dorsale maximale, talus verrouillé.'], [0.2, 1, 'Tourner le tronc : un coude avance, l’autre recule. Le calcanéus part en abduction puis en adduction.']],
+  const y = monde(g), ab = fl(c.scene, arc([y.x, y.y - 0.12, y.z], 0.15, 140, 220, 'xz'), { r: 0.0035, double: true });
+  return { cam: [0.45, 1.75, -0.8], cible: [1.05, 1.12, 0.24], detail: [1.04, 1.08, 0.24], cycle: 6400,
+    liens: () => [dansBoite(P.avantD.localToWorld(vec(0, -0.022, 0.02)), pr.thorax, [0, 0.12, 0.131], [0.025, 0.07, 0.001])],
+    etapes: [[0, 0.2, 'Plante contre le sternum, mains de part et d’autre du calcanéus, doigts croisés derrière. Se pencher : flexion dorsale maximale, talus verrouillé.'], [0.2, 1, 'Tourner le tronc : un coude avance, l’autre recule. Le calcanéus part en abduction puis en adduction.']],
     maj(p) {
       const t = transfert(p, 0.02, 0.18, 0.95, 1), a = S(arcTemps(p, 0.2, 0.95), 3);
-      k.pose(0, -0.05 - 0.13 * t); g.rotation.y = rad(11) * a; balancer(pr, -0.05 * t, 0); pr.thorax.rotation.y = rad(9) * a; opa(ab, p > 0.2 && p < 0.95 ? 0.85 : 0);
+      pose(0.06 + 0.12 * t); g.rotation.y = rad(11) * a; balancer(pr, -0.03 * t, 0); pr.thorax.rotation.y = rad(10) * a; opa(ab, p > 0.2 && p < 0.95 ? 0.85 : 0);
     } };
 };
-D['ch-lisfranc-global'] = (c) => {
-  const k = installer(c, 'ch-lisfranc-global', 'dd', 0.06, 0.14, { x: 1.3, z: 0.26, face: -PI / 2, penche: 0.55, fente: 0.5, avant: 'G' }), { P } = k;
+/* Pieds sur la table, praticien au bout, face aux orteils : pouces côte à côte dans l'axe du pied, pointe vers la cheville ; main droite sur le bord interne, main gauche
+   sur le bord externe. */
+function faceAuxOrteils(c, id, place) {
+  const k = installer(c, id, 'dd', 0.06, 0.14, { x: 1.42, z: 0.22, face: -PI / 2, penche: 0.75, fente: 0.4, avant: 'G', sol: 0.13, ...place }), { P } = k;
   reposJambes(P, 'dd');
-  membre(P, 'D', vec(1, -0.075, 0.05), vec(1, -0.05, 0.05), vec(0, 1, 0.1)); pied(P, 'D', vec(0.62, 0.8, 0.05), vec(-0.8, 0.62, 0)); const K = k.K = osPied(P, 'D');
-  const b = P.avantD.rotation.clone();
-  tenir(k, 'G', P.avantD, peau(k, P.avantD, [-0.016, 0, 0.018], [-0.15, 1, 0]), [-0.8, 0.35, -0.3], { partie: 'pouce', pose: 'gachette', plie: 0.7, coude: [0.4, 0.8, 0.3] });
-  tenir(k, 'D', P.avantD, peau(k, P.avantD, [0.012, 0, 0.018], [0.2, 1, 0]), [-0.8, 0.35, 0.3], { partie: 'pouce', pose: 'gachette', plie: 0.7, coude: [0.4, 0.8, 0.3] });
+  membre(P, 'D', vec(1, -0.075, 0.05), vec(1, -0.05, 0.05), vec(0, 1, 0.1)); pied(P, 'D', vec(0.66, 0.75, 0.05), vec(-0.75, 0.66, 0)); k.K = osPied(P, 'D');
+  k.main = (cc, parent, pt, paume, x) => { const s = cc === 'D' ? -1 : 1; tenir(k, cc, parent, pt, sens(P.avantD, 0, -0.2, -1), { partie: 'pouce', paume: sens(P.avantD, s * paume[0], paume[1], paume[2]), coude: [0.4, 0.8, 0.3], ...x }); };
+  return k;
+}
+D['ch-lisfranc-global'] = (c) => {
+  const k = faceAuxOrteils(c, 'ch-lisfranc-global'), { P, K } = k, b = P.avantD.rotation.clone();
+  for (const [cc, x] of [['D', 0.011], ['G', -0.013]]) k.main(cc, P.avantD, peau(k, P.avantD, [x, 0, 0.014], [0, 1, 0]), [0.7, -0.7, 0], { pose: 'berceau', plie: [0.4, 1.3, 1.4, 1.4], anglesPouce: [4, -20, 6, 6] });
   k.regard(P.avantD); fenetre(P, c.ancre(P.avantD, [0, 0, 0]), 0.11, 0.3); [K.talus, K.calca, K.nav, K.cub, ...K.cun].forEach((g) => teinter(g, M.osFixe)); K.meta.forEach((g) => teinter(g, M.osMob));
   const huit = fl(P.medioD, Array.from({ length: 30 }, (_, i) => [0.05 * Math.sin(PI2 * i / 30), 0.02 + 0.025 * Math.sin(2 * PI2 * i / 30), 0.16]), { r: 0.0028 });
-  return { cam: [0.6, 1.65, -0.7], cible: [0.98, 0.93, 0.2], detail: [0.97, 0.93, 0.2], cycle: 7200,
+  return { cam: [0.45, 1.75, -0.6], cible: [0.98, 0.95, 0.2], detail: [0.97, 0.94, 0.2], cycle: 7200,
+    liensMain: (cc) => { const m = cc === 'D' ? 1 : -1; return [partieDans(k, cc, 'poignet', P.avantD, [m * 0.03, 0.05, 0.12], [0.015, 0.015, 0.01]), partieDans(k, cc, 'index', P.avantD, [m * 0.05, 0, -0.02], [0.006, 0.01, 0.02])]; },
     etapes: [[0, 0.2, 'Pouces sur le dos des métatarsiens, index aux bords du pied. Se laisser tomber en avant pour fixer le tarse.'], [0.2, 1, 'Petits mouvements en 8 : le métatarse bouge par rapport au tarse.']],
     maj(p) {
       const t = transfert(p, 0.02, 0.18, 0.95, 1), [x, y] = suite8(PI2 * 2 * arcTemps(p, 0.2, 0.95));
@@ -810,16 +867,14 @@ D['ch-lisfranc-global'] = (c) => {
     } };
 };
 D['ch-inter-meta'] = (c) => {
-  const k = installer(c, 'ch-inter-meta', 'dd', 0.06, 0.14, { x: 1.36, z: 0.26, face: -PI / 2, penche: 0.5, fente: 0.4, avant: 'G' }), { P } = k;
-  reposJambes(P, 'dd');
-  membre(P, 'D', vec(1, -0.075, 0.05), vec(1, -0.05, 0.05), vec(0, 1, 0.1)); pied(P, 'D', vec(0.55, 0.83, 0.05), vec(-0.83, 0.55, 0)); const K = k.K = osPied(P, 'D');
-  const A = K.meta[1], B = K.meta[2];
-  tenir(k, 'D', A, peau(k, A, [0.004, -0.015, 0.045], [0.25, 1, 0.2]), [-0.75, -0.1, 0.55], { partie: 'pouce', pose: 'gachette', coude: [0.5, 0.7, 0.2] });
-  tenir(k, 'G', B, peau(k, B, [-0.004, -0.015, 0.04], [-0.35, 1, 0.2]), [-0.75, -0.1, -0.55], { partie: 'pouce', pose: 'gachette', coude: [0.5, 0.7, 0.2] });
+  // orteils dans les commissures : pouce sur le dos de la moitié distale, index fléchi dessous
+  const k = faceAuxOrteils(c, 'ch-inter-meta', { x: 1.45 }), { P, K } = k, A = K.meta[1], B = K.meta[2];
+  for (const [cc, m, x] of [['D', A, 0.003], ['G', B, -0.003]]) k.main(cc, m, peau(k, m, [x, -0.015, 0.044], [0, 1, 0.1]), [0.6, -0.8, 0], { pose: 'gachette', anglesPouce: [6, -15, 8, 6], coude: [0.5, 0.7, 0.2] });
   k.regard(P.avantD); fenetre(P, c.ancre(P.avantD, [0, -0.01, 0.03]), 0.11, 0.3);
   const fa = fl(A, [[0, 0.055, 0.055], [0, 0.012, 0.055]], { r: 0.0028, double: true }), fb = fl(B, [[0, 0.055, 0.055], [0, 0.012, 0.055]], { r: 0.0028, double: true });
   const u = (p, a, b) => (p > a && p < b ? (p - a) / (b - a) : 0);
-  return { cam: [0.62, 1.6, -0.55], cible: [1.0, 0.95, 0.2], detail: [1.0, 0.95, 0.2], cycle: 9600,
+  return { cam: [0.5, 1.7, -0.5], cible: [1.0, 0.97, 0.2], detail: [1.0, 0.97, 0.2], cycle: 9600,
+    liensMain: (cc) => { const m = cc === 'D' ? 1 : -1, g = cc === 'D' ? A : B; return [partieDans(k, cc, 'poignet', g, [m * 0.025, 0.03, 0.15], [0.015, 0.015, 0.01]), partieDans(k, cc, 'index', g, [0, -0.045, 0.045], [0.012, 0.012, 0.015])]; },
     etapes: [[0, 0.27, 'Un métatarsien fixé, son voisin en flexion-extension.'], [0.27, 0.54, 'Puis l’inverse.'], [0.54, 0.77, 'Cisaillement : les deux en sens opposés.'], [0.77, 1, 'Ouverture et fermeture de l’espace : pronation de l’un, supination de l’autre.']],
     maj(p) {
       const s1 = S(u(p, 0, 0.27), 2), s2 = S(u(p, 0.27, 0.54), 2), s3 = S(u(p, 0.54, 0.77), 2), s4 = S(u(p, 0.77, 1), 2);
@@ -829,84 +884,89 @@ D['ch-inter-meta'] = (c) => {
     } };
 };
 D['ch-tire-botte'] = (c) => {
-  // assis dos au patient, entre ses membres inférieurs ; le creux poplité est calé contre sa taille
-  const k = installer(c, 'ch-tire-botte', 'dd', -0.12, 0.05, { x: 0.36, z: 0.24, face: PI / 2 - 0.25, penche: 0.35, fente: 0 }), { P, pr, K: _ } = k;
+  /* Assis au bord de la table, dos au patient, en dedans de son genou : la cuisse passe derrière le praticien, le creux poplité se cale contre sa hanche droite
+     et la jambe croise devant lui, bord médial vers le plafond. */
+  const k = installer(c, 'ch-tire-botte', 'dd', -0.12, 0.17, { x: 0.27, z: 0.36, face: 1.1, penche: 0.3, fente: 0 }), { P, pr } = k;
   reposJambes(P, 'dd'); mainSurVentre(k, 'D');
+  const cuisse = vec(0.45, 0.2, 0.87), jambe = vec(0.86, -0.02, -0.51), avant = vec(0.5, 0.2, 0.84);
   const pose = (t, a, b) => {
-    const h = HANCHE(P, 'D');
-    membre(P, 'D', vec(0.72, 0.1, 0.62), vec(0.86, -0.12, 0.05).normalize(), vec(-0.2, 1, 0.4)); pied(P, 'D', vec(0.1, 1, 0.12), vec(-1, 0.1, 0)); P.chevilleD.position.y = -0.41 - 0.0065 * t;
+    membre(P, 'D', cuisse, jambe); pied(P, 'D', avant.clone().addScaledVector(jambe, 0.3), jambe.clone().negate()); P.chevilleD.position.y = -0.41 - 0.0065 * t;
     P.chevilleD.rotateZ(rad(8) * a); P.chevilleD.rotateX(rad(7) * b);
   };
   pose(0, 0, 0); const K = osPied(P, 'D');
-  pr.racine.position.y = H + 0.1; pr.g.updateMatrixWorld(true);
-  const jambesP = () => { const b = pr.sol; jambePrat(pr, 'D', vec(b.x + 0.5, 0.6, b.z + 0.6), vec(b.x + 0.42, 0.09, b.z + 0.36), vec(1, 0, 0.3)); jambePrat(pr, 'G', vec(b.x + 0.6, 1.1, b.z - 0.1), vec(b.x + 0.44, H + 0.05, b.z - 0.25), vec(1, 0.1, -0.2)); };
+  pr.racine.position.y = H + 0.1; pr.tronc.rotation.order = 'YXZ'; pr.tronc.rotation.y = 0.35; pr.g.updateMatrixWorld(true);
+  const jambesP = () => { const b = pr.sol; jambePrat(pr, 'D', vec(b.x + 0.1, 0.7, b.z + 1), vec(b.x - 0.04, 0.09, b.z + 0.46), vec(0.35, 0, 1)); jambePrat(pr, 'G', vec(b.x + 0.7, 0.7, b.z + 0.7), vec(b.x + 0.3, 0.09, b.z + 0.24), vec(0.85, 0, 0.5)); };
   jambesP();
-  tenir(k, 'G', P.chevilleD, peau(k, P.chevilleD, [0, -0.045, -0.02], [0.2, 0.15, -1]), [0.35, -0.45, 0.8], { partie: 'commissure', coude: [0.5, 0.7, 0.2] });
-  tenir(k, 'D', P.chevilleD, peau(k, P.chevilleD, [0, -0.02, 0.028], [-0.1, 1, 0.25]), [0.4, 0.3, -0.85], { partie: 'commissure', coude: [0.6, 0.4, 0.2] });
+  tenir(k, 'D', P.chevilleD, peau(k, P.chevilleD, [0, -0.01, 0.026], [0, 1, 0.3]), [0.85, -0.15, -0.45], { partie: 'commissure', paume: [-0.5, -0.25, -0.8], coude: [0.6, 0.5, 0.1] });
+  tenir(k, 'G', P.chevilleD, peau(k, P.chevilleD, [0, -0.03, -0.02], [0, 0.35, -1]), [0.55, -0.6, -0.35], { partie: 'commissure', paume: [0.45, 0.1, 0.85], coude: [0.35, 0.9, 0.1] });
   k.regard(P.chevilleD); fenetre(P, c.ancre(P.chevilleD, [0, -0.005, 0]), 0.105, 0.3); [K.talus, K.calca].forEach((g) => teinter(g, M.osMob)); [K.tibia, K.fibula].forEach((g) => teinter(g, M.osFixe));
-  const y = monde(P.chevilleD), tire = fl(c.scene, [[y.x, y.y + 0.21, y.z], [y.x + 0.13, y.y + 0.19, y.z]]), t2 = fl(P.chevilleD, arc([0, -0.03, 0.22], 0.05, 25, 325, 'xy'), { r: 0.003 });
-  return { cam: [1.15, 1.75, 1.35], cible: [0.55, 0.98, 0.42], detail: [0.6, 0.92, 0.5], cycle: 8200,
-    etapes: [[0, 0.12, 'Assis dos au patient, creux poplité contre la taille. Une commissure au-dessus du calcanéus, l’autre sur le col du talus.'], [0.12, 0.32, 'Traction avec le corps : la tibio-tarsienne se décoapte.'], [0.32, 0.65, 'Petites circumductions internes.'], [0.65, 1, 'Circumductions externes, puis relâcher.']],
+  const y = monde(P.chevilleD), tire = fl(c.scene, [[y.x + 0.02, y.y + 0.13, y.z - 0.01], [y.x + 0.13, y.y + 0.13, y.z - 0.076]]), t2 = fl(P.chevilleD, arc([0, -0.03, 0.22], 0.05, 25, 325, 'xy'), { r: 0.003 });
+  return { cam: [1.35, 1.7, 1.15], cible: [0.4, 0.98, 0.42], detail: [0.45, 0.95, 0.42], cycle: 8200,
+    etapes: [[0, 0.12, 'Assis dos au patient, creux poplité contre la crête iliaque. Une commissure au-dessus du calcanéus, l’autre sur le col du talus.'], [0.12, 0.32, 'Traction avec le corps : la tibio-tarsienne se décoapte.'], [0.32, 0.65, 'Petites circumductions internes.'], [0.65, 1, 'Circumductions externes, puis relâcher.']],
     maj(p) {
       const t = transfert(p, 0.1, 0.3, 0.94, 1), f = tours(p, 0.32, 0.64, 0.95, 2, 2);
-      pose(t, Math.sin(f), 1 - Math.cos(f)); balancer(pr, 0.035 * t, 0); pr.g.updateMatrixWorld(true); jambesP(); opa(tire, p < 0.32 ? t : 0.15 * t); opa(t2, p > 0.32 && p < 0.95 ? 0.85 : 0);
+      pose(t, Math.sin(f), 1 - Math.cos(f)); balancer(pr, 0.03 * t, -0.018 * t); pr.g.updateMatrixWorld(true); jambesP(); opa(tire, p < 0.32 ? t : 0.15 * t); opa(t2, p > 0.32 && p < 0.95 ? 0.85 : 0);
     } };
 };
 D['ch-triangle'] = (c) => {
-  // genou céphalique du praticien sous le creux poplité : la jambe sort de la table, le pivot tracte la cheville
-  const k = installer(c, 'ch-triangle', 'dd', -0.02, 0.2, { x: 0.62, z: 0.72, face: -2.75, penche: 0.6, fente: 0 }), { P, pr } = k;
+  /* Table basse. Genou céphalique du praticien posé sur la table, sous le creux poplité ; la jambe descend le long de la table. Son coude céphalique, en dedans
+     de la jambe du patient, prend appui contre son propre genou. */
+  const k = installer(c, 'ch-triangle', 'dd', -0.02, 0.14, { x: 0.4, z: 0.57, face: 2.75, penche: 0.93, tourne: -0.45, fente: 0, sol: 0.28 }), { P, pr } = k;
   reposJambes(P, 'dd');
-  const pose = (t, a, b) => { membre(P, 'D', vec(0.8, 0.16, 0.5), vec(0.75, -0.3 - 0.28 * t, 0.42), null); pied(P, 'D', vec(0.45 - 0.2 * t, 0.85, 0.25), vec(-0.85, 0.45, -0.2)); P.chevilleD.position.y = -0.41 - 0.0065 * t; P.chevilleD.rotateZ(rad(8) * a); P.chevilleD.rotateX(rad(6) * b); };
-  pose(0, 0, 0); const K = osPied(P, 'D');
-  const appui = () => { const g = P.genouD.localToWorld(vec(0, 0.0, -0.13)), h = HANCHE(pr, 'G'); const d = g.clone().add(vec(0, -0.02, 0)).sub(h).setLength(0.43); membre(pr, 'G', d, vec(0.05, -1, 0.05)); pied(pr, 'G', vec(-0.4, 0, -0.9), vec(0, 1, 0)); };
-  appui(); maille(new T.BoxGeometry(0.34, 0.3, 0.32), M.chaise, c.scene, [0.42, 0.15, 0.56]);
-  tenir(k, 'G', P.chevilleD, peau(k, P.chevilleD, [0, -0.045, -0.02], [-0.1, 0.15, -1]), [0.3, 0.1, -0.95], { partie: 'commissure', coude: [0.3, 1, 0.1] });
-  tenir(k, 'D', P.chevilleD, peau(k, P.chevilleD, [0, -0.02, 0.028], [0.1, 1, 0.25]), [-0.3, -0.3, -0.9], { partie: 'commissure', coude: [0.6, 0.4, 0.2] });
+  const pose = (t, a, b) => { membre(P, 'D', vec(0.86, 0.335, 0.28), vec(0.7 - 0.12 * t, -0.53 - 0.16 * t, 0.5), null); pied(P, 'D', vec(0.6 - 0.2 * t, 0.62, 0.42), vec(-0.6, 0.75, -0.25)); P.chevilleD.position.y = -0.41 - 0.0065 * t; P.chevilleD.rotateZ(rad(8) * a); P.chevilleD.rotateX(rad(6) * b); };
+  pose(0, 0, 0); const K = osPied(P, 'D'), creux = monde(P.genouD), gp = vec(creux.x + 0.005, H + 0.068, creux.z - 0.03);
+  incliner(pr, 0.95);
+  const appui = () => { const h = HANCHE(pr, 'G'); membre(pr, 'G', gp.clone().sub(h).setLength(0.43), vec(-0.05, -0.02, 1)); pied(pr, 'G', vec(0, -0.6, 0.8), vec(0, -0.8, -0.6)); };
+  appui();
+  // avant-bras le long de la jambe : pouces en dedans, doigts en dehors
+  tenir(k, 'G', P.chevilleD, peau(k, P.chevilleD, [0, -0.04, -0.02], [0.1, 0.15, -1]), [0.5, -0.5, 0.65], { partie: 'commissure', coude: [0.2, 1, -0.2] });
+  tenir(k, 'D', P.chevilleD, peau(k, P.chevilleD, [0, -0.02, 0.028], [-0.1, 1, 0.25]), [0.5, -0.55, 0.6], { partie: 'commissure', coude: [0.5, 0.8, 0.2] });
   k.regard(P.chevilleD); fenetre(P, c.ancre(P.chevilleD, [0, -0.005, 0]), 0.105, 0.3); [K.talus, K.calca].forEach((g) => teinter(g, M.osMob)); [K.tibia, K.fibula].forEach((g) => teinter(g, M.osFixe));
-  const g = monde(P.genouD), plie = fl(c.scene, arc([g.x, g.y, g.z + 0.17], 0.27, -4, -36, 'xy')), t2 = fl(P.chevilleD, arc([0, -0.03, 0.22], 0.05, 25, 325, 'xy'), { r: 0.003 });
-  return { cam: [1.45, 1.7, -0.25], cible: [0.55, 0.95, 0.5], detail: [0.68, 0.85, 0.6], cycle: 8200,
+  const g = monde(P.genouD), plie = fl(c.scene, arc([g.x, g.y, g.z + 0.17], 0.27, -20, -52, 'xy')), t2 = fl(P.chevilleD, arc([0, -0.03, 0.22], 0.05, 25, 325, 'xy'), { r: 0.003 });
+  return { cam: [1.6, 1.6, 0.35], cible: [0.5, 0.9, 0.36], detail: [0.6, 0.82, 0.46], cycle: 8200,
+    liens: () => [[HANCHE(pr, 'G'), gp, 0.43], [monde(pr.bras.G.bas), pr.genouG.localToWorld(vec(-0.03, 0, 0.03)), 0.085], brasTendu(k, 'D', 0.5)],
     etapes: [[0, 0.12, 'Genou du praticien sous le creux poplité, coude contre son genou, commissure au-dessus du calcanéus.'], [0.12, 0.36, 'Fléchir le genou du patient : le triangle ne se déforme pas, la cheville est tractée.'], [0.36, 0.67, 'Garder la flexion : circumductions internes.'], [0.67, 1, 'Circumductions externes, puis relâcher.']],
     maj(p) {
       const t = transfert(p, 0.08, 0.34, 0.88, 1), f = tours(p, 0.36, 0.63, 0.9, 2, 2);
-      pose(t, Math.sin(f), 1 - Math.cos(f)); appui(); opa(plie, p < 0.36 ? t : 0.15 * t); opa(t2, p > 0.36 && p < 0.95 ? 0.85 : 0);
+      pose(t, Math.sin(f), 1 - Math.cos(f)); opa(plie, p < 0.36 ? t : 0.15 * t); opa(t2, p > 0.36 && p < 0.95 ? 0.85 : 0);
     } };
 };
 D['ch-tt-pv'] = (c) => {
-  // procubitus, genou à 90° ; genou céphalique du praticien sur le creux poplité (coussin), bord externe du pied contre son sternum
-  const k = installer(c, 'ch-tt-pv', 'pv', 0.1, 0.16, { x: 0.68, z: 0.52, face: -2.6, penche: 0.25, fente: 0 }), { P, pr } = k;
+  // procubitus, table basse, genou à 90° ; genou céphalique du praticien sur le creux poplité (coussin), mains croisées autour de la cheville
+  const k = installer(c, 'ch-tt-pv', 'pv', 0.1, 0.12, { x: 0.5, z: 0.6, face: PI, penche: 0.55, fente: 0, sol: 0.32 }), { P, pr } = k;
   reposJambes(P, 'pv');
-  const pose = (t, a, b) => { membre(P, 'G', vec(1, -0.1, 0.03), vec(0.02, 1, 0.02)); pied(P, 'G', vec(1, 0.05, 0.12), vec(-0.05, -1, 0)); P.chevilleG.position.y = -0.41 - 0.0065 * t; P.chevilleG.rotateZ(rad(8) * a); P.chevilleG.rotateX(rad(7) * b); };
+  const pose = (t, a, b) => { membre(P, 'G', vec(1, -0.1, 0.03), vec(0.12, 1, 0.02)); pied(P, 'G', vec(1, 0.1, 0.1), vec(0.1, -1, 0)); P.chevilleG.position.y = -0.41 - 0.0065 * t; P.chevilleG.rotateZ(rad(8) * a); P.chevilleG.rotateX(rad(7) * b); };
   pose(0, 0, 0); const K = osPied(P, 'G');
-  const g = monde(P.genouG); ell(c.scene, [g.x - 0.1, g.y + 0.055, g.z], [0.08, 0.02, 0.09], M.table);
-  const appui = () => { const h = HANCHE(pr, 'G'); membre(pr, 'G', vec(g.x - 0.11, g.y + 0.115, g.z + 0.02).sub(h).setLength(0.43), vec(0.35, -0.45, 0.8)); pied(pr, 'G', vec(-0.3, -0.7, -0.6), vec(0, 0.6, -0.8)); };
+  const g = monde(P.genouG); ell(c.scene, [g.x - 0.1, g.y + 0.052, g.z], [0.08, 0.02, 0.09], M.table);
+  const appui = () => { const h = HANCHE(pr, 'G'); membre(pr, 'G', vec(g.x - 0.115, g.y + 0.126, g.z - 0.02).sub(h).setLength(0.43), vec(-0.05, -0.12, 1)); pied(pr, 'G', vec(0, -0.75, 0.65), vec(0, -0.65, -0.75)); };
   appui();
-  tenir(k, 'D', P.chevilleG, peau(k, P.chevilleG, [0, -0.02, 0.028], [0, 1, 0.25]), [-0.35, 0.15, -0.9], { partie: 'commissure', coude: [0.6, 0.5, 0.2] });
-  tenir(k, 'G', P.chevilleG, peau(k, P.chevilleG, [0, -0.045, -0.02], [0, 0.15, -1]), [0.35, 0.15, -0.9], { partie: 'commissure', coude: [0.6, 0.5, 0.2] });
+  tenir(k, 'D', P.chevilleG, peau(k, P.chevilleG, [0, -0.02, 0.028], [0, 1, 0.25]), [-0.3, 0.05, -0.95], { partie: 'commissure', coude: [1, 0.4, 0] });
+  tenir(k, 'G', P.chevilleG, peau(k, P.chevilleG, [0, -0.045, -0.02], [0, 0.15, -1]), [0.3, 0.05, -0.95], { partie: 'commissure', coude: [1, 0.4, 0] });
   k.regard(P.chevilleG); fenetre(P, c.ancre(P.chevilleG, [0, -0.005, 0]), 0.105, 0.3); [K.talus, K.calca].forEach((x) => teinter(x, M.osMob)); [K.tibia, K.fibula].forEach((x) => teinter(x, M.osFixe));
   const y = monde(P.chevilleG), tire = fl(c.scene, [[y.x - 0.13, y.y - 0.05, y.z], [y.x - 0.13, y.y + 0.08, y.z]]), t2 = fl(P.chevilleG, arc([0, -0.03, 0.22], 0.05, 25, 325, 'xy'), { r: 0.003 });
-  return { cam: [-0.05, 1.85, -1.0], cible: [0.55, 1.15, 0.28], detail: [0.54, 1.27, 0.26], cycle: 8200,
+  return { cam: [-0.15, 1.9, -1.0], cible: [0.55, 1.15, 0.2], detail: [0.56, 1.25, 0.18], cycle: 8200, liens: () => [[HANCHE(pr, 'G'), vec(g.x - 0.115, g.y + 0.126, g.z - 0.02), 0.43]],
     etapes: [[0, 0.12, 'Genou du praticien sur le creux poplité protégé par un coussin. Commissures sur le talus et le calcanéus.'], [0.12, 0.32, 'Se redresser sur son appui : la tibio-tarsienne se décoapte.'], [0.32, 0.65, 'Garder la traction : circumductions internes.'], [0.65, 1, 'Circumductions externes, puis relâcher.']],
     maj(p) {
       const t = transfert(p, 0.1, 0.3, 0.94, 1), f = tours(p, 0.32, 0.64, 0.95, 2, 2);
-      pose(t, Math.sin(f), 1 - Math.cos(f)); pr.tronc.rotation.x = pr.t0 - 0.05 * t; pr.racine.position.y = pr.y0 + 0.008 * t; opa(tire, p < 0.32 ? t : 0.15 * t); opa(t2, p > 0.32 && p < 0.95 ? 0.85 : 0);
+      pose(t, Math.sin(f), 1 - Math.cos(f)); pr.tronc.rotation.x = pr.t0 - 0.05 * t; opa(tire, p < 0.32 ? t : 0.15 * t); opa(t2, p > 0.32 && p < 0.95 ? 0.85 : 0);
     } };
 };
-// naviculaire et cuboïde en procubitus : pouces superposés sur la plante, au bout de la table
+// naviculaire et cuboïde en procubitus : genou fléchi, pied à hauteur de la taille du praticien ; un pouce le long de l'os, l'autre en travers par-dessus
 function plante(c, id, cuboide) {
-  const k = installer(c, id, 'pv', 0.27, 0.0, { x: 1.62, z: -0.13, face: -PI / 2, penche: 0.45, fente: 0.4, avant: 'G' }), { P } = k;
+  const k = installer(c, id, 'pv', 0.24, 0.02, { x: 1.5, z: -0.12, face: -PI / 2, penche: 0.3, fente: 0.4, avant: 'G' }), { P } = k;
   reposJambes(P, 'pv');
-  const pose = (a, b) => { membre(P, 'D', vec(1, -0.09, -0.05), vec(1, 0.16, -0.04), vec(0, -1, 0)); pied(P, 'D', vec(0.5, -0.86, -0.03), vec(-0.86, -0.5, 0)); P.chevilleD.rotateX(rad(6) * a); P.chevilleD.rotateZ(rad(6) * b); };
+  const pose = (a, b) => { membre(P, 'D', vec(1, -0.09, -0.05), vec(0.8, 0.6, -0.03)); pied(P, 'D', vec(0.92, -0.38, -0.03), vec(-0.38, -0.92, 0)); P.chevilleD.rotateX(rad(6) * a); P.chevilleD.rotateZ(rad(6) * b); };
   pose(0, 0); const K = osPied(P, 'D'), actif = cuboide ? K.cub : K.nav, X = cuboide ? -0.019 : 0.014, bord = cuboide ? -1 : 1;
-  const g = pivoter(P.medioD, [actif], [X, -0.004, 0.008]);
-  const sous = c.ancre(P.medioD, [0, 0, 0]);
-  // main du côté de l'os au contact, l'autre pouce par-dessus
+  const g = pivoter(P.medioD, [actif], [X, -0.004, 0.008]), sous = c.ancre(P.medioD, [0, 0, 0]);
   const [un, deux] = cuboide ? ['D', 'G'] : ['G', 'D'], pt = peau(k, P.medioD, [X, -0.004, 0.008], [0, -1, 0]);
-  tenir(k, un, sous, pt, [-0.45, -0.3, un === 'G' ? -0.35 : 0.35], { partie: 'pouce', pose: 'berceau', coude: [0.6, 0.5, 0.2] });
-  tenir(k, deux, sous, pt, [-0.45, -0.3, deux === 'G' ? -0.35 : 0.35], { partie: 'pouce', pose: 'berceau', leve: 0.017, coude: [0.6, 0.5, 0.2] });
+  // doigts sous le dos du pied, paumes sur ses bords
+  const main = (cc, doigts, paume, leve) => { const s = cc === 'G' ? -1 : 1; tenir(k, cc, sous, pt, [doigts[0], doigts[1], doigts[2] * s], { partie: 'pouce', pose: 'berceau', paume: [paume[0], paume[1], paume[2] * s], coude: [0.5, 0.75, 0.2], leve }); };
+  main(un, [-0.45, -0.4, 0.8], [-0.15, 0.7, 0.65]); main(deux, [-0.8, -0.4, 0.35], [-0.5, 0.2, 0.8], 0.017);
   k.regard(P.medioD); fenetre(P, c.ancre(P.medioD, [X * 0.6, -0.01, 0.008]), 0.095, 0.28); K.tout.forEach((x) => teinter(x, M.os)); teinter(actif, M.osMob);
   const nom = cuboide ? 'cuboïde' : 'naviculaire', p1 = fl(P.medioD, [[X + 0.01 * bord, -0.1, 0.008], [X + 0.01 * bord, -0.058, 0.008]], { r: 0.0032 }), p2 = fl(P.medioD, [[X - 0.01 * bord, -0.1, 0.008], [X - 0.01 * bord, -0.058, 0.008]], { r: 0.0032 });
-  return { cam: [1.0, 1.7, -0.85], cible: [1.14, 0.92, -0.11], detail: [1.16, 0.93, -0.11], cycle: 8200,
-    etapes: [[0, 0.08, 'Pouces superposés sur la plante, en regard du ' + nom + ' ; les autres doigts soutiennent le dos du pied.'],
+  const y = monde(P.medioD);
+  return { cam: [y.x - 0.35, y.y + 0.75, y.z - 0.85], cible: [y.x + 0.02, y.y + 0.02, y.z], detail: [y.x + 0.02, y.y + 0.02, y.z], cycle: 8200,
+    etapes: [[0, 0.08, 'Un pouce le long du bord ' + (cuboide ? 'externe du cuboïde' : 'interne du naviculaire') + ', l’autre par-dessus ; les autres doigts soutiennent le dos du pied.'],
       [0.08, 0.53, cuboide ? 'Appui au bord externe avec de petites circumductions du pied : pronation du cuboïde.' : 'Appui au bord interne avec de petites circumductions du pied : supination du naviculaire.'],
       [0.53, 1, cuboide ? 'Appui au bord interne : supination du cuboïde.' : 'Appui au bord externe : pronation du naviculaire.']],
     maj(p) {
@@ -987,7 +1047,7 @@ D['lo-etir-trans'] = (c) => {
     } };
 };
 D['lo-circ-hanche'] = (c) => {
-  const k = cravate(c, 'lo-circ-hanche'), { P, pr } = k, L = osLombaires(P, c.scene), nom = etiqL(k, 5);
+  const k = cravate(c, 'lo-circ-hanche', { flexion: 116 }), { P, pr } = k, L = osLombaires(P, c.scene), nom = etiqL(k, 5);
   const { a, pt } = surDos(k, -0.045, 0.07);
   tenir(k, 'G', a, pt, [-0.1, 0.05, -1], { partie: 'indexBout', pose: 'plat', coude: [0.7, 0.6, 0.1] });
   mainInterne(k); k.regard(P.hancheD); FEN_LOMB(k, 0.1, 0.23, 0.26);
@@ -1003,7 +1063,7 @@ D['lo-circ-hanche'] = (c) => {
     } };
 };
 D['lo-psoas'] = (c) => {
-  const k = cravate(c, 'lo-psoas', { genou: [-0.08, 0.418, -0.02] }), { P } = k, L = osLombaires(P, c.scene);
+  const k = cravate(c, 'lo-psoas', { flexion: 104, dedans: 0.07 }), { P } = k, L = osLombaires(P, c.scene);
   const pt = peau(k, P.racine, [-0.072, 0.085, 0.02], [-0.1, 0, 1]), a = tenir(k, 'G', P.racine, pt, [-0.65, -0.25, -0.75], { partie: 'pouce', pose: 'appui', coude: [0.6, 0.5, 0.2] });
   mainInterne(k); k.regard(a); fenetre(P, c.ancre(P.racine, [-0.06, 0.07, 0.03]), 0.15, 0.3);
   [k.K.iliaque, k.K.autre, k.K.femur].forEach((g) => teinter(g, M.os)); etage(L, -1);
@@ -1019,93 +1079,114 @@ D['lo-psoas'] = (c) => {
       L.maj(); opa(appui, 0.15 + 0.85 * t);
     } };
 };
-/* décubitus latéral, genoux sur la cuisse du praticien */
+/* décubitus latéral, hanches et genoux à 90°, genoux sur la cuisse du praticien : caudale (manivelle) ou céphalique (flexion) */
 function manivelle(c, id, place) {
-  const k = lateral(c, id, { x: 0.16, z: 0.68, face: PI, penche: 0.3, fente: 0.9, avant: 'D', ...place }), { P, pr } = k;
+  const o = { cote: 'D', bassin: [-0.14, 0.62], genou: 97, ...place }, m = o.cote === 'D' ? -1 : 1;
+  const k = lateral(c, id, { x: o.bassin[0], z: o.bassin[1], face: PI + 0.35 * m, penche: o.penche ?? 0.3, fente: 0, sol: 0.1 }), { P, pr } = k;
   k.L = osLombaires(P, c.scene); k.B = osBassin(P, 'G'); [k.B.iliaque, k.B.autre, k.B.femur].forEach((g) => teinter(g, M.os));
-  // f : flexion des hanches (0 à 1), leve : élévation des chevilles (inclinaison)
+  // f : flexion des hanches (0 à 1), leve : élévation des chevilles (inclinaison) ; jambes serrées l'une sur l'autre
   k.jambes = (f, leve) => {
-    const a = rad(74 + 24 * f), cu = vec(Math.cos(a), -0.02, Math.sin(a)), j = vec(Math.sin(a) * 0.97, 0, -Math.cos(a) - 0.12);
-    membre(P, 'G', cu.clone().add(vec(0, 0.02, 0)), j.clone().add(vec(0, 0.02 + leve, 0))); membre(P, 'D', cu.clone().add(vec(0, 0.0, 0.02)), j.clone().add(vec(0, 0.13 + leve, 0)));
+    const a = rad(74 + 24 * f), b = a - rad(o.genou), cu = (y) => vec(Math.cos(a), y, Math.sin(a)), j = (y) => vec(Math.cos(b), y + leve, Math.sin(b));
+    membre(P, 'G', cu(-0.1), j(-0.01)); membre(P, 'D', cu(0.07), j(0.06));
     for (const cc of ['D', 'G']) pied(P, cc, vec(-0.2, 0, 1), vec(-0.95, 0.05 + leve, -0.2));
   };
   k.jambes(0, 0);
   // flexion lombaire : le bassin s'enroule sous le thorax
   k.enrouler = (r, incl) => { P.racine.rotation.x = -rad(r); P.tronc.rotation.x = rad(r * 0.55); P.thorax.rotation.x = rad(r * 0.45); P.racine.rotation.z = rad(incl || 0); P.tronc.rotation.z = -0.09 - rad((incl || 0) * 0.55); P.thorax.rotation.z = -0.03 - rad((incl || 0) * 0.45); P.g.updateMatrixWorld(true); };
+  // fente ouverte vers la jambe portante, qui soutient les genoux ; t : appui reporté sur elle
+  k.appuis = (t) => {
+    pr.racine.position.set(m * 0.03 * t, 0.8 - 0.015 * t, 0.02 * t); pr.tronc.rotation.x = pr.t0; pr.g.updateMatrixWorld(true);
+    const L = (x, y, z) => pr.g.localToWorld(vec(x, y, z)), autre = o.cote === 'D' ? 'G' : 'D';
+    jambePrat(pr, o.cote, L(m * 0.7, 0.5, 0.75), L(m * 0.4, 0.09, 0.08), vec(m * 0.5, 0, 1).transformDirection(pr.g.matrixWorld));
+    jambePrat(pr, autre, L(-m * 0.3, 0.5, 0.8), L(-m * 0.17, 0.09, -0.16), vec(-m * 0.25, 0, 1).transformDirection(pr.g.matrixWorld));
+  };
+  k.appuis(0);
+  k.liens = () => [dansBoite(monde(pr.racine), c.scene, [o.bassin[0], 0.9, o.bassin[1]], [0.04, 1, 0.04])];
   return k;
 }
 D['lo-flexion-dl'] = (c) => {
-  const k = manivelle(c, 'lo-flexion-dl', { x: 0.1, avant: 'G' }), { P, pr, L } = k, nom = etiqL(k, 5);
+  const k = manivelle(c, 'lo-flexion-dl', { cote: 'G', bassin: [0.17, 0.6], penche: 1.15, genou: 130 }), { P, pr, L } = k, nom = etiqL(k, 5);
   const bas = c.ancre(P.racine, [0, 0, 0]), { a: haut, pt } = surDos(k, 0.02, Y_LOMB(5) + 0.008);
-  tenir(k, 'D', bas, peau(k, P.racine, [0.02, -0.01, -0.03], [0, 0, -1]), [-0.75, -0.6, -0.1], { partie: 'indexBout', pose: 'plat', coude: [0.7, 0.2, 0] });
-  tenir(k, 'G', haut, pt, [0.75, -0.6, -0.1], { partie: 'indexBout', pose: 'plat', coude: [0.7, 0.2, 0] });
+  tenir(k, 'D', bas, peau(k, P.racine, [0.02, -0.01, -0.03], [0, 0, -1]), [-0.9, -0.42, 0.05], { partie: 'indexBout', pose: 'plat', coude: [0.7, 0.3, 0] });
+  tenir(k, 'G', haut, pt, [0.9, -0.42, 0.05], { partie: 'indexBout', pose: 'plat', coude: [0.7, 0.3, 0] });
   k.regard(haut); FEN_LOMB(k, 0.09, 0.15);
   const t1 = fl(P.racine, [[0.09, 0.0, -0.13], [0.09, -0.08, -0.13]]), t2 = fl(P.thorax, [[0.09, -0.1, -0.13], [0.09, -0.02, -0.13]]);
   return { cam: [-0.45, 1.85, -1.15], cible: [0.05, 0.98, 0.15], detail: [-0.05, 0.96, 0.05], cycle: 9600,
     etapes: [[0, 0.34, 'Augmenter la fente : le rachis s’enroule. Les mains s’écartent et ouvrent l’espace L5-S1.'], [0.34, 1, 'En rythme, puis monter d’un étage à la fois.']],
+    liens: k.liens,
     maj(p) {
       const i = Math.min(2, Math.floor(p * 3)), u = p * 3 - i, t = transfert(u, 0.05, 0.45, 0.5, 0.92), saut = i < 2 ? phase(u, 0.9, 1) : -2 * phase(u, 0.55, 1), n = 5 - i;
-      k.enrouler(16 * t); k.jambes(0.7 * t, 0); haut.userData.pose(0, (i + saut) * 0.0305 + 0.006 * t, 0); bas.position.y = (i + saut) * 0.012 - 0.006 * t;
-      etage(L, n); L.maj(); nom(n); balancer(pr, -0.05 * t, 0); opa(t1, 0.15 + 0.85 * t); opa(t2, 0.15 + 0.85 * t);
+      k.enrouler(16 * t); k.jambes(1.2 + 0.6 * t, 0); k.appuis(t); haut.userData.pose(0, (i + saut) * 0.0305 + 0.006 * t, 0); bas.position.y = (i + saut) * 0.012 - 0.006 * t;
+      etage(L, n); L.maj(); nom(n); opa(t1, 0.15 + 0.85 * t); opa(t2, 0.15 + 0.85 * t);
     } };
 };
-const prendChevilles = (k) => tenir(k, 'D', k.P.genouG, peau(k, k.P.genouG, [0, -0.36, 0], [1, 0, 0.2]), [0.2, -0.45, -0.85], { coude: [0.8, 0.2, 0] });
+// chevilles portées dans la paume, doigts sous la malléole du côté de la table
+const prendChevilles = (k) => tenir(k, 'D', k.P.genouD, peau(k, k.P.genouD, [0, -0.365, 0], [-0.8, 0, 0.6]), [0.1, -0.1, -1], { pose: 'berceau', coude: [0.5, 0.6, 0] });
 D['lo-flex-ext-dl'] = (c) => {
   const k = manivelle(c, 'lo-flex-ext-dl'), { P, pr, L } = k, nom = etiqL(k, 1), { a, pt } = surDos(k, 0.0, Y_LOMB(1));
   prendChevilles(k);
   tenir(k, 'G', a, pt, [0.6, -0.6, -0.4], { partie: 'indexBout', pose: 'plat', coude: [0.7, 0.2, 0] });
   k.regard(a); FEN_LOMB(k, 0.12, 0.16);
   const fx = fl(c.scene, arc([-0.04, H + 0.4, 0.12], 0.17, -20, 55, 'xz')), ex = fl(c.scene, arc([-0.04, H + 0.4, 0.12], 0.17, 55, -20, 'xz'));
-  return { cam: [-0.6, 1.95, -1.15], cible: [0.12, 0.98, 0.2], detail: [-0.12, 0.96, 0.06], cycle: 12000,
+  return { cam: [-0.6, 1.95, -1.15], cible: [0.12, 0.98, 0.2], detail: [-0.12, 0.96, 0.06], cycle: 14000,
     etapes: [[0, 0.2, 'Fléchir les hanches jusqu’à engager L1, puis reporter ses appuis d’avant en arrière.'], [0.2, 0.6, 'En extension, les doigts poussent l’épineuse vers l’avant.'], [0.6, 1, 'Descendre d’étage en étage en diminuant la flexion de hanche.']],
+    liens: k.liens,
     maj(p) {
-      const i = Math.min(4, Math.floor(p * 5)), u = p * 5 - i, s = S(u), n = 1 + i, saut = i < 4 ? phase(u, 0.9, 1) : -4 * phase(u, 0.55, 1);
-      k.enrouler(4 + 11 * s); k.jambes(0.55 - 0.1 * (i + saut) + 0.45 * s, 0); a.userData.pose(0, -(i + saut) * 0.0305, 0.003 * Math.max(0, -s));
-      etage(L, n); L.maj(); nom(n); balancer(pr, -0.045 * s, 0); opa(fx, Math.max(0, s)); opa(ex, Math.max(0, -s));
+      const i = Math.min(4, Math.floor(p * 5)), u = p * 5 - i, s = S(u) * (i < 4 ? 1 : 1 - phase(u, 0.45, 0.7)), n = 1 + i, saut = i < 4 ? phase(u, 0.9, 1) : -4 * phase(u, 0.4, 1);
+      k.enrouler(4 + 11 * s); k.jambes(0.55 - 0.1 * (i + saut) + 0.45 * s, 0); k.appuis(s); a.userData.pose(0, -(i + saut) * 0.0305, 0.003 * Math.max(0, -s));
+      etage(L, n); L.maj(); nom(n); opa(fx, Math.max(0, s)); opa(ex, Math.max(0, -s));
     } };
 };
 D['lo-incl-dl'] = (c) => {
   const k = manivelle(c, 'lo-incl-dl'), { P, pr, L } = k, nom = etiqL(k, 5), { a, pt } = surDos(k, 0.013, Y_LOMB(5));
   prendChevilles(k);
-  tenir(k, 'G', a, { point: pt.point, normale: vec(0, 0.8, -0.6).normalize() }, [0.35, -0.35, -0.85], { partie: 'pouce', pose: 'appui', coude: [0.7, 0.1, 0] });
+  tenir(k, 'G', a, { point: pt.point, normale: vec(0, 0.45, -0.9).normalize() }, [-0.1, -0.98, 0.1], { partie: 'pouce', pose: 'appui', coude: [0.7, 0.1, 0] });
   k.regard(a); FEN_LOMB(k, 0.1, 0.16);
   const monte = fl(c.scene, [[0.53, 1.05, 0.44], [0.53, 1.18, 0.44]]), baisse = fl(c.scene, [[-0.11, 1.17, -0.02], [-0.11, 1.07, -0.02]]);
   return { cam: [-0.6, 1.9, -1.15], cible: [0.14, 0.99, 0.2], detail: [-0.1, 0.97, 0.05], cycle: 11000,
     etapes: [[0, 0.12, 'Fléchir le rachis jusqu’à l’étage choisi. Pouce sur la face latérale de l’épineuse de L5.'], [0.12, 0.4, 'Élever les chevilles vers le plafond et pousser l’épineuse vers la table.'], [0.4, 1, 'Répéter en rythme, puis monter d’un étage, jusqu’à L1.']],
+    liens: k.liens,
     maj(p) {
       const i = Math.min(4, Math.floor(p * 5)), u = p * 5 - i, t = transfert(u, 0.08, 0.42, 0.5, 0.88), n = 5 - i, saut = i < 4 ? phase(u, 0.9, 1) : -4 * phase(u, 0.55, 1);
-      k.enrouler(8 + i + saut, 7 * t); k.jambes(0.35 + 0.08 * (i + saut), 0.3 * t); a.userData.pose(-0.004 * t, (i + saut) * 0.0305, 0);
+      k.enrouler(8 + i + saut, 7 * t); k.jambes(0.35 + 0.08 * (i + saut), 0.3 * t); k.appuis(t); a.userData.pose(-0.004 * t, (i + saut) * 0.0305, 0);
       etage(L, n); L.maj(); nom(n); opa(monte, 0.15 + 0.85 * t); opa(baisse, 0.15 + 0.85 * t);
     } };
 };
 D['lo-assis'] = (c) => {
-  // assis en fond de table ; praticien debout derrière lui, à sa gauche, genou externe sur la table
-  c.table({ trou: false });
-  const k = installer(c, 'lo-assis', 'sans', 0.55, 0.02, { x: 0.86, z: -0.24, face: -1.2, penche: 0.1, fente: 0 }), { P, pr } = k;
+  // assis en fond de table, pieds dans le vide ; praticien à sa gauche, un genou plié sur la table derrière le bassin du patient, l'autre pied au sol, thorax contre lui
+  c.table({ trou: false, sol: 0.12 });
+  const k = installer(c, 'lo-assis', 'sans', 0.66, 0, { x: 0.6, z: -0.36, face: 0.3, penche: 0.15, fente: 0, sol: 0.12 }), { P, pr } = k;
+  P.g.rotation.y = PI / 2;
   for (const cc of ['D', 'G']) { P['hanche' + cc].rotation.set(-PI / 2, 0, (cc === 'G' ? 1 : -1) * 0.06); P['genou' + cc].rotation.x = PI / 2; P['cheville' + cc].rotation.x = 0.25; }
   P.racine.position.y = H + 0.115; c.scene.updateMatrixWorld(true);
   // mains sur les épaules opposées, coudes superposés
   const bras = () => {
     const t = (x, y, z) => P.thorax.localToWorld(vec(x, y, z));
-    for (const [cc, s, dy] of [['D', -1, -0.03], ['G', 1, 0.04]]) {
+    for (const [cc, s, dy] of [['D', -1, 0.05], ['G', 1, 0.12]]) {
       const ep = monde(P['epaule' + cc]), but = t(-s * 0.125, 0.345, 0.06), co = ik(ep, but, 0.28, 0.25, t(s * 0.02, 0.1 + dy, 0.5));
       orienter(P['epaule' + cc], co.clone().sub(ep)); orienter(P['coude' + cc], but.clone().sub(co));
       orienterMain(P['poignet' + cc], vec(0, -0.75, -0.6).transformDirection(P.thorax.matrixWorld), vec(-s * 0.45, 0.35, -0.8).transformDirection(P.thorax.matrixWorld)); P['main' + cc].poser('repos', 0.9);
     }
   };
   bras(); k.L = osLombaires(P, c.scene); k.B = osBassin(P, 'D'); [k.B.iliaque, k.B.autre, k.B.femur].forEach((g) => teinter(g, M.os));
-  pr.hancheG.rotation.set(-rad(80), 0, 0.12); pr.genouG.rotation.x = rad(100); pr.chevilleG.rotation.x = 0.4;
+  pr.racine.position.y = 0.8; pr.g.updateMatrixWorld(true);
+  const jambesP = () => {
+    const b = pr.sol; jambePrat(pr, 'D', vec(b.x - 0.45, 0.73, b.z + 1.9), vec(b.x - 0.29, H + 0.06, b.z - 0.03), vec(0, 0, 1)); pied(pr, 'D', vec(-0.35, -0.3, -1), vec(0, -1, 0.3));
+    jambePrat(pr, 'G', vec(b.x + 1.5, 0.6, b.z - 0.25), vec(b.x + 0.2, 0.21, b.z - 0.15), vec(0.95, 0, 0.3));
+  };
+  jambesP();
   const nom = etiqL(k, 5), { a, pt } = surDos(k, -0.034, Y_LOMB(5));
-  tenir(k, 'D', a, pt, [-0.8, 0.35, 0.1], { partie: 'hypo', pose: 'plat', coude: [0.9, 0.2, 0.5] });
-  tenir(k, 'G', P.thorax, peau(k, P.thorax, [-0.13, 0.27, 0], [-0.75, 0.35, 0.35]), [-0.75, 0.5, -0.1], { pose: 'berceau', coude: [1, 0, 0.2] });
+  tenir(k, 'D', a, pt, sens(P.racine, -0.95, -0.15, 0.1), { partie: 'hypo', pose: 'plat', coude: [0.9, 0.4, 0.4] });
+  tenir(k, 'G', P.thorax, peau(k, P.thorax, [-0.16, 0.24, 0.02], [-1, 0, 0.3]), sens(P.thorax, -0.25, 0.2, -0.95), { pose: 'berceau', paume: sens(P.thorax, 0.95, 0, -0.25), coude: [0.5, 0.2, -0.4] });
   k.regard(a); FEN_LOMB(k, 0.1, 0.16);
   const flI = fl(P.tronc, arc([0, 0.05, -0.02], 0.66, 102, 76, 'xy'), { r: 0.005 }), flR = fl(P.thorax, arc([0, 0.0, 0], 0.21, 295, 250, 'xz'), { r: 0.005 }), flE = fl(P.thorax, arc([0, 0.05, 0], 0.4, 40, 70, 'yz').map(([x, y, z]) => [x, z, y]), { r: 0.005 });
-  return { cam: [-0.35, 1.85, -1.35], cible: [0.62, 1.12, 0.0], detail: [0.55, 1.02, -0.05], cycle: 10500,
+  return { cam: [-0.75, 1.7, 0.25], cible: [0.6, 1.12, -0.1], detail: [0.55, 1.02, -0.05], cycle: 10500,
+    liensMain: (cc) => (cc === 'G' ? [['poignet', [-0.16, 0.19, 0.15], [0.03, 0.04, 0.03]], [1, [-0.21, 0.26, -0.05], [0.02, 0.04, 0.03]]].map((l) => partieDans(k, cc, l[0], P.thorax, l[1], l[2])) : []),
     etapes: [[0, 0.25, 'Extension : l’avant-bras externe soulève les coudes du patient.'], [0.25, 0.5, 'Inclinaison du côté du praticien : laisser venir le patient vers soi.'], [0.5, 0.75, 'Rotation : l’hypothénar avance la transverse de L5.'], [0.75, 1, 'Retour au neutre, puis passer à l’étage au-dessus.']],
     maj(p) {
       const e = transfert(p, 0.02, 0.22, 0.76, 0.96), i = transfert(p, 0.25, 0.46, 0.76, 0.96), r = transfert(p, 0.5, 0.7, 0.76, 0.96);
-      P.tronc.rotation.set(-rad(7) * e, rad(9) * r, -rad(8) * i); P.thorax.rotation.set(-rad(5) * e, rad(8) * r, -rad(6) * i); P.g.updateMatrixWorld(true);
-      bras(); a.userData.pose(0, 0, 0.004 * r); etage(k.L, 5); k.L.maj(); nom(5); balancer(pr, 0.05 * i, -0.02 * i);
+      P.tronc.rotation.set(-rad(7) * e, rad(8) * r, -rad(6.5) * i); P.thorax.rotation.set(-rad(5) * e, rad(7) * r, -rad(5) * i); P.g.updateMatrixWorld(true);
+      bras(); a.userData.pose(0, 0, 0.004 * r); etage(k.L, 5); k.L.maj(); nom(5); balancer(pr, 0, -0.045 * i); jambesP();
       opa(flE, p < 0.25 ? e : 0); opa(flI, p > 0.25 && p < 0.52 ? i : 0); opa(flR, p > 0.5 ? r : 0);
     } };
 };
@@ -1114,12 +1195,12 @@ D['lo-assis'] = (c) => {
 /* Os du bras et de l'avant-bras droits, replacés à chaque image : le radius tourne autour de l'ulna avec la main. */
 function osBras(k) {
   const { P, c } = k, g = c.scene, B = { humerus: grp(g), ulna: grp(g), radius: grp(g) };
-  osEntre(B.humerus, [0, 0.2, 0], [0, 0.03, 0], 0.0105, M.os); os(B.humerus, [0, 0.004, 0], [0.0265, 0.0115, 0.0115]); os(B.humerus, [-0.027, 0.012, 0], [0.008, 0.011, 0.008]); os(B.humerus, [0.024, 0.01, 0], [0.007, 0.01, 0.008]); osEntre(B.humerus, [0, 0.05, 0], [0, 0.012, 0], 0.0135, M.os);
-  os(B.ulna, [0, 0.013, -0.014], [0.0105, 0.014, 0.011]); os(B.ulna, [0, -0.012, 0.007], [0.0085, 0.009, 0.009]); os(B.ulna, [0, -0.012, -0.007], [0.0095, 0.02, 0.0095]);
+  osEntre(B.humerus, [0, 0.2, 0], [0, 0.03, 0], 0.0105, M.os); os(B.humerus, [0, 0.004, 0], [0.0265, 0.0115, 0.0115]); os(B.humerus, [-0.022, 0.012, 0], [0.0075, 0.011, 0.008]); os(B.humerus, [0.024, 0.01, 0], [0.007, 0.01, 0.008]); osEntre(B.humerus, [0, 0.05, 0], [0, 0.012, 0], 0.0135, M.os);
+  os(B.ulna, [0, 0.0095, -0.011], [0.0095, 0.0125, 0.0095]); os(B.ulna, [0, -0.012, 0.007], [0.0085, 0.009, 0.009]); os(B.ulna, [0, -0.012, -0.007], [0.0095, 0.02, 0.0095]);
   const tigeU = grp(B.ulna), tigeR = grp(B.radius);
   osEntre(tigeU, [0, 0, 0], [0, -1, 0], 0.0062, M.os); osEntre(tigeR, [0, 0, 0], [0, -1, 0], 0.0066, M.os);
   B.tete = grp(B.radius); maille(new T.CylinderGeometry(0.0112, 0.0102, 0.0105, 24), M.os, B.tete); osEntre(B.tete, [0, -0.004, 0], [0, -0.022, 0], 0.0068, M.os);
-  B.distR = grp(g); os(B.distR, [0, 0, 0], [0.0135, 0.0115, 0.0095]); os(B.distR, [-0.009, -0.007, 0], [0.0042, 0.006, 0.0045]);
+  B.distR = grp(g); os(B.distR, [0, 0, 0], [0.0125, 0.0115, 0.0095]); os(B.distR, [-0.008, -0.007, 0], [0.004, 0.006, 0.0042]);
   B.distU = grp(g); os(B.distU, [0, 0, 0], [0.0078, 0.009, 0.0075]); os(B.distU, [0.003, -0.009, -0.002], [0.003, 0.0045, 0.003]);
   const u = vec(), v = vec(), x = vec(), z = vec(), tige = (t, a, b) => { t.position.copy(a); const d = b.clone().sub(a), l = d.length(); t.quaternion.setFromUnitVectors(vec(0, -1, 0), d.divideScalar(l)); t.scale.set(1, l, 1); };
   B.dTete = 0; B.dR = 0; B.dU = 0;
@@ -1133,7 +1214,7 @@ function osBras(k) {
     B.humerus.position.copy(co); B.humerus.quaternion.copy(base(u.clone().negate())); B.ulna.position.copy(co); B.ulna.quaternion.copy(base(v.clone().negate()));
     const pouce = vec(-1, 0, 0).applyQuaternion(q), dos = vec(0, 0, -1).applyQuaternion(q), av = vec(0, 0, 1).applyQuaternion(B.ulna.quaternion);
     B.pouce = pouce; B.dos = dos; B.avant = av; B.lat = lat;
-    const bas = po.clone().addScaledVector(v, -0.012), r2 = bas.clone().addScaledVector(pouce, 0.012).addScaledVector(dos, -B.dR), u2 = bas.clone().addScaledVector(pouce, -0.014).addScaledVector(dos, 0.003 - B.dU);
+    const bas = po.clone().addScaledVector(v, -0.012), r2 = bas.clone().addScaledVector(pouce, 0.0098).addScaledVector(dos, -B.dR), u2 = bas.clone().addScaledVector(pouce, -0.014).addScaledVector(dos, 0.003 - B.dU);
     const t = co.clone().addScaledVector(v, 0.017).addScaledVector(lat, 0.018).addScaledVector(av, 0.002 + B.dTete);
     B.radius.position.set(0, 0, 0); B.tete.position.copy(t); B.tete.quaternion.setFromUnitVectors(vec(0, -1, 0), r2.clone().sub(t).normalize());
     tige(tigeR, t.clone().addScaledVector(v, 0.018), r2); const inv = B.ulna.matrixWorld.copy(new T.Matrix4().compose(B.ulna.position, B.ulna.quaternion, vec(1, 1, 1))).clone().invert();
@@ -1149,119 +1230,168 @@ function brasP(k, versCoude, versPoignet, paume, doigts) {
 }
 function coude(c, id, x) {
   const k = installer(c, id, 'dd', x.dx ?? 0.1, x.dz ?? 0.18, { fente: 0.6, avant: 'G', ...x.place }); reposJambes(k.P, 'dd');
-  k.B = osBras(k); k.P.mainD.poser('repos', 0.7); k.f = c.ancre(c.scene, [0, 0, 0]);
-  k.suivre = () => { k.B.maj(); k.f.position.copy(monde(x.fen === 'poignet' ? k.P.poignetD : k.P.coudeD)); k.f.quaternion.copy(k.B.ulna.quaternion); k.f.updateMatrixWorld(true); };
+  k.B = osBras(k); if (x.fen === 'poignet') k.P.mainD.poser('repos', 0.7); else k.P.mainD.poser('repos', 2.6, [2, 34, 26, 34]); k.f = c.ancre(c.scene, [0, 0, 0]); k.replis = [];
+  k.suivre = () => { k.B.maj(); k.replis.forEach((f) => f()); k.f.position.copy(monde(x.fen === 'poignet' ? k.P.poignetD : k.P.coudeD)); k.f.quaternion.copy(k.B.ulna.quaternion); k.f.updateMatrixWorld(true); };
   k.voir = (r, fond) => fenetre(k.P, k.f, r || 0.1, fond || 0.3);
   return k;
 }
 /* flexion du coude dans le plan vertical qui contient le bras : a = angle au-dessus du prolongement du bras (degrés), pro = pronation (0 = supination, 1 = pronation) */
-function flechir(k, bras, a, pro) {
+function avantBras(bras, a, pro) {
   const u = bras.clone().normalize(), up = vec(0, 1, 0).addScaledVector(u, -u.y).normalize(), v = u.clone().multiplyScalar(Math.cos(rad(a))).addScaledVector(up, Math.sin(rad(a)));
-  // en supination, la paume regarde vers l'avant du bras (la direction de flexion)
-  const sup = up.clone().multiplyScalar(Math.cos(rad(a))).addScaledVector(u, -Math.sin(rad(a))), med = vec().crossVectors(v, sup);
-  const t = PI * 0.9 * pro + 0.1, paume = sup.multiplyScalar(Math.cos(t)).addScaledVector(med, Math.sin(t));
-  brasP(k, u, v, paume); k.suivre(); return v;
+  // en supination, la paume regarde vers l'avant du bras (la direction de flexion) ; la pronation la tourne vers le corps, puis vers l'arrière
+  const sup = up.clone().multiplyScalar(Math.cos(rad(a))).addScaledVector(u, -Math.sin(rad(a))), med = vec().crossVectors(sup, v), t = PI * 0.9 * pro + 0.1;
+  return { u, v, paume: sup.multiplyScalar(Math.cos(t)).addScaledVector(med, Math.sin(t)) };
 }
+function flechir(k, bras, a, pro) {
+  const { u, v, paume } = avantBras(bras, a, pro);
+  k.pli = [bras, a, pro]; brasP(k, u, v, paume); k.suivre(); return v;
+}
+// repère du pli du coude : entre celui du bras (w = 0) et celui de l'avant-bras (w = 1). X vers le bord interne, Y vers l'épaule, Z vers l'avant
+function auCoude(k, w) {
+  const g = grp(k.c.scene); k.replis.push(() => { g.position.copy(monde(k.P.coudeD)); g.quaternion.copy(k.B.humerus.quaternion).slerp(k.B.ulna.quaternion, w); g.updateMatrixWorld(true); });
+  k.suivre(); return g;
+}
+/* poignet du patient tenu par la main interne : paume sur le bord ulnaire, doigts devant, pouce sur la face dorsale. La prise pivote sur le poignet :
+   elle suit une partie de la flexion (wa) et de la pronation (wp), comme dans la réalité ; la main du praticien reste dans le prolongement de son avant-bras. */
+function auPoignet(k, wa, wp) {
+  const g = grp(k.c.scene), [b0, a0, p0] = k.pli;
+  k.replis.push(() => {
+    const { v, paume } = avantBras(b0, a0 + wa * (k.pli[1] - a0), p0 + wp * (k.pli[2] - p0)), y = v.clone().negate();
+    g.position.copy(monde(k.P.poignetD)); g.quaternion.setFromRotationMatrix(mBase.makeBasis(vec().crossVectors(y, paume), y, paume)); g.updateMatrixWorld(true);
+  });
+  k.suivre(); return g;
+}
+function tenirPoignet(k, wa, x) {
+  const g = k.gP = auPoignet(k, wa, 0.6);
+  return tenir(k, 'D', g, peau(k, g, [0, 0.03, 0], [1, 0, 0]), sens(g, 0, 0.5, 0.87), { partie: 'barre', plie: 1.5, coude: [0.6, 0.4, 0.2], ...x });
+}
+// la prise fait le tour du poignet : majeur devant, pouce derrière
+const autourDuPoignet = (k) => [partieDans(k, 'D', 1, k.gP, [-0.012, 0.04, 0.028], [0.014, 0.025, 0.007]), partieDans(k, 'D', 'pouce', k.gP, [-0.008, 0.015, -0.03], [0.014, 0.025, 0.007])];
+// bassin du praticien gardé dans une zone (centre et demi-côtés, au sol) pendant les réglages
+const placeDans = (k, x, z, d) => dansBoite(monde(k.pr.racine), k.c.scene, [x, 0.9, z], [d, 1, d]);
 D['co-flex-ext'] = (c) => {
-  const k = coude(c, 'co-flex-ext', { place: { x: 0.42, z: 0.66, face: -1.75, penche: 0.35 } }), { P, pr, B } = k, u = vec(0.8, -0.03, 0.6);
-  flechir(k, u, 8, 0.15);
-  // prise à trois doigts derrière le coude : index sur l'olécrâne, pouce et majeur dans les interlignes
-  const olec = c.ancre(P.coudeD, [0, 0, 0]);
-  tenir(k, 'G', k.f, peau(k, k.f, [0, 0.0, 0], [0, 0.1, -1]), [-0.75, 0.3, -0.55], { pose: 'berceau', coude: [0.6, 0.6, 0.2] });
-  tenir(k, 'D', P.coudeD, peau(k, P.coudeD, [0, -0.2, 0], [0, 0, 1]), [0.3, -0.45, 0.8], { coude: [0.7, 0.3, 0.2] });
+  const k = coude(c, 'co-flex-ext', { place: { x: 0.42, z: 0.68, face: -1.85, penche: 0.45, sol: -0.12 } }), { P, pr, B } = k, u = vec(0.86, -0.03, 0.51);
+  flechir(k, u, 56, 0.05);
+  // prise à trois doigts sous le coude : index sur l'olécrâne, pouce sur l'interligne externe, majeur sur l'interligne interne
+  const h = auCoude(k, 0.25);
+  tenir(k, 'G', h, peau(k, h, [0, 0, 0], [0, 0, -1]), [-0.7, -0.15, -0.7], { partie: 'indexBout', pose: 'berceau', plie: 0.8, paume: vec(-0.35, 0.9, 0), coude: [0.6, 0.5, 0.2] });
+  tenirPoignet(k, 0.5);
   k.regard(k.f); k.voir(); [B.humerus].forEach((g) => teinter(g, M.osFixe)); [B.ulna, B.radius, B.distR, B.distU].forEach((g) => teinter(g, M.osMob));
   const o = monde(P.coudeD), e1 = u.clone().normalize(), pts = (a, b) => Array.from({ length: 16 }, (_, i) => { const t = rad(a + (b - a) * i / 15); return [o.x + 0.33 * e1.x * Math.cos(t), o.y + 0.33 * Math.sin(t), o.z + 0.33 * e1.z * Math.cos(t)]; });
   const fx = fl(c.scene, pts(35, 95)), ex = fl(c.scene, pts(95, 35));
   return { cam: [-0.7, 1.7, 1.25], cible: [0.06, 1.0, 0.56], detail: [0.0, 0.95, 0.54], cycle: 5200,
     etapes: [[0, 0.5, 'Flexion du coude, en avançant sur ses appuis. Trois doigts repèrent l’olécrâne et les interlignes.'], [0.5, 1, 'Extension, en reculant : aller jusqu’au bout.']],
-    maj(p) { const t = (1 - Math.cos(PI2 * p)) / 2; flechir(k, u, 4 + 104 * t, 0.15); balancer(pr, 0.03 - 0.08 * t, 0); opa(fx, p < 0.5 ? 0.85 : 0); opa(ex, p < 0.5 ? 0 : 0.85); } };
+    liens: () => [placeDans(k, 0.42, 0.68, 0.08)],
+    liensMain: (cc) => (cc === 'G' ? [['pouce', [-0.038, -0.008, -0.01], [0.006, 0.012, 0.012]], [1, [0.03, -0.004, -0.03], [0.01, 0.012, 0.01]]].map((l) => partieDans(k, cc, l[0], h, l[1], l[2])) : autourDuPoignet(k)),
+    maj(p) { const t = (1 - Math.cos(PI2 * p)) / 2; flechir(k, u, 4 + 104 * t, 0.05); balancer(pr, 0.03 - 0.08 * t, 0); opa(fx, p < 0.5 ? 0.85 : 0); opa(ex, p < 0.5 ? 0 : 0.85); } };
 };
 D['co-circum'] = (c) => {
   const k = coude(c, 'co-circum', { place: { x: 0.38, z: 0.68, face: -1.85, penche: 0.45, fente: 0.4 } }), { P, pr, B } = k, u0 = vec(0.5, 0.08, 0.85);
-  const pose = (x, y) => { const u = u0.clone().normalize(), up = vec(0, 1, 0).addScaledVector(u, -u.y).normalize(), lat = vec().crossVectors(up, u); const co = u.clone().addScaledVector(lat, 0.09 * x).addScaledVector(up, 0.07 * y), v = u.clone().addScaledVector(up, 0.14 - 0.12 * y).addScaledVector(lat, -0.17 * x); brasP(k, co, v, up.clone().addScaledVector(v, -up.dot(v))); k.suivre(); };
-  B.haut = vec(0, 1, 0);
+  // coude toujours un peu fléchi (12 à 26°) ; x : vers le dehors, y : vers le bas puis vers le haut du cercle
+  const pose = (x, y) => { const u = u0.clone().normalize(), up = vec(0, 1, 0).addScaledVector(u, -u.y).normalize(), lat = vec().crossVectors(up, u), co = u.clone().addScaledVector(lat, 0.08 * x).addScaledVector(up, 0.06 * y), v = u.clone().addScaledVector(up, 0.32 - 0.06 * y).addScaledVector(lat, -0.04 * x); brasP(k, co, v, up.clone().addScaledVector(v, -up.dot(v) / v.lengthSq())); k.suivre(); };
   pose(0, 0);
-  tenir(k, 'D', k.f, peau(k, k.f, [0, 0, 0], [-1, 0, 0.15]), [-0.4, -0.6, -0.7], { pose: 'berceau', coude: [0.6, 0.6, 0.2] });
-  tenir(k, 'G', k.f, peau(k, k.f, [0, 0, 0], [1, 0, 0.15]), [-0.4, -0.6, -0.7], { pose: 'berceau', coude: [0.6, 0.6, 0.2] });
+  // main interne (droite) en dedans du coude, main externe en dehors, pouces au pli
+  for (const [cc, m] of [['D', 1], ['G', -1]]) tenir(k, cc, k.f, peau(k, k.f, [0, 0, 0], [m, 0, 0]), sens(k.f, 0, 0.8, -0.6), { pose: 'berceau', coude: [0.6, 0.6, 0.2] });
   k.regard(k.f); k.voir(); teinter(B.humerus, M.osFixe); [B.ulna, B.radius, B.distR, B.distU].forEach((g) => teinter(g, M.osMob));
   const o = monde(P.coudeD), trait = fl(c.scene, cerclePts(o.clone().add(vec(0, 0.11, 0)), 0.07));
   return { cam: [-0.75, 1.75, 1.05], cible: [0.0, 0.98, 0.58], detail: [-0.02, 0.96, 0.58], cycle: 7600,
     etapes: [[0, 0.1, 'Coude à peine fléchi pour le déverrouiller. Les pouces se rejoignent au pli du coude.'], [0.1, 0.53, 'Circumductions internes.'], [0.53, 1, 'Circumductions externes.']],
-    maj(p) { const f = tours(p, 0.08, 0.53, 0.98, 2, 2); pose(Math.sin(f), 1 - Math.cos(f)); balancer(pr, 0.02 * Math.sin(f), 0.015 * (1 - Math.cos(f))); opa(trait, 0.7); } };
+    liensMain: (cc) => { const m = cc === 'D' ? 1 : -1; return [partieDans(k, cc, 'pouce', k.f, [0.011 * m, 0.004, 0.056], [0.006, 0.014, 0.006]), partieDans(k, cc, 1, k.f, [0.016 * m, 0.01, -0.036], [0.012, 0.02, 0.008])]; },
+    maj(p) { const f = tours(p, 0.08, 0.53, 0.98, 2, 2); pose(Math.sin(f), -Math.cos(f)); balancer(pr, 0.02 * Math.sin(f), 0.012 * Math.cos(f)); opa(trait, 0.7); } };
 };
 D['co-tr-post'] = (c) => {
-  const k = coude(c, 'co-tr-post', { place: { x: 0.42, z: 0.72, face: -1.95, penche: 0.38 } }), { P, pr, B } = k, u = vec(0.85, -0.05, 0.5);
-  flechir(k, u, 62, 0.5);
-  tenir(k, 'G', k.f, peau(k, k.f, [0.014, -0.02, 0], [0.1, 0, 1]), [-0.35, 0.1, -0.95], { partie: 'hypo', pose: 'plat', coude: [0.7, 0.3, 0.1] });
-  tenir(k, 'D', P.poignetD, peau(k, P.poignetD, [0, 0.035, 0], [0, 0, -1]), [-0.3, 0.35, -0.85], { coude: [0.7, 0.3, 0.2] });
+  // bras posé sur la table le long du corps
+  const k = coude(c, 'co-tr-post', { dx: 0.1, dz: 0.02, place: { x: 0.27, z: 0.64, face: -1.9, penche: 0.5, sol: -0.1 } }), { P, pr, B } = k, u = vec(0.26, -0.08, 0.1);
+  flechir(k, u, 73, 0.26);
+  // bord ulnaire dans le pli, tête du cinquième métacarpien devant la tête radiale (côté externe), paume vers l'avant-bras
+  const m = auCoude(k, 0.5), creux = grp(m, [-0.02, -0.005, 0.052]);
+  tenir(k, 'G', creux, [0, 0, 0], sens(m, 0.95, -0.1, -0.25), { partie: 'm5', pose: 'plat', paume: sens(m, 0, -1, 0), coude: [0.6, 0.3, 0.1] });
+  tenirPoignet(k, 0.5);
   k.regard(k.f); k.voir(0.095); teinter(B.humerus, M.osFixe); [B.ulna, B.distU].forEach((g) => teinter(g, M.os)); [B.radius, B.distR].forEach((g) => teinter(g, M.osMob));
-  const pousse = fl(k.f, [[0.02, -0.02, 0.095], [0.02, -0.02, 0.04]]);
+  const pousse = fl(k.f, [[-0.02, -0.02, 0.1], [-0.02, -0.02, 0.04]]);
   return { cam: [-0.45, 1.65, 1.35], cible: [0.05, 0.99, 0.5], detail: [0.0, 0.95, 0.5], cycle: 5600,
     etapes: [[0, 0.12, 'Départ en extension et supination. Bord ulnaire de la main dans le pli du coude, devant la tête radiale.'], [0.12, 0.52, 'Vers la flexion et la pronation : la main coincée pousse la tête radiale vers l’arrière.'], [0.52, 1, 'Retour, en rythme.']],
-    maj(p) { const t = transfert(p, 0.08, 0.5, 0.54, 0.98); B.dTete = -0.0045 * t; flechir(k, u, 18 + 72 * t, 0.12 + 0.75 * t); balancer(pr, -0.05 * t, 0); opa(pousse, 0.1 + 0.9 * t); } };
+    liens: () => [placeDans(k, 0.27, 0.64, 0.06)],
+    liensMain: (cc) => (cc === 'D' ? autourDuPoignet(k) : []),
+    maj(p) { const t = transfert(p, 0.08, 0.5, 0.54, 0.98); B.dTete = -0.0045 * t; creux.position.z = 0.052 + 0.008 * t; flechir(k, u, 42 + 62 * t, 0.04 + 0.44 * t); balancer(pr, -0.05 * t, 0); opa(pousse, 0.1 + 0.9 * t); } };
 };
 D['co-tr-ant'] = (c) => {
-  const k = coude(c, 'co-tr-ant', { place: { x: 0.44, z: 0.72, face: -1.95, penche: 0.35 } }), { P, pr, B } = k, u = vec(0.82, -0.02, 0.57);
-  flechir(k, u, 50, 0.5);
-  tenir(k, 'G', k.f, peau(k, k.f, [0.018, -0.02, 0], [0.35, 0, -1]), [-0.8, 0.2, -0.5], { partie: 'pouce', pose: 'berceau', coude: [0.6, 0.6, 0.2] });
-  tenir(k, 'D', P.poignetD, peau(k, P.poignetD, [0, 0.03, 0], [0, 0, -1]), [-0.3, 0.35, -0.85], { coude: [0.7, 0.3, 0.2] });
+  const k = coude(c, 'co-tr-ant', { place: { x: 0.37, z: 0.76, face: -1.95, penche: 0.45, sol: -0.12 } }), { P, pr, B } = k, u = vec(0.9, -0.03, 0.45);
+  flechir(k, u, 46, 0.5);
+  // pouce derrière la tête radiale (côté externe), index sous l'olécrâne ; l'autre main tient le radius par son bord externe
+  const m = auCoude(k, 0.5), h = auCoude(k, 0);
+  tenir(k, 'G', m, peau(k, m, [-0.018, -0.017, 0], [-0.4, 0, -1]), [-0.75, -0.1, -0.65], { partie: 'pouce', pose: 'berceau', plie: 0.8, paume: vec(-0.3, 0.95, 0), coude: [0.6, 0.5, 0.2] });
+  const w = auPoignet(k, 0.25, 0.6); tenir(k, 'D', w, peau(k, w, [0, 0.03, 0], [-1, 0, 0]), sens(w, 0, 0.7, 0.7), { partie: 'barre', plie: 1.4, coude: [0.6, 0.3, 0.1] });
   k.regard(k.f); k.voir(0.095); teinter(B.humerus, M.osFixe); [B.ulna, B.distU].forEach((g) => teinter(g, M.os)); [B.radius, B.distR].forEach((g) => teinter(g, M.osMob));
-  const pousse = fl(k.f, [[0.026, -0.02, -0.095], [0.026, -0.02, -0.04]]);
+  const pousse = fl(k.f, [[-0.022, -0.02, -0.095], [-0.022, -0.02, -0.04]]);
   return { cam: [-0.45, 1.5, 1.4], cible: [0.05, 0.98, 0.52], detail: [0.0, 0.93, 0.52], cycle: 5600,
     etapes: [[0, 0.12, 'Départ en flexion et supination. Pouce derrière la tête radiale, index sur l’olécrâne.'], [0.12, 0.48, 'Vers l’extension et la pronation : le pouce pousse la tête radiale vers l’avant.'], [0.48, 0.62, 'En fin d’extension, petite inclinaison ulnaire du poignet.'], [0.62, 1, 'Retour, en rythme.']],
+    liens: () => [placeDans(k, 0.37, 0.76, 0.06)],
+    liensMain: (cc) => (cc === 'G' ? [[0, [0.004, 0.004, -0.036], [0.01, 0.012, 0.006]], [1, [0.03, 0, -0.03], [0.012, 0.014, 0.01]]].map((l) => partieDans(k, cc, l[0], h, l[1], l[2]))
+      : [['pouce', [-0.008, 0.03, -0.03], [0.012, 0.02, 0.006]], [0, [-0.002, 0.045, 0.028], [0.014, 0.02, 0.007]], [1, [0.002, 0.03, 0.028], [0.014, 0.02, 0.007]]].map((l) => partieDans(k, cc, l[0], w, l[1], l[2]))),
     maj(p) {
-      const t = transfert(p, 0.08, 0.46, 0.62, 0.98), i = transfert(p, 0.46, 0.54, 0.58, 0.68); B.dTete = 0.0045 * t; flechir(k, u, 84 - 76 * t, 0.12 + 0.75 * t);
+      const t = transfert(p, 0.08, 0.46, 0.62, 0.98), i = transfert(p, 0.46, 0.54, 0.58, 0.68); B.dTete = 0.0045 * t; flechir(k, u, 84 - 76 * t, 0.22 + 0.55 * t);
       P.poignetD.rotateZ(rad(12) * i); k.suivre(); balancer(pr, 0.04 * t, 0); opa(pousse, 0.1 + 0.9 * t);
     } };
 };
 D['co-mio'] = (c) => {
-  const k = coude(c, 'co-mio', { dx: 0, dz: 0, place: { x: 0.18, z: 0.72, face: -2.35, penche: 0.62, fente: 0.6 } }), { P, pr, B } = k;
-  const o = monde(P.epauleD), co = vec(o.x + 0.27, H + 0.045, o.z + 0.06), po = co.clone().add(vec(0.247, -0.005, 0.035)); k.P.epauleD.rotation.set(0, 0, 0);
+  const k = coude(c, 'co-mio', { dx: 0, dz: 0, place: { x: 0.34, z: 0.55, face: -1.75, penche: 0.7, fente: 0.6 } }), { P, pr, B } = k;
+  const o = monde(P.epauleD), co = vec(o.x + 0.27, H + 0.045, o.z + 0.06), po = co.clone().add(vec(0.247, 0.008, 0.035)); k.P.epauleD.rotation.set(0, 0, 0);
   brasP(k, co.clone().sub(o), po.clone().sub(co), vec(0, 1, 0), vec(1, 0.05, 0.12)); k.suivre();
-  // une ancre par os, le long de l'avant-bras ; elles remontent ensemble
-  const r = c.ancre(P.coudeD, [0, 0, 0]), ul = c.ancre(P.coudeD, [0, 0, 0]), axe = P.coudeD.worldToLocal(monde(P.coudeD).add(B.pouce.clone())).normalize(), haut = P.coudeD.worldToLocal(monde(P.coudeD).add(vec(0, 1, 0))).normalize().toArray();
-  const cote = (s) => peau(k, P.coudeD, [axe.x * s * 0.013, -0.2, axe.z * s * 0.013], haut);
-  tenir(k, 'G', r, cote(1), [-0.8, 0, -0.45], { partie: 'thenar', pose: 'berceau', coude: [0.6, 0.6, 0.2] });
-  tenir(k, 'D', ul, cote(-1), [-0.9, 0, 0.1], { partie: 'thenar', pose: 'berceau', coude: [0.6, 0.6, 0.2] });
+  // un repère par os, le long de l'avant-bras (X vers l'ulna, Y vers le coude, Z vers l'avant) ; ils remontent ensemble. Main externe (gauche) sur le radius
+  const r = grp(k.f), ul = grp(k.f);
+  for (const [cc, g, m] of [['G', r, -1], ['D', ul, 1]]) tenir(k, cc, g, peau(k, g, [0.013 * m, -0.19, 0], [0.3 * m, 0, 1]), [-0.9, -0.4, 0], { partie: 'thenar', pose: 'berceau', plie: 1.6, paume: vec(0, -0.6, 0.8 * m), coude: [0.3, 0.4, 0.2] });
   const m = c.ancre(P.coudeD, [0, -0.13, 0]); k.regard(m); fenetre(P, m, 0.15, 0.32); [B.radius, B.distR, B.ulna, B.distU].forEach((g) => teinter(g, M.osMob)); teinter(B.humerus, M.osFixe);
   const y = monde(m), f1 = fl(c.scene, [[y.x, y.y + 0.07, y.z + 0.03], [y.x, y.y + 0.07, y.z + 0.1]]), f2 = fl(c.scene, [[y.x, y.y + 0.07, y.z - 0.03], [y.x, y.y + 0.07, y.z - 0.1]]); let memb = null;
   return { cam: [-0.35, 1.7, 0.95], cible: [0.08, 0.86, 0.3], detail: [0.08, 0.85, 0.28], cycle: 10500,
     etapes: [[0, 0.33, 'Une main sur le radius, l’autre sur l’ulna. Supination et appui vers la table : les deux os s’écartent.'], [0.33, 0.66, 'Tenir jusqu’au relâchement, puis recommencer quelques centimètres plus haut.'], [0.66, 1, 'Ainsi de suite, sur les deux tiers inférieurs de l’avant-bras.']],
+    // pouces allongés sur la face antérieure, autres doigts derrière, coudes tendus
+    liensMain: (cc) => { const g = cc === 'D' ? ul : r, m = cc === 'D' ? 1 : -1; return [partieDans(k, cc, 'pouce', g, [0.013 * m, -0.125, 0.037], [0.007, 0.012, 0.006]), partieDans(k, cc, 1, g, [0.008 * m, -0.15, -0.035], [0.012, 0.03, 0.007])]; },
+    liens: () => [brasTendu(k, 'D', 0.53), brasTendu(k, 'G', 0.53)],
     maj(p) {
       const i = Math.min(2, Math.floor(p * 3)), u = p * 3 - i, t = transfert(u, 0.06, 0.36, 0.72, 0.88), saut = i < 2 ? phase(u, 0.88, 1) : -2 * phase(u, 0.66, 1), h = (i + saut) * 0.045;
       B.dR = 0; B.dU = 0; k.suivre(); const d = 0.0045 * t; for (const [g, s] of [[B.radius, 1], [B.distR, 1], [B.distU, -1]]) { if (g === B.radius) { g.position.addScaledVector(B.pouce, s * d); } else g.position.addScaledVector(B.pouce, s * d); }
-      r.position.set(axe.x * d, h, axe.z * d - 0.003 * t); ul.position.set(-axe.x * d, h, -axe.z * d - 0.003 * t);
+      r.position.set(-d, h, -0.003 * t); ul.position.set(d, h, -0.003 * t);
       if (memb) { c.scene.remove(memb); memb.geometry.dispose(); }
       const a = monde(P.coudeD), b = monde(P.poignetD), v = b.clone().sub(a), pts = []; for (let j = 0; j <= 12; j++) { const w = 0.22 + 0.68 * j / 12, m2 = a.clone().addScaledVector(v, w); pts.push(m2.clone().addScaledVector(B.pouce, 0.013 + d), m2.clone().addScaledVector(B.pouce, -0.013 - d)); }
       const geo = new T.BufferGeometry().setFromPoints(pts), ix = []; for (let j = 0; j < 12; j++) ix.push(2 * j, 2 * j + 1, 2 * j + 2, 2 * j + 1, 2 * j + 3, 2 * j + 2); geo.setIndex(ix); geo.computeVertexNormals(); memb = new T.Mesh(geo, M.lig); memb.renderOrder = 1; c.scene.add(memb);
       pr.tronc.rotation.x = pr.t0 + 0.02 * t; opa(f1, t); opa(f2, t);
     } };
 };
-/* poignet : avant-bras en pronation hors de la table ; os du carpe en deux rangées, dans le repère de la main */
+/* poignet : os du carpe en deux rangées, dans le repère de la main ; x : directions du bras, de l'avant-bras et de la paume, place du praticien */
 function poignetP(c, id, x) {
-  const k = coude(c, id, { dx: 0.1, dz: 0.17, fen: 'poignet', place: { x: 0.36, z: 0.98, face: PI + 0.35, penche: 0.42, fente: 0.4, ...x?.place } }), { P, B } = k;
-  const v = vec(0.72, 0.1, 0.69), base = P.poignetD.position.clone();
-  brasP(k, vec(0.72, -0.05, 0.69), v, vec(0, -1, 0)); k.suivre();
-  const m = P.mainD.g, l = (par, liste) => liste.map(([q, r]) => os(par, [-q[2] * -1, -q[0], -q[1]].map((w, i) => (i ? w : q[2])), [r[2], r[0], r[1]]));
+  const k = coude(c, id, { dx: 0.1, dz: 0.17, fen: 'poignet', ...x }), { P } = k;
+  brasP(k, vec(...x.bras), vec(...x.avb), vec(...x.paume)); k.suivre();
+  const m = P.mainD.g, l = (par, liste) => liste.map(([q, r]) => os(par, [q[2], -q[0], -q[1]], [r[2], r[0], r[1]]));
   // coordonnées (vers les doigts, vers le dos, vers le bord ulnaire)
-  k.r1 = grp(P.poignetD); l(k.r1, [[[0.006, -0.001, -0.0125], [0.0085, 0.0068, 0.0095]], [[0.005, 0, 0], [0.0075, 0.0072, 0.007]], [[0.006, 0, 0.0115], [0.0068, 0.0062, 0.0066]], [[0.008, -0.009, 0.0145], [0.0045, 0.0045, 0.0045]]]);
+  k.r1 = grp(P.poignetD); l(k.r1, [[[0.006, -0.001, -0.0125], [0.0085, 0.0068, 0.0095]], [[0.005, 0, 0], [0.0075, 0.0072, 0.007]], [[0.006, 0, 0.0115], [0.0068, 0.0062, 0.0066]], [[0.008, -0.006, 0.0125], [0.0042, 0.0042, 0.0042]]]);
   k.r2 = grp(m); l(k.r2, [[[0.022, -0.003, -0.02], [0.0075, 0.0068, 0.0078]], [[0.023, 0.001, -0.0095], [0.006, 0.0065, 0.0055]], [[0.024, 0, 0.002], [0.0095, 0.0075, 0.0068]], [[0.023, 0, 0.0135], [0.0082, 0.007, 0.007]]]);
-  k.mc = grp(m); for (const [a, b, r] of [[[0.026, 0.002, -0.024], [0.055, -0.008, -0.043], 0.0056], [[0.034, 0.001, -0.0115], [0.092, 0.002, -0.026], 0.005], [[0.036, 0.001, 0.001], [0.094, 0.003, -0.008], 0.005], [[0.034, 0, 0.0115], [0.092, 0.002, 0.01], 0.0046], [[0.032, -0.001, 0.02], [0.086, 0, 0.027], 0.0044]]) osEntre(k.mc, [a[2], -a[0], -a[1]], [b[2], -b[0], -b[1]], r, M.os);
-  k.main = m; k.base = base; k.voir(0.095, 0.28); k.regard(P.poignetD);
+  // métacarpiens de l'index à l'auriculaire, chacun articulé à sa base ; puis celui du pouce, et les phalanges si la scène les montre
+  k.meta = [[[0.034, 0.001, -0.0115], [0.088, -0.006, -0.027], 0.0048], [[0.036, 0.001, 0.001], [0.09, -0.005, -0.009], 0.0048], [[0.034, 0, 0.0115], [0.088, -0.006, 0.01], 0.0045], [[0.032, -0.001, 0.02], [0.082, -0.007, 0.026], 0.0043]]
+    .map(([a, b, r]) => { const g = grp(m, [a[2], -a[0], -a[1]]); osEntre(g, [0, 0, 0], [b[2] - a[2], a[0] - b[0], a[1] - b[1]], r, M.os); if (x.phalanges) os(g, [b[2] - a[2], a[0] - b[0], a[1] - b[1]], [0.0068, 0.0068, 0.007]); return g; });
+  k.m1 = grp(P.mainD.pouce.p0); osEntre(k.m1, [0, -0.002, 0], [0, -0.04, 0], 0.0052, M.os);
+  if (x.phalanges) k.phal = P.mainD.doigts.map(({ ch }, i) => ch.map((p, j) => { const g = grp(p), L = [[0.045, 0.027, 0.013], [0.05, 0.031, 0.015], [0.047, 0.029, 0.014], [0.037, 0.023, 0.012]][i][j]; osEntre(g, [0, -0.0045, 0], [0, 0.004 - L, 0], 0.0042 - 0.0006 * j, M.os); os(g, [0, -0.004, 0], [0.0062 - 0.0009 * j, 0.0045, 0.0052 - 0.0008 * j]); return g; }));
+  k.main = m; if (x.fenetre) fenetre(P, c.ancre(m, x.fenetre), 0.095, 0.28); else k.voir(0.095, 0.28);
+  k.regard(P.poignetD); k.B.humerus.visible = k.B.tete.visible = false;
   return k;
 }
-// prise pouce-index : pouce sur le dos, index dessous
-const pinceP = (k, cote, parent, pt, doigts, x) => { const n = tenir(k, cote, parent, peau(k, parent, pt, [0, 0, -1]), doigts, { partie: 'pouce', pose: 'gachette', plie: 0.75, coude: [0.7, 0.5, 0.2], ...x }); return n; };
+/* deux prises pouce-index, de part et d'autre du poignet : pouces allongés sur le dos vers le coude, index repliés en travers de la face palmaire.
+   Le praticien regarde l'avant-bras depuis la main : sa main droite est du côté du radius. liste : [côté, repère suivi, position du pouce] */
+function pinces(k, liste) {
+  for (const [cc, g, [x, y]] of liste) {
+    const m = cc === 'D' ? 1 : -1;
+    tenir(k, cc, g, peau(k, g, [x, y, 0], [0, 0, -1]), sens(g, 0, 1, 0), { partie: 'pouce', pose: 'gachette', plie: [0.8, 0.9, 1, 1], paume: sens(g, m, 0, -0.35), coude: [0.7, 0.5, 0.2] });
+  }
+  return (cc) => { const [, g, [x, y]] = liste.find((l) => l[0] === cc); return [partieDans(k, cc, 0, g, [x * 0.8, y, 0.027], [0.008, 0.014, 0.005])]; };
+}
 D['po-rui'] = (c) => {
-  const k = poignetP(c, 'po-rui', { place: { x: 0.44, z: 0.92, face: PI + 0.75 } }), { P, B } = k, r = grp(P.poignetD), u = grp(P.poignetD);
-  // côté droit : le pouce est vers -X dans le repère de la main
-  // deux gâchettes : pouces sur le dos des os, index dessous, paumes tournées vers l'axe du poignet
-  const lat = vec(1, 0, 0).transformDirection(P.poignetD.matrixWorld);
-  pinceP(k, 'D', r, [-0.014, 0.02, 0], [-0.6, -0.2, -0.75], { paume: lat.toArray() }); pinceP(k, 'G', u, [0.014, 0.022, 0], [-0.75, -0.2, -0.6], { paume: lat.clone().negate().toArray() });
-  const fr = fl(r, [[-0.018, 0.02, -0.065], [-0.018, 0.02, -0.028]], { r: 0.003, double: true }), fu = fl(u, [[0.018, 0.02, -0.065], [0.018, 0.02, -0.028]], { r: 0.003, double: true });
+  // avant-bras posé sur la table, en pronation ; praticien en fente vers la tête, à hauteur du poignet
+  const k = poignetP(c, 'po-rui', { dx: 0, dz: 0.02, bras: [0.265, -0.066, 0.085], avb: [0.245, 0.012, 0.04], paume: [0, -1, 0], place: { x: 0.42, z: 0.54, face: -1.75, penche: 0.6, fente: 0.6 } }), { P, pr, B } = k, r = grp(P.poignetD), u = grp(P.poignetD);
+  const liensMain = pinces(k, [['D', r, [-0.012, 0.022]], ['G', u, [0.013, 0.024]]]);
+  const fr = fl(r, [[-0.018, 0.02, -0.07], [-0.018, 0.02, -0.032]], { r: 0.003, double: true }), fu = fl(u, [[0.018, 0.02, -0.07], [0.018, 0.02, -0.032]], { r: 0.003, double: true });
   const v = (p, a, b) => (p > a && p < b ? (p - a) / (b - a) : 0);
-  return { cam: [0.85, 1.55, 0.25], cible: [0.18, 0.93, 0.72], detail: [0.18, 0.92, 0.72], cycle: 8600,
-    etapes: [[0, 0.33, 'Une gâchette sur chaque os. Ulna fixée, le radius glisse d’avant en arrière.'], [0.33, 0.66, 'Puis l’inverse : radius fixé, l’ulna glisse.'], [0.66, 1, 'Enfin les deux os en sens contraire : cisaillement.']],
+  return { cam: [0.65, 1.55, 0.95], cible: [-0.02, 0.85, 0.32], detail: [-0.02, 0.84, 0.32], cycle: 8600, liensMain,
+    etapes: [[0, 0.33, 'Une gâchette sur chaque os, pouces en arrière. Ulna fixée, le radius glisse d’avant en arrière.'], [0.33, 0.66, 'Puis l’inverse : radius fixé, l’ulna glisse.'], [0.66, 1, 'Enfin les deux os en sens contraire : cisaillement.']],
     maj(p) {
       const a = S(v(p, 0, 0.33), 2) + S(v(p, 0.66, 1), 2), b = S(v(p, 0.33, 0.66), 2) - S(v(p, 0.66, 1), 2);
       B.dR = 0.004 * a; B.dU = 0.004 * b; r.position.z = 0.004 * a; u.position.z = 0.004 * b; k.suivre();
@@ -1269,25 +1399,28 @@ D['po-rui'] = (c) => {
       opa(fr, p < 0.33 || p > 0.66 ? 0.85 : 0); opa(fu, p > 0.33 ? 0.85 : 0);
     } };
 };
+/* glissements : grandes commissures sur le bord radial, tourné vers le haut (demi-pronation) ; pouces en arrière, index en avant, mains au contact l'une de l'autre */
 function glissement(c, id, rangee) {
-  const k = poignetP(c, id), { P, B } = k, avb = grp(P.coudeD, [0, -0.25, 0]); avb.quaternion.copy(P.poignetD.quaternion); avb.updateMatrixWorld(true);
-  const fixeSur = rangee === 1 ? avb : k.r1, y1 = rangee === 1 ? 0.03 : -0.004;
-  pinceP(k, 'G', fixeSur, [0, y1, 0], [-0.1, -0.35, -0.95], { partie: 'commissure', pose: 'enveloppe', plie: 1 });
-  pinceP(k, 'D', k.main, [0, rangee === 1 ? -0.008 : -0.026, 0], [-0.1, -0.35, -0.95], { partie: 'commissure', pose: 'enveloppe', plie: 1 });
+  const k = poignetP(c, id, { dz: 0.15, bras: [0.9, -0.03, 0.33], avb: [0.96, 0.02, 0.2], paume: [0, -0.57, -0.82], place: { x: 0.05, z: 0.8, face: PI, penche: 0.5, fente: 0.4 } }), { P, B } = k;
+  const avb = grp(P.coudeD, [0, -0.25, 0]); avb.quaternion.copy(P.poignetD.quaternion); avb.updateMatrixWorld(true);
+  const fixeSur = rangee === 1 ? avb : k.r1, lieux = rangee === 1 ? { G: [fixeSur, 0.034], D: [k.main, -0.008] } : { G: [fixeSur, 0.006], D: [k.main, -0.03] };
+  for (const cc of ['G', 'D']) { const [g, y] = lieux[cc]; tenir(k, cc, g, peau(k, g, [0, y, 0], [-1, 0, 0]), sens(g, 0.7, 0, 0.7), { partie: 'commissure', pose: 'enveloppe', plie: 1, paume: sens(g, 0.7, 0, -0.7), coude: [1, 0.3, 0.1] }); }
   [B.radius, B.ulna, B.distR, B.distU].forEach((g) => teinter(g, M.osFixe)); teinter(k.r1, rangee === 1 ? M.osMob : M.osFixe); teinter(k.r2, rangee === 1 ? M.os : M.osMob);
   const f = fl(avb, [[-0.055, -0.03, -0.045], [-0.055, -0.03, 0.045]], { r: 0.0032, double: true });
-  return { cam: [0.82, 1.5, 0.35], cible: [0.2, 0.93, 0.74], detail: [0.2, 0.93, 0.74], cycle: 3000,
+  return { cam: [0.2, 1.75, 0.0], cible: [0.07, 0.9, 0.48], detail: [0.07, 0.89, 0.48], cycle: 3000,
     etapes: [[0, 0.5, rangee === 1 ? 'Radius et ulna fixés. La main caudale fait glisser la première rangée vers l’avant.' : 'Première rangée fixée. La main caudale fait glisser la deuxième rangée vers l’avant.'], [0.5, 1, 'Puis vers l’arrière, en cisaillement et en rythme.']],
+    liens: () => [dansBoite(monde(k.pr.racine), c.scene, [0.05, 0.9, 0.78], [0.08, 1, 0.05])],
+    liensMain: (cc) => { const [g, y] = lieux[cc]; return [partieDans(k, cc, 'pouce', g, [0.002, y, -0.028], [0.012, 0.012, 0.006]), partieDans(k, cc, 0, g, [0.004, y, 0.03], [0.012, 0.012, 0.007])]; },
     maj(p) { const d = 0.0055 * S(p); k.main.position.z = d; k.r1.position.z = rangee === 1 ? d : 0; k.suivre(); opa(f, 0.85); } };
 }
 D['po-rc-glis'] = (c) => glissement(c, 'po-rc-glis', 1);
 D['po-mc-glis'] = (c) => glissement(c, 'po-mc-glis', 2);
 D['po-rc-circ'] = (c) => {
-  const k = poignetP(c, 'po-rc-circ'), { P, B } = k, q0 = P.poignetD.quaternion.clone(), p0 = P.poignetD.position.clone();
-  pinceP(k, 'G', k.r1, [0.011, -0.007, 0], [-0.55, -0.25, -0.8]); pinceP(k, 'D', k.r1, [-0.011, -0.007, 0], [0.15, -0.25, -0.95]);
+  const k = poignetP(c, 'po-rc-circ', { bras: [0.85, -0.02, 0.5], avb: [0.85, 0.14, 0.51], paume: [0, -1, 0], place: { x: 0.38, z: 0.86, face: -2.12, penche: 0.45, fente: 0.5 } }), { P, B } = k, q0 = P.poignetD.quaternion.clone(), p0 = P.poignetD.position.clone();
+  const liensMain = pinces(k, [['D', k.r1, [-0.011, -0.007]], ['G', k.r1, [0.011, -0.007]]]);
   [B.radius, B.ulna, B.distR, B.distU].forEach((g) => teinter(g, M.osFixe)); teinter(k.r1, M.osMob); teinter(k.r2, M.os);
   const t = fl(P.coudeD, arc([0, -0.41, 0], 0.05, 25, 325, 'xz'), { r: 0.003 }), q = new T.Quaternion(), e = new T.Euler();
-  return { cam: [0.85, 1.6, 0.3], cible: [0.2, 0.93, 0.74], detail: [0.2, 0.93, 0.74], cycle: 7600,
+  return { cam: [0.75, 1.6, 0.2], cible: [0.04, 0.93, 0.62], detail: [0.03, 0.92, 0.62], cycle: 7600, liensMain,
     etapes: [[0, 0.16, 'Première rangée tenue entre pouces et index, sans déborder. Légère traction.'], [0.16, 0.56, 'Circumductions internes, en insistant sur la flexion-extension.'], [0.56, 1, 'Circumductions externes.']],
     maj(p) {
       const tr = transfert(p, 0.03, 0.14, 0.95, 1), f = tours(p, 0.16, 0.56, 0.96, 2, 2);

@@ -2,7 +2,7 @@
    node tests/tog-poses/regler.mjs mesurer [id,id]   → limites dépassées et vitesse, sans rien écrire (toutes les scènes par défaut)
    node tests/tog-poses/regler.mjs mains id,id [effort] [départs] → recalcule place, mains, coudes et doigts (30 s par scène ; effort 1, 2 départs)
    node tests/tog-poses/regler.mjs vue id,id         → recalcule l'angle de vue (à refaire après « mains »)
-   « neuf » en dernier : repart de la scène écrite, sans les réglages déjà trouvés. */
+   « neuf » : repart de la scène écrite, sans les réglages déjà trouvés ; « prise » : cherche d'abord chaque main seule, dans des orientations très différentes. */
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -11,10 +11,10 @@ import { createRequire } from "node:module";
 const ICI = import.meta.dirname, OUTILS = path.join(ICI, "../../outils"), FICHIER = path.join(OUTILS, "tog/anim3d-reglages.js");
 const { chromium } = createRequire(import.meta.url)("playwright");
 // Scènes où le praticien est assis sur la table ou y pose un genou : son corps peut la toucher.
-const ASSIS = /^ba-triple|^ba-si-pomp|^ge-fib|^ch-tire|^ch-tri|^ch-tfi|^ch-tt-pv|^lo-assis|tire-fesse/;
+const ASSIS = /^ba-triple|^ba-si-pomp|^ge-fib|^ch-tire|^ch-tri|^ch-tfi|^ch-tt-pv|^lo-assis/;
 
 export const scenes = () => [...fs.readFileSync(path.join(OUTILS, "tog/anim3d-suite.js"), "utf8").matchAll(/^D\['([^']+)'\] = /gm)].map((m) => m[1]);
-const lire = async () => ({ ...(await import(`${FICHIER}?${Date.now()}`)).REGLAGES });
+const lire = () => Object.fromEntries([...fs.readFileSync(FICHIER, "utf8").matchAll(/^  '([^']+)': (\{.*\}),?$/gm)].map((m) => [m[1], JSON.parse(m[2])]));
 const ecrire = (o) => fs.writeFileSync(FICHIER, `/* Réglages mesurés des scènes d'anim3d-suite.js, écrits par tests/tog-poses/regler.mjs : ne pas les modifier à la main.
    place = [x, z, orientation, inclinaison] du praticien ; D et G = ses mains (repère de l'appui) ; vue = caméra, point regardé et gros plan. */
 export const REGLAGES = {\n${Object.keys(o).sort().map((k) => `  '${k}': ${JSON.stringify(o[k])}`).join(",\n")}\n};\n`);
@@ -29,8 +29,9 @@ export async function ouvrir(nombre = 4) {
     if (u.endsWith("/anim3d.js")) {
       const s = b.toString();
       b = s.replace(/requestAnimationFrame\(boucle\)/g, "0").replace("catch (e) { fermer(v);", "catch (e) { console.error('scène', id, e.stack); fermer(v);")
+        .replace("P.surface = peau;", "P.surface = peau; peau.userData.corps = P;")
         .replace(/\}\)\(\);\s*$/, "window.__T = { get T() { return T; }, get M() { return M; }, resoudre, POSES, moteur };\n})();");
-      if (!b.includes("'scène'") || !b.includes("window.__T")) throw Error("anim3d.js a changé : adapter regler.mjs");
+      if (!b.includes("'scène'") || !b.includes("window.__T") || !b.includes("userData.corps")) throw Error("anim3d.js a changé : adapter regler.mjs");
     }
     r.setHeader("content-type", u.endsWith(".js") ? "text/javascript" : "application/octet-stream").end(b);
   }).listen(0);
@@ -57,24 +58,26 @@ const regler = (p, id, o) => p.evaluate(([id, o]) => window.__regler(id, { ...o,
 /* Longueurs en mm : main à distance de son appui, enfoncement des doigts ou d'un avant-bras dans la peau ; poignet : degrés au-delà des amplitudes humaines. */
 export async function mesurer(p, id) {
   const r = await regler(p, id, { mesurer: true });
-  return r && { ...bilan(r.avant), vitesse: await p.evaluate((id) => window.__vitesse(id), id) };
+  if (!r) return r;
+  const b = bilan(r.avant), gros = Object.entries(r.reel).filter(([k]) => /^patient dans (tronc|tête|bras|avant-bras|cuisse|jambe|pied)/.test(k)).map(([, [h]]) => mm(h));
+  return { ...b, corps: Math.max(b.corps, ...gros), reel: liste(r.reel), ...await p.evaluate((id) => window.__vitesse(id), id) };
 }
+const mm = (x) => Math.round(x * 1000), liste = (o) => Object.entries(o).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6).map(([k, [h, t]]) => `${k} ${mm(h)} (${t})`).join(', ');
 function bilan(m) {
-  const mm = (x) => Math.round(x * 1000);
-  return { ecart: mm(m.port), doigts: mm(m.pen), corps: mm(m.corps), poignet: Math.round(Math.max(...m.poignet)), pronation: Math.round(m.pron || 0) };
+  return { ecart: mm(m.port), doigts: mm(m.pen), corps: mm(m.corps), poignet: Math.round(Math.max(...m.poignet)), pronation: Math.round(m.pron || 0), ...(m.lien && { lien: mm(m.lien) }), ...(m.table > 0.004 && { table: mm(m.table) }),
+    pires: liste(m.pires) };
 }
 
 if (process.argv[1] === import.meta.filename) {
-  const neuf = process.argv.at(-1) === "neuf", [mode, liste, effort = 1, departs = 2] = process.argv.slice(2).filter((x) => x !== "neuf"), ids = liste ? liste.split(",") : scenes();
+  const mots = process.argv.slice(2), neuf = mots.includes("neuf"), prise = mots.includes("prise") ? 40 : 0, [mode, liste, effort = 1, departs = 2] = mots.filter((x) => x !== "neuf" && x !== "prise"), ids = liste ? liste.split(",") : scenes();
   if (!["mesurer", "mains", "vue"].includes(mode) || (mode === "mains" && !liste)) { console.log("node tests/tog-poses/regler.mjs mesurer|mains|vue [id,id]"); process.exit(1); }
-  const o = await lire();
-  if (neuf) { for (const id of ids) delete o[id]; ecrire(o); }
+  if (neuf) { const o = lire(); for (const id of ids) delete o[id]; ecrire(o); }
   await pourChaque(ids, async (p, id) => {
     if (mode === "mesurer") return console.log(id.padEnd(19), JSON.stringify(await mesurer(p, id)));
-    let suite = "vue réglée";
-    if (mode === "mains") { const r = await regler(p, id, { effort: +effort, departs: +departs }); suite = JSON.stringify(bilan(r.apres)); o[id] = { ...r.reg, ...(o[id]?.vue && { vue: o[id].vue }) }; }
-    else { const r = await p.evaluate((id) => window.__cadrer(id), id); o[id] = { ...o[id], vue: r.vue }; }
-    ecrire(o);
+    let suite = "vue réglée", change;
+    if (mode === "mains") { const r = await regler(p, id, { effort: +effort, departs: +departs, prise }); suite = JSON.stringify(bilan(r.apres)); change = (o) => ({ ...r.reg, ...(o?.vue && { vue: o.vue }) }); }
+    else { const r = await p.evaluate((id) => window.__cadrer(id), id); change = (o) => ({ ...o, vue: r.vue }); }
+    const o = lire(); o[id] = change(o[id]); ecrire(o);
     console.log(id.padEnd(19), suite, p.erreurs.splice(0).join(" | "));
   });
 }

@@ -33,6 +33,17 @@ function charger() {
   if (!chargement) chargement = import(URL_THREE).then((m) => { T = m; materiaux(); return m; }).catch((e) => { chargement = null; throw e; });
   return chargement;
 }
+// Os sous la peau : dessinés seulement derrière la fenêtre translucide de la scène (fenetre()), pour qu'aucun ne dépasse ailleurs. Sans fenêtre, rien n'est coupé.
+const FOYER = { value: null };
+function decouper(mat) {
+  FOYER.value ||= new T.Vector4(0, 0, 0, 1e3);
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.foyerOs = FOYER;
+    sh.vertexShader = 'varying vec3 pointOs;\n' + sh.vertexShader.replace('#include <project_vertex>', 'pointOs = (modelMatrix * vec4(transformed, 1.)).xyz;\n#include <project_vertex>');
+    sh.fragmentShader = 'varying vec3 pointOs; uniform vec4 foyerOs;\n' + sh.fragmentShader.replace('#include <clipping_planes_fragment>', 'if (distance(pointOs, foyerOs.xyz) > foyerOs.w) discard;\n#include <clipping_planes_fragment>');
+  };
+  return mat;
+}
 function materiaux() {
   const St = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0 }, o || {}));
   M = {
@@ -57,11 +68,11 @@ function materiaux() {
     metal: St(0xb3bbc6, { metalness: 0.65, roughness: 0.32 }),
     bois: St(0xb88a5a, { roughness: 0.7 }),
     chaise: St(0x3d4452, { roughness: 0.6 }),
-    os: St(0xf0e4cc, { roughness: 0.45 }),
-    osFixe: St(0x98acc8, { roughness: 0.5 }),
-    osMob: St(0x8b7ff6, { roughness: 0.4, emissive: 0x3a2e9c, emissiveIntensity: 0.4 }),
+    os: decouper(St(0xf0e4cc, { roughness: 0.45 })),
+    osFixe: decouper(St(0x98acc8, { roughness: 0.5 })),
+    osMob: decouper(St(0x8b7ff6, { roughness: 0.4, emissive: 0x3a2e9c, emissiveIntensity: 0.4 })),
     epineuse: St(0xd6bf9c, { roughness: 0.5 }),
-    actif: St(0xffae1a, { roughness: 0.4, emissive: 0xb86e00, emissiveIntensity: 0.65 }),
+    actif: decouper(St(0xffae1a, { roughness: 0.4, emissive: 0xb86e00, emissiveIntensity: 0.65 })),
     muscle: St(0xd9584b, { transparent: true, opacity: 0.6, roughness: 0.5, depthWrite: false }),
     lig: St(0xf2c64a, { transparent: true, opacity: 0.85, roughness: 0.4, side: T.DoubleSide, depthWrite: false }),
     tendon: St(0xf4efe2, { roughness: 0.4 }),
@@ -72,7 +83,7 @@ function materiaux() {
 }
 
 /* ---------- briques de dessin ---------- */
-const V3 = (a) => new T.Vector3(a[0], a[1], a[2]);
+const V3 = (a) => (a.isVector3 ? a.clone() : new T.Vector3(a[0], a[1], a[2]));
 const BAS = () => new T.Vector3(0, -1, 0);
 function ombre(m) { m.castShadow = true; m.receiveShadow = true; return m; }
 function grp(parent, pos, rot) {
@@ -157,7 +168,7 @@ function environnement() {
   pm.dispose(); b.dispose(); mats.forEach((m) => m.dispose());
   return ENV;
 }
-function decor(scene, cible, detail) {
+function decor(scene, cible, detail, hauteurSol) {
   scene.environment = environnement();
   scene.add(new T.HemisphereLight(0xffffff, 0x8a8f99, 0.5));
   const d = new T.DirectionalLight(0xfff6ec, 2.0);
@@ -178,12 +189,12 @@ function decor(scene, cible, detail) {
     contre.target = d.target;
     scene.add(contre);
   }
-  const sol = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: 0.18 })); sol.rotation.x = -PI / 2; sol.receiveShadow = true; scene.add(sol);
+  const sol = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: 0.18 })); sol.rotation.x = -PI / 2; sol.position.y = hauteurSol || 0; sol.receiveShadow = true; scene.add(sol);
 }
-// table de massage : plateau rembourré, têtière percée côté tête (-X)
+// table de massage : plateau rembourré, têtière percée côté tête (-X) ; table réglée plus bas = sol remonté de « sol »
 function table(scene, o) {
   o = o || {};
-  const L = o.L || 1.82, l = o.l || 0.66, h = 0.78, rr = 0.06, g = grp(scene, [o.x || 0, 0, o.z || 0]), f = new T.Shape();
+  const L = o.L || 1.82, l = o.l || 0.66, h = 0.78, sol = o.sol || 0, pied = h - 0.11 - sol, rr = 0.06, g = grp(scene, [o.x || 0, 0, o.z || 0]), f = new T.Shape();
   f.moveTo(-L / 2 + rr, -l / 2); f.lineTo(L / 2 - rr, -l / 2); f.quadraticCurveTo(L / 2, -l / 2, L / 2, -l / 2 + rr);
   f.lineTo(L / 2, l / 2 - rr); f.quadraticCurveTo(L / 2, l / 2, L / 2 - rr, l / 2); f.lineTo(-L / 2 + rr, l / 2);
   f.quadraticCurveTo(-L / 2, l / 2, -L / 2, l / 2 - rr); f.lineTo(-L / 2, -l / 2 + rr); f.quadraticCurveTo(-L / 2, -l / 2, -L / 2 + rr, -l / 2);
@@ -192,8 +203,8 @@ function table(scene, o) {
   geo.rotateX(-PI / 2);
   maille(geo, M.table, g, [0, h - 0.068, 0]);
   maille(new T.BoxGeometry(L - 0.5, 0.05, l - 0.14), M.metal, g, [0.1, h - 0.1, 0]);
-  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => maille(new T.CylinderGeometry(0.022, 0.022, h - 0.11, 14), M.metal, g, [a * (L / 2 - 0.16), (h - 0.11) / 2, b * (l / 2 - 0.1)]));
-  [1, -1].forEach((b) => maille(new T.CylinderGeometry(0.012, 0.012, L - 0.32, 10), M.metal, g, [0, 0.18, b * (l / 2 - 0.1)], [0, 0, PI / 2]));
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => maille(new T.CylinderGeometry(0.022, 0.022, pied, 14), M.metal, g, [a * (L / 2 - 0.16), sol + pied / 2, b * (l / 2 - 0.1)]));
+  [1, -1].forEach((b) => maille(new T.CylinderGeometry(0.012, 0.012, L - 0.32, 10), M.metal, g, [0, sol + 0.18 * (1 - sol), b * (l / 2 - 0.1)], [0, 0, PI / 2]));
   return g;
 }
 function bureau(scene, o) {
@@ -261,7 +272,7 @@ function main(parent, cote, peau, detail) {
   H.parties = {
     paume: grp(g, [0, -0.056, 0.019]), talon: grp(g, [0, -0.016, 0.024]),
     thenar: grp(g, [ts * 0.024, -0.038, 0.03]), hypo: grp(g, [-ts * 0.031, -0.052, 0.022]),
-    pouce: grp(p2, [0, -0.026, 0.004]), commissure: grp(g, [ts * 0.036, -0.072, 0.012]), index: grp(H.doigts[0].ch[1], [ts * 0.007, -0.013, 0.005]),
+    pouce: grp(p2, [0, -0.026, 0.004]), commissure: grp(g, [ts * 0.036, -0.072, 0.012]), m5: grp(g, [-ts * 0.04, -0.08, 0.004]), barre: grp(g, [0, -0.08, 0.015]), index: grp(H.doigts[0].ch[1], [ts * 0.007, -0.013, 0.005]),
     indexBout: H.doigts[0].bout
   };
   // plie : flexion des doigts, commune ou doigt par doigt (index à auriculaire)
@@ -383,7 +394,7 @@ function fenetre(P, ancre, r, fond) {
     if (m.isSkinnedMesh) paroi.bind(m.skeleton, new T.Matrix4());
     paroi.frustumCulled = false; paroi.userData.mat = fondMat; m.parent.add(paroi);
   }
-  (P.suivis ||= []).push(() => { ancre.getWorldPosition(w); centre.value.set(w.x, w.y, w.z, r); });
+  (P.suivis ||= []).push(() => { ancre.getWorldPosition(w); centre.value.set(w.x, w.y, w.z, r); FOYER.value.set(w.x, w.y, w.z, 0.97 * r); });
 }
 
 // Ombres de proximité. Chaque main projette une zone large sous la paume
@@ -1590,7 +1601,7 @@ const SUITE = 'co-circum co-flex-ext co-tr-post co-tr-ant co-mio po-rui po-rc-gl
 const DE_LA_SUITE = new Set(SUITE.split(' '));
 let promesseSuite;
 function chargerSuite() {
-  if (!promesseSuite) promesseSuite = Promise.all([charger(), import('./anim3d-suite.js?v=377c9d4c'), chargerEpaule(), chargerJambes()])
+  if (!promesseSuite) promesseSuite = Promise.all([charger(), import('./anim3d-suite.js?v=b0d6f161'), chargerEpaule(), chargerJambes()])
     .then(([, m]) => {
       if (!modeleEpaule) throw Error('Maillage absent');
       Object.assign(D, m.default({ T, M, V3, PI, PI2, H, rad, clamp, seg, doux, S, grp, maille, ell, fuseau, tourGeo, osEntre, arc, fleche, opa, orienter, orienterMain, monde, ik, phase, transfert, arcTemps, tours, fenetre, ombresDesMains }));
@@ -1632,7 +1643,7 @@ function boucle(now) {
 }
 function dessiner(v) {
   try { v.maj(v.p); } catch (e) { /* une erreur de pose ne doit pas bloquer la page */ }
-  v.scene.updateMatrixWorld(true);
+  v.scene.updateMatrixWorld(true); FOYER.value.set(0, 0, 0, 1e3);
   try { v.bras.forEach((b) => b()); } catch (e) { /* idem */ }
   const r = moteur();
   if (r.__l !== v.l || r.__h !== v.h) { r.setSize(v.l, v.h, false); r.__l = v.l; r.__h = v.h; }
@@ -1717,7 +1728,7 @@ async function monter(el, id, o) {
     patients.forEach((P) => P.suivis?.forEach((f) => f()));
   });
   let def;
-  try { def = D[id](c); if (def.init) def.init(); decor(scene, V3(def.cible), !!def.detail); } catch (e) { fermer(v); if (o.repli) o.repli(); return null; }
+  try { def = D[id](c); if (def.init) def.init(); decor(scene, V3(def.cible), !!def.detail, c.sol); } catch (e) { fermer(v); if (o.repli) o.repli(); return null; }
   v.def = def; v.maj = def.maj; v.cible = V3(def.cible);
   const d = V3(def.cam).sub(v.cible);
   v.r = d.length(); v.el2 = Math.asin(d.y / d.length()); v.az = Math.atan2(d.x, d.z); v.depart = [v.az, v.el2];
