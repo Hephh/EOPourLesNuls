@@ -830,8 +830,8 @@ async function formAnnonce(predef = {}) {
 
       <h4 class="env-t">Lien</h4>
       <select class="champ" id="fn-lien" aria-label="Page ouverte au clic"><option value="">Aucun lien</option>${LIENS_ANNONCE.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("")}<optgroup label="Outils">${outilsLien.map((o) => `<option value="${esc(o.fichier)}">${esc(o.titre)}</option>`).join("")}</optgroup><option value="__ext">Adresse externe…</option></select>
-      <input class="champ" id="fn-ext" type="url" placeholder="https://" autocomplete="off" hidden>
-      <input class="champ" id="fn-bouton" type="text" maxlength="24" placeholder="Texte du bouton (Ouvrir)" autocomplete="off" hidden>
+      <input class="champ" id="fn-ext" type="url" placeholder="https://" aria-label="Adresse du lien" autocomplete="off" hidden>
+      <input class="champ" id="fn-bouton" type="text" maxlength="24" placeholder="Texte du bouton (Ouvrir)" aria-label="Texte du bouton" autocomplete="off" hidden>
 
       <h4 class="env-t">Affichage</h4>
       <div class="groupe">${inter("fn-notif", "Notification", "Sur les appareils abonnés (Réglages ▸ Notifications), même site fermé")}${inter("fn-popup", "Pop-up dans le site", "Fenêtre de 10 s à l'ouverture d'une page, une fois par appareil")}${inter("fn-accueil", "Bandeau sur l'accueil", `Jusqu'à ce que chacun le ferme (${ANNONCE_JOURS} jours au plus)`)}</div>
@@ -840,7 +840,7 @@ async function formAnnonce(predef = {}) {
       ${personne ? `<p class="sub">${esc(personne.nom)} seulement.</p>` : `<div class="env-choix" role="group" aria-label="Destinataires">
         <button class="puce" type="button" data-cible="tous" aria-pressed="true">Tout le monde</button><button class="puce" type="button" data-cible="cal" aria-pressed="false">Un calendrier</button><button class="puce" type="button" data-cible="personnes" aria-pressed="false">Personnes</button></div>
       <select class="champ" id="fn-cal" aria-label="Calendrier" hidden></select>
-      <div id="fn-gens" hidden><input class="champ" id="fn-chercher" type="search" placeholder="Rechercher une personne" autocomplete="off"><div class="env-gens" id="fn-liste"></div><small class="sub" id="fn-nb"></small></div>`}
+      <div id="fn-gens" hidden><input class="champ" id="fn-chercher" type="search" placeholder="Rechercher une personne" aria-label="Rechercher une personne" autocomplete="off"><div class="env-gens" id="fn-liste"></div><small class="sub" id="fn-nb"></small></div>`}
 
       <h4 class="env-t">Envoi</h4>
       <div class="groupe">${inter("fn-prog", "Programmer", "Choisir la date et l'heure de publication et d'envoi")}</div>
@@ -2212,15 +2212,15 @@ function dessinerEditeur() {
       <div class="ed-carte-tete"><b>Question ${i + 1}</b>
         ${i ? `<button class="icon-btn adm-ico" type="button" data-ed="q-monter" aria-label="Monter la question ${i + 1}">${ICO.haut}</button>` : ""}
         <button class="icon-btn adm-ico danger" type="button" data-ed="q-suppr" aria-label="Supprimer la question ${i + 1}">${ICO.poubelle}</button></div>
-      <textarea class="champ" data-f="q" rows="2" maxlength="1500" placeholder="Énoncé de la question">${esc(q.q)}</textarea>
+      <textarea class="champ" data-f="q" rows="2" maxlength="1500" placeholder="Énoncé de la question" aria-label="Énoncé de la question">${esc(q.q)}</textarea>
       <div class="ed-choix">${q.choix.map((c, k) => `<div class="ed-choix-ligne">
         <button class="ed-bonne" type="button" data-ed="bonne" data-k="${k}" aria-pressed="${q.bonnes.includes(k)}" aria-label="Proposition ${"ABCDEFGH"[k]} juste ?" title="Juste / fausse">${"ABCDEFGH"[k]}</button>
-        <input class="champ" data-f="choix" data-k="${k}" maxlength="500" value="${esc(c)}" placeholder="Proposition ${"ABCDEFGH"[k]}">
+        <input class="champ" data-f="choix" data-k="${k}" maxlength="500" value="${esc(c)}" placeholder="Proposition ${"ABCDEFGH"[k]}" aria-label="Proposition ${"ABCDEFGH"[k]}">
         <button class="icon-btn adm-ico" type="button" data-ed="choix-suppr" data-k="${k}" aria-label="Retirer la proposition ${"ABCDEFGH"[k]}">${ICONE.fermer}</button></div>`).join("")}
         ${q.choix.length < 8 ? `<button class="lien ed-ajout" type="button" data-ed="choix-ajout">+ Ajouter une proposition</button>` : ""}
       </div>
       <p class="sub ed-aide">Lettre en vert = proposition juste (un clic pour basculer).</p>
-      <textarea class="champ" data-f="explication" rows="2" maxlength="3000" placeholder="Correction (facultatif) : pourquoi c'est juste">${esc(q.explication)}</textarea>
+      <textarea class="champ" data-f="explication" rows="2" maxlength="3000" placeholder="Correction (facultatif) : pourquoi c'est juste" aria-label="Correction">${esc(q.explication)}</textarea>
       <div class="ed-image">${q.image ? `<img data-media="${esc(q.image)}" alt=""><button class="btn" type="button" data-ed="q-img-suppr">Retirer l'image</button>` : `<button class="btn" type="button" data-ed="q-img">${ICO.image} Ajouter une image (schéma)</button>`}</div>
     </div>`;
   const NOMS = { titre: "Titre", texte: "Texte", image: "Image / schéma" };
@@ -2228,10 +2228,10 @@ function dessinerEditeur() {
       <div class="ed-carte-tete"><b>${NOMS[x.t]}</b>
         ${i ? `<button class="icon-btn adm-ico" type="button" data-ed="b-monter" aria-label="Monter">${ICO.haut}</button>` : ""}
         <button class="icon-btn adm-ico danger" type="button" data-ed="b-suppr" aria-label="Supprimer ce bloc">${ICO.poubelle}</button></div>
-      ${x.t === "titre" ? `<input class="champ" data-f="v" maxlength="200" value="${esc(x.v)}" placeholder="Titre de partie">`
-      : x.t === "texte" ? `<textarea class="champ" data-f="v" rows="5" maxlength="6000" placeholder="Texte. **gras**, et une ligne qui commence par « - » fait une liste.">${esc(x.v)}</textarea>`
+      ${x.t === "titre" ? `<input class="champ" data-f="v" maxlength="200" value="${esc(x.v)}" placeholder="Titre de partie" aria-label="Titre de partie">`
+      : x.t === "texte" ? `<textarea class="champ" data-f="v" rows="5" maxlength="6000" placeholder="Texte. **gras**, et une ligne qui commence par « - » fait une liste." aria-label="Texte du bloc">${esc(x.v)}</textarea>`
       : `<div class="ed-image">${x.v ? `<img data-media="${esc(x.v)}" alt="">` : ""}<button class="btn" type="button" data-ed="b-img">${ICO.image} ${x.v ? "Changer l'image" : "Choisir l'image"}</button></div>
-        <input class="champ" data-f="legende" maxlength="300" value="${esc(x.legende)}" placeholder="Légende (facultatif)">`}
+        <input class="champ" data-f="legende" maxlength="300" value="${esc(x.legende)}" placeholder="Légende (facultatif)" aria-label="Légende de l'image">`}
     </div>`;
   vue.innerHTML = `<div class="profil-barre" style="margin: 0; padding: 0 8px 0 4px;">
       <a class="icon-btn" href="#admin" aria-label="Retour à l'admin">${ICONE.retour}</a><b>${b.type === "qcm" ? "Éditer le QCM" : "Éditer la fiche"}</b><span style="width: 44px;"></span></div>
@@ -2326,7 +2326,7 @@ E: huméro-ulnaire, huméro-radiale, radio-ulnaire sup.
 A) proposition
 B) proposition
 Réponse : B</pre>
-    <textarea class="champ" id="imp-txt" rows="10" placeholder="Coller les questions ici"></textarea>
+    <textarea class="champ" id="imp-txt" rows="10" placeholder="Coller les questions ici" aria-label="Questions à importer"></textarea>
     <p class="sub" id="imp-lu"></p>
     <div class="modal-btns">
       <button class="btn btn-primary" type="button" data-ok disabled>Ajouter</button>
