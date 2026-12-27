@@ -28,7 +28,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
    qui change d'adresse fait réinstaller l'appli). Oublié, les appareils gardent l'ancien fichier avec une page neuve ; un test et la mise en ligne le vérifient.
    Refait aussi les deux index tirés des données des modules (`.github/index.js`) : `outils/banque.json` (questions et passage du cours qui y répond) et `outils/recherche.json` (textes).
 2. `node --test tests/*.test.mjs` : calendrier, progression, rappels, contenus des modules (identifiants, une réponse juste par question, lexiques), versions et liens, feuilles de style (accolades), icônes, aperçu des liens. Tout passe.
-3. `node tests/navigateur/tout.mjs [mot du nom]` après toute retouche de code : environ 530 vérifications dans un vrai navigateur, avec un faux compte (trois minutes ; `tests/navigateur/CLAUDE.md`). Rien à regarder.
+3. `node tests/navigateur/tout.mjs [mot du nom]` après toute retouche de code : environ 640 vérifications dans un vrai navigateur, avec un faux compte (trois minutes ; `tests/navigateur/CLAUDE.md`). Rien à regarder.
 4. Chaque page modifiée regardée à 360 px et sur ordinateur, en clair et en sombre ; aucun lien cassé.
 
 ## Structure

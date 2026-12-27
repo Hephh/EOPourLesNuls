@@ -61,7 +61,7 @@ test("T.O.G. • droits inconnus, membre standard, Premium, retrait du droit et 
     sansVideo();
     await p.compte(false);
     sansVideo();
-    assert.equal(p.html().includes('data-anim="' + id + '"'), ch === "epaule-p1");
+    assert.ok(p.html().includes('data-anim="' + id + '"'));
     await p.compte(true);
     assert.match(p.html(), /<iframe src="https:\/\/mediagci\.padlet\.com\/1\/widget\?url=/);
     assert.doesNotMatch(p.html(), /media-padlet|autoplay=true/);
@@ -128,6 +128,41 @@ test("T.O.G. • maillage de l’épaule, poids normalisés et triangles valides
     assert.equal(somme, 255);
   }
   for (const taille of [patient, praticien]) {
+    assert.ok(taille > 0 && taille % 3 === 0);
+    for (let i = 0; i < taille; i++, offset += 2) assert.ok(buf.readUInt16LE(offset) < n);
+  }
+  assert.equal(offset, buf.length);
+});
+
+test("T.O.G. • chaque technique a son animation 3D, et chaque scène de la suite ses réglages", async () => {
+  const { w } = page("epaule-p1", "e1-gh-pv"), ids = [...w.TOG_BASE.techniques].map(t => t.id);
+  assert.equal(ids.length, 71);
+  assert.deepEqual(ids.filter(id => !w.TOG_3D.existe(id)), []);
+  const suite = readFileSync(new URL("../outils/tog/anim3d-suite.js", import.meta.url), "utf8");
+  const scenes = [...suite.matchAll(/^D\['([^']+)'\] = /gm)].map(m => m[1]);
+  const { REGLAGES } = await import("../outils/tog/anim3d-reglages.js");
+  assert.equal(scenes.length, 51);
+  assert.deepEqual(scenes.filter(id => !ids.includes(id)), []);
+  assert.deepEqual(Object.keys(REGLAGES).sort(), [...scenes].sort());
+  for (const [id, r] of Object.entries(REGLAGES)) {
+    assert.equal(r.place.length, 4, id);
+    assert.ok([r.vue.cam, r.vue.cible, r.vue.detail].every(v => v.length === 3 && v.every(Number.isFinite)), id);
+  }
+});
+
+test("T.O.G. • maillage du bas du corps, poids normalisés et triangles valides", () => {
+  const buf = readFileSync(new URL("../outils/tog/jambes.bin", import.meta.url));
+  const [version, n, ...tailles] = [0, 4, 8, 12, 16].map(o => buf.readUInt32LE(o));
+  assert.equal(version, 1);
+  assert.ok(n > 0 && n <= 65535);
+  let offset = 20 + 6 * n + (n % 2 ? 2 : 0);
+  for (let i = 0; i < n; i++) {
+    let somme = 0;
+    for (let k = 0; k < 4; k++) { assert.ok(buf[offset + 4 * i + k] <= 12); somme += buf[offset + 4 * n + 4 * i + k]; }
+    assert.equal(somme, 255);
+  }
+  offset += 8 * n;
+  for (const taille of tailles) {
     assert.ok(taille > 0 && taille % 3 === 0);
     for (let i = 0; i < taille; i++, offset += 2) assert.ok(buf.readUInt16LE(offset) < n);
   }

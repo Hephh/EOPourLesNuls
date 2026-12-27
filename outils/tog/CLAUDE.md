@@ -18,8 +18,15 @@
   rotation de l'humérus −95/+65°, aucun bras dans son propre tronc, main jamais décrochée) ; bras du patient vérifiés aussi. Toute
   nouvelle scène ou retouche de `place`, `coude`, `paume`, `doigts` doit être remesurée selon ces limites.
   Les 12 scènes du poignet, de la main et du thorax sont complétées par les 8 techniques de l'épaule (5 P1, 3 P2).
-  L'épaule a ses propres étapes, un gros plan sur les prises et un curseur qui suspend la lecture pour examiner une position.
+  L'épaule et les 51 gestes de la suite ont leurs propres étapes, un gros plan sur les prises et un curseur qui suspend la lecture pour examiner une position.
   Le haut du corps des huit gestes utilise `epaule.bin`, chargé à la demande, avec la 3D simplifiée en secours.
+  **Les 71 techniques ont leur animation 3D** (27/12/2026, « ajouter les animations sur toutes les techniques de TOG »). Les 51 du coude, du poignet (radio-ulnaire, carpe), du bassin,
+  du genou, du pied et des lombaires sont dans `anim3d-suite.js`, chargé au premier besoin (`SUITE`, `chargerSuite` d'anim3d.js) avec `jambes.bin` : bas du corps MakeHuman (jambes, short du patient, pantalon
+  du praticien ; mêmes auteurs et licence CC0 ; 13 repères : bassin puis hanche, genou, cheville, Chopart, Lisfranc et orteils de chaque côté). `fenetre` rend la peau translucide autour de l'articulation,
+  `P.souple` courbe le bas du dos, `osGenou`, `osPied`, `osBassin`, `osLombaires`, `osBras` dessinent les os (violet = l'os mobilisé, bleu gris = l'os fixé, ambre = l'étage lombaire travaillé).
+  Une prise (`tenir`) = un point de peau trouvé par lancer de rayon et la direction des doigts ; place du praticien, orientation des mains, coudes, doigts et angle de vue sont ensuite **calculés** par
+  `tests/tog-poses/regler.mjs` et gardés dans `anim3d-reglages.js` (jamais à la main). Scène ajoutée ou retouchée : `mains <id>`, `vue <id>`, `mesurer <id>`, puis la regarder sous plusieurs angles.
+  `parcours-tog-poses.mjs` refuse une main hors de portée, un doigt dans la peau, un poignet impossible ou un membre qui saute.
   Retouche d'une pose (27/12/2026, retour du propriétaire : main du patient en l'air, doigts dans la peau) : regarder la scène sous au moins six angles et à chaque étape, jamais
   seulement depuis la caméra de départ. Une main du patient posée sur le praticien suit son thorax (`localToWorld`, `transformDirection`). `plie` d'une prise : un nombre, ou quatre (index → auriculaire).
   Scènes assises : bassin du praticien vers l'avant, jambe extérieure au sol, l'autre repliée sur la table.

@@ -1,11 +1,11 @@
-/* T.O.G. : les huit gestes 3D de l'épaule, au téléphone et sur ordinateur. Le moteur tait ses erreurs de pose pour ne pas bloquer la page : elles sont rendues visibles ici. */
+/* T.O.G. : les huit gestes 3D de l'épaule et un geste de chaque autre partie du corps, au téléphone et sur ordinateur (poses des 51 gestes d'anim3d-suite.js : parcours-tog-poses.mjs). Le moteur tait ses erreurs de pose pour ne pas bloquer la page : elles sont rendues visibles ici. */
 import fs from "node:fs";
 import path from "node:path";
 import { RACINE, dit, err, fermer, page, photo } from "./banc.mjs";
 
 const GESTES = {
-  p1: ["e1-denoyautage", "e1-gh-dd", "e1-gh-pv", "e1-scap-pv", "e1-scap-dl"],
-  p2: ["ep-gh-levier", "ep-gh-locomotive", "ep-sc-clavicule"],
+  p1: ["e1-denoyautage", "e1-gh-dd", "e1-gh-pv", "e1-scap-pv", "e1-scap-dl", "ba-si-pv", "ge-tire-fesse", "ch-talo-nav", "lo-rolling"],
+  p2: ["ep-gh-levier", "ep-gh-locomotive", "ep-sc-clavicule", "co-flex-ext", "po-rc-circ"],
 };
 const source = fs.readFileSync(path.join(RACINE, "outils/tog/anim3d.js"), "utf8");
 const bavard = source.replace(/catch \(e\) \{ \/\*[^*]*\*\/ \}/g, "catch (e) { console.error('pose', e.message); }").replace(".catch(() => { promesseEpaule = null; })", ".catch((e) => { promesseEpaule = null; console.error('maillage', e.message); })");
