@@ -36,6 +36,11 @@ function charger() {
 function materiaux() {
   const St = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.6, metalness: 0 }, o || {}));
   M = {
+    brun: St(0x382c28, { vertexColors: true, roughness: 0.84, side: T.DoubleSide }),
+    chatain: St(0x67402b, { vertexColors: true, roughness: 0.84, side: T.DoubleSide }),
+    teint: St(0xdfa17e, { vertexColors: true, roughness: 0.66 }),
+    teint2: St(0xbd8060, { vertexColors: true, roughness: 0.66 }),
+    blanc: St(0xbcaa9a, { roughness: 0.45 }),
     peau: St(0xe0ae8c, { roughness: 0.55 }),
     peau2: St(0xc68f6e, { roughness: 0.55 }),
     verre: St(0xeab99a, { transparent: true, opacity: 0.36, roughness: 0.35, depthWrite: false }),
@@ -152,7 +157,7 @@ function environnement() {
   pm.dispose(); b.dispose(); mats.forEach((m) => m.dispose());
   return ENV;
 }
-function decor(scene, cible) {
+function decor(scene, cible, detail) {
   scene.environment = environnement();
   scene.add(new T.HemisphereLight(0xffffff, 0x8a8f99, 0.5));
   const d = new T.DirectionalLight(0xfff6ec, 2.0);
@@ -161,6 +166,18 @@ function decor(scene, cible) {
   Object.assign(d.shadow.camera, { left: -1.3, right: 1.3, top: 1.3, bottom: -1.3, near: 0.5, far: 7 }); d.shadow.camera.updateProjectionMatrix();
   d.shadow.bias = -0.0004; d.shadow.normalBias = 0.012; scene.add(d);
   const d2 = new T.DirectionalLight(0xdfe6ff, 0.4); d2.position.set(cible.x - 2, cible.y + 1.2, cible.z - 1.6); scene.add(d2);
+  if (detail) {
+    d.position.set(cible.x + 1.9, cible.y + 2.2, cible.z + 1.2);
+    d.intensity = 1.78;
+    d.shadow.normalBias = 0.004;
+    d.shadow.bias = -0.00025;
+    d.shadow.intensity = 0.72;
+    d2.intensity = 0.95; d2.target = d.target;
+    const contre = new T.DirectionalLight(0xffebd6, 1.1);
+    contre.position.set(cible.x - 1.8, cible.y + 2.1, cible.z + 0.1);
+    contre.target = d.target;
+    scene.add(contre);
+  }
   const sol = new T.Mesh(new T.PlaneGeometry(14, 14), new T.ShadowMaterial({ opacity: 0.18 })); sol.rotation.x = -PI / 2; sol.receiveShadow = true; scene.add(sol);
 }
 // table de massage : plateau rembourré, têtière percée côté tête (-X)
@@ -214,30 +231,32 @@ const POSES = {
   enveloppe: { d: [[30, 51, 24], [34, 53, 24], [37, 55, 26], [40, 60, 27]], p: [12, 25, 28, 17], e: 1 },
   entrelace: { d: [[60, 70, 30], [62, 72, 30], [64, 72, 32], [66, 74, 32]], p: [16, 4, 2, 2], e: 9 }
 };
-function main(parent, cote, peau) {
+function main(parent, cote, peau, detail) {
   const ts = cote === 'D' ? -1 : 1, g = grp(parent), H = { g, ts, doigts: [] };
-  ell(g, [0, -0.004, 0], [0.032, 0.021, 0.022], peau);
-  maille(boiteRondeGeo(0.082, 0.09, 0.03, 0.013), peau, g, [0, -0.051, 0.002]);
-  ell(g, [ts * 0.02, -0.037, 0.012], [0.021, 0.032, 0.017], peau, [0, 0, ts * 0.25]);
-  ell(g, [-ts * 0.027, -0.05, 0.01], [0.016, 0.033, 0.013], peau);
+  if (!detail) {
+    ell(g, [0, -0.004, 0], [0.032, 0.021, 0.022], peau);
+    maille(boiteRondeGeo(0.082, 0.09, 0.03, 0.013), peau, g, [0, -0.051, 0.002]);
+    ell(g, [ts * 0.02, -0.037, 0.012], [0.021, 0.032, 0.017], peau, [0, 0, ts * 0.25]);
+    ell(g, [-ts * 0.027, -0.05, 0.01], [0.016, 0.033, 0.013], peau);
+  }
   DOIGTS.forEach((d) => {
-    ell(g, [ts * d.x, d.y + 0.004, -0.006], [0.0115, 0.011, 0.01], peau);
+    if (!detail) ell(g, [ts * d.x, d.y + 0.004, -0.006], [0.0115, 0.011, 0.01], peau);
     const ch = [];
     let par = g;
     d.L.forEach((l, k) => {
       const piv = grp(par, k === 0 ? [ts * d.x, d.y, 0.001] : [0, -d.L[k - 1], 0]), r = d.r * (1 - 0.1 * k);
-      maille(new T.CapsuleGeometry(r, l, 5, 14), peau, piv, [0, -l / 2, 0]);
+      if (!detail) maille(new T.CapsuleGeometry(r, l, 5, 14), peau, piv, [0, -l / 2, 0]);
       ch.push(piv); par = piv;
     });
-    ell(ch[2], [0, -d.L[2] * 0.6, -d.r * 0.66], [d.r * 0.6, d.L[2] * 0.34, d.r * 0.2], M.ongle);
+    if (!detail) ell(ch[2], [0, -d.L[2] * 0.6, -d.r * 0.66], [d.r * 0.6, d.L[2] * 0.34, d.r * 0.2], M.ongle);
     H.doigts.push({ ch, e: d.e, bout: grp(ch[2], [0, -d.L[2] - d.r * 0.2, d.r * 0.3]) });
   });
   const pb = grp(g, [ts * 0.024, -0.024, 0.011]);
   pb.quaternion.setFromUnitVectors(BAS(), new T.Vector3(ts * 0.6, -0.72, 0.36).normalize());
   const p0 = grp(pb), p1 = grp(p0, [0, -0.043, 0]), p2 = grp(p1, [0, -0.032, 0]);
-  maille(new T.CapsuleGeometry(0.0125, 0.043, 5, 14), peau, p0, [0, -0.0215, 0]);
-  maille(new T.CapsuleGeometry(0.0108, 0.032, 5, 14), peau, p1, [0, -0.016, 0]);
-  maille(new T.CapsuleGeometry(0.0099, 0.027, 5, 14), peau, p2, [0, -0.0135, 0]);
+  if (!detail) maille(new T.CapsuleGeometry(0.0125, 0.043, 5, 14), peau, p0, [0, -0.0215, 0]);
+  if (!detail) maille(new T.CapsuleGeometry(0.0108, 0.032, 5, 14), peau, p1, [0, -0.016, 0]);
+  if (!detail) maille(new T.CapsuleGeometry(0.0099, 0.027, 5, 14), peau, p2, [0, -0.0135, 0]);
   H.pouce = { p0, p1, p2 };
   H.parties = {
     paume: grp(g, [0, -0.056, 0.019]), talon: grp(g, [0, -0.016, 0.024]),
@@ -253,6 +272,189 @@ function main(parent, cote, peau) {
   };
   H.poser('repos');
   return H;
+}
+
+/* Haut du corps adapté du modèle adulte MakeHuman HM08 et de ses poids (CC0).
+   epaule.bin : en-tête (version, sommets, indices patient et praticien), puis par sommet
+   une teinte RVB avec occlusion précalculée et 1 à 3 influences (repère, poids, xyz au 1/10 mm).
+   Les deux listes de triangles partagent les sommets. Le polo couvre le tronc du praticien. */
+let modeleEpaule, promesseEpaule;
+function lireModele(buf) {
+  const [version, n, np, no] = new Uint32Array(buf, 0, 4);
+  if (version !== 1 || !n || n > 65535 || !(np && no) || np % 3 || no % 3) throw Error('Maillage incompatible');
+  const couleurs = new Uint8Array(3 * n), debut = new Uint32Array(n + 1);
+  const reperes = new Uint8Array(n * 3), valeurs = new Float32Array(n * 12);
+  const octets = new Uint8Array(buf), entiers = new Int16Array(buf);
+  let j = 16, k = 0;
+  for (let i = 0; i < n; i++) {
+    couleurs.set(octets.subarray(j, j + 3), i * 3);
+    const nb = octets[j + 3]; j += 4;
+    if (!(nb >= 1 && nb <= 3)) throw Error('Sommet incorrect');
+    for (let f = 0; f < nb; f++, j += 8, k++) {
+      if (octets[j] > 46) throw Error('Repère inconnu');
+      reperes[k] = octets[j];
+      valeurs[4 * k] = entiers[j / 2 + 1] / 10000;
+      valeurs[4 * k + 1] = entiers[j / 2 + 2] / 10000;
+      valeurs[4 * k + 2] = entiers[j / 2 + 3] / 10000;
+      valeurs[4 * k + 3] = octets[j + 1] / 255;
+    }
+    debut[i + 1] = k;
+  }
+  if (j + (np + no) * 2 !== buf.byteLength) throw Error('Maillage incomplet');
+  return { n, couleurs, debut, reperes, valeurs, patient: new Uint16Array(buf, j, np), praticien: new Uint16Array(buf, j + np * 2, no) };
+}
+function chargerEpaule() {
+  // Sans ce complément (p. ex. hors connexion avant mise en cache), garder la 3D simplifiée.
+  if (!promesseEpaule) promesseEpaule = fetch('tog/epaule.bin?v=40d5ca69')
+    .then((r) => { if (!r.ok) throw Error(); return r.arrayBuffer(); })
+    .then((b) => { modeleEpaule = lireModele(b); })
+    .catch(() => { promesseEpaule = null; });
+  return promesseEpaule;
+}
+
+// Ombres de proximité. Chaque main projette une zone large sous la paume
+// et des zones plus petites au bout des doigts, dans le repère du monde.
+function ombresDesMains(peau, pr) {
+  const points = Object.values(pr.bras).flatMap(({ H }) => [
+    H.parties.paume, H.parties.talon, H.parties.pouce, ...H.doigts.map((d) => d.bout)
+  ]);
+  const centres = points.map((_, i) => new T.Vector4(0, 0, 0, [0.082, 0.052, 0.036, 0.03, 0.03, 0.03, 0.03][i % 7]));
+  const mat = peau.material.clone();
+  peau.material = peau.userData.mat = mat;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.centres = { value: centres };
+    shader.vertexShader = 'varying vec3 pointPeau;\n' + shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\npointPeau = position;');
+    shader.fragmentShader = 'varying vec3 pointPeau; uniform vec4 centres[14];\n' + shader.fragmentShader
+      .replace('#include <color_fragment>', `
+        #include <color_fragment>
+        float occlusion = 0.;
+        for (int i = 0; i < 14; ++i) {
+          vec3 d = (pointPeau - centres[i].xyz) / centres[i].w;
+          occlusion = max(occlusion, 1. - smoothstep(0., 1., dot(d, d)));
+        }
+        diffuseColor.rgb *= 1. - vec3(.36, .44, .49) * occlusion;
+      `);
+  };
+  return () => {
+    for (let i = 0; i < points.length; i++) {
+      const m = points[i].matrixWorld.elements, c = centres[i];
+      c.set(m[12], m[13], m[14], c.w);
+    }
+  };
+}
+
+// Un seul maillage déformé des épaules au bout des doigts. Le squelette garde les
+// longueurs, les angles et les points d'appui des gestes, quelle que soit la silhouette.
+function anatomie(scene, P) {
+  const { n, debut, reperes, valeurs, couleurs, patient, praticien } = modeleEpaule;
+  const geo = new T.BufferGeometry(), pos = new T.BufferAttribute(new Float32Array(3 * n), 3);
+  geo.setAttribute('position', pos.setUsage(T.DynamicDrawUsage));
+  geo.setAttribute('color', new T.BufferAttribute(couleurs, 3, true));
+  geo.setIndex(new T.BufferAttribute(P.prat ? praticien : patient, 1));
+  const peau = maille(geo, P.prat ? M.teint2 : M.teint, scene);
+  peau.frustumCulled = false;
+  P.surface = peau;
+  const os = [P.thorax.matrixWorld, P.tete.matrixWorld];
+  const bras = ['G', 'D'].map((c) => {
+    const s = c === 'G' ? 1 : -1, B = P.bras?.[c], main = B ? B.H : P['main' + c];
+    const clav = new T.Matrix4(), haut = new T.Matrix4(), deltoide = new T.Matrix4();
+    const coude = new T.Matrix4(), milieu = new T.Matrix4(), poignet = new T.Matrix4();
+    os.push(clav, deltoide, haut, coude, milieu, poignet, main.g.matrixWorld);
+    const pouce = main.pouce;
+    for (const pivot of [pouce.p0, pouce.p1, pouce.p2, ...main.doigts.flatMap((d) => d.ch)]) os.push(pivot.matrixWorld);
+    const ep = P['epaule' + c], co = B ? B.bas : P['coude' + c];
+    const repos = V3([s * 0.178, 0.305, -0.008]), axe = V3([s * 0.657, -0.754, -0.009]).normalize();
+    const echelle = V3([1, B ? B.L1 / 0.28 : 1, 1]), avb = V3([1, B ? B.L2 / 0.25 : 1, 1]);
+    return () => {
+      const a = new T.Vector3().setFromMatrixPosition(ep.matrixWorld);
+      const b = new T.Vector3().setFromMatrixPosition(co.matrixWorld);
+      const u = b.clone().sub(a).normalize(), v = new T.Vector3().setFromMatrixPosition(main.g.matrixWorld).sub(b).normalize();
+      const x = new T.Vector3().crossVectors(u, v).normalize();
+      clav.makeTranslation(ep.position.clone().sub(repos)).premultiply(P.thorax.matrixWorld);
+      // L'orientation du deltoïde dépend de l'élévation du bras. La rotation axiale
+      // s'installe progressivement vers le coude pour éviter de vriller l'aisselle.
+      const reposMonde = axe.clone().transformDirection(P.thorax.matrixWorld);
+      const rot = new T.Quaternion().setFromUnitVectors(reposMonde, u).multiply(new T.Quaternion().setFromRotationMatrix(P.thorax.matrixWorld));
+      const lat = new T.Vector3().crossVectors(axe, V3([0.5 * s, -0.48, 0.72])).normalize();
+      deltoide.makeBasis(lat, axe, new T.Vector3().crossVectors(lat, axe)).premultiply(new T.Matrix4().makeRotationFromQuaternion(rot)).scale(echelle).setPosition(a);
+      haut.makeBasis(x, u, new T.Vector3().crossVectors(x, u)).scale(echelle).setPosition(a);
+      // Répartir la pronation entre le coude et le poignet, y compris en prise inversée.
+      const z = x.clone().multiplyScalar(s), y = new T.Vector3().crossVectors(v, z);
+      const paume = V3([0, 0, 1]).transformDirection(main.g.matrixWorld);
+      const bord = new T.Vector3().crossVectors(v, paume).normalize();
+      coude.makeBasis(y, v, z);
+      poignet.makeBasis(bord, v, new T.Vector3().crossVectors(bord, v));
+      const q = new T.Quaternion().setFromRotationMatrix(coude).slerp(new T.Quaternion().setFromRotationMatrix(poignet), 0.5);
+      milieu.makeRotationFromQuaternion(q);
+      for (const m of [coude, milieu, poignet]) m.scale(avb).setPosition(b);
+    };
+  });
+  const scapula = new T.Matrix4();
+  os.push(scapula);
+  // Rentrer la base du cou sous le col du polo.
+  const data = P.prat ? valeurs.slice() : valeurs;
+  if (P.prat) for (let k = 0; k < debut[n]; k++) {
+    const j = k * 4;
+    if (![0, 2, 24].includes(reperes[k])) continue;
+    const r = Math.hypot(data[j], data[j + 2]), f = seg(data[j + 1], 0.445, 0.394);
+    if (r > 0.045) {
+      const facteur = 1 + f * (0.045 / r - 1);
+      data[j] *= facteur; data[j + 2] *= facteur;
+    }
+  }
+  const matrices = os.map((m) => m.elements);
+  // Lissage limité au pli de l'aisselle et au deltoïde, là où le bras et le
+  // thorax tirent dans deux directions différentes. Conserver les doigts intacts.
+  const plis = new Map(), souffle = [];
+  if (!P.prat) {
+    for (let i = 0; i < n; i++) {
+      const k = debut[i], j = k * 4, rep = reperes[k];
+      if ([2, 3, 24, 25].includes(rep) && debut[i + 1] > k + 1) plis.set(i, []);
+      if (rep === 0 && data[j + 2] > 0.04) {
+        const hauteur = (data[j + 1] - 0.112) / 0.112;
+        souffle.push([3 * i, 0.003 * Math.exp(-hauteur * hauteur) * seg(data[j + 2], 0.04, 0.096)]);
+      }
+    }
+    for (let i = 0; i < patient.length; i += 3) {
+      const a = patient[i], b = patient[i + 1], c = patient[i + 2];
+      plis.get(a)?.push(b); plis.get(b)?.push(c); plis.get(c)?.push(a);
+    }
+  }
+  return (respiration = 0) => {
+    bras.forEach((maj) => maj());
+    P.actualiserOmbres?.();
+    if (P.scap) {
+      const origine = P.scap.userData.repos;
+      scapula.makeTranslation(-origine.x, -origine.y, -origine.z).premultiply(P.scap.matrixWorld);
+    } else scapula.copy(P.thorax.matrixWorld);
+    const p = pos.array;
+    for (let i = 0; i < n; i++) {
+      let x = 0, y = 0, z = 0;
+      for (let k = debut[i]; k < debut[i + 1]; k++) {
+        const m = matrices[reperes[k]], j = k * 4;
+        const a = data[j], b = data[j + 1], c = data[j + 2], w = data[j + 3];
+        x += w * (a * m[0] + b * m[4] + c * m[8] + m[12]);
+        y += w * (a * m[1] + b * m[5] + c * m[9] + m[13]);
+        z += w * (a * m[2] + b * m[6] + c * m[10] + m[14]);
+      }
+      p[3 * i] = x; p[3 * i + 1] = y; p[3 * i + 2] = z;
+    }
+    for (const [i, voisins] of plis) {
+      for (let j = 0; j < 3; j++) {
+        let somme = 0;
+        for (const v of voisins) somme += p[3 * v + j];
+        p[3 * i + j] = 0.55 * p[3 * i + j] + 0.45 * somme / voisins.length;
+      }
+    }
+    const axe = matrices[0];
+    for (const [i, poids] of souffle) {
+      const d = poids * respiration;
+      p[i] += d * axe[8]; p[i + 1] += d * axe[9]; p[i + 2] += d * axe[10];
+    }
+    pos.needsUpdate = true;
+    geo.computeVertexNormals();
+  };
 }
 
 /* ---------- le corps ----------
@@ -276,6 +478,53 @@ function tete(g, peau, cheveux) {
   });
   maille(new T.SphereGeometry(1, 36, 18, 0, PI2, 0, PI * 0.54), cheveux, g, [0, 0.11, -0.012], [-0.42, 0, 0], [0.082, 0.106, 0.1]);
 }
+// Chevelure courte. La ligne d’implantation descend derrière l’oreille et
+// les sillons, plus marqués sur le dessus, suivent la courbure du crâne.
+function cheveuxCourts(P) {
+  const geo = new T.SphereGeometry(1, 112, 30), p = geo.attributes.position;
+  const col = new Float32Array(p.count * 3), signe = P.prat ? -1 : 1;
+  for (let i = 0; i < p.count; i++) {
+    const a = (i % 113) / 112 * PI2 - PI / 2, u = Math.floor(i / 113) / 30;
+    const f = Math.cos(a), c = Math.sin(a);
+    const bord = 1.52 - 0.52 * f + 0.24 * doux(seg(f, -0.08, -0.49))
+      + 0.37 * Math.exp(-(((f - 0.28) / 0.115) ** 2)) + 0.035 * Math.cos(7 * a);
+    const t = u * bord, h = Math.sin(t), haut = Math.cos(t);
+    const pli = 19 * (c * h - signe * 0.46 * haut) + 3 * f * h;
+    const boucle = Math.sin(pli) + 0.4 * Math.sin(2.6 * pli + 4 * f * h);
+    const k = 1.028 + (0.02 + (P.prat ? 0.065 : 0.12) * doux(seg(f * h, 0, 0.7)) + 0.017 * boucle)
+      * doux(seg(u, 1, 0.71)) - 0.16 * doux(seg(u, 0.95, 1));
+    const r = 1 + 0.14 * Math.max(0, haut) * h;
+    p.setXYZ(i, 0.078 * c * h * k * r - signe * 0.012 * Math.max(0, haut) ** 3,
+      0.112 + 0.118 * haut * k, 0.001 + 0.109 * f * h * k * r);
+    const ton = 0.81 + 0.14 * boucle;
+    col.set([ton, ton, ton], i * 3);
+  }
+  geo.setAttribute('color', new T.BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  maille(geo, P.prat ? M.brun : M.chatain, P.tete);
+}
+function visage(P) {
+  const g = P.tete, cheveux = P.prat ? M.cheveux2 : M.cheveux;
+  for (const s of [-1, 1]) {
+    ell(g, [s * 0.0297, 0.112, 0.0748], [0.014, 0.012, 0.014], M.blanc);
+    ell(g, [s * 0.029, 0.111, 0.0878], [0.0058, 0.0055, 0.0015], M.yeux);
+    const pts = [[0.012, 0.131, 0.099], [0.027, 0.133, 0.098], [0.038, 0.134, 0.095], [0.051, 0.131, 0.088]];
+    const ligne = new T.CatmullRomCurve3(pts.map(([x, y, z]) => V3([s * x, y, z])));
+    maille(new T.TubeGeometry(ligne, 10, 0.002, 6), cheveux, g);
+  }
+  cheveuxCourts(P);
+}
+function manche(haut) {
+  const forme = tourGeo([[0, -0.17], [0.054, -0.17], [0.055, -0.166], [0.055, -0.162], [0.054, -0.161],
+    [0.062, -0.095], [0.066, -0.06], [0.067, -0.015], [0.063, 0.015], [0.055, 0.032], [0.045, 0.047], [0.03, 0.056], [0, 0.062]]);
+  const p = forme.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const f = 1 + 0.022 * Math.sin(9 * Math.atan2(p.getX(i), p.getZ(i)) + 16 * p.getY(i));
+    p.setXYZ(i, p.getX(i) * f, p.getY(i), p.getZ(i) * f);
+  }
+  forme.computeVertexNormals();
+  maille(forme, M.polo, haut);
+}
 function pied(ch, mat, chaussure) {
   ell(ch, [0, -0.046, -0.02], [0.033, 0.035, 0.044], mat);
   ell(ch, [0, -0.06, 0.05], [0.043, 0.03, 0.1], mat);
@@ -284,31 +533,32 @@ function pied(ch, mat, chaussure) {
 }
 function corps(scene, o) {
   o = o || {};
-  const prat = o.role === 'praticien', peau = prat ? M.peau2 : M.peau, P = { prat, peau };
+  const prat = o.role === 'praticien', peau = prat ? M.peau2 : M.peau, detail = !!(o.epaule && modeleEpaule), P = { prat, peau, detail };
   P.g = grp(scene); P.racine = grp(P.g);
-  maille(tourGeo(PROF_BASSIN), peau, P.racine, null, null, [1, 1, ZB]);
-  [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.08, 0.088, 0.066], peau));
+  if (!detail) maille(tourGeo(PROF_BASSIN), peau, P.racine, null, null, [1, 1, ZB]);
+  if (!detail) [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.08, 0.088, 0.066], peau));
   P.tronc = grp(P.racine, [0, 0.12, 0]);
   P.thorax = grp(P.tronc, [0, 0.1, 0]);
-  if (o.epaule) P.relief = reliefEpaule(P.thorax);
-  else maille(tourGeo(PROF_THORAX), peau, P.thorax, null, null, [1, 1, ZT]);
+  if (o.epaule && !detail && !prat) P.relief = reliefEpaule(P.thorax);
+  else if (!detail) maille(tourGeo(PROF_THORAX), peau, P.thorax, null, null, [1, 1, ZT]);
   [-1, 1].forEach((s) => {
     const k = prat ? 1.08 : 1, mt = prat ? M.polo : peau;
-    if (prat) ell(P.thorax, [s * 0.082, 0.215, -0.083], [0.052 * k, 0.072 * k, 0.018 * k], mt, [0, 0, s * 0.14]);
+    if (prat && !detail) ell(P.thorax, [s * 0.082, 0.215, -0.083], [0.052 * k, 0.072 * k, 0.018 * k], mt, [0, 0, s * 0.14]);
     if (!o.epaule) ell(P.thorax, [s * 0.07, 0.21, 0.073], [0.068 * k, 0.054 * k, 0.028 * k], mt);
   });
-  fuseau(P.thorax, [0, 0.458, 0.006], 0.047, 0.057, 0.1, peau);
+  if (!detail) fuseau(P.thorax, [0, 0.458, 0.006], 0.047, 0.057, 0.1, peau);
   P.tete = grp(P.thorax, [0, 0.452, 0.012]);
-  tete(P.tete, peau, prat ? M.cheveux2 : M.cheveux);
+  if (detail) visage(P);
+  else tete(P.tete, peau, prat ? M.cheveux2 : M.cheveux);
   for (const [c, s] of [['D', -1], ['G', 1]]) {
     const ep = grp(P.thorax, [s * 0.178, 0.305, -0.008]); ep.rotation.order = 'ZXY'; P['epaule' + c] = ep;
-    ell(ep, [s * 0.006, -0.012, 0], [0.056, 0.064, 0.055], prat ? M.polo : peau);
+    if (!detail) ell(ep, [s * 0.006, -0.012, 0], [0.056, 0.064, 0.055], prat ? M.polo : peau);
     if (!o.brasLibres) {
-      fuseau(ep, null, 0.05, 0.037, 0.28, peau);
+      if (!detail) fuseau(ep, null, 0.05, 0.037, 0.28, peau);
       const co = grp(ep, [0, -0.28, 0]); P['coude' + c] = co;
-      const avb = [ell(co, [0, 0, -0.004], [0.039, 0.039, 0.037], peau), fuseau(co, null, 0.041, 0.026, 0.25, peau), ell(co, [0, -0.07, 0.006], [0.043, 0.075, 0.036], peau)];
+      const avb = detail ? [] : [ell(co, [0, 0, -0.004], [0.039, 0.039, 0.037], peau), fuseau(co, null, 0.041, 0.026, 0.25, peau), ell(co, [0, -0.07, 0.006], [0.043, 0.075, 0.036], peau)];
       const po = grp(co, [0, -0.25, 0]); P['poignet' + c] = po;
-      P['main' + c] = main(po, c, peau);
+      P['main' + c] = main(po, c, peau, detail);
       P['avantBras' + c] = avb.concat([P['main' + c].g]);
     }
     const ha = grp(P.racine, [s * 0.088, -0.012, 0]); P['hanche' + c] = ha;
@@ -320,6 +570,9 @@ function corps(scene, o) {
     const ch = grp(ge, [0, -0.41, 0]); P['cheville' + c] = ch;
     pied(ch, prat ? M.chaussure : peau, prat);
   }
+  if (detail && !prat) {
+    maille(tourGeo([[0.159, 0.087], [0.16, 0.102], [0.159, 0.125], [0.158, 0.129], [0.131, 0.13], [0.127, 0.105]]), M.short, P.racine, null, null, [1, 1, ZB]);
+  }
   if (prat) {
     const haut = elargi(PROF_THORAX.filter(([, y]) => y <= 0.352), 1.04); haut.push([0.075, 0.362]);
     maille(tourGeo(haut), M.polo, P.thorax, null, null, [1, 1, ZT]);
@@ -329,7 +582,7 @@ function corps(scene, o) {
     for (const c of ['D', 'G']) { fuseau(P['hanche' + c], null, 0.094, 0.062, 0.43, M.pantalon); fuseau(P['genou' + c], null, 0.063, 0.045, 0.39, M.pantalon); }
   } else {
     maille(tourGeo(elargi(PROF_BASSIN.filter(([, y]) => y <= 0.115), 1.03).concat([[0.152, 0.12], [0, 0.124]])), M.short, P.racine, null, null, [1, 1, ZB]);
-    [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.083, 0.091, 0.069], M.short));
+    if (!detail) [-1, 1].forEach((s) => ell(P.racine, [s * 0.064, -0.038, -0.05], [0.083, 0.091, 0.069], M.short));
     for (const c of ['D', 'G']) fuseau(P['hanche' + c], [0, 0.004, 0], 0.094, 0.083, 0.17, M.short);
   }
   P.dosT = (y) => rayon(PROF_THORAX, y) * ZT;
@@ -394,7 +647,7 @@ const monde = (o) => { o.updateMatrixWorld(true); return o.getWorldPosition(new 
 
 /* ---------- le praticien : corps, bras recalculés à chaque image pour amener ses mains sur les prises ---------- */
 function praticien(scene, o) {
-  const P = corps(scene, { role: 'praticien', brasLibres: true });
+  const P = corps(scene, { role: 'praticien', brasLibres: true, epaule: o.epaule });
   P.g.position.set(o.x || 0, 0, o.z || 0); P.g.rotation.y = o.face || 0;
   if (o.assis) assis(P, o); else debout(P, o);
   // place : [x, z, orientation, inclinaison du tronc], réglée pour que les deux mains soient à portée, poignets peu fléchis
@@ -402,12 +655,13 @@ function praticien(scene, o) {
   P.bras = {};
   for (const [c, s] of [['D', -1], ['G', 1]]) {
     const haut = grp(scene), bas = grp(scene);
-    fuseau(haut, [0, -0.07, 0], 0.046, 0.038, 0.23, M.peau2);
-    fuseau(haut, [0, 0.012, 0], 0.061, 0.05, 0.16, M.polo);
-    ell(bas, [0, 0, 0], [0.04, 0.04, 0.038], M.peau2);
-    fuseau(bas, null, 0.041, 0.027, 0.27, M.peau2);
-    ell(bas, [0, -0.075, 0], [0.044, 0.08, 0.036], M.peau2);
-    P.bras[c] = { s, haut, bas, H: main(scene, c, M.peau2), L1: 0.3, L2: 0.27, epaule: P['epaule' + c] };
+    if (!P.detail) fuseau(haut, [0, -0.07, 0], 0.046, 0.038, 0.23, M.peau2);
+    if (P.detail) manche(haut);
+    else fuseau(haut, [0, 0.012, 0], 0.061, 0.05, 0.16, M.polo);
+    if (!P.detail) ell(bas, [0, 0, 0], [0.04, 0.04, 0.038], M.peau2);
+    if (!P.detail) fuseau(bas, null, 0.041, 0.027, 0.27, M.peau2);
+    if (!P.detail) ell(bas, [0, -0.075, 0], [0.044, 0.08, 0.036], M.peau2);
+    P.bras[c] = { s, haut, bas, H: main(scene, c, M.peau2, P.detail), L1: 0.3, L2: 0.27, epaule: P['epaule' + c] };
   }
   return P;
 }
@@ -598,27 +852,36 @@ function epaule(c, pose, cote, position) {
   const plateau = c.table(assise ? { l: 0.83, x: sTable, z: -0.5, trou: false } : { trou: false });
   if (assise) plateau.rotation.y = PI / 2;
   const P = c.patient(pose, { siege: H, epaule: true, z: assise ? 0 : lateral ? 0.09 : 0.177, x: pose === 'pv' ? 0.06 : 0 });
-  const pr = c.praticien(position), ep = P['epaule' + cote], co = P['coude' + cote], po = P['poignet' + cote];
+  const pr = c.praticien({ ...position, epaule: true }), ep = P['epaule' + cote], co = P['coude' + cote], po = P['poignet' + cote];
+  if (P.detail) P.actualiserOmbres = ombresDesMains(P.surface, pr);
   const repos = ep.position.clone(), s = cote === 'D' ? -1 : 1;
   // Relief du trapèze et du deltoïde entre le cou et la tête humérale.
-  const galbe = ell(P.thorax, null, [0.06, 0.048, 0.057], M.peau);
-  c.scene.environmentIntensity = 0.65;
-  const col = maille(tourGeo([[0.076, 0.347], [0.074, 0.356], [0.056, 0.377], [0.054, 0.379]]), M.polo, pr.thorax);
-  col.position.z = 0.003;
+  const galbe = !P.detail && ell(P.thorax, null, [0.06, 0.048, 0.057], M.peau);
+  c.scene.environmentIntensity = 0.46;
+  if (pr.detail) {
+    maille(tourGeo([[0.091, 0.339], [0.077, 0.36], [0.062, 0.382], [0.06, 0.385], [0.038, 0.383], [0.034, 0.354]]), M.polo, pr.thorax);
+  } else {
+    const col = maille(tourGeo([[0.076, 0.347], [0.074, 0.356], [0.056, 0.377], [0.054, 0.379]]), M.polo, pr.thorax);
+    col.position.z = 0.003;
+  }
   for (const x of [-1, 1]) {
     ell(pr.thorax, [0.034 * x, 0.341, 0.056], [0.026, 0.031, 0.009], M.polo, [0.12, 0.33 * x, 0.45 * x]);
   }
   // Prolonger la ligne des épaules jusqu'au cou, y compris du côté au repos.
   for (const humain of [P, pr]) {
+    if (humain.detail && !humain.prat) continue;
     const tissu = humain.prat ? M.polo : M.peau;
     for (const signe of [-1, 1]) {
       if (humain.prat || s !== signe) ell(humain.thorax, [0.115 * signe, 0.316, -0.01], [0.103, 0.046, 0.056], tissu, [0, 0, -0.23 * signe]);
     }
+    if (humain.detail) continue;
     ell(humain.tete, [0, 0.044, 0.095], [0.017, 0.0017, 0.0025], M.cheveux);
     ell(humain.tete, [0, 0.106, -0.049], [0.073, 0.095, 0.061], humain.prat ? M.cheveux2 : M.cheveux);
   }
   const cou = V3([s * 0.042, 0.347, -0.012]);
   function suivre(scap) {
+    P.scap = scap;
+    if (P.detail) return;
     P.relief(ep.position, repos, scap);
     const d = ep.position.clone().sub(cou);
     galbe.position.copy(cou).addScaledVector(d, 0.5);
@@ -659,18 +922,32 @@ function epaule(c, pose, cote, position) {
   }
   return { P, pr, ep, repos, prise, bras, suivre };
 }
-const phase = (p, a, b) => doux(seg(p, a, b));
+// Vitesse et accélération nulles aux extrémités des translations. Dans les
+// cercles, la vitesse devient constante entre deux rampes de 18 % du trajet.
+function phase(p, a, b) {
+  const x = seg(p, a, b);
+  return x * x * x * (10 + x * (6 * x - 15));
+}
+function transfert(p, a, b, c, d) {
+  return phase(p, a, b) - phase(p, c, d);
+}
+function arcTemps(p, a, b) {
+  const t = seg(p, a, b), r = 0.18, x = Math.min(t, 1 - t);
+  const u = x / r;
+  const distance = x < r ? r * u ** 3 * (1 - 0.5 * u) : x - 0.5 * r;
+  return t > 0.5 ? 1 - distance / (1 - r) : distance / (1 - r);
+}
 // Un aller et un retour sans cassure de vitesse aux changements de sens.
 function tours(p, a, b, fin, n, retour) {
-  return PI2 * (n * phase(p, a, b) - retour * phase(p, b, fin));
+  return PI2 * (n * arcTemps(p, a, b) - retour * arcTemps(p, b, fin));
 }
 
 D['e1-denoyautage'] = (c) => {
   const { P, pr, ep, repos, prise, suivre } = epaule(c, 'assis', 'D',
     { assis: true, siege: H, x: -0.426, z: -0.09, face: 1.32, penche: 0.05 });
   ep.rotation.set(-0.18, 0, -0.09); P.coudeD.rotation.set(-1.1, 0, 0.55); P.poignetD.rotation.y = PI / 2;
-  const av = prise('D', P.thorax, [-0.136, 0.29, 0.079], [-0.065, -0.205, -0.977], [0.434, 0.875, -0.212], [0.814, 0.311, -0.49], { partie: 'hypo', pose: 'appui', plie: 1.45 });
-  const ar = prise('G', P.thorax, [-0.175, 0.311, -0.07], [-0.154, -0.484, 0.861], [-0.124, 0.874, 0.47], [0.993, 0.121, -0.001], { pose: 'appui', plie: 1.3 });
+  const av = prise('D', P.thorax, [-0.143, 0.298, 0.081], [-0.08, -0.234, -0.969], [0.423, 0.872, -0.246], [0.841, 0.265, -0.471], { partie: 'hypo', pose: 'appui', plie: 1.45 });
+  const ar = prise('G', P.thorax, [-0.184, 0.317, -0.087], [0.028, -0.433, 0.901], [-0.183, 0.884, 0.431], [0.989, 0.137, 0.061], { pose: 'appui', plie: 1.3 });
   const fl = fleche(P.thorax, [[-0.205, 0.391, 0], [-0.276, 0.391, 0]], { r: 0.004 });
   return { cam: [-0.72, 2.026, 1.235], cible: [-0.22, 1.388, 0], detail: [-0.17, 1.415, 0], cycle: 7800,
     etapes: [[0, 0.17, 'Hypothénar sous la coracoïde, seconde main en regard dans le dos.'],
@@ -678,8 +955,8 @@ D['e1-denoyautage'] = (c) => {
       [0.43, 0.74, 'Maintenir la décoaptation quelques secondes.'],
       [0.74, 1, 'Relâcher partiellement, puis reprendre.']],
     maj(p) {
-      const k = onde(Math.max(0, p - 0.13), 0.3, 0.61, 0.86);
-      av.position.z = 0.079 - 0.011 * k; ar.position.z = -0.07 + 0.009 * k;
+      const k = transfert(p, 0.15, 0.43, 0.74, 1);
+      av.position.z = 0.081 - 0.011 * k; ar.position.z = -0.087 + 0.009 * k;
       ep.position.x = repos.x - 0.016 * k; pr.thorax.rotation.y = -0.09 * k;
       suivre(); opa(fl, 0.15 + 0.85 * k);
     } };
@@ -699,7 +976,7 @@ D['ep-gh-levier'] = (c) => {
       [0.14, 0.59, 'Porter le poids en arrière. Le bras monte, les mains appuient vers le bas.'],
       [0.59, 1, 'Revenir en douceur, en gardant l’appui du coude.']],
     maj(p) {
-      const k = (1 - Math.cos(PI2 * p)) / 2;
+      const k = transfert(p, 0.09, 0.57, 0.59, 1);
       pr.tronc.rotation.x = 0.13 - 0.12 * k; pr.thorax.rotation.z = 0.126 * k;
       P.thorax.rotation.z = -0.055 * k;
       ep.position.y = repos.y - 0.019 * k; appui.position.copy(ep.position);
@@ -715,7 +992,7 @@ D['e1-gh-dd'] = (c) => {
     { x: -0.105, z: 0.544, face: -1.98, penche: 0.36, fente: 0.87, avant: 'D' });
   // Variante en fente, bras calé contre le thorax du praticien.
   const tete = c.ancre(P.thorax, repos.toArray());
-  prise('D', tete, [0.024, -0.035, 0.063], [-0.408, -0.294, 0.864], [-0.864, -0.182, -0.47], [0.685, 0.72, 0.116], { pose: 'enveloppe', plie: 0.63, anglesPouce: [-10, -8, 37, 60] });
+  prise('D', tete, [0.022, -0.035, 0.087], [-0.251, -0.906, 0.342], [-0.894, 0.082, -0.44], [0.63, 0.761, 0.156], { pose: 'enveloppe', plie: 0.63, anglesPouce: [-10, -8, 37, 60] });
   prise('G', tete, [-0.065, -0.007, 0.037], [0.302, 0.011, -0.953], [-0.314, -0.943, -0.11], [0.82, 0.464, 0.335], { pose: 'enveloppe', plie: 0.66, anglesPouce: [19, 17, 38, 43] });
   const fl = fleche(P.thorax, [[-0.07, 0.216, 0.175], [-0.07, 0.101, 0.175]], { r: 0.004 });
   return { cam: [0.167, 2.06, -0.374], cible: [-0.39, 1, 0.34], detail: [-0.49, 0.96, 0.34], cycle: 8500,
@@ -724,7 +1001,7 @@ D['e1-gh-dd'] = (c) => {
       [0.31, 0.62, 'Garder la prise et décrire un cercle vers le dedans.'],
       [0.62, 1, 'Inverser le sens du cercle, puis relâcher la traction.']],
     maj(p) {
-      const k = onde(Math.max(0, p - 0.1), 0.2, 0.8, 0.9), f = tours(p, 0.3, 0.61, 0.92, 1, 1);
+      const k = transfert(p, 0.1, 0.3, 0.9, 1), f = tours(p, 0.3, 0.61, 0.92, 1, 1);
       const x = Math.sin(f), y = 1 - Math.cos(f), a = rad(37 + 6.5 * x);
       ep.position.set(repos.x - 0.009 * x, repos.y - 0.022 * k, repos.z + 0.014 * y);
       tete.position.copy(ep.position);
@@ -737,7 +1014,7 @@ D['e1-gh-dd'] = (c) => {
       // La main dépasse sur le côté du praticien et suit son transfert de poids.
       const direction = (v) => V3(v).transformDirection(pr.thorax.matrixWorld).toArray();
       bras(axe, appui.sub(coude), direction([-0.9, 0, -0.4]), direction([0.46, 0.16, -0.85]));
-      suivre(); opa(fl, k * (p < 0.32 ? 1 : 0.22));
+      suivre(); opa(fl, k * (1 - 0.78 * phase(p, 0.29, 0.38)));
     } };
 };
 
@@ -745,7 +1022,7 @@ D['ep-gh-locomotive'] = (c) => {
   const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dd', 'D',
     { x: -0.814, z: 0.584, face: 1.65, penche: 0.48, fente: 1.19 });
   const appui = c.ancre(P.thorax, repos.toArray());
-  prise('G', appui, [0, 0.007, -0.064], [0.161, 0.882, 0.442], [0.814, -0.372, 0.446], [0.332, 0.808, 0.487], { pose: 'appui', plie: 0.3 });
+  prise('G', appui, [-0.012, 0.015, -0.084], [0.428, 0.848, 0.313], [0.634, -0.528, 0.564], [0.166, 0.875, 0.455], { pose: 'appui', plie: 0.3 });
   const poignet = c.ancre(c.scene);
   prise('D', poignet, [0, 0, 0], [0.061, -0.048, -0.997], [0.942, 0.332, 0.042], [0.265, 0.941, 0.211], { pose: 'enveloppe' });
   const montee = fleche(appui, [[0.062, 0.07, 0.042], [0.062, 0.07, 0.144]], { r: 0.004 });
@@ -755,7 +1032,7 @@ D['ep-gh-locomotive'] = (c) => {
       [0.19, 0.58, 'Circumduction externe. Le coude descend, la main interne soulève l’épaule.'],
       [0.58, 1, 'Le coude remonte pendant que l’épaule redescend.']],
     maj(p) {
-      const f = PI2 * p, k = (1 - Math.cos(f)) / 2;
+      const f = PI2 * arcTemps(p, 0.1, 1), k = (1 - Math.cos(f)) / 2;
       ep.position.z = repos.z + 0.04 * k; appui.position.copy(ep.position);
       const axe = V3([-0.24 * Math.sin(f), 0.26 - 0.54 * k, 1]).normalize();
       const vertical = V3([0, 1, 0]).addScaledVector(axe, -axe.y).normalize();
@@ -781,7 +1058,7 @@ D['ep-sc-clavicule'] = (c) => {
       [0.3, 0.72, 'Maintenir la traction pendant les circumductions externes.'],
       [0.72, 1, 'Un cercle interne plus petit, puis retour à l’appui initial.']],
     maj(p) {
-      const k = onde(Math.max(0, p - 0.1), 0.18, 0.81, 0.9);
+      const k = transfert(p, 0.1, 0.28, 0.91, 1);
       const f = tours(p, 0.28, 0.72, 0.94, 2, 1), a = p < 0.72 ? 1 : 0.58;
       const x = a * Math.sin(f), y = a * (1 - Math.cos(f));
       ep.position.set(repos.x - 0.008 * y, repos.y + 0.014 * x, repos.z + 0.036 * k);
@@ -802,11 +1079,12 @@ function ventral(c, mobile) {
   const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'pv', 'G',
     { x: -0.282, z: 0.539, face: -2.05, penche: 0.585, fente: 1.21, avant: 'D' });
   const scap = c.ancre(P.thorax, [0.103, 0.235, -0.088]);
+  scap.userData.repos = scap.position.clone();
   const tete = c.ancre(P.thorax, repos.toArray());
   prise('G', tete, [0.021, 0.06, mobile ? -0.006 : 0.017], [0.951, 0.256, -0.171], [-0.077, -0.343, -0.936], [0.186, 0.98, 0.064], { pose: 'appui', plie: 0.59 });
   const interne = mobile
-    ? prise('D', scap, [0, 0, -0.007], [0.144, -0.99, 0.01], [-0.745, -0.102, 0.659], [0.827, -0.471, 0.306], { pose: 'appui', plie: 0.34 })
-    : prise('D', scap, [0.005, 0.02, -0.01], [0.207, -0.976, 0.074], [-0.883, -0.153, 0.444], [0.527, 0.728, 0.439], { pose: 'appui', plie: 0.34 });
+    ? prise('D', scap, [0.002, -0.005, -0.027], [0.223, -0.968, 0.114], [-0.606, -0.046, 0.794], [0.827, -0.466, 0.314], { pose: 'appui', plie: 0.34 })
+    : prise('D', scap, [0.009, 0.021, -0.029], [0.236, -0.96, 0.15], [-0.858, -0.134, 0.496], [0.598, 0.664, 0.449], { pose: 'appui', plie: 0.34 });
   const traction = fleche(P.thorax, [[0.28, 0.391, -0.061], [0.416, 0.391, -0.061]], { r: 0.004 });
   const cercle = fleche(P.thorax, arc([0.371, 0.315, -0.117], 0.065, -60, 220, 'xy'), { r: 0.0036 });
   return { cam: mobile ? [-0.82, 1.939, -0.509] : [-0.078, 1.8, -0.743], cible: [-0.366, 1, 0.298], detail: [-0.414, 0.99, 0.303], cycle: 8200,
@@ -815,17 +1093,21 @@ function ventral(c, mobile) {
       [0.31, 0.62, mobile ? 'Coude levé, accompagner la scapula pendant les cercles internes.' : 'Cercles internes. Maintenir la scapula avec la main et l’avant-bras.'],
       [0.62, 1, mobile ? 'Longer le bord spinal sans interrompre le mouvement.' : 'Le bras reste horizontal, la scapula fixe. Relâcher la traction.']],
     maj(p) {
-      const k = onde(Math.max(0, p - 0.1), 0.2, 0.8, 0.9);
-      const f = PI2 * 2 * seg(p, 0.29, 0.94), x = Math.sin(f), y = 1 - Math.cos(f);
+      const k = transfert(p, 0.1, 0.3, 0.9, 1);
+      const f = PI2 * 2 * arcTemps(p, 0.29, 0.94), x = Math.sin(f), y = 1 - Math.cos(f);
       const glisse = mobile ? 0.023 * k + 0.01 * y : 0;
       ep.position.set(repos.x + glisse + 0.012 * k, repos.y + 0.013 * x, repos.z - 0.005 * y);
       tete.position.copy(ep.position);
-      bras(V3([-0.15 * x, 0, 1]), V3([0, -1, 0]), [-1, 0, 0]);
+      // L'avant-bras pend verticalement. Garder la paume en position de
+      // repos par rapport au coude évite une vrille au passage de la verticale.
+      const direction = V3([-0.15 * x, 0, 1]), vertical = V3([0, -1, 0]);
+      const paume = direction.clone().cross(vertical).normalize().applyAxisAngle(vertical, -PI / 6);
+      bras(direction, vertical, paume.toArray());
       if (mobile) {
         scap.position.set(0.103 + glisse, 0.235 + 0.022 * x, -0.088 + 0.02 * k);
         scap.rotation.z = 0.125 * x;
-        const longe = onde(Math.max(0, p - 0.54), 0.17, 0.31, 0.46);
-        interne.position.set(-0.052 * longe, 0.046 * longe, -0.013 - 0.036 * longe);
+        const longe = transfert(p, 0.54, 0.71, 0.85, 1);
+        interne.position.set(0.002 - 0.052 * longe, -0.005 + 0.046 * longe, -0.033 - 0.036 * longe);
       }
       pr.tronc.rotation.x = 0.26325 - 0.07 * k - 0.032 * y;
       pr.thorax.rotation.y = 0.09 * x;
@@ -850,6 +1132,7 @@ D['e1-scap-dl'] = (c) => {
   orienter(P.coudeD, V3([-0.68, 0.18, -0.72]));
   orienterMain(P.poignetD, V3([0, 1, 0]), V3([-0.25, 0, -1]));
   const scap = c.ancre(P.thorax, [0.078, 0.24, -0.106]);
+  scap.userData.repos = scap.position.clone();
   prise('G', scap, [0, 0.036, -0.006], [0.237, -0.244, 0.94], [0.794, -0.509, -0.333], [0.755, -0.295, 0.586], { partie: 'indexBout', pose: 'berceau', plie: 0.71 });
   prise('D', scap, [0, -0.034, -0.006], [-0.056, -0.199, 0.978], [-0.974, -0.202, -0.097], [0.683, 0.731, 0.002], { partie: 'indexBout', pose: 'berceau', plie: 0.69 });
   const vertical = fleche(scap, [[-0.07, -0.096, -0.072], [-0.07, 0.096, -0.072]], { r: 0.004, double: true });
@@ -861,15 +1144,18 @@ D['e1-scap-dl'] = (c) => {
       [0.47, 0.7, 'Faire pivoter la scapula en sonnette externe puis interne.'],
       [0.7, 1, 'Terminer par des cercles, thorax toujours en appui sur l’épaule.']],
     maj(p) {
-      const f = PI2 * seg(p, 0.7, 1);
-      const dy = 0.032 * S(seg(p, 0, 0.24)) + 0.026 * Math.sin(f);
-      const dx = 0.023 * S(seg(p, 0.24, 0.47)) + 0.012 * (1 - Math.cos(f));
-      const a = 0.245 * S(seg(p, 0.47, 0.7));
+      const f = PI2 * arcTemps(p, 0.7, 1);
+      const dy = 0.032 * S(arcTemps(p, 0, 0.24)) + 0.026 * Math.sin(f);
+      const dx = 0.023 * S(arcTemps(p, 0.24, 0.47)) + 0.012 * (1 - Math.cos(f));
+      const a = 0.245 * S(arcTemps(p, 0.47, 0.7));
       scap.position.set(0.078 + dx, 0.24 + dy, -0.103 + dx * 0.3); scap.rotation.z = a;
       ep.position.set(repos.x + dx - 0.028 * a, repos.y + dy + 0.094 * a, repos.z + 0.026);
       bras(V3([1, -0.025, 0.28]), V3([0.64, -0.82, 0.09]), [-0.08, -0.18, -1], [0.35, -0.92, -0.16]);
       pr.thorax.rotation.z = -1.1 * dy; pr.thorax.rotation.x = 0.389 - 1.2 * dx;
-      suivre(scap); vertical.visible = p < 0.24; lateral.visible = p >= 0.24 && p < 0.47; cercle.visible = p >= 0.47;
+      suivre(scap);
+      opa(vertical, 1 - phase(p, 0.215, 0.25) + phase(p, 0.978, 1));
+      opa(lateral, transfert(p, 0.215, 0.25, 0.45, 0.485));
+      opa(cercle, transfert(p, 0.45, 0.485, 0.978, 1));
     } };
 };
 
@@ -1193,6 +1479,16 @@ function boucle(now) {
     if (!v.el.isConnected || v.el.dataset.jeton !== v.jeton) { fermer(v); continue; }
     if (!v.visible || !v.l) continue;
     if (v.lecture) { v.p = (v.p0 + (now - v.t0) * v.vitesse / v.cycle) % 1; encore = true; }
+    if (v.transition) {
+      const t = v.transition, k = phase(now, t.debut, t.debut + 540);
+      v.cible.lerpVectors(t.de, t.vers, k);
+      v.r = t.r + k * (t.fin - t.r);
+      v.az = t.az + k * t.angle;
+      v.el2 = t.el + k * (v.depart[1] - t.el);
+      placerCam(v);
+      if (k >= 1) v.transition = null; else encore = true;
+      v.sale = true;
+    }
     if (v.lecture || v.sale) { dessiner(v); v.sale = false; }
   }
   if (encore) relancer();
@@ -1242,24 +1538,30 @@ async function monter(el, id, o) {
   el.innerHTML = '<p class="anim-titre">Animation 3D · glisser pour tourner autour</p><div class="v3d-cadre"><canvas class="v3d" role="img" aria-label="Animation en trois dimensions de la technique"></canvas><div class="v3d-calque" aria-hidden="true"></div><p class="v3d-attente">Préparation de la 3D…</p></div>'
     + '<div class="anim-bas"><p class="anim-leg"></p><div class="anim-btns"><button type="button" data-a="lecture" aria-pressed="false">Pause</button><button type="button" data-a="lent" aria-pressed="false">Ralenti</button><button type="button" data-a="vue">Recentrer</button>' + (o.basculer ? '<button type="button" data-a="schema">Schéma 2D</button>' : '') + '</div></div>';
   if (o.basculer) el.querySelector('[data-a="schema"]').onclick = o.basculer;
-  try { await charger(); } catch (e) { if (el.dataset.jeton === jeton && o.repli) o.repli(); return null; }
+  try { await Promise.all([charger(), /^e[1p]-/.test(id) && chargerEpaule()]); } catch (e) { if (el.dataset.jeton === jeton && o.repli) o.repli(); return null; }
   if (el.dataset.jeton !== jeton || !el.isConnected) return null;
   const scene = new T.Scene();
   const v = { el, jeton, scene, etiq: [], bras: [], p: 0.3, p0: 0.3, t0: 0, vitesse: 1, lecture: true, visible: true, sale: true, l: 0, h: 0 };
   v.cadre = el.querySelector('.v3d-cadre'); v.canvas = el.querySelector('.v3d'); v.ctx = v.canvas.getContext('2d'); v.leg = el.querySelector('.anim-leg');
-  const calque = el.querySelector('.v3d-calque'), prises = [], regards = [];
+  const calque = el.querySelector('.v3d-calque'), prises = [], regards = [], peaux = [];
   const c = {
     scene,
     table: (x) => table(scene, x),
     patient: (pose, x) => {
       x = x || {};
       const P = corps(scene, { role: 'patient', rachis: x.rachis, epaule: x.epaule });
+      if (P.detail) peaux.push(anatomie(scene, P));
       placer(P, pose, x);
       if (pose === 'dd' || pose === 'pv') poseCouche(P, pose); else assis(P, x);
       scene.updateMatrixWorld(true);
       return P;
     },
-    praticien: (x) => { const P = praticien(scene, x); scene.updateMatrixWorld(true); return P; },
+    praticien: (x) => {
+      const P = praticien(scene, x);
+      if (P.detail) peaux.push(anatomie(scene, P));
+      scene.updateMatrixWorld(true);
+      return P;
+    },
     ancre: (parent, pos) => grp(parent, pos),
     prise: (pr, cote, spec) => { prises.push({ pr, cote, spec }); },
     regard: (pr, obj) => { regards.push({ pr, obj }); },
@@ -1268,9 +1570,15 @@ async function monter(el, id, o) {
   v.bras.push(() => {
     prises.forEach((x) => resoudre(x.pr, x.cote, x.spec));
     regards.forEach((x) => regarder(x.pr, x.obj));
+    if (peaux.length) {
+      scene.updateMatrixWorld(true);
+      // Un nombre entier de respirations par cycle évite un saut à la reprise.
+      const souffle = S(v.p, Math.max(1, Math.round(v.cycle / 4400)));
+      peaux.forEach((maj) => maj(souffle));
+    }
   });
   let def;
-  try { def = construire(c); if (def.init) def.init(); decor(scene, V3(def.cible)); } catch (e) { fermer(v); if (o.repli) o.repli(); return null; }
+  try { def = construire(c); if (def.init) def.init(); decor(scene, V3(def.cible), !!def.detail); } catch (e) { fermer(v); if (o.repli) o.repli(); return null; }
   v.maj = def.maj; v.cible = V3(def.cible);
   const d = V3(def.cam).sub(v.cible);
   v.r = d.length(); v.el2 = Math.asin(d.y / d.length()); v.az = Math.atan2(d.x, d.z); v.depart = [v.az, v.el2];
@@ -1279,13 +1587,13 @@ async function monter(el, id, o) {
   v.etapes = def.etapes || (ref && ref.etapes) || [[0, 1, '']]; v.cycle = def.cycle || (ref && ref.cycle) || 5000;
   el.querySelector('.v3d-attente').remove();
   // taille du canevas : suit la largeur du cadre
-  const dim = () => { const dpr = Math.min(2, window.devicePixelRatio || 1), L = v.cadre.clientWidth, Hh = v.cadre.clientHeight; if (!L || !Hh) return; v.l = Math.round(L * dpr); v.h = Math.round(Hh * dpr); v.canvas.width = v.l; v.canvas.height = v.h; v.cam.aspect = L / Hh; v.cam.updateProjectionMatrix(); v.sale = true; relancer(); };
+  const dim = () => { const dpr = clamp(window.devicePixelRatio || 1, def.detail ? 1.35 : 1, 2), L = v.cadre.clientWidth, Hh = v.cadre.clientHeight; if (!L || !Hh) return; v.l = Math.round(L * dpr); v.h = Math.round(Hh * dpr); v.canvas.width = v.l; v.canvas.height = v.h; v.cam.aspect = L / Hh; v.cam.updateProjectionMatrix(); v.sale = true; relancer(); };
   if ('ResizeObserver' in window) { v.ro = new ResizeObserver(dim); v.ro.observe(v.cadre); }
   dim();
   if ('IntersectionObserver' in window) { v.obs = new IntersectionObserver((x) => { if (!el.isConnected || el.dataset.jeton !== jeton) { fermer(v); return; } v.visible = x[0].isIntersecting; if (v.visible) { v.t0 = performance.now(); v.p0 = v.p; v.sale = true; relancer(); } }); v.obs.observe(el); }
   // caméra : glisser (horizontalement au doigt, dans tous les sens à la souris)
   let x0 = 0, y0 = 0, tire = false;
-  v.canvas.addEventListener('pointerdown', (e) => { tire = true; x0 = e.clientX; y0 = e.clientY; try { v.canvas.setPointerCapture(e.pointerId); } catch (x) {} });
+  v.canvas.addEventListener('pointerdown', (e) => { v.transition = null; tire = true; x0 = e.clientX; y0 = e.clientY; try { v.canvas.setPointerCapture(e.pointerId); } catch (x) {} });
   v.canvas.addEventListener('pointermove', (e) => {
     if (!tire) return;
     v.az -= (e.clientX - x0) * 0.01;
@@ -1303,10 +1611,16 @@ async function monter(el, id, o) {
   const initiale = v.r;
   let detail = false;
   function recentrer() {
-    [v.az, v.el2] = v.depart;
-    v.cible.fromArray(detail ? def.detail : def.cible);
-    v.r = detail ? initiale * 0.54 : initiale;
-    placerCam(v); v.sale = true; relancer();
+    const vers = V3(detail ? def.detail : def.cible), fin = detail ? initiale * 0.54 : initiale;
+    if (def.detail && !reduit) {
+      const angle = v.depart[0] - v.az;
+      v.transition = { debut: performance.now(), de: v.cible.clone(), vers, r: v.r, fin,
+        az: v.az, el: v.el2, angle: Math.atan2(Math.sin(angle), Math.cos(angle)) };
+    } else {
+      [v.az, v.el2] = v.depart;
+      v.cible.copy(vers); v.r = fin; placerCam(v);
+    }
+    v.sale = true; relancer();
   }
   el.querySelector('[data-a="vue"]').onclick = recentrer;
   if (def.detail) {

@@ -109,3 +109,27 @@ test("T.O.G. • migration atomique des anciennes vidéos sans modifier les fich
   }));
   assert.deepEqual(preparer(site.update, premium.update, posts), []);
 });
+
+test("T.O.G. • maillage de l’épaule, poids normalisés et triangles valides pour les deux personnages", () => {
+  const buf = readFileSync(new URL("../outils/tog/epaule.bin", import.meta.url));
+  const n = buf.readUInt32LE(4), patient = buf.readUInt32LE(8), praticien = buf.readUInt32LE(12);
+  assert.equal(buf.readUInt32LE(0), 1);
+  assert.ok(n > 0 && n <= 65535);
+  let offset = 16;
+  for (let i = 0; i < n; i++) {
+    const nb = buf[offset + 3];
+    assert.ok(nb > 0 && nb <= 3);
+    offset += 4;
+    let somme = 0;
+    for (let k = 0; k < nb; k++, offset += 8) {
+      assert.ok(buf[offset] <= 46);
+      somme += buf[offset + 1];
+    }
+    assert.equal(somme, 255);
+  }
+  for (const taille of [patient, praticien]) {
+    assert.ok(taille > 0 && taille % 3 === 0);
+    for (let i = 0; i < taille; i++, offset += 2) assert.ok(buf.readUInt16LE(offset) < n);
+  }
+  assert.equal(offset, buf.length);
+});
