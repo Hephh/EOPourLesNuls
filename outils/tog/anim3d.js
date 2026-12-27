@@ -264,10 +264,10 @@ function main(parent, cote, peau, detail) {
     pouce: grp(p2, [0, -0.026, 0.004]), index: grp(H.doigts[0].ch[1], [ts * 0.007, -0.013, 0.005]),
     indexBout: H.doigts[0].bout
   };
-  H.poser = (nom, k, pouce) => {
-    k = k == null ? 1 : k;
+  // plie : flexion des doigts, commune ou doigt par doigt (index à auriculaire)
+  H.poser = (nom, plie, pouce) => {
     const P0 = POSES[nom] || POSES.repos; H.pose = nom;
-    H.doigts.forEach((d, i) => { const a = P0.d[i]; d.ch[0].rotation.set(-rad(a[0] * k), 0, ts * rad(P0.e * d.e)); d.ch[1].rotation.x = -rad(a[1] * k); d.ch[2].rotation.x = -rad(a[2] * k); });
+    H.doigts.forEach((d, i) => { const a = P0.d[i], k = Array.isArray(plie) ? plie[i] : plie == null ? 1 : plie; d.ch[0].rotation.set(-rad(a[0] * k), 0, ts * rad(P0.e * d.e)); d.ch[1].rotation.x = -rad(a[1] * k); d.ch[2].rotation.x = -rad(a[2] * k); });
     const p = pouce || P0.p; p0.rotation.set(-rad(p[1]), 0, ts * rad(p[0] - 20)); p1.rotation.x = -rad(p[2]); p2.rotation.x = -rad(p[3]);
   };
   H.poser('repos');
@@ -402,6 +402,12 @@ function anatomie(scene, P) {
       const facteur = 1 + f * (0.045 / r - 1);
       data[j] *= facteur; data[j + 2] *= facteur;
     }
+  }
+  // Amincir le bras sous la manche du polo, sinon la peau la traverse quand le bras est levé.
+  if (P.prat) for (let k = 0; k < debut[n]; k++) {
+    if (![3, 4, 25, 26].includes(reperes[k])) continue;
+    const j = k * 4, facteur = 1 - 0.35 * seg(data[j + 1], 0.15, 0.12);
+    data[j] *= facteur; data[j + 2] *= facteur;
   }
   const matrices = os.map((m) => m.elements);
   // Lissage limité au pli de l'aisselle et au deltoïde, là où le bras et le
@@ -890,11 +896,16 @@ function epaule(c, pose, cote, position) {
   }
   c.regard(pr, ep);
   if (assise) {
-    // Une fesse sur le bord de la table, jambe extérieure en appui au sol.
-    const autre = cote === 'D' ? 'G' : 'D';
-    pr['hanche' + autre].rotation.x = -0.41;
-    pr['genou' + autre].rotation.x = 0.82;
-    pr['cheville' + autre].rotation.x = -0.41;
+    // Une fesse sur le bord de la table : jambe extérieure au sol, l'autre repliée sur la table, à côté du patient et non à travers lui.
+    // Le bassin reste tourné vers l'avant, le tronc pivote vers l'épaule.
+    const autre = cote === 'D' ? 'G' : 'D', vrille = -pr.g.rotation.y - s * 0.3;
+    pr.racine.rotation.y = vrille; pr.tronc.rotation.order = 'YXZ'; pr.tronc.rotation.y = -vrille;
+    pr['hanche' + cote].rotation.x = -0.41;
+    pr['genou' + cote].rotation.x = 0.82;
+    pr['cheville' + cote].rotation.x = -0.41;
+    orienter(pr['hanche' + autre], V3([-s * 0.2, -0.04, 1]));
+    orienter(pr['genou' + autre], V3([s * 0.8, -0.06, -0.55]));
+    orienter(pr['cheville' + autre], V3([s * 0.35, -0.25, -0.9]));
     P['epaule' + autre].rotation.set(-0.18, 0, -s * 0.073);
     P['coude' + autre].rotation.set(-1.16, 0, s * 0.56);
     P['poignet' + autre].rotation.y = s * PI / 2;
@@ -946,8 +957,8 @@ D['e1-denoyautage'] = (c) => {
   const { P, pr, ep, repos, prise, suivre } = epaule(c, 'assis', 'D',
     { assis: true, siege: H, x: -0.426, z: -0.09, face: 1.32, penche: 0.05 });
   ep.rotation.set(-0.18, 0, -0.09); P.coudeD.rotation.set(-1.1, 0, 0.55); P.poignetD.rotation.y = PI / 2;
-  const av = prise('D', P.thorax, [-0.143, 0.298, 0.081], [-0.08, -0.234, -0.969], [0.423, 0.872, -0.246], [0.841, 0.265, -0.471], { partie: 'hypo', pose: 'appui', plie: 1.45 });
-  const ar = prise('G', P.thorax, [-0.184, 0.317, -0.087], [0.028, -0.433, 0.901], [-0.183, 0.884, 0.431], [0.989, 0.137, 0.061], { pose: 'appui', plie: 1.3 });
+  const av = prise('D', P.thorax, [-0.153, 0.291, 0.066], [0.022, -0.31, -0.95], [0.398, 0.889, -0.226], [0.697, 0.311, -0.466], { partie: 'hypo', pose: 'appui', plie: [1.7, 1.251, 1.254, 0.938], anglesPouce: [15, -4, 6, 0] });
+  const ar = prise('G', P.thorax, [-0.184, 0.313, -0.078], [0.237, -0.489, 0.839], [-0.359, 0.877, 0.318], [0.971, 0.315, 0.248], { pose: 'appui', plie: [1.7, 1.647, 1.67, 1.167], anglesPouce: [8, -4, -9, 5] });
   const fl = fleche(P.thorax, [[-0.205, 0.391, 0], [-0.276, 0.391, 0]], { r: 0.004 });
   return { cam: [-0.72, 2.026, 1.235], cible: [-0.22, 1.388, 0], detail: [-0.17, 1.415, 0], cycle: 7800,
     etapes: [[0, 0.17, 'Hypothénar sous la coracoïde, seconde main en regard dans le dos.'],
@@ -956,7 +967,7 @@ D['e1-denoyautage'] = (c) => {
       [0.74, 1, 'Relâcher partiellement, puis reprendre.']],
     maj(p) {
       const k = transfert(p, 0.15, 0.43, 0.74, 1);
-      av.position.z = 0.081 - 0.011 * k; ar.position.z = -0.087 + 0.009 * k;
+      av.position.z = 0.077 - 0.011 * k; ar.position.z = -0.087 + 0.009 * k;
       ep.position.x = repos.x - 0.016 * k; pr.thorax.rotation.y = -0.09 * k;
       suivre(); opa(fl, 0.15 + 0.85 * k);
     } };
@@ -980,9 +991,11 @@ D['ep-gh-levier'] = (c) => {
       pr.tronc.rotation.x = 0.13 - 0.12 * k; pr.thorax.rotation.z = 0.126 * k;
       P.thorax.rotation.z = -0.055 * k;
       ep.position.y = repos.y - 0.019 * k; appui.position.copy(ep.position);
-      const support = monde(pr.epauleG).add(V3([0, 0.093, 0.052]));
-      const omoplate = pr.thorax.localToWorld(V3([0.142, 0.405, -0.184]));
-      bras(support.clone().sub(monde(ep)), omoplate.sub(support), [-0.45, -0.91, 0.05], [0.875, -0.5, -0.46]);
+      // Coude devant l'épaule du praticien, avant-bras posé dessus, main relâchée à plat sur son omoplate.
+      const dos = (v) => V3(v).transformDirection(pr.thorax.matrixWorld);
+      const origine = monde(ep), coude = pr.thorax.localToWorld(V3([0.152, 0.41, 0.115])).sub(origine).setLength(0.28);
+      const poignet = pr.thorax.localToWorld(V3([0.128, 0.35, -0.13]));
+      bras(coude.clone(), poignet.sub(origine).sub(coude), dos([0, 0.22, 1]).toArray(), dos([-0.12, -1, 0.02]).toArray());
       suivre(); opa(bas, 0.22 + 0.78 * k); opa(haut, 0.22 + 0.78 * k);
     } };
 };
@@ -992,8 +1005,8 @@ D['e1-gh-dd'] = (c) => {
     { x: -0.105, z: 0.544, face: -1.98, penche: 0.36, fente: 0.87, avant: 'D' });
   // Variante en fente, bras calé contre le thorax du praticien.
   const tete = c.ancre(P.thorax, repos.toArray());
-  prise('D', tete, [0.022, -0.035, 0.087], [-0.251, -0.906, 0.342], [-0.894, 0.082, -0.44], [0.63, 0.761, 0.156], { pose: 'enveloppe', plie: 0.63, anglesPouce: [-10, -8, 37, 60] });
-  prise('G', tete, [-0.065, -0.007, 0.037], [0.302, 0.011, -0.953], [-0.314, -0.943, -0.11], [0.82, 0.464, 0.335], { pose: 'enveloppe', plie: 0.66, anglesPouce: [19, 17, 38, 43] });
+  prise('D', tete, [0.019, -0.045, 0.091], [-0.189, -0.961, 0.203], [-0.946, 0.076, -0.314], [0.361, 1.09, 0.502], { pose: 'enveloppe', plie: [1.1, 0.97, 0.85, 0.7], anglesPouce: [-15, -2, 4, 56] });
+  prise('G', tete, [-0.067, -0.009, 0.032], [0.347, 0.056, -0.936], [-0.26, -0.936, -0.238], [0.881, 0.278, 0.158], { pose: 'enveloppe', plie: [0.722, 0.584, 0.641, 0.594], anglesPouce: [25, 26, 27, 39] });
   const fl = fleche(P.thorax, [[-0.07, 0.216, 0.175], [-0.07, 0.101, 0.175]], { r: 0.004 });
   return { cam: [0.167, 2.06, -0.374], cible: [-0.39, 1, 0.34], detail: [-0.49, 0.96, 0.34], cycle: 8500,
     etapes: [[0, 0.13, 'Bras calé en fente, abduction de 30 à 45°. Les pouces se rejoignent en avant.'],
@@ -1022,9 +1035,9 @@ D['ep-gh-locomotive'] = (c) => {
   const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dd', 'D',
     { x: -0.814, z: 0.584, face: 1.65, penche: 0.48, fente: 1.19 });
   const appui = c.ancre(P.thorax, repos.toArray());
-  prise('G', appui, [-0.012, 0.015, -0.084], [0.428, 0.848, 0.313], [0.634, -0.528, 0.564], [0.166, 0.875, 0.455], { pose: 'appui', plie: 0.3 });
+  prise('G', appui, [-0.009, 0.023, -0.065], [0.158, 0.969, -0.189], [0.634, -0.718, 0.287], [0.22, 1.015, 0.466], { pose: 'appui', plie: [0.393, 0.307, 0.258, 0.582], anglesPouce: [2, -28, -6, 2] });
   const poignet = c.ancre(c.scene);
-  prise('D', poignet, [0, 0, 0], [0.061, -0.048, -0.997], [0.942, 0.332, 0.042], [0.265, 0.941, 0.211], { pose: 'enveloppe' });
+  prise('D', poignet, [-0.001, 0.011, 0.001], [0.192, 0.037, -0.981], [0.928, 0.373, 0.007], [0.142, 1.094, 0.469], { pose: 'enveloppe', plie: [1.075, 0.484, 0.91, 1.286], anglesPouce: [3, 35, 33, 15] });
   const montee = fleche(appui, [[0.062, 0.07, 0.042], [0.062, 0.07, 0.144]], { r: 0.004 });
   const descente = fleche(c.scene, [[-0.395, 1.026, 0.665], [-0.395, 0.911, 0.665]], { r: 0.004 });
   return { cam: [0.399, 1.954, -0.304], cible: [-0.538, 1.045, 0.371], detail: [-0.51, 1.028, 0.495], cycle: 4600,
@@ -1047,11 +1060,11 @@ D['ep-sc-clavicule'] = (c) => {
   const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dd', 'D',
     { x: -0.546, z: 0.626, face: -2.99, penche: 0.28, fente: 0.68, avant: 'D' });
   const clav = c.ancre(P.thorax, [-0.011, 0.311, 0.084]);
-  prise('D', clav, [-0.093, 0.012, -0.007], [0.06, -0.916, -0.396], [-0.996, -0.032, -0.077], [0.931, 0.166, 0.324], { partie: 'indexBout', pose: 'berceau', plie: 0.82 });
+  prise('D', clav, [-0.095, -0.013, -0.012], [0.066, -0.981, -0.183], [-0.997, -0.01, -0.075], [1.161, -0.045, 0.403], { partie: 'indexBout', pose: 'berceau', plie: [0.619, 0.4, 0.378, 0.65], anglesPouce: [24, 2, -1, 10] });
   const poignet = c.ancre(c.scene);
-  prise('G', poignet, [0, 0, 0], [0.028, -0.415, 0.909], [0.91, 0.387, 0.149], [0.77, 0.436, 0.466], { pose: 'enveloppe' });
+  prise('G', poignet, [0.01, 0.004, -0.001], [0.105, -0.275, 0.956], [0.811, 0.518, 0.274], [0.825, 0.381, 0.342], { pose: 'enveloppe', plie: [1.09, 0.951, 0.898, 1.064], anglesPouce: [13, 29, 28, 17] });
   const fl = fleche(clav, [[0.034, 0, 0.045], [0.034, 0, 0.16]], { r: 0.004 });
-  P.mainD.poser('berceau', 0.72);
+  P.mainD.poser('berceau', 0.5);
   return { cam: [-0.86, 1.936, -0.818], cible: [-0.462, 1.182, 0.32], detail: [-0.485, 0.995, 0.291], cycle: 9700,
     etapes: [[0, 0.13, 'Main du patient sur l’épaule du praticien. Pulpes derrière la clavicule.'],
       [0.13, 0.3, 'Se redresser. Suivre la clavicule vers le plafond.'],
@@ -1063,11 +1076,13 @@ D['ep-sc-clavicule'] = (c) => {
       const x = a * Math.sin(f), y = a * (1 - Math.cos(f));
       ep.position.set(repos.x - 0.008 * y, repos.y + 0.014 * x, repos.z + 0.036 * k);
       clav.rotation.y = 0.17 * k; clav.rotation.z = -0.08 * x;
-      pr.tronc.rotation.x = 0.126 - 0.061 * k + 0.05 * x;
+      pr.tronc.rotation.x = 0.2 - 0.135 * k + 0.05 * x;
       pr.thorax.rotation.y = -0.16 * y; pr.thorax.rotation.z = -0.065 * k;
-      const origine = monde(ep), cible = monde(pr.epauleD).add(V3([-0.052, 0.015, -0.145]));
+      // Main posée à plat sur l'épaule du praticien, doigts vers l'arrière : elle suit son thorax.
+      const sens = (v) => V3(v).transformDirection(pr.thorax.matrixWorld);
+      const origine = monde(ep), cible = pr.thorax.localToWorld(V3([-0.135, 0.421, 0.085]));
       const coude = ik(origine, cible, 0.28, 0.25, origine.clone().add(V3([0.19, 0, -0.16])));
-      bras(coude.clone().sub(origine), cible.sub(coude), [-0.09, -0.93, 0.35], [0.54, 0.38, 0.76]);
+      bras(coude.clone().sub(origine), cible.sub(coude), sens([-0.12, -1, -0.12]).toArray(), sens([0, -0.12, -1]).toArray());
       poignet.position.copy(monde(P.poignetD)).add(V3([-0.025, -0.031, -0.029]));
       suivre(); opa(fl, k);
     } };
@@ -1081,10 +1096,11 @@ function ventral(c, mobile) {
   const scap = c.ancre(P.thorax, [0.103, 0.235, -0.088]);
   scap.userData.repos = scap.position.clone();
   const tete = c.ancre(P.thorax, repos.toArray());
-  prise('G', tete, [0.021, 0.06, mobile ? -0.006 : 0.017], [0.951, 0.256, -0.171], [-0.077, -0.343, -0.936], [0.186, 0.98, 0.064], { pose: 'appui', plie: 0.59 });
+  if (mobile) prise('G', tete, [0.039, 0.059, -0.021], [0.909, 0.281, -0.306], [0.055, -0.53, -0.846], [0.37, 1.151, 0.063], { pose: 'appui', plie: [0.577, 0.614, 0.783, 0.65], anglesPouce: [7, 7, 18, 7] });
+  else prise('G', tete, [0.035, 0.055, 0.007], [0.825, 0.5, -0.264], [0.019, -0.339, -0.941], [0.229, 0.908, 0.081], { pose: 'appui', plie: [0.417, 0.57, 0.714, 0.935], anglesPouce: [3, -3, 10, -6] });
   const interne = mobile
-    ? prise('D', scap, [0.002, -0.005, -0.027], [0.223, -0.968, 0.114], [-0.606, -0.046, 0.794], [0.827, -0.466, 0.314], { pose: 'appui', plie: 0.34 })
-    : prise('D', scap, [0.009, 0.021, -0.029], [0.236, -0.96, 0.15], [-0.858, -0.134, 0.496], [0.598, 0.664, 0.449], { pose: 'appui', plie: 0.34 });
+    ? prise('D', scap, [-0.043, 0.018, -0.068], [0.164, -0.969, -0.186], [-0.42, -0.073, 0.904], [0.398, -0.937, 0.163], { pose: 'appui', plie: [1.1, 0.75, 0.55, 0.4], anglesPouce: [12, -1, -2, 9] })
+    : prise('D', scap, [0.004, 0.02, -0.029], [0.212, -0.966, -0.146], [-0.831, -0.02, 0.556], [0.559, 0.498, 0.395], { pose: 'appui', plie: [0.8, 0.65, 0.45, 0.6], anglesPouce: [10, -15, 7, -9] });
   const traction = fleche(P.thorax, [[0.28, 0.391, -0.061], [0.416, 0.391, -0.061]], { r: 0.004 });
   const cercle = fleche(P.thorax, arc([0.371, 0.315, -0.117], 0.065, -60, 220, 'xy'), { r: 0.0036 });
   return { cam: mobile ? [-0.82, 1.939, -0.509] : [-0.078, 1.8, -0.743], cible: [-0.366, 1, 0.298], detail: [-0.414, 0.99, 0.303], cycle: 8200,
@@ -1107,7 +1123,7 @@ function ventral(c, mobile) {
         scap.position.set(0.103 + glisse, 0.235 + 0.022 * x, -0.088 + 0.02 * k);
         scap.rotation.z = 0.125 * x;
         const longe = transfert(p, 0.54, 0.71, 0.85, 1);
-        interne.position.set(0.002 - 0.052 * longe, -0.005 + 0.046 * longe, -0.033 - 0.036 * longe);
+        interne.position.set(0.009 - 0.052 * longe, -0.028 + 0.046 * longe, -0.032 + 0.007 * (1 - k) - 0.028 * longe);
       }
       pr.tronc.rotation.x = 0.26325 - 0.07 * k - 0.032 * y;
       pr.thorax.rotation.y = 0.09 * x;
@@ -1119,7 +1135,7 @@ D['e1-scap-pv'] = (c) => ventral(c, true);
 
 D['e1-scap-dl'] = (c) => {
   const { P, pr, ep, repos, prise, bras, suivre } = epaule(c, 'dl', 'G',
-    { x: -0.423, z: 0.411, face: -3.02, penche: 0.707, fente: 0.78 });
+    { x: -0.423, z: 0.44, face: -3.02, penche: 0.707, fente: 0.78 });
   P.g.rotation.z = PI / 2; P.g.position.y = H + 0.211;
   P.racine.position.y = 0;
   for (const cote of ['D', 'G']) {
@@ -1128,13 +1144,15 @@ D['e1-scap-dl'] = (c) => {
   }
   // Main inférieure sous la tête, bras supérieur le long du corps, avant-bras sur le ventre.
   P.tete.rotation.z = 0.18;
-  orienter(P.epauleD, V3([-0.51, 0.17, 0.86]));
-  orienter(P.coudeD, V3([-0.68, 0.18, -0.72]));
+  P.epauleD.position.set(-0.15, 0.312, 0.035);   // épaule d'appui avancée, comme en décubitus latéral
+  orienter(P.epauleD, V3([-0.51, 0.02, 0.86]));
+  orienter(P.coudeD, V3([-0.68, 0.06, -0.72]));
   orienterMain(P.poignetD, V3([0, 1, 0]), V3([-0.25, 0, -1]));
   const scap = c.ancre(P.thorax, [0.078, 0.24, -0.106]);
   scap.userData.repos = scap.position.clone();
-  prise('G', scap, [0, 0.036, -0.006], [0.237, -0.244, 0.94], [0.794, -0.509, -0.333], [0.755, -0.295, 0.586], { partie: 'indexBout', pose: 'berceau', plie: 0.71 });
-  prise('D', scap, [0, -0.034, -0.006], [-0.056, -0.199, 0.978], [-0.974, -0.202, -0.097], [0.683, 0.731, 0.002], { partie: 'indexBout', pose: 'berceau', plie: 0.69 });
+  prise('G', scap, [0.001, 0.019, -0.007], [0.411, -0.123, 0.903], [0.864, -0.397, -0.309], [0.846, -0.384, 0.715], { partie: 'indexBout', pose: 'berceau', plie: [0.682, 0.578, 0.615, 0.751], anglesPouce: [24, 7, -1, 17] });
+  // L'avant-bras caudal passe entre le flanc et le bras du patient, puis la main descend sur le bord spinal.
+  prise('D', scap, [-0.001, -0.051, -0.009], [-0.28, -0.415, 0.866], [-0.694, -0.712, 0.105], [0.817, -0.149, 0.71], { partie: 'indexBout', pose: 'berceau', plie: [0.649, 0.662, 0.629, 0.574], anglesPouce: [23, 14, 6, 5] });
   const vertical = fleche(scap, [[-0.07, -0.096, -0.072], [-0.07, 0.096, -0.072]], { r: 0.004, double: true });
   const lateral = fleche(scap, [[-0.05, -0.119, -0.054], [0.095, -0.119, -0.054]], { r: 0.004, double: true });
   const cercle = fleche(scap, arc([0, 0, -0.118], 0.126, 123, 273, 'xy'), { r: 0.004, double: true });
@@ -1150,7 +1168,7 @@ D['e1-scap-dl'] = (c) => {
       const a = 0.245 * S(arcTemps(p, 0.47, 0.7));
       scap.position.set(0.078 + dx, 0.24 + dy, -0.103 + dx * 0.3); scap.rotation.z = a;
       ep.position.set(repos.x + dx - 0.028 * a, repos.y + dy + 0.094 * a, repos.z + 0.026);
-      bras(V3([1, -0.025, 0.28]), V3([0.64, -0.82, 0.09]), [-0.08, -0.18, -1], [0.35, -0.92, -0.16]);
+      bras(V3([1, 0.4, 0.2]), V3([0.3, -0.87, 0.36]), [-0.08, -0.18, -1], [0.35, -0.92, -0.16]);
       pr.thorax.rotation.z = -1.1 * dy; pr.thorax.rotation.x = 0.389 - 1.2 * dx;
       suivre(scap);
       opa(vertical, 1 - phase(p, 0.215, 0.25) + phase(p, 0.978, 1));

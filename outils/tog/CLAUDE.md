@@ -20,6 +20,9 @@
   Les 12 scènes du poignet, de la main et du thorax sont complétées par les 8 techniques de l'épaule (5 P1, 3 P2).
   L'épaule a ses propres étapes, un gros plan sur les prises et un curseur qui suspend la lecture pour examiner une position.
   Le haut du corps des huit gestes utilise `epaule.bin`, chargé à la demande, avec la 3D simplifiée en secours.
+  Retouche d'une pose (27/12/2026, retour du propriétaire : main du patient en l'air, doigts dans la peau) : regarder la scène sous au moins six angles et à chaque étape, jamais
+  seulement depuis la caméra de départ. Une main du patient posée sur le praticien suit son thorax (`localToWorld`, `transformDirection`). `plie` d'une prise : un nombre, ou quatre (index → auriculaire).
+  Scènes assises : bassin du praticien vers l'avant, jambe extérieure au sol, l'autre repliée sur la table.
   Source CC0 [MakeHuman HM08](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data)
   (Data Collection AB, Joel Palmius, Jonas Hauquier et Manuel Bastioni). Fichiers de départ `3dobjs/base.obj`,
   `rigs/default_weights.mhw`, cibles `macrodetails/caucasian-male-young` et `universal-male-young-maxmuscle-averageweight`
