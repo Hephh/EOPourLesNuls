@@ -91,10 +91,12 @@ import { dit, err, fermer, page, photo } from "./banc.mjs";
       await p.waitForTimeout(800);
       const r = await p.evaluate((t) => {
         const n = (s) => s.replace(/\s+/g, " ").trim().toLowerCase();
-        const e = [...document.querySelectorAll("h2,h3,summary,b,.lc-t,[class*=titre]")].find((x) => x.offsetParent && t && n(x.textContent).includes(n(t)));
-        return { h: location.hash, vu: e ? Math.round(e.getBoundingClientRect().top) : null, H: innerHeight };
+        // plusieurs passages portent parfois le même titre (« Dysfonctions ») : l'un d'eux à l'écran suffit ; un lien vers un chapitre entier (#cat-…) ouvre sa page, sans titre propre
+        const e = [...document.querySelectorAll("h2,h3,summary,b,.lc-t,[class*=titre]")].filter((x) => x.offsetParent && t && n(x.textContent).includes(n(t))).map((x) => Math.round(x.getBoundingClientRect().top)),
+          chapitre = location.hash.startsWith("#cat-") && document.querySelector(`.dview[data-ch="${location.hash.slice(5)}"]`);
+        return { h: location.hash, hauts: e, vu: !!chapitre?.offsetParent || e.some((y) => y > -60 && y < innerHeight) };
       }, titre);
-      dit(k + " bon passage affiché", !titre || (r.vu !== null && r.vu > -60 && r.vu < r.H), `${r.h} à ${r.vu}px`);
+      dit(k + " bon passage affiché", !titre || r.vu, `${r.h} à ${r.hauts.join(", ")}px`);
       await photo(p, "bq-" + m + "-cours");
       await p.goBack();
       await p.waitForTimeout(500);

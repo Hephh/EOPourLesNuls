@@ -126,6 +126,10 @@
 :root[data-anim="off"] *,
 :root[data-anim="off"] *::before,
 :root[data-anim="off"] *::after { animation: none !important; transition: none !important; }
+/* Préférence de l'appareil « réduire les animations » : durée quasi nulle, l'état final d'une animation est gardé */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
 
 /* ---------- Base ---------- */
 * { box-sizing: border-box; }
@@ -141,6 +145,11 @@ body {
 a { color: var(--accent-ink); }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* Lien d'évitement : visible seulement au clavier, mène au contenu sans parcourir le menu */
+.skip { position: fixed; z-index: 10001; top: -80px; left: 12px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--accent); color: #fff; font-weight: 600; text-decoration: none; }
+.skip:focus { top: calc(env(safe-area-inset-top) + 12px); }
+body.porte .skip { display: none; }
+.vue:focus { outline: none; }
 svg { flex: none; }
 .sub { margin: 0; color: var(--muted); }
 
@@ -252,6 +261,11 @@ svg { flex: none; }
   max-width: 470px;
   margin: 0 auto;
   padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 20px);
+}
+
+/* Clavier : l'élément choisi ne reste pas caché sous la barre du haut ni sous celle du bas */
+@media (max-width: 999px) {
+  html:has(> body.app) { scroll-padding: calc(env(safe-area-inset-top) + 66px) 0 calc(var(--nav-h) + env(safe-area-inset-bottom) + 12px); }
 }
 
 /* PC : barre latérale à gauche */
@@ -501,6 +515,7 @@ html[data-note] :is(.lect-nav, .pied-s) { position: static; }
 dialog.modal {
   width: min(420px, calc(100vw - 32px));
   max-height: calc(100vh - 48px);
+  overscroll-behavior: contain; /* la page derrière ne défile pas */
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -1034,6 +1049,7 @@ html[data-observation] .topbar::after { content: ""; position: absolute; inset: 
 dialog.modal-palette { width: min(680px, calc(100vw - 24px)); max-width: none; margin-top: 9vh; padding: 0; }
 dialog.modal-palette .modal-corps { padding: 0; }
 .palette-champ { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); color: var(--muted); }
+.palette-champ:focus-within { border-radius: 17px 17px 0 0; box-shadow: inset 0 0 0 2px var(--accent); }
 .palette-champ svg { width: 20px; height: 20px; }
 .palette-champ input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 17px; outline: none; }
 input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; flex: none; width: 20px; height: 20px; margin-left: 8px; background: var(--muted); cursor: pointer; -webkit-mask: var(--croix) center / contain no-repeat; mask: var(--croix) center / contain no-repeat; }
@@ -1054,7 +1070,7 @@ input[type="search"]::-webkit-search-cancel-button { -webkit-appearance: none; a
 @media (max-width: 699px) {
   dialog.modal-palette { width: 100%; height: 100%; height: 100dvh; max-height: none; margin: 0; border: 0; border-radius: 0; }
   dialog.modal-palette .modal-corps, dialog.modal-palette .palette { display: flex; flex-direction: column; height: 100%; }
-  dialog.modal-palette .palette-champ { flex: none; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
+  dialog.modal-palette .palette-champ { flex: none; border-radius: 0; padding: calc(8px + env(safe-area-inset-top)) 16px 8px; }
   dialog.modal-palette .palette-champ input { height: 44px; font-size: 16px; }
   dialog.modal-palette .palette-champ kbd { display: none; }
   dialog.modal-palette .palette-fermer { display: block; }
@@ -2021,7 +2037,7 @@ dialog.modal.modal-capture { width: min(900px, calc(100vw - 24px)); }
   html { font-size: 13.5px !important; }
   html, body { background: #fff !important; }
   body { min-height: 0 !important; margin: 0 !important; padding: 0 !important; }
-  .topbar, .tabbar, .mtabs, .pied, .toast, .mtoast, .obs-bandeau, .beta-bandeau, .beta-panneau, header.top :is(.ib, button, .rch-ouvrir), .btn, .lienbtn, dialog:not([open]) { display: none !important; }
+  .skip, .topbar, .tabbar, .mtabs, .pied, .toast, .mtoast, .obs-bandeau, .beta-bandeau, .beta-panneau, header.top :is(.ib, button, .rch-ouvrir), .btn, .lienbtn, dialog:not([open]) { display: none !important; }
   header.top, header.rv-tete { position: static !important; padding: 0 0 4mm !important; border: 0 !important; background: none !important; backdrop-filter: none !important; }
   main, .vue, .dview { max-width: none !important; margin: 0 !important; padding: 0 !important; }
   .mnote.vide, .mnote-t button, .ariane, .page-tete .sub { display: none !important; }

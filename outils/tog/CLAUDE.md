@@ -5,21 +5,8 @@
   pied, rachis lombaire, épaule 1re partie) = contenu de départ (`window.TOG_BASE` : chapitres avec `annee` et `partie` du corps,
   techniques { id, ch, titre, art, groupe, type, pos (dd, pv, dl, assis, chaise), patient, praticien, mains[], temps[], action,
   pieges[], variante, repere, resume, vf, pq }), `videos-padlet.js` (liens des publications de l'école), `app.js`
-  (moteur), `anim.js` (schémas 2D) et `anim3d.js` (animations 3D, Three.js de `outils/3d/three.min.js` avec repli 2D ou lien Padlet sans WebGL), `style.css` (feuille propre, au même dessin que `viscere/style.css` ; emoji d'un chapitre affiché seulement si l'admin l'a choisi : `emojiCh`). `anim3d.js` (02/12/2026, « réalistes et
-  fidèles ») : personnages aux proportions d'adulte (tronc au tour, mains articulées doigt par doigt, short ou polo et pantalon),
-  table à têtière, lumière d'ambiance ; le praticien place ses mains par prises (gâchette, pince pouce-index, berceau, main à cheval,
-  talon, thénar, hypothénar : `resoudre`), ses bras suivent par cinématique inverse ; os du poignet sous une peau translucide
-  (`mainPatient`). Prises et postures calées sur les vidéos de l'école des techniques voisines (images fixes, jamais recopiées).
-  Contrôle du 03/12/2026 (« des bras ou des doigts bizarres qui clipaient ») : un bras ne s'allonge plus jamais ; chaque
-  scène règle la place du praticien (`place` : [x, z, orientation, inclinaison]) et ses prises (`paume`, `doigts`, `coude`, `plie`)
-  pour des poignets pliés de moins de 60°, des mains à portée et aucun doigt dans le patient : mesurer avant de les changer.
-  Second contrôle du 03/12/2026 (« pas de bras inversés ni de positions impossibles ») : sur les 20 images de chaque cycle, chaque bras
-  du praticien reste dans les amplitudes humaines (prono-supination ±85°, poignet −60/+65°, inclinaison radiale ≤ 25° et ulnaire ≤ 38°,
-  rotation de l'humérus −95/+65°, aucun bras dans son propre tronc, main jamais décrochée) ; bras du patient vérifiés aussi. Toute
-  nouvelle scène ou retouche de `place`, `coude`, `paume`, `doigts` doit être remesurée selon ces limites.
-  Les 12 scènes du poignet, de la main et du thorax sont complétées par les 8 techniques de l'épaule (5 P1, 3 P2).
-  L'épaule a ses propres étapes, un gros plan sur les prises et un curseur qui suspend la lecture pour examiner une position.
-  La variante en fente est utilisée en décubitus dorsal pour la gléno-humérale de P1. Les id ne changent jamais (progression, vidéos).
+  (moteur), `anim.js` (schémas 2D), `anim3d*.js` (animations 3D, voir plus bas), `style.css` (feuille propre, au même dessin que `viscere/style.css` ; emoji d'un chapitre affiché seulement si l'admin l'a choisi : `emojiCh`).
+  Les id ne changent jamais (progression, vidéos).
   - Accueil : une seule ligne « Révision T.O.G. » par année, comme M.E. (outils.js : `tog-p1` et `tog`, réorganisation du 02/12/2026 :
     « rearrange l'organisation de tog pour que ça soit mieux » ; avant, 13 lignes : une par chapitre + tirage + apprendre).
     Elle ouvre `?annee=p1|p2` sur l'onglet Techniques ; on y coche années et parties du corps (choix gardé par entrée).
@@ -56,3 +43,52 @@
   - L'admin peut rattacher un post dans « Vidéos du Padlet » ou en collant son lien dans « Modifier ».
   - Aucune lecture à voix haute (25/12/2026 : « retirer écoute antisèche », puis « retire voix » dans la répétition mentale) : ne pas la recréer.
   - Écarts du polycopié : signalés « À vérifier » dans les points d'attention, jamais corrigés en silence.
+
+## Animations 3D (71 techniques sur 71)
+Demandes du propriétaire : « réalistes et fidèles » (02/12/2026), « des bras ou des doigts bizarres qui clipaient », « pas de bras inversés ni de positions impossibles » (03/12/2026),
+« ajouter les animations sur toutes les techniques de TOG », « corrige et ne publie quand c'est parfait » (27/12/2026).
+
+| Fichier | Contenu |
+|---|---|
+| `anim3d.js` | moteur : personnages, table, lumière, prises (`resoudre` : la main va à son point, le bras suit), fenêtre translucide, vues et commandes. Three.js local ; sans WebGL ou maillage absent : schéma 2D ou « 3D indisponible » |
+| `anim3d-suite.js` | les scènes, une fonction `D[id]` par technique, rangées par région ; chargé au premier besoin avec les maillages |
+| `anim3d-reglages.js` | place du praticien, orientation des mains, coudes, doigts, angle de vue et décalage des flèches : **écrit par `tests/tog-poses/regler.mjs`, jamais à la main** ; il remplace ce que dit la scène |
+| `epaule.bin`, `jambes.bin` | corps MakeHuman (CC0), communs aux deux personnages ; format décrit au-dessus de `lireModele` et `lireJambes` |
+
+Source des maillages, CC0 : [MakeHuman HM08](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482/makehuman/data) (Data Collection AB, Joel Palmius, Jonas Hauquier,
+Manuel Bastioni) : `3dobjs/base.obj`, `rigs/default_weights.mhw`, cibles `macrodetails/caucasian-male-young` et `universal-male-young-maxmuscle-averageweight` (0,37), adaptées aux longueurs du squelette d'ici.
+
+**Scène ajoutée ou retouchée**
+1. Relire la fiche et regarder la vidéo de l'école (comparaison seulement : jamais d'image recopiée ni publiée). Sans vidéo (main sauf poignet, dos), suivre le texte du cours.
+2. Écrire l'installation (`installer`, `auBout`, `surLeVentre`…) et les prises : `tenir(k, main, repère, peau(k, repère, point, direction), doigts, { partie, pose, plie, coude })`. Le point est trouvé sur la peau par lancer de rayon.
+   `liens` (points qui doivent se toucher), `liensMain` (`surPeau`, `partieDans`, `coudeDans`) et `contact` (poids du corps à corps) guident le réglage.
+3. `node tests/tog-poses/regler.mjs mains <id>` (`doigts` : sans déplacer le praticien ; `prise neuf` : repartir de zéro), puis `vue <id>`, `fleches <id>` (flèches écartées des corps) et `mesurer <id>`. Un membre du patient qui suit le praticien demande les deux passes que fait `mains`.
+   `vue` retient l'angle où os, mains et flèches se voient le mieux ; angle choisi à l'œil, mesure des pixels d'os visibles à l'appui, pour quelques gestes : `FORCE` de `vue-page.js`.
+4. **Regarder la scène** sous au moins six angles, à chaque étape, de loin et au point de contact : les mesures ne voient ni un geste faux ni une posture étrange.
+5. `node tests/navigateur/tout.mjs tog` : `parcours-tog-poses.mjs` refuse une main hors de portée, un doigt ou un corps dans la peau, un poignet, un avant-bras ou un bras vrillé, un membre qui saute.
+   Il refuse aussi une vue de départ où l'os mobilisé ne se voit pas (caché, ou pas en violet) ou une flèche cachée à plus de 40 % (`visible-page.js`, au rendu réel) : changer l'angle ou la place de la flèche.
+
+**Repères.** Tête du patient vers -X, plafond +Y. Décubitus dorsal : côté droit vers +Z ; procubitus : vers -Z ; décubitus latéral droit, face à +Z ; assis en bout de table, face à +X. Thorax, bassin : +Y vers la tête, +Z vers l'avant, côté droit en -X.
+Praticien : `face` = angle de son regard autour de Y (0 = +Z).
+
+**Rendu du moteur** (à regarder de près après toute retouche, en vue normale et en gros plan)
+- Peau du haut du corps déformée par le processeur (`anatomie`), jambes, short et pantalon par la carte graphique (`jambes`). Le **polo** est taillé dans la même peau (`taillerPolo`, une fois) puis suit le corps à chaque image (`polo`) : jamais de volume ajouté par-dessus.
+- **Ombres** en deux couches (`ombresFondues`) : net au contact, fondu dès 3 à 9 cm. Mode économie ou appareil modeste (`leger()`) : ombres simples, une image par pixel, sans anticrénelage.
+- **Fenêtre translucide** (`fenetre`), dans cet ordre : `interieur` (marque au pochoir la peau de devant), `loin` (efface la profondeur de ce qui est derrière), os, `paroi` du fond (jamais sur un os), `voile`, peau, flèches.
+  Ainsi un doigt enfoncé dans la chair, un pli ou l'autre jambe ne se voit pas et ne coupe aucun os. Ces doublures portent `userData.doublure` : les mesures les ignorent.
+- **Praticien devant l'articulation** (`percee`, `dessiner`) : quand on tourne derrière lui, deux images se superposent : la scène entière, visible à 10 % (absente en gros plan et en mode économie), sur la scène
+  sans son corps ni ses ombres (`P.corps`), où ne restent que ses mains et ses avant-bras, fondus du poignet au coude (`fondre`) ; `P.boules` ferme le poignet. Jamais à moins de 10° de la vue
+  de départ, ni en gros plan depuis elle ; une fois effacé, il le reste tant que la caméra ne bouge pas (sinon il clignote à chaque passage du geste). Regarder aussi de dos : un tramage ou un trou aux bords
+  francs avait l'air d'un défaut (27/12/2026).
+- Tout ce qui passe à moins de 25 cm de la caméra s'efface (`degagerCamera`) : une cuisse ou une manche ne remplit pas l'écran. `vue` recule assez pour qu'un coude du praticien n'y soit jamais.
+- Muscles : `fuseau`, de l'attache à l'attache, sous la peau relevée.
+- Ouverture d'un geste : programmes graphiques préparés sans bloquer la page (`compileAsync` dans `monter`), puis gardés d'un geste à l'autre (`fermer` ne libère pas les matières). Une valeur propre à une scène
+  passe donc par un uniforme, jamais dans le texte du shader (`fond` de `fenetre`) : sinon un programme de plus à préparer par scène.
+
+**À respecter**
+- Amplitudes humaines partout : doigts (MCP 90°, IPP 108°, IPD 72° : bornés dans `poser`), doigts voisins pliés à peu près pareil, genou 155° au plus, pronation 100° au plus,
+  cheville 30° de flexion dorsale (45° en fente) ; pied d'un patient couché : pointe relâchée de 10 à 15°, dans l'axe de la jambe.
+- Une main du patient posée sur le praticien suit son thorax (`localToWorld`, `transformDirection`), et une main libre du patient repose sur quelque chose.
+- Objet souple entre deux corps (`coussin`) : moulé sur la peau et le pantalon, jamais un ovale posé à l'œil, qui traverse la cuisse.
+- Os : violet = mobilisé, bleu gris = fixé, ambre = étage travaillé, rouge = muscle. Teinter le mobilisé en dernier (`teinter`) : la patella suit le fémur, la fibula suit le tibia. Dessinés seulement dans la fenêtre (`fenetre`), placés sous la peau relevée (`peau`), jamais au travers.
+- Une prise du cours ou de la vidéo passe avant une prise plus facile à régler.

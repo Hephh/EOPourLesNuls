@@ -214,15 +214,14 @@ import { organisation } from "./donnees.mjs";
             url: `index.html#recherche/${encodeURIComponent(q)}/${type}/${o}`,
             attente: 300,
           });
-          p.setDefaultTimeout(6000);
+          p.setDefaultTimeout(15000);
           const a = p.locator("a.res").first();
           await a.waitFor();
           const titre = (await a.locator("b").textContent()).trim(),
             h = await a.getAttribute("href");
           await a.click();
-          await p.waitForURL(/outils\//);
-          await p.waitForTimeout(1700);
-          const r = await p.evaluate((t) => {
+          await p.waitForURL(/outils\//, { waitUntil: "commit" });
+          const lire = () => p.evaluate((t) => {
             const s = (x) =>
                 x
                   .normalize("NFD")
@@ -238,10 +237,19 @@ import { organisation } from "./donnees.mjs";
               v = H ? [...H].map((x) => x.getBoundingClientRect()).filter((b) => b.width && b.top > 40 && b.bottom < innerHeight - 40).length : -1;
             return { t: e ? Math.round(e.getBoundingClientRect().top) : null, n: H ? H.size : -1, v, H: innerHeight, large: document.documentElement.scrollWidth > innerWidth };
           }, titre);
+          // le mot peut être plus bas, ou dans une réponse d'annale masquée : le titre du bon passage à l'écran suffit
+          const bon = (r) => (type === "questions" ? r.t !== null : r.n > 0 && (r.v > 0 || (r.t > 40 && r.t < r.H - 100))) && !r.large;
+          // attendre le passage, pas un délai (un geste 3D ouvert dans la page voisine occupe tout le processeur), puis vérifier qu'il reste en place
+          let r = null;
+          for (let k = 0; k < 24 && !(r && bon(r)); k++) {
+            await p.waitForTimeout(500);
+            r = await lire();
+          }
+          await p.waitForTimeout(700);
+          r = await lire();
           dit(
             k,
-            // le mot peut être plus bas, ou dans une réponse d'annale masquée : le titre du bon passage à l'écran suffit
-            (type === "questions" ? r.t !== null : r.n > 0 && (r.v > 0 || (r.t > 40 && r.t < r.H - 100))) && !r.large && !err(p).length,
+            bon(r) && !err(p).length,
             `« ${titre.slice(0, 40)} » → ${h.replace("outils/", "")} · titre à ${r.t} · surlignés ${r.n}, visibles ${r.v}${err(p).length ? " · " + err(p).join(" ") : ""}`,
           );
           await photo(p, "surl-" + o + "-" + type);

@@ -1718,7 +1718,7 @@ function modalSuppression() {
     <p>Votre compte et toute la progression qui y est enregistrée seront effacés définitivement.
       ${google ? "Google vous demandera de confirmer votre identité." : "Saisissez votre mot de passe pour confirmer."}</p>
     <form id="form-suppr">
-      ${google ? "" : `<input class="champ" name="mdp" type="password" placeholder="Mot de passe" autocomplete="current-password">`}
+      ${google ? "" : `<input class="champ" name="mdp" type="password" placeholder="Mot de passe" aria-label="Mot de passe" autocomplete="current-password">`}
       <p class="erreur" id="erreur-suppr" role="alert" hidden></p>
       <div class="modal-btns">
         <button class="btn btn-danger" type="submit">Supprimer définitivement</button>
@@ -1996,6 +1996,7 @@ function vueAPropos() {
         <p>Illustrations de l'Anatomie musculo-squelettique (planches à légender, muscles, pronosupination, rotation de l'atlas) : images calculées pour le site à partir du modèle <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noopener">BodyParts3D</a>, © The Database Center for Life Science, sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a> ; structures choisies, recalées et colorées, numéros et légendes françaises ajoutés pour le site.</p>
         <p>Ostéopathie crânienne : techniques et théorie rédigées d'après les cours et la présentation de M. Fabre, avec l'accord de l'enseignant. Crâne en 3D tiré de <a href="https://lifesciencedb.jp/bp3d/" target="_blank" rel="noopener">BodyParts3D</a> (© 2008 Life Science Integrated Database Center), sous licence <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.fr" target="_blank" rel="noopener">CC BY-SA 2.1 Japon</a> ; maillages simplifiés, sutures, repères et mouvements calculés pour le site ; planches des fiches, gravure de l'écran de connexion et de l'aperçu des liens partagés dessinées à partir de ce modèle. Illustrations du crâne de <a href="https://smart.servier.com" target="_blank" rel="noopener">Servier Medical Art</a> (<a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>), légendes ajoutées.</p>
         <p>Histoire et concept : gravures et photographies anciennes, recadrées pour le site. <a href="https://wellcomecollection.org/" target="_blank" rel="noopener">Wellcome Collection</a>, domaine public : crâne de cheval (1877, détouré), saignée d'après J. Gillray (1804), John Wesley, Benjamin Rush par W. S. Leney d'après T. Sully (1814), carte des États libres et esclavagistes (1856), artères et veines (1806, montage de deux figures), écureuils par J. Bower d'après J. Stewart, os temporal (1852), dure-mère par W. H. Lizars (vers 1827) ; Abraham Lincoln d'après M. Brady (1864), sous licence <a href="https://creativecommons.org/licenses/by/4.0/deed.fr" target="_blank" rel="noopener">CC BY 4.0</a>. <a href="https://www.loc.gov/pictures/" target="_blank" rel="noopener">Library of Congress</a>, sans restriction connue : A. T. Still (1914), Andrew Jackson, « American Progress » d'après J. Gast (1873), « Gold Mining in California » de Currier &amp; Ives (vers 1871). <a href="https://archive.org/details/autobiographyand00stiliala" target="_blank" rel="noopener">Internet Archive</a>, domaine public : portraits et dessins de l'autobiographie de Still (1897), brochure de l'American School of Osteopathy (1899-1900), portrait de J. M. Littlejohn (« Chicago: Its History and Its Builders », 1912).</p>
+        <p>Personnages en 3D (T.O.G.) : corps adapté du modèle <a href="https://github.com/makehumancommunity/makehuman" target="_blank" rel="noopener">MakeHuman</a> (Data Collection AB, Joel Palmius, Jonas Hauquier, Manuel Bastioni), domaine public (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr" target="_blank" rel="noopener">CC0 1.0</a>) ; silhouette, vêtements et gestes adaptés pour le site.</p>
         <p>Icônes des matières : <a href="https://healthicons.org/" target="_blank" rel="noopener">Health Icons</a> (Resolve to Save Lives), domaine public (<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.fr" target="_blank" rel="noopener">CC0 1.0</a>) ; main : <a href="https://lucide.dev/" target="_blank" rel="noopener">Lucide</a>, sous <a href="icones/LICENCE-LUCIDE.txt" target="_blank" rel="noopener">licence ISC</a> ; duodénum, atome, fiche, QCM et boîte dessinés pour le site.</p>
         <p>Police de caractères : <a href="https://rsms.me/inter/" target="_blank" rel="noopener">Inter</a> (The Inter Project Authors), sous <a href="polices/LICENCE.txt" target="_blank" rel="noopener">licence SIL OFL 1.1</a>.</p>
       </div></section>
@@ -2048,7 +2049,7 @@ const styleAdmin = () => new Promise((fini) => {
   css.onload = css.onerror = fini;
   document.head.append(css);
 });
-const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=ea461bfe"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
+const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=1772a0b3"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;
@@ -2161,6 +2162,8 @@ function majOngletProfil(u) {
     : u ? `<b>${esc(initiale(u.nom))}</b>` : ICONE.user;
 }
 
+// Lien d'évitement : le contenu prend le focus, sans changer l'adresse (« #vue » n'est pas une page)
+$(".skip").addEventListener("click", (ev) => { ev.preventDefault(); vue.focus(); });
 window.addEventListener("hashchange", () => { route(); window.scrollTo(0, 0); });
 /** Compte vérifié ou droits relus : la page se redessine. Fenêtre ouverte ou recherche en cours de saisie : rien ne se ferme ni ne s'efface,
     la recherche relit les contenus ouverts (« droits-relus ») et la page suit à la fermeture. */

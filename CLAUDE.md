@@ -28,7 +28,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
    qui change d'adresse fait réinstaller l'appli). Oublié, les appareils gardent l'ancien fichier avec une page neuve ; un test et la mise en ligne le vérifient.
    Refait aussi les deux index tirés des données des modules (`.github/index.js`) : `outils/banque.json` (questions et passage du cours qui y répond) et `outils/recherche.json` (textes).
 2. `node --test tests/*.test.mjs` : calendrier, progression, rappels, contenus des modules (identifiants, une réponse juste par question, lexiques), versions et liens, feuilles de style (accolades), icônes, aperçu des liens. Tout passe.
-3. `node tests/navigateur/tout.mjs [mot du nom]` après toute retouche de code : environ 450 vérifications dans un vrai navigateur, avec un faux compte (90 s ; `tests/navigateur/CLAUDE.md`). Rien à regarder.
+3. `node tests/navigateur/tout.mjs [mot du nom]` après toute retouche de code : environ 640 vérifications dans un vrai navigateur, avec un faux compte (trois minutes ; `tests/navigateur/CLAUDE.md`). Rien à regarder.
 4. Chaque page modifiée regardée à 360 px et sur ordinateur, en clair et en sombre ; aucun lien cassé.
 
 ## Structure
@@ -158,6 +158,8 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
 - Rangées de puces (chapitres, filtres) : retour à la ligne, jamais de défilement horizontal qui sort de l'écran (demande du 08/12/2026).
 - Mobile d'abord : lisible à 360 px, zones tactiles ≥ 44 px, rien qui dépende du survol. Petits liens (fil d'Ariane, pied de page) : zone
   agrandie par `padding-block` + `margin-block` négatif (même place à l'écran) ; seuls les liens dans le texte font exception.
+- Clavier : lien d'évitement `.skip` vers `<main id="vue" tabindex="-1">` (accueil), élément choisi jamais caché sous une barre (`scroll-padding`), tout champ a un `<label>` ou un `aria-label`,
+  `outline: none` seulement avec un autre repère visible (`:focus-within`). Vérifié par `parcours-clavier.mjs`, avec le bouton « Mes erreurs » de chaque QCM.
 - Couleurs : variables de `style.css` uniquement (contraste AA vérifié avec axe : `--accent` sombre `#585ced`, texte atténué par `--muted` ou `filter: saturate()`, jamais par `opacity` ; fond rouge avec texte blanc :
   `--ko-plein`, fond vert avec texte blanc : `--ok-plein`, tous deux plus foncés en sombre). Texte réservé aux lecteurs d'écran : classe `.sr-only` de style.css
   (audit d'accessibilité du 15/12/2026, axe : préférer un texte `.sr-only` à un `aria-label` différent du texte affiché). Jamais le logo, le nom, les icônes ni les couleurs d'Instagram.

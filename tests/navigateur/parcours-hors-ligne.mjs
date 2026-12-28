@@ -15,16 +15,21 @@ try {
     await navigator.serviceWorker.ready;
   });
   await p.reload();
-  const attendus = JSON.parse(fs.readFileSync(liste, "utf8")).fichiers.length,
+  // tous les fichiers de la liste : coupé à 98 %, le serveur laissait parfois un module sans tout son code
+  const attendus = JSON.parse(fs.readFileSync(liste, "utf8")).fichiers.map(([f]) => f),
     gardes = () =>
-      p.evaluate(async () => {
-        let n = 0;
-        for (const k of await caches.keys()) n += (await (await caches.open(k)).keys()).length;
-        return n;
-      });
+      p.evaluate(async (l) => {
+        const vus = new Set();
+        for (const k of await caches.keys())
+          for (const { url } of await (await caches.open(k)).keys()) {
+            const { pathname, search } = new URL(url);
+            vus.add(pathname.slice(1)).add(pathname.slice(1) + search);
+          }
+        return l.filter((f) => vus.has(f)).length;
+      }, attendus);
   let n = 0;
-  for (const t = Date.now(); Date.now() - t < 30000 && n < attendus * 0.98; n = await gardes()) await p.waitForTimeout(500);
-  dit("site gardé", n >= attendus * 0.98, `${n} fichiers sur ${attendus}`);
+  for (const t = Date.now(); Date.now() - t < 60000 && n < attendus.length; n = await gardes()) await p.waitForTimeout(500);
+  dit("site gardé", n === attendus.length, `${n} fichiers sur ${attendus.length}`);
 
   couper();
   await ctx.setOffline(true);
