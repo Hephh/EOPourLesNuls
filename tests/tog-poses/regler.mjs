@@ -45,7 +45,7 @@ export async function ouvrir(nombre = 4) {
     p.on("pageerror", (e) => p.erreurs.push(e.message));
     await p.goto(`http://localhost:${serveur.address().port}/`);
     for (const url of ["/tog/anim.js", "/tog/anim3d.js"]) await p.addScriptTag({ url });
-    for (const f of ["mains", "vue", "vitesse", "fleches"]) await p.addScriptTag({ path: path.join(ICI, f + "-page.js") });
+    for (const f of ["mains", "vue", "vitesse", "fleches", "visible"]) await p.addScriptTag({ path: path.join(ICI, f + "-page.js") });
     return p;
   }));
   return { pages, fermer: async () => { await nav.close(); serveur.close(); } };
@@ -64,7 +64,7 @@ export async function mesurer(p, id) {
   const r = await regler(p, id, { mesurer: true });
   if (!r) return r;
   const b = bilan(r.avant), gros = Object.entries(r.reel).filter(([k]) => /^patient dans (tronc|tête|bras|avant-bras|cuisse|jambe|pied)/.test(k)).map(([, [h]]) => mm(h));
-  return { ...b, corps: Math.max(b.corps, ...gros), reel: liste(r.reel), ...await p.evaluate((id) => window.__vitesse(id), id) };
+  return { ...b, corps: Math.max(b.corps, ...gros), reel: liste(r.reel), ...await p.evaluate((id) => window.__vitesse(id), id), ...await p.evaluate((id) => window.__visible(id), id) };
 }
 const mm = (x) => Math.round(x * 1000), liste = (o) => Object.entries(o).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6).map(([k, [h, t]]) => `${k} ${mm(h)} (${t})`).join(', ');
 function bilan(m) {

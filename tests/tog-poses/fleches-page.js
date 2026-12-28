@@ -3,12 +3,12 @@
 window.__fleches = async (id, chercher) => {
   const el = document.createElement('div'); document.body.append(el); el.style.width = '300px';
   const v = await window.TOG_3D.monter(el, id, { reduit: true }); if (!v) return null;
-  const { T } = window.__T, V = T.Vector3, q = new V(), n = new V(), b = new V(), t = new V(), CASE = 0.012, VUE = 0.03;
+  const { T, M } = window.__T, V = T.Vector3, q = new V(), n = new V(), b = new V(), t = new V(), CASE = 0.012, VUE = 0.03;
   const corps = [[], []], fl = [], P = [];
   v.scene.traverse((m) => {
     if (m.userData.corps && !m.userData.corps.prat) P.push(m.userData.corps);
     if (m.userData.rang !== undefined) fl.push(m);
-    if (m.isMesh && m.geometry.index && !m.frustumCulled && !m.userData.doublure && !m.material.transparent | m.userData.patient) corps[m.userData.patient ? 0 : 1].push(m);
+    if (m.isMesh && m.geometry.index && (!m.frustumCulled || m.material === M.cheveux || m.material === M.cheveux2) && !m.userData.doublure && !m.material.transparent | m.userData.patient) corps[m.userData.patient ? 0 : 1].push(m);
   });
   // points d'une flèche : pourtour du trait, base et pointe des cônes, sans le décalage déjà réglé
   const flèches = fl.sort((a, c) => a.userData.rang - c.userData.rang).map((g) => {

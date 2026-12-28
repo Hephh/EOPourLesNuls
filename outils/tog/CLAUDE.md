@@ -63,9 +63,10 @@ Manuel Bastioni) : `3dobjs/base.obj`, `rigs/default_weights.mhw`, cibles `macrod
 2. Écrire l'installation (`installer`, `auBout`, `surLeVentre`…) et les prises : `tenir(k, main, repère, peau(k, repère, point, direction), doigts, { partie, pose, plie, coude })`. Le point est trouvé sur la peau par lancer de rayon.
    `liens` (points qui doivent se toucher), `liensMain` (`surPeau`, `partieDans`, `coudeDans`) et `contact` (poids du corps à corps) guident le réglage.
 3. `node tests/tog-poses/regler.mjs mains <id>` (`doigts` : sans déplacer le praticien ; `prise neuf` : repartir de zéro), puis `vue <id>`, `fleches <id>` (flèches écartées des corps) et `mesurer <id>`. Un membre du patient qui suit le praticien demande les deux passes que fait `mains`.
-   `vue` retient l'angle où os, mains et flèches se voient le mieux ; angle choisi à l'œil pour quelques gestes : `FORCE` de `vue-page.js`.
+   `vue` retient l'angle où os, mains et flèches se voient le mieux ; angle choisi à l'œil, mesure des pixels d'os visibles à l'appui, pour quelques gestes : `FORCE` de `vue-page.js`.
 4. **Regarder la scène** sous au moins six angles, à chaque étape, de loin et au point de contact : les mesures ne voient ni un geste faux ni une posture étrange.
 5. `node tests/navigateur/tout.mjs tog` : `parcours-tog-poses.mjs` refuse une main hors de portée, un doigt ou un corps dans la peau, un poignet, un avant-bras ou un bras vrillé, un membre qui saute.
+   Il refuse aussi une vue de départ où l'os mobilisé ne se voit pas (caché, ou pas en violet) ou une flèche cachée à plus de 40 % (`visible-page.js`, au rendu réel) : changer l'angle ou la place de la flèche.
 
 **Repères.** Tête du patient vers -X, plafond +Y. Décubitus dorsal : côté droit vers +Z ; procubitus : vers -Z ; décubitus latéral droit, face à +Z ; assis en bout de table, face à +X. Thorax, bassin : +Y vers la tête, +Z vers l'avant, côté droit en -X.
 Praticien : `face` = angle de son regard autour de Y (0 = +Z).
@@ -76,8 +77,9 @@ Praticien : `face` = angle de son regard autour de Y (0 = +Z).
 - **Fenêtre translucide** (`fenetre`), dans cet ordre : `interieur` (marque au pochoir la peau de devant), `loin` (efface la profondeur de ce qui est derrière), os, `paroi` du fond (jamais sur un os), `voile`, peau, flèches.
   Ainsi un doigt enfoncé dans la chair, un pli ou l'autre jambe ne se voit pas et ne coupe aucun os. Ces doublures portent `userData.doublure` : les mesures les ignorent.
 - **Praticien devant l'articulation** (`percee`, `dessiner`) : quand on tourne derrière lui, deux images se superposent : la scène entière, visible à 10 % (absente en gros plan et en mode économie), sur la scène
-  sans son corps ni ses ombres (`P.corps`), où ne restent que ses mains et ses avant-bras, fondus du poignet au coude (`fondre`) ; `P.boules` ferme le poignet. Jamais à la vue de départ, ni à son gros plan :
-  à vérifier après tout changement de `vue`. Regarder aussi de dos : un tramage ou un trou aux bords francs avait l'air d'un défaut (27/12/2026).
+  sans son corps ni ses ombres (`P.corps`), où ne restent que ses mains et ses avant-bras, fondus du poignet au coude (`fondre`) ; `P.boules` ferme le poignet. Jamais à moins de 10° de la vue
+  de départ, ni en gros plan depuis elle ; une fois effacé, il le reste tant que la caméra ne bouge pas (sinon il clignote à chaque passage du geste). Regarder aussi de dos : un tramage ou un trou aux bords
+  francs avait l'air d'un défaut (27/12/2026).
 - Tout ce qui passe à moins de 25 cm de la caméra s'efface (`degagerCamera`) : une cuisse ou une manche ne remplit pas l'écran. `vue` recule assez pour qu'un coude du praticien n'y soit jamais.
 - Muscles : `fuseau`, de l'attache à l'attache, sous la peau relevée.
 - Ouverture d'un geste : programmes graphiques préparés sans bloquer la page (`compileAsync` dans `monter`), puis gardés d'un geste à l'autre (`fermer` ne libère pas les matières). Une valeur propre à une scène
@@ -87,5 +89,6 @@ Praticien : `face` = angle de son regard autour de Y (0 = +Z).
 - Amplitudes humaines partout : doigts (MCP 90°, IPP 108°, IPD 72° : bornés dans `poser`), doigts voisins pliés à peu près pareil, genou 155° au plus, pronation 100° au plus,
   cheville 30° de flexion dorsale (45° en fente) ; pied d'un patient couché : pointe relâchée de 10 à 15°, dans l'axe de la jambe.
 - Une main du patient posée sur le praticien suit son thorax (`localToWorld`, `transformDirection`), et une main libre du patient repose sur quelque chose.
-- Os : violet = mobilisé, bleu gris = fixé, ambre = étage travaillé, rouge = muscle. Dessinés seulement dans la fenêtre (`fenetre`), placés sous la peau relevée (`peau`), jamais au travers.
+- Objet souple entre deux corps (`coussin`) : moulé sur la peau et le pantalon, jamais un ovale posé à l'œil, qui traverse la cuisse.
+- Os : violet = mobilisé, bleu gris = fixé, ambre = étage travaillé, rouge = muscle. Teinter le mobilisé en dernier (`teinter`) : la patella suit le fémur, la fibula suit le tibia. Dessinés seulement dans la fenêtre (`fenetre`), placés sous la peau relevée (`peau`), jamais au travers.
 - Une prise du cours ou de la vidéo passe avant une prise plus facile à régler.

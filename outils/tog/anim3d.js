@@ -935,7 +935,7 @@ const SCENES = new Set(('ep-gh-levier ep-gh-locomotive ep-sc-clavicule e1-denoya
   + 'th-rolling th-ms-mob th-paravert th-trapeze th-ext th-assis').split(' '));
 let D = null, promesseSuite;
 function chargerSuite() {
-  if (!promesseSuite) promesseSuite = Promise.all([charger(), import('./anim3d-suite.js?v=8b4fa96f'), chargerEpaule(), chargerJambes()])
+  if (!promesseSuite) promesseSuite = Promise.all([charger(), import('./anim3d-suite.js?v=be534d42'), chargerEpaule(), chargerJambes()])
     .then(([, m]) => {
       D = m.default({ T, M, V3, PI, PI2, H, rad, clamp, seg, doux, S, grp, maille, ell, osEntre, arc, fleche, opa, orienter, orienterMain, monde, ik, phase, transfert, arcTemps, tours, fenetre, ombresDesMains, chaise });
     }).catch((e) => { promesseSuite = null; throw e; });
@@ -982,7 +982,7 @@ function boucle(now) {
 function percee(v) {
   const P = v.praticien, C = v.cam.position, a = new T.Vector3(), b = new T.Vector3(), q = new T.Vector3(); if (!P) return;
   const ligne = (w) => { const axe = new T.Vector3(w.x, w.y, w.z).sub(C), L = axe.length(); return [axe.divideScalar(L), L - 0.12]; };
-  const centre = ligne(v.cible), foyer = FOYER.value.w < 10 ? ligne(FOYER.value) : centre, marge = v.barree ? 0.03 : 0; // déjà effacé : 3 cm de marge, pour ne pas clignoter pendant le geste
+  const centre = ligne(v.cible), foyer = FOYER.value.w < 10 ? ligne(FOYER.value) : centre, marge = v.barree ? 0.03 : 0;
   const barre = (volumes, lignes) => volumes.some(([g, ya, h, yb, r]) => {
     g.localToWorld(a.set(0, ya, 0)); h.localToWorld(b.set(0, yb, 0));
     for (let k = 0; k < 5; k++) for (const [axe, L] of lignes) { q.lerpVectors(a, b, k / 4).sub(C); if (q.addScaledVector(axe, -clamp(q.dot(axe), 0, L)).length() - r < marge) return true; }
@@ -990,8 +990,10 @@ function percee(v) {
   });
   const corps = [[P.racine, -0.05, P.thorax, 0.3, 0.16], [P.tete, 0.02, P.tete, 0.17, 0.1]];
   for (const c of 'DG') corps.push([P['hanche' + c], 0, P['genou' + c], 0, 0.08], [P['genou' + c], 0, P['cheville' + c], 0, 0.055]);
-  // en gros plan, un haut de bras suffit à cacher l'articulation
-  v.barree = +(barre(corps, [centre, foyer]) || (v.r < 0.75 * v.r0 && barre(Object.values(P.bras).map(({ haut, bas }) => [haut, 0, bas, 0, 0.055]), [foyer])));
+  // jamais à la vue de départ, réglée pour tout montrer ; en gros plan, un haut de bras suffit à cacher l'articulation
+  const depart = Math.cos(v.az - v.depart[0]) > 0.985 && Math.abs(v.el2 - v.depart[1]) < 0.1;
+  if (!depart && (barre(corps, [centre, foyer]) || (v.r < 0.75 * v.r0 && barre(Object.values(P.bras).map(({ haut, bas }) => [haut, 0, bas, 0, 0.055]), [foyer])))) { v.barree = 1; v.barrage.copy(C); }
+  else if (!v.barrage.equals(C)) v.barree = 0; // effacé, il le reste tant que la caméra ne bouge pas : sinon il clignoterait à chaque passage du geste
   if (v.reduit) v.percee = v.barree;
 }
 function dessiner(v) {
@@ -1049,7 +1051,7 @@ async function monter(el, id, o) {
   try { await chargerSuite(); } catch (e) { if (el.dataset.jeton === jeton && o.repli) o.repli(); return null; }
   if (el.dataset.jeton !== jeton || !el.isConnected) return null;
   const scene = new T.Scene();
-  const v = { el, jeton, scene, etiq: [], bras: [], p: 0, p0: 0, t0: 0, vitesse: 1, lecture: true, visible: true, sale: true, l: 0, h: 0, barree: 0, percee: 0, vu: 0 };
+  const v = { el, jeton, scene, etiq: [], bras: [], p: 0, p0: 0, t0: 0, vitesse: 1, lecture: true, visible: true, sale: true, l: 0, h: 0, barree: 0, barrage: new T.Vector3(), percee: 0, vu: 0 };
   v.cadre = el.querySelector('.v3d-cadre'); v.canvas = el.querySelector('.v3d'); v.ctx = v.canvas.getContext('2d'); v.leg = el.querySelector('.anim-leg');
   v.curseur = el.querySelector('.v3d-temps input'); v.numero = el.querySelector('.v3d-temps span');
   const calque = el.querySelector('.v3d-calque'), prises = [], regards = [], peaux = [], patients = [];

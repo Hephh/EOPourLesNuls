@@ -6,7 +6,7 @@
    Une prise = un point de peau trouvé par lancer de rayon, la direction des doigts, puis les réglages mesurés de REGLAGES (place du praticien,
    orientation de la main, coude, flexion de chaque doigt) : ils se recalculent, ils ne se devinent pas (tests/tog-poses/regler.mjs).
    ===================================================================== */
-import { REGLAGES } from './anim3d-reglages.js?v=53f8c10a';
+import { REGLAGES } from './anim3d-reglages.js?v=5df37491';
 
 export default function (o) {
 const { T, M, V3, PI, PI2, H, rad, clamp, doux, S, grp, maille, ell, osEntre, arc, fleche, opa, orienter, orienterMain, monde, ik, phase, transfert, arcTemps, tours, fenetre, ombresDesMains, chaise } = o;
@@ -279,7 +279,8 @@ function fuseau(par, l, e, n) {
   };
   return m;
 }
-const teinter = (g, mat) => g.traverse((m) => { if (m.isMesh && !m.parent.userData.mat) m.material = mat; }); // les flèches gardent leur couleur
+// les flèches gardent leur couleur ; os mobilisé teinté en dernier quand il est porté par un autre (patella par le fémur, fibula par le tibia)
+const teinter = (g, mat) => g.traverse((m) => { if (m.isMesh && !m.parent.userData.mat) m.material = mat; });
 // flèche, glissée de quelques centimètres par REGLAGES[id].fleches[rang] pour ne pas traverser un corps
 let rang = 0, decalages = null;
 const fl = (par, pts, x) => { const g = fleche(par, pts, { r: 0.004, ...x }), i = g.userData.rang = rang++, d = decalages?.[i]; if (d) g.children.forEach((m) => m.position.add(V3(d))); return g; };
@@ -370,7 +371,7 @@ D['ba-cuillere-col'] = (c) => {
   tenir(k, 'D', P.hancheD, pli, [-0.95, -0.15, -0.2], { pose: 'appui', leve: 0.03, coude: [0.7, 0.4, 0.1] });
   k.regard(P.hancheD);
   fenetre(P, c.ancre(P.hancheD, [-0.03, -0.01, 0]), 0.16, 0.3); teinter(K.femur, M.osMob); teinter(K.iliaque, M.osFixe); teinter(K.autre, M.osFixe);
-  const h = HANCHE(P, 'D'), tire = fl(c.scene, [[h.x + 0.1, h.y + 0.15, h.z - 0.04], [h.x + 0.1, h.y + 0.15, h.z + 0.08]]), pousse = fl(c.scene, [[h.x, h.y + 0.53, h.z + 0.05], [h.x, h.y + 0.53, h.z - 0.06]]);
+  const h = HANCHE(P, 'D'), tire = fl(c.scene, [[h.x - 0.12, h.y + 0.26, h.z - 0.04], [h.x - 0.12, h.y + 0.26, h.z + 0.08]]), pousse = fl(c.scene, [[h.x, h.y + 0.53, h.z + 0.05], [h.x, h.y + 0.53, h.z - 0.06]]);
   const x0 = P.hancheD.position.x;
   return { cam: [-0.75, 1.95, -1.05], cible: [0.02, 1.12, 0.3], detail: [0.02, 1.0, 0.27], cycle: 4200, liens: k.liens,
     etapes: [[0, 0.16, 'Genou contre le sternum ou l’épaule, mains superposées en haut de la face interne de la cuisse.'],
@@ -592,7 +593,7 @@ D['ge-tire-fesse'] = (c) => {
   k.regard(P.genouD);
   fenetre(P, c.ancre(P.hancheD, [0, -0.43, 0]), 0.115, 0.35); teinter(K.tibia, M.osMob); teinter(K.femur, M.osFixe);
   const g = monde(P.genouD), q = (a, r) => g.clone().addScaledVector(w, r * Math.cos(rad(a))).add(vec(0, r * Math.sin(rad(a)), 0)).toArray();
-  const tire = fl(c.scene, [g.clone().add(vec(0, 0.13, 0)).toArray(), g.clone().add(vec(0, 0.11, 0)).addScaledVector(e, 0.13).toArray()]), trait = fl(c.scene, Array.from({ length: 24 }, (_, i) => q(20 + 300 * i / 23, 0.125)));
+  const tire = fl(c.scene, [-0.09, 0.07].map((d) => g.clone().addScaledVector(e, d).addScaledVector(w, 0.19).add(vec(0, -0.04 - 0.1 * d, 0)).toArray())), trait = fl(c.scene, Array.from({ length: 24 }, (_, i) => q(20 + 300 * i / 23, 0.125)));
   return { cam: [-0.45, 1.75, -0.6], cible: [0.45, 1.0, 0.52], detail: [0.4, 0.95, 0.5], cycle: 9000,
     etapes: [[0, 0.1, 'Bas de la jambe entre les cuisses du praticien, genou déverrouillé, paumes sur les interlignes.'],
       [0.1, 0.3, 'Laisser le poids du corps descendre vers l’arrière : traction.'],
@@ -647,7 +648,7 @@ D['ge-patella'] = (c) => {
     l[cc] = [surPeau(k, cc, 'pouce', K.patella, [-0.012, 0.01 * m, -0.004], [-1, 0.25 * m, 0.6], [0.004, 0.008, 0.004]), m > 0 ? surPeau(k, cc, 'hypo', P.hancheD, [0, -0.345, 0], [0, 0, 1], [0.02, 0.02, 0.004]) : surPeau(k, cc, 'hypo', P.genouD, [0, -0.075, 0], [0, 0, 1], [0.02, 0.02, 0.004])];
   }
   k.regard(P.genouD);
-  fenetre(P, c.ancre(P.hancheD, [0, -0.42, 0.02]), 0.105, 0.3); teinter(K.patella, M.osMob); teinter(K.femur, M.osFixe); teinter(K.tibia, M.osFixe);
+  fenetre(P, c.ancre(P.hancheD, [0, -0.42, 0.02]), 0.105, 0.3); teinter(K.femur, M.osFixe); teinter(K.tibia, M.osFixe); teinter(K.patella, M.osMob);
   const up = fl(K.patella, [[0, 0, 0.03], [0, 0, 0.085]], { r: 0.003 }), lat = fl(P.hancheD, [[-0.045, -0.418, 0.075], [0.045, -0.418, 0.075]], { r: 0.003, double: true }), lon = fl(P.hancheD, [[0, -0.465, 0.075], [0, -0.37, 0.075]], { r: 0.003, double: true }), rot = fl(P.hancheD, arc([0, -0.418, 0.075], 0.04, 20, 320, 'xy'), { r: 0.003 });
   return { cam: [0.05, 1.55, -0.45], cible: [0.34, 0.93, 0.3], detail: [0.34, 0.93, 0.3], cycle: 12000,
     liensMain: (cc) => l[cc].map((f) => f()),
@@ -669,7 +670,7 @@ D['ge-fibula'] = (c) => {
   tenir(k, 'G', K.fibula, peau(k, K.fibula, [0, 0, 0], [-0.55, 0, 1]), [-0.98, 0.05, -0.1], { partie: 'pouce', pose: 'gachette', plie: [0.62, 0.95, 1, 1], paume: vec(0.1, 0, -1), coude: [0.7, 0.5, 0.2] });
   tenir(k, 'D', P.genouD, peau(k, P.genouD, [0, -0.075, 0], [0.35, 0, 1]), [-0.5, 0.85, 0], { pose: 'plat', coude: [0.6, 0.5, 0.1] });
   k.regard(P.genouD);
-  fenetre(P, c.ancre(P.genouD, [-0.02, -0.03, 0]), 0.115, 0.32); teinter(K.fibula, M.osMob); teinter(K.tibia, M.osFixe); teinter(K.femur, M.os);
+  fenetre(P, c.ancre(P.genouD, [-0.02, -0.03, 0]), 0.115, 0.32); teinter(K.tibia, M.osFixe); teinter(K.fibula, M.osMob); teinter(K.femur, M.os);
   const av = fl(P.genouD, [[-0.075, -0.045, -0.05], [-0.075, -0.045, 0.035]], { r: 0.0035, double: true });
   return { cam: [-0.35, 1.6, 0.95], cible: [0.12, 1.1, 0.22], detail: [0.1, 1.12, 0.22], cycle: 3200,
     etapes: [[0, 0.5, 'Tibia fixé en rotation interne. Pouce et index font glisser la tête fibulaire vers l’avant.'],
@@ -788,7 +789,7 @@ D['ch-tt-gliss'] = (c) => {
   const t = grp(P.genouD, [0, -0.36, 0]);
   tenir(k, 'G', t, peau(k, t, [0, 0, 0], [-0.1, 0, 1]), [0.3, 0.1, -0.95], { pose: 'berceau', coude: [0.6, 0.6, 0.2] });
   k.regard(P.chevilleD); fenetre(P, c.ancre(P.chevilleD, [0, -0.01, 0]), 0.11, 0.3); [K.tibia, K.fibula].forEach((g) => teinter(g, M.osMob)); [K.talus, K.calca].forEach((g) => teinter(g, M.osFixe));
-  const y = monde(P.chevilleD), recule = fl(c.scene, [[y.x - 0.05, y.y + 0.14, y.z], [y.x - 0.05, y.y + 0.07, y.z]]), flex = fl(P.chevilleD, arc([0, 0, 0.02], 0.19, 55, 88, 'yz'), { r: 0.0035 }), ext = fl(P.chevilleD, arc([0, 0, 0.02], 0.19, 88, 55, 'yz'), { r: 0.0035 });
+  const y = monde(P.chevilleD), recule = fl(c.scene, [[y.x - 0.05, y.y + 0.155, y.z], [y.x - 0.05, y.y + 0.103, y.z]]), flex = fl(P.chevilleD, arc([0, 0, 0.02], 0.19, 55, 88, 'yz'), { r: 0.0035 }), ext = fl(P.chevilleD, arc([0, 0, 0.02], 0.19, 88, 55, 'yz'), { r: 0.0035 });
   const k0 = K.tibia.position.z;
   return { cam: [0.5, 1.6, -0.8], cible: [0.76, 0.93, 0.27], detail: [0.74, 0.9, 0.27], cycle: 5200,
     etapes: [[0, 0.5, 'Flexion dorsale avec l’avant-bras : la main céphalique fait glisser la jambe vers l’arrière.'], [0.5, 1, 'Flexion plantaire : relâcher l’appui sur la jambe.']],
@@ -942,15 +943,33 @@ D['ch-triangle'] = (c) => {
       pose(t, Math.sin(f), 1 - Math.cos(f)); opa(plie, p < 0.36 ? t : 0.15 * t); opa(t2, p > 0.36 && p < 0.95 ? 0.85 : 0);
     } };
 };
+// coussin souple entre la cuisse et le genou du praticien : dessous drapé sur la peau, dessus creusé par le pantalon
+function coussin(k, [x0, y0, z0], [dx, dz]) {
+  const geo = new T.SphereGeometry(1, 48, 24), p = geo.attributes.position;
+  // surface lissée par un galet de 7 cm de rayon, vue de dessus (s = 1) ou de dessous (s = -1), jusqu'à la hauteur « haut » : le mollet relevé ne compte pas
+  const relief = (faces, s, haut) => {
+    const pts = [];
+    for (const [a, idx] of faces) for (const i of new Set(idx)) { const q = vec().fromArray(a, 3 * i); if (Math.abs(q.x - x0) < dx + 0.015 && Math.abs(q.z - z0) < dz + 0.03 && q.y > y0 && q.y < y0 + haut) pts.push(q); }
+    return (x, z) => s * pts.reduce((m, q) => Math.max(m, s * q.y - ((q.x - x) ** 2 + (q.z - z) ** 2) / 0.14), -9);
+  };
+  const cuisse = relief(k.peau || (k.peau = peauMonde(k)), 1, 0.092), genou = relief(peauMonde({ c: k.c, P: { tissus: k.pr.tissus } }), -1, 0.2);
+  for (let i = 0; i < p.count; i++) {
+    const X = p.getX(i), Z = p.getZ(i), r = Math.min(1, Math.hypot(X, Z)), n = r && (Math.abs(X / r) ** 4 + Math.abs(Z / r) ** 4) ** -0.25; // disque ouvert en carré arrondi
+    const x = x0 + dx * X * n, z = z0 + dz * Z * n, bas = cuisse(x, z), e = Math.sqrt(1 - r ** 5);
+    p.setXYZ(i, x, p.getY(i) > 0 ? Math.max(bas + 0.004, Math.min(bas + 0.012 + 0.016 * e, genou(x, z) + 0.001)) : bas + 0.012 * (1 - e), z);
+  }
+  geo.computeVertexNormals();
+  return maille(geo, M.table, k.c.scene);
+}
 D['ch-tt-pv'] = (c) => {
   // procubitus, table basse, genou à 90° ; genou céphalique du praticien sur le creux poplité (coussin), mains croisées autour de la cheville
   const k = installer(c, 'ch-tt-pv', 'pv', 0.1, 0.12, { x: 0.5, z: 0.6, face: PI, penche: 0.55, fente: 0, sol: 0.32 }), { P, pr } = k;
   reposJambes(P, 'pv');
   const pose = (t, a, b) => { membre(P, 'G', vec(1, -0.1, 0.03), vec(0.12, 1, 0.02)); pied(P, 'G', vec(1, 0.1, 0.1), vec(0.1, -1, 0)); P.chevilleG.position.y = -0.41 - 0.0065 * t; P.chevilleG.rotateZ(rad(8) * a); P.chevilleG.rotateX(rad(7) * b); };
   pose(0, 0, 0); const K = osPied(P, 'G');
-  const g = monde(P.genouG); ell(c.scene, [g.x - 0.1, g.y + 0.052, g.z], [0.08, 0.02, 0.09], M.table);
-  const appui = () => { const h = HANCHE(pr, 'G'); membre(pr, 'G', vec(g.x - 0.115, g.y + 0.126, g.z - 0.02).sub(h).setLength(0.43), vec(-0.05, -0.12, 1)); pied(pr, 'G', vec(0, -0.75, 0.65), vec(0, -0.65, -0.75)); };
-  appui();
+  const g = monde(P.genouG), h = HANCHE(pr, 'G');
+  membre(pr, 'G', vec(g.x - 0.115, g.y + 0.126, g.z - 0.02).sub(h).setLength(0.43), vec(-0.05, -0.12, 1)); pied(pr, 'G', vec(0, -0.75, 0.65), vec(0, -0.65, -0.75));
+  coussin(k, [g.x - 0.13, g.y, g.z], [0.07, 0.08]);
   tenir(k, 'D', P.chevilleG, peau(k, P.chevilleG, [0, -0.02, 0.028], [0, 1, 0.25]), [-0.3, 0.05, -0.95], { partie: 'commissure', coude: [1, 0.4, 0] });
   tenir(k, 'G', P.chevilleG, peau(k, P.chevilleG, [0, -0.045, -0.02], [0, 0.15, -1]), [0.3, 0.05, -0.95], { partie: 'commissure', coude: [1, 0.4, 0] });
   k.regard(P.chevilleG); fenetre(P, c.ancre(P.chevilleG, [0, -0.005, 0]), 0.105, 0.3); [K.talus, K.calca].forEach((x) => teinter(x, M.osMob)); [K.tibia, K.fibula].forEach((x) => teinter(x, M.osFixe));
@@ -1213,7 +1232,7 @@ D['lo-assis'] = (c) => {
   tenir(k, 'D', a, pt, sens(P.racine, -0.95, -0.15, 0.1), { partie: 'hypo', pose: 'plat', coude: [0.9, 0.4, 0.4] });
   epauleOpposee(k);
   k.regard(a); FEN_LOMB(k, 0.1, 0.16);
-  const flI = fl(P.tronc, arc([0, 0.05, -0.02], 0.66, 102, 76, 'xy'), { r: 0.005 }), flR = fl(P.thorax, arc([0, 0.0, 0], 0.21, 295, 250, 'xz'), { r: 0.005 }), flE = fl(P.thorax, arc([0, 0.05, 0], 0.4, 40, 70, 'yz').map(([x, y, z]) => [x, z, y]), { r: 0.005 });
+  const flI = fl(P.tronc, arc([0, 0.05, -0.02], 0.8, 101, 79, 'xy'), { r: 0.005 }), flR = fl(P.thorax, arc([0, 0.0, 0], 0.21, 295, 250, 'xz'), { r: 0.005 }), flE = fl(P.thorax, arc([0, 0.05, 0], 0.4, 40, 70, 'yz').map(([x, y, z]) => [x, z, y]), { r: 0.005 });
   return { cam: [-0.75, 1.7, 0.25], cible: [0.6, 1.12, -0.1], detail: [0.55, 1.02, -0.05], cycle: 10500,
     liensMain: lienOppose(k),
     etapes: [[0, 0.25, 'Extension : l’avant-bras externe soulève les coudes du patient.'], [0.25, 0.5, 'Inclinaison du côté du praticien : laisser venir le patient vers soi.'], [0.5, 0.75, 'Rotation : l’hypothénar avance la transverse de L5.'], [0.75, 1, 'Retour au neutre, puis passer à l’étage au-dessus.']],
@@ -1789,7 +1808,7 @@ D['th-assis'] = (c) => {
   const nom = c.etiq(c.ancre(P.thorax, [0.05, y - 0.22, -0.13]), 'T12'), a = c.ancre(P.thorax, [0, 0, 0]);
   tenir(k, 'D', a, peau(k, P.thorax, [-0.03, y - 0.22, -0.03], [0, 0, -1]), sens(P.racine, -0.95, 0.1, 0.1), { partie: 'hypo', pose: 'plat', coude: [0.9, 0.4, 0.4] });
   epauleOpposee(k); k.regard(a); FEN_LOMB(k, 0.23, 0.15);
-  const flI = fl(P.tronc, arc([0, 0.05, -0.02], 0.66, 102, 76, 'xy'), { r: 0.005 }), flR = fl(P.thorax, arc([0, 0.0, 0], 0.21, 295, 250, 'xz'), { r: 0.005 }), flE = fl(P.thorax, arc([0, 0.05, 0], 0.4, 40, 70, 'yz').map(([x, u, z]) => [x, z, u]), { r: 0.005 });
+  const flI = fl(P.tronc, arc([0, 0.05, -0.02], 0.8, 101, 79, 'xy'), { r: 0.005 }), flR = fl(P.thorax, arc([0, 0.0, 0], 0.21, 295, 250, 'xz'), { r: 0.005 }), flE = fl(P.thorax, arc([0, 0.05, 0], 0.4, 40, 70, 'yz').map(([x, u, z]) => [x, z, u]), { r: 0.005 });
   return { cam: [-0.75, 1.75, 0.25], cible: [0.6, 1.16, -0.1], detail: [0.55, 1.1, -0.05], cycle: 10500, liensMain: lienOppose(k),
     etapes: [[0, 0.25, 'Patient appuyé contre le praticien. Extension : l’avant-bras externe soulève ses coudes.'], [0.25, 0.5, 'Inclinaison du côté du praticien : laisser venir le patient vers soi.'], [0.5, 0.75, 'Rotation du même côté : l’hypothénar avance la transverse opposée de T12.'], [0.75, 1, 'Retour au neutre. T12 mobilisée, remonter d’un étage, et ainsi de suite.']],
     maj(p) {
