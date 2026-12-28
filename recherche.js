@@ -11,7 +11,7 @@ import {
   $, anneeDe, anneeMasquee, brancherLignes, C, calId, CAT, categoriesDe, CHAPITRES_TOG, CHEVRON, esc, evenementsCal, fermerModal, fmtDate, horaire, ICONE, ICONE_ERREUR, ICONE_REVOIR, ICONES, jourIso,
   listeOutils, majuscule, matiereOuverte, modal, nomEv, nomOrigine, OUTILS, outilsVisibles, ouverte, ouvrirEvenement, place, pluriel, rendu, teinteMatiere, texteEv, vide, visuelMatiere, visuelOutil, vue,
 } from "appli";
-import { cleQ, indexBanque } from "./outils/index-banque.js?v=b11130a5";
+import { cleQ, indexBanque } from "./outils/index-banque.js?v=5dbfa020";
 import { choisir } from "./outils/seance.js?v=826189e3";
 import { analyser, chercher, extrait, morceaux, preparer, simple } from "./outils/trouver.js?v=c471aff7";
 
@@ -25,7 +25,7 @@ const souffler = () => new Promise((ok) => setTimeout(ok));
 
 let textes = null; // promesse des entrées préparées, gardée le temps de la visite
 function chargerTextes() {
-  return (textes ||= Promise.all([fetch("outils/recherche.json?v=8a790401").then((r) => { if (!r.ok) throw new Error("textes " + r.status); return r.json(); }), indexBanque()]).then(async ([d, banque]) => {
+  return (textes ||= Promise.all([fetch("outils/recherche.json?v=89381d66").then((r) => { if (!r.ok) throw new Error("textes " + r.status); return r.json(); }), indexBanque()]).then(async ([d, banque]) => {
     const l = [];
     for (const [m, x] of Object.entries(d)) {
       const chs = new Map(m === "tog" ? CHAPITRES_TOG : (banque[m]?.c || []).map((c) => [c[0], c[1]]));
@@ -301,7 +301,7 @@ export async function vueRecherche(morceauxHash = []) {
     if (seance) seance.onclick = async () => {
       const rev = C.revisionsLocales(), qs = dansO.filter(({ e }) => e.k === "questions").map(({ e }) => ({ o: e.o, q: e.id, ch: e.ch || "tout", e: rev[e.o + "|" + e.id] || null }));
       retenir(S.q);
-      const { ouvrirSeance } = await import("./reviser.js?v=d1aa8042");
+      const { ouvrirSeance } = await import("./reviser.js?v=a620539d");
       ouvrirSeance(choisir(qs, 20, { jour: C.jourCle() }), { titre: "Recherche : " + (r.corrige || S.q.trim()).slice(0, 60) });
     };
     if (manque) manque.onclick = () => C.ouvrirRetour("contenu");

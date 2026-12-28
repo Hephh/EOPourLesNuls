@@ -2,9 +2,9 @@
    Accueil d'EOPour les nuls : calendrier, cours, révisions, favoris, profil, réglages (chargé par index.html, module ES).
    L'administration est dans admin.js, chargée seulement par l'administrateur (parAdmin, plus bas).
    ===================================================================== */
-import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=0d243eae";
+import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=21344ed2";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=366c5938";
+import * as C from "./compte.js?v=8f6b7f93";
 
 const R = window.Reglages;
 
@@ -1062,7 +1062,7 @@ function nomCategorie(outil, ch) {
 /* ---------- Recherche : recherche.js (fenêtre rapide, page #recherche) ----------
    Le cadre et le champ s'ouvrent tout de suite, dans le geste de la personne : le clavier du téléphone suit. Les résultats se branchent dès que le module est là. */
 let moduleRecherche = null;
-const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=43702913").catch((e) => { moduleRecherche = null; throw e; }));
+const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=1dc61fb9").catch((e) => { moduleRecherche = null; throw e; }));
 function ouvrirRecherche() {
   if (C.acces() !== "ok") return;
   if (modal.open) fermerModal();
@@ -2049,7 +2049,7 @@ const styleAdmin = () => new Promise((fini) => {
   css.onload = css.onerror = fini;
   document.head.append(css);
 });
-const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=1772a0b3"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
+const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=efd76c14"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;
@@ -2069,7 +2069,7 @@ const formEvenement = parAdmin("formEvenement"), formImportCal = parAdmin("formI
 /* ---------- Réviser : reviser.js (à revoir, erreurs, questions marquées, séance sur mesure) ----------
    Chargé à la première de ces pages, ou d'avance dès que l'accueil est affiché et calme : l'ouverture est alors immédiate. */
 let moduleReviser = null;
-const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=d1aa8042").catch((e) => { moduleReviser = null; throw e; }));
+const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=a620539d").catch((e) => { moduleReviser = null; throw e; }));
 /** Page d'un module chargé à la demande ; abandonnée si une autre page s'est ouverte entre-temps. */
 const parModule = (charger, icone) => (nom) => async (...a) => {
   const r = rendu;

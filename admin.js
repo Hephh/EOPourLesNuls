@@ -10,7 +10,7 @@ import {
   modeVerrou, nomCal, nomEv, nomOrigine, ORIG, OUTILS, ouvrirCommentaires, ouvrirModal, place, pluriel, rendu, route, sansAccents, slug, svg, toast,
   tuileMatiere, tuileOutil, typeEv, TYPES_EV, vide, visuelOutil, voirCapture, vue, vueAccueil,
 } from "appli";
-import { indexBanque } from "./outils/index-banque.js?v=b11130a5";
+import { indexBanque } from "./outils/index-banque.js?v=5dbfa020";
 import { bilanGroupe } from "./outils/seance.js?v=826189e3";
 
 /* ---------- Admin ---------- */
@@ -438,7 +438,7 @@ const ligneManquee = (x, titres) => { const e = titres.get(x.o + "|" + x.q), o =
 async function resultatsGroupe(d) {
   const revs = d.membres.map((m) => m.revisions), b = bilanGroupe(revs);
   if (b.questions.length < 5) b.questions = bilanGroupe(revs, 2).questions; // petit groupe
-  const [titres, index] = await Promise.all([import("./recherche.js?v=43702913").then((m) => m.titresQuestions()), indexBanque()]);
+  const [titres, index] = await Promise.all([import("./recherche.js?v=1dc61fb9").then((m) => m.titresQuestions()), indexBanque()]);
   b.questions = b.questions.filter((x) => titres.has(x.o + "|" + x.q)); // une question supprimée ne se corrige plus
   return { ...b, titres, index };
 }

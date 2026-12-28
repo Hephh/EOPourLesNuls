@@ -9,7 +9,7 @@
 (() => {
   "use strict";
   const H = window.CRANIEN, ID = "cranien";
-  const URL3D = new URL("cranien/crane3d.js?v=f2e7e061", location.href).href;
+  const URL3D = new URL("cranien/crane3d.js?v=4f358839", location.href).href;
   const PADLET = { id: "board_m41pvaePPWmKvxVO", lecteur: "https://mediagci.padlet.com/1/widget?url=", compte: "cc33bc6b9fa2dcffb7db4d7877260139" };
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const typo = (s) => String(s).replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
@@ -305,7 +305,7 @@
       <a class="cr-retour" href="#techniques">${IC.gauche}Techniques</a>
       <header class="cr-fiche-tete"><span class="cr-num grand">${t.n}</span><div><p class="cr-meta">${esc(g.nom)} · ${esc(g.td)}</p><h2>${esc(t.titre)}</h2></div></header>
       <div class="cr-fiche-grille">
-        <aside class="cr-fiche-cote" aria-label="Planche et vidéo">${figureTech(t, localStorage.getItem("cranien-planche"))}${blocVideo(t)}</aside>
+        <div role="group" class="cr-fiche-cote" aria-label="Planche et vidéo">${figureTech(t, localStorage.getItem("cranien-planche"))}${blocVideo(t)}</div>
         <div class="cr-fiche-corps">
           <div class="cr-outils"><a class="btn btn-sm" href="#3d/${t.n}">${IC.cube}Crâne 3D</a>
             <span class="cr-modes"><label class="cr-inter" title="Mode rappel : réponses masquées"><input type="checkbox" data-chg="rappel"${rappel ? " checked" : ""}>Rappel</label>
@@ -743,10 +743,22 @@
      Crâne 3D
      ===================================================================== */
   let V3 = null, V3p = null, M3 = null;
-  const C3 = { sut: true, pts: false, axes: false, face: false, vue: "34", seul: null };
+  const C3 = { sut: true, pts: true, details: false, axes: false, face: true, vue: "34", seul: null, dessin: false, profondeur: -12 };
   const PTS_EXT = ["bregma", "lambda", "nasion", "inion", "pterion-d", "pterion-g", "asterion-d", "asterion-g", "pfp-d", "pfp-g", "pop-d", "pop-g", "ss-d", "ss-g", "csm-d", "csm-g", "cae-d", "cae-g", "mastoide-d", "mastoide-g", "basion", "opisthion"];
   const PTS_ENDO = ["selle", "clinoide-ant-d", "clinoide-ant-g", "apex-d", "apex-g", "ssb", "basion", "opisthion"];
   const base = (k) => k.replace(/-(d|g)$/, "");
+  const principaux = PTS_EXT.filter(k => Object.hasOwn(CRANIO, base(k)));
+  function pointsLibres() {
+    if (!C3.pts || C3.seul) return [];
+    if (C3.vue === "endo") return PTS_ENDO;
+    return C3.details ? PTS_EXT : principaux;
+  }
+  function actualiserPoints() {
+    const points = pointsLibres();
+    $(".c3-commandes [data-act='c3-noms']").hidden = !points.length;
+    V3?.points(points);
+    V3?.info("", "");
+  }
   const defPoint = (k) => (H.points.find((p) => base(p.k) === base(k)) || {}).d || "";
   function crane(hote) {
     if (V3) { hote.replaceChildren(V3.el); V3.redessiner(); return Promise.resolve(V3); }
@@ -829,9 +841,21 @@
         ${d.axes && d.axes.length ? `<div class="c3-bloc"><p class="c3-t">Axes</p>${legAxes(d.axes)}</div>` : ""}
 `;
     }
-    if (pt) return `<div class="c3-bloc"><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div>`;
+    if (pt) return `<div class="c3-bloc"><a class="cr-retour" href="#3d">${IC.gauche}Tous les repères</a><p class="c3-t">${esc(M3 ? M3.nomRepere(pt) : pt)}</p><p>${esc(defPoint(pt))}</p></div>`;
     return `<div class="c3-bloc"><p class="c3-t">Afficher</p><div class="c3-bascules">${[["sut", "Sutures"], ["pts", "Points"], ["axes", "Axes"], ["face", "Face"]].map(([k, nom]) => `<label class="cr-inter"><input type="checkbox" data-chg="c3" data-k="${k}"${C3[k] ? " checked" : ""}>${nom}</label>`).join("")}</div>
         ${C3.axes ? legAxes(AXES_LEG.map((a) => a[0])) : ""}</div>
+      <div class="c3-bloc reperes-atlas">
+        <label class="c3-t" for="repere-atlas">Points craniométriques</label>
+        <select id="repere-atlas" data-chg="repere">
+          <option value="">Localiser un point…</option>
+          ${H.points.filter(p => Object.hasOwn(CRANIO, p.id)).map(p => {
+            const pair = p.k.endsWith("-d");
+            return (pair ? ["d","g"] : [""]).map(cote => `<option value="${cote ? p.id + "-" + cote : p.k}">${esc(p.nom)}${cote ? (cote === "d" ? " droit" : " gauche") : ""}</option>`).join("");
+          }).join("")}
+        </select>
+        <label class="cr-inter"><input type="checkbox" data-chg="c3" data-k="details"${C3.details ? " checked" : ""}>Repères supplémentaires</label>
+        <p class="c3-note">Toucher un point : définition. Basion et opisthion : vue de dessous.</p>
+      </div>
       ${blocAnim()}
       <div class="c3-bloc"><p class="c3-t">Vue</p><div class="c3-vues">${NOMS_VUES.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-vue" data-vue="${k}" aria-pressed="${C3.vue === k}">${nom}</button>`).join("")}</div></div>
       <div class="c3-bloc"><p class="c3-t">Os</p><div class="c3-os">${OS_LEG.map(([k, nom]) => `<button type="button" class="cr-chip" data-act="c3-os" data-os="${k}" aria-pressed="${C3.seul === k}"><i class="os-${k}"></i>${nom}</button>`).join("")}</div>
@@ -839,7 +863,7 @@
   }
   function presetLibre() {
     const ol = OS_LEG.find((o) => o[0] === C3.seul);
-    return { vue: C3.vue, sutures: C3.sut, pts: C3.pts ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : [], axes: C3.axes ? AXES_LEG.map((a) => a[0]) : [], face: C3.face, seul: ol ? ol[2] : null };
+    return { vue: C3.vue, atlas: true, gravure: C3.dessin, sutures: C3.sut, pts: pointsLibres(), axes: C3.axes ? AXES_LEG.map((a) => a[0]) : [], face: C3.face, seul: ol ? ol[2] : null };
   }
   function vue3d(rest) {
     const pt = rest[0] === "pt" && rest[1] ? rest[1] : null, t = !pt && rest[0] ? tech(rest[0]) : null;
@@ -847,7 +871,16 @@
     $("#v-3d").innerHTML = `<div class="c3-page">
       <div class="c3-haut">${t ? `<a class="cr-retour" href="#techniques/${t.n}">${IC.gauche}Technique ${t.n} · ${esc(t.court)}</a>` : pt ? `<a class="cr-retour" href="#theorie/points">${IC.gauche}Points craniométriques</a>` : `<h2>Crâne 3D</h2><p class="cr-sous">Os, sutures, points craniométriques, axes et mouvement du MRP</p>`}</div>
       <div class="c3-atelier">
+        <div class="outils-atlas">
+          ${!t && !pt ? `<button data-act="c3-style" aria-pressed="${C3.dessin}">Gravure</button>` : ""}
+          <button data-act="c3-tour" data-dir="-1" aria-label="Tourner à gauche">${IC.gauche}</button>
+          <button data-act="c3-tour" data-dir="1" aria-label="Tourner à droite">${IC.droite}</button>
+          <button data-act="c3-grand" aria-pressed="false">Agrandir</button>
+        </div>
         <div class="c3-scene" id="c3-hote"></div>
+        ${!t && !pt ? `<label class="coupe-atlas" ${C3.vue === "endo" ? "" : "hidden"}>Hauteur de coupe
+        <input type="range" min="-42" max="65" value="${C3.profondeur}" data-chg="profondeur">
+      </label>` : ""}
         <div class="c3-commandes" role="group" aria-label="Commandes de la vue 3D" hidden>
           <button type="button" data-act="c3-zoom" data-z="-1" aria-label="Dézoomer" title="Dézoomer">${SVG('<path d="M5 12h14"/>')}</button>
           <button type="button" data-act="c3-zoom" data-z="1" aria-label="Zoomer" title="Zoomer">${SVG('<path d="M5 12h14M12 5v14"/>')}</button>
@@ -861,11 +894,12 @@
       if (vueCourante !== "3d") return;
       v.surToucher(null);
       if (t) v.preset(Object.assign({ sutures: true }, t.d3, { anim: false, geste: t.n }));
-      else if (pt) v.preset({ vue: vuePour(pt), pts: [pt], sutures: true, zoom: 1.25 });
-      else v.preset(presetLibre());
+      else if (pt) v.preset({ vue: vuePour(pt), pts: [pt], sutures: true, zoom: 1.07, atlas: true });
+      else { v.preset(presetLibre()); if (C3.vue === "endo") v.profondeur(C3.profondeur); }
       if (t || pt) $("#c3-panneau").innerHTML = panneau3d(t, pt);   // noms des points (module chargé)
       majAnimUI();
       $(".c3-commandes").hidden = false;
+      if (!pt && !t) $(".c3-commandes [data-act='c3-noms']").hidden = !pointsLibres().length;
       if (t) majGesteUI(v.etapeCourante(), v.enGeste());
     }).catch(() => {});
   }
@@ -912,6 +946,7 @@
     if (rang > 0) setTimeout(() => $$("#v-theorie .dbloc")[rang - 1]?.scrollIntoView({ block: "start" }), 0); // après le retour en haut de page
   }
   /* q : terme cherché (#theorie/lexique/<terme>, depuis la recherche Ctrl K de l'accueil) */
+  const cleLexique = (texte) => texte.trim().toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/œ/g, "oe").replace(/’/g, "'");
   function pageTh([id, nom], q) {
     titre(nom);
     let h = "";
@@ -925,9 +960,12 @@
       h = `<div class="cr-defile"><table class="cr-table"><thead><tr><th>Orifice</th><th>Contenu</th></tr></thead><tbody>${H.foramens.map((f) => `<tr><td><b>${esc(f.nom)}</b><br><span class="cr-gris">${esc(f.os)}</span></td><td>${esc(f.c)}</td></tr>`).join("")}</tbody></table></div>`;
     } else if (id === "lexique") {
       h = `<div class="lexbar"><input type="search" data-chg="lex" placeholder="Rechercher un terme" aria-label="Rechercher dans le lexique" autocomplete="off"></div>
-        <dl class="lex" id="cr-lex">${H.lexique.map(([m, d]) => `<div data-txt="${esc((m + " " + d).toLowerCase())}"><dt>${esc(m)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl><p class="vide-d" id="cr-lex-vide" hidden>Aucun terme</p>`;
+        <dl class="lex" id="cr-lex">${H.lexique.map(([m, d]) => `<div data-txt="${esc(cleLexique(m + " " + d))}"><dt>${esc(m)}</dt><dd>${esc(d)}</dd></div>`).join("")}</dl><p class="vide-d" id="cr-lex-vide" hidden>Aucun terme</p>`;
     }
-    $("#v-theorie").innerHTML = `<article class="etroit cr-chap"><a class="cr-retour" href="#theorie">${IC.gauche}Théorie</a><h2>${esc(nom)}</h2>${h}</article>`;
+    const defis = { biseaux:["sens","pivots"], points:["quatre","balise","mot"], foramens:["duos"] }[id];
+    const liens = defis ? `<nav class="cr-actions passer-jeu" aria-label="Entraînement">
+      ${defis.map(k => `<a class="btn btn-sm" href="#jeux/${k}">${IC.lire}${esc(ateliers.find(j => j.id === k).nom)}</a>`).join("")}</nav>` : "";
+    $("#v-theorie").innerHTML = `<article class="etroit cr-chap"><a class="cr-retour" href="#theorie">${IC.gauche}Théorie</a><h2>${esc(nom)}</h2>${liens}${h}</article>`;
     const champ = id === "lexique" && q ? $("#v-theorie .lexbar input") : null;
     if (champ) { champ.value = q; champ.dispatchEvent(new Event("input", { bubbles: true })); }
   }
@@ -935,7 +973,87 @@
   /* =====================================================================
      Jeux
      ===================================================================== */
+  const medians = ["inion", "nasion", "basion", "opisthion"], jonctions = ["bregma", "lambda", "pterion", "asterion"];
+  const cleRepere = (id) => (H.reperes.find((x) => x[1] === id) || [])[0];   // identifiant de la question du repère (révisions)
+  const ateliers = [
+    { id: "quatre", nom: "Les quatre repères", d: "Inion, nasion, basion, opisthion : nom et position à associer", paires: true },
+    { id: "balise", nom: "Point mystère", d: "Repère marqué en rose sur le crâne 3D", d3: 1, mystere: true },
+    { id: "sens", nom: "Interne ou externe ?", d: "Sens du biseau de chaque os, puis coupe de la suture" },
+    { id: "pivots", nom: "Points de bascule", d: "Repère où s'inverse le recouvrement des os" },
+    { id: "mystere", nom: "Os mystère", d: "Os isolé à reconnaître en faisant tourner le modèle 3D", d3: 1, mystere: true },
+    { id: "duos", nom: "Duos", d: "Orifices et contenu à associer, 4 paires", paires: true },
+    { id: "mot", nom: "Le mot juste", d: "Nom du repère à écrire d'après sa définition" },
+  ];
+  const ligneJeu = (x) => { const m = S.j[x.id]; return `<li><a class="cr-ligne" href="#jeux/${x.id}"><span class="cr-lt">${esc(x.nom)}<small>${esc(x.d)}</small></span>${m ? `<span class="cr-record" title="Meilleur résultat">${m.b}&nbsp;%</span>` : ""}<span class="cr-chev">${IC.droite}</span></a></li>`; };
+  function plateauDuos(J) {
+    const colonne = (items, cote) => items.map(f => `<button type="button" class="paire" data-act="paire" data-cote="${cote}" data-id="${f.id}" aria-pressed="false">${esc(f[cote])}</button>`).join("");
+    $("#jeu-q").innerHTML = '<p class="cr-meta">Associer les deux colonnes, dans un ordre libre.</p>';
+    let droite = melanger([...J.m]);
+    if (droite.every((x, i) => x === J.m[i])) droite = [...droite.slice(1), droite[0]]; // jamais déjà face à face
+    $("#jeu-r").innerHTML = `<div class="duos"><div>${colonne(J.m,"nom")}</div><div>${colonne(droite,"c")}</div></div><p role="status" id="duo-info">Un point par paire trouvée au premier essai.</p>`;
+    J.rates = new Set();
+    etatDuos(J);
+  }
+  function etatDuos(J) {
+    $("#jeu-etat").textContent = J.i + " / " + J.m.length + " paires retrouvées";
+    $("#jeu-barre").style.width = 100 * J.i / J.m.length + "%";
+  }
+  function associer(b) {
+    const J = JEU, a = J.choix;
+    for (const x of $$(".paire:not(:disabled)")) x.setAttribute("aria-pressed", "false");
+    const info = $("#duo-info");
+    if (!a || a.dataset.cote === b.dataset.cote) {
+      J.choix = a === b ? null : b;
+      if (J.choix) b.setAttribute("aria-pressed", "true");
+      info.textContent = J.choix ? "Correspondance à choisir dans l'autre colonne." : "Sélection annulée.";
+      return;
+    }
+    J.choix = null;
+    const gauche = a.dataset.cote === "nom" ? a : b;
+    if (a.dataset.id !== b.dataset.id) {
+      J.rates.add(gauche.dataset.id);
+      info.textContent = "À réessayer · " + gauche.textContent + " et " + (a === gauche ? b : a).textContent + " ne vont pas ensemble.";
+      return;
+    }
+    const trouve = J.m.find((x) => x.id === a.dataset.id), direct = !J.rates.has(trouve.id);
+    if (direct) J.bons++;
+    if (trouve.cle) C()?.noterReponse?.(ID, trouve.cle, direct, { ch: trouve.ch, t: trouve.nom });
+    a.disabled = b.disabled = true;
+    J.i++;
+    for (const x of [a,b]) x.prepend("✓ " + J.i + " · ");
+    etatDuos(J);
+    info.textContent = "Paire " + J.i + " trouvée.";
+    if (J.i === J.m.length) {
+      info.innerHTML = '<button class="btn btn-primary" data-act="duo-fin">Voir le résultat</button>';
+      $("button", info).focus();
+    } else $(".paire:not(:disabled)").focus({preventScroll:true});
+  }
+  function motJuste() {
+    $("#jeu-r").innerHTML = `<form id="mot-form"><label for="mot-rep">Nom du repère</label>
+      <input id="mot-rep" autocomplete="off" spellcheck="false" placeholder="Accents facultatifs">
+      <div class="cr-actions"><button class="btn btn-primary" type="submit">Vérifier</button>
+      <button type="button" class="btn" data-act="indice">Indice</button>
+      <button type="button" class="btn" data-act="solution">Passer</button></div><p role="status" id="mot-indice"></p></form>`;
+    $("#mot-form").onsubmit = e => {
+      e.preventDefault();
+      const val = $("#mot-rep").value.trim();
+      if (val) corrigerMot(val);
+      else $("#mot-rep").focus();
+    };
+  }
+  function corrigerMot(val) {
+    const J = JEU, M = J.m[J.i];
+    if (J.rep !== null) return;
+    const ok = cleLexique(val) === cleLexique(M.ok);
+    J.rep = ok ? 1 : 0;
+    if (ok) J.bons++;
+    if (!ok) (J.erreurs ||= []).push(M);
+    if (M.id) C()?.noterReponse?.(ID, M.id, ok, { ch: M.ch, t: M.q + " · " + M.quest });
+    M.e = val ? "Réponse donnée : " + val : "Question passée";
+    dessinerJeu();
+  }
   const JEUX = [
+    ...ateliers,
     { id: "biseaux", nom: "Qui recouvre qui ?", d: "Biseaux des sutures du programme" },
     { id: "phases", nom: "Inspir ou expir ?", d: "Sens du mouvement des os pendant le MRP" },
     { id: "points3d", nom: "Points sur le crâne", d: "Toucher le point demandé sur le crâne 3D", d3: 1 },
@@ -943,10 +1061,47 @@
     { id: "numeros", nom: "Numéros des techniques", d: "Intitulé de la technique tirée" },
     { id: "foramens", nom: "Orifices et contenu", d: "Ce qui passe par chaque orifice" },
   ];
-  const PTS_JEU = ["bregma", "lambda", "nasion", "inion", "pterion", "asterion", "pfp", "pop", "ss", "csm", "mastoide", "cae"];
+  const PTS_JEU = ["bregma", "lambda", ...medians, "pterion", "asterion", "pfp", "pop", "ss", "csm", "mastoide", "cae"];
   const OS_JEU = [["occipital", "Occiput"], ["sphenoide", "Sphénoïde"], ["temporal", "Temporal"], ["parietal", "Pariétal"], ["frontal", "Frontal"], ["zygomatique", "Zygomatique (malaire)"], ["maxillaire", "Maxillaire"], ["nasal", "Os nasal"]];
   let JEU = null;
   function manches(id) {
+    if (id === "sens") {
+      const internes = new Set(melanger(H.biseaux).slice(0,5));
+      return melanger(H.biseaux).map(b => {
+        const os = internes.has(b) ? b.a : b.b;
+        return { id: b.id, ch: "bases", q: maj(os) + " · " + b.s, sous:b.p, quest:"Quel biseau pour cet os ?",
+          o:["Interne","Externe"], ok:os === b.a ? "Interne" : "Externe", coupe:b.id,
+          e:maj(b.a) + " (interne) recouvre " + maj(b.b) + " (externe)." };
+      });
+    }
+    if (id === "pivots") {
+      const pivots = H.pivots.map((x) => x.slice(1));
+      return [false,true].flatMap(inverse => melanger(pivots).map(([suture,point]) => {
+        const portions = H.biseaux.filter(b => b.s === suture);
+        return { id: H.pivots.find((x) => x[1] === suture)[0], ch: "bases", quest:inverse ? "Quelle suture change ici de biseau ?" : "Où le biseau change-t-il ?",
+          q: inverse ? point : suture, o:melanger(pivots.map(p => p[inverse ? 0 : 1])),
+          ok:inverse ? suture : point, e:portions.map(b => maj(b.p) + " · " + b.a + " sur " + b.b).join(". ") };
+      }));
+    }
+    if (id === "balise") {
+      const groupes = [medians,jonctions];
+      return melanger(groupes.flatMap(ids => {
+        const points = ids.map(k => H.points.find(p => p.id === k));
+        return points.map(p => ({ id: cleRepere(p.id), ch: "bases", q:"Quel est ce repère ?", quest:"Point rose, crâne orientable", pt:p.k,
+          ok:p.nom, o:melanger(points.map(x => x.nom)), e:p.d }));
+      }));
+    }
+    if (id === "quatre") return melanger(H.points.filter(p => medians.includes(p.id)))
+      .map(p => ({id:p.id, cle: cleRepere(p.id), ch: "bases", nom:p.nom, c:p.d.split(" (")[0]}));
+    if (id === "duos") return melanger(H.foramens).slice(0, 4).map((f) => ({ ...f, cle: f.id, ch: "nerfs" }));
+    if (id === "mot") return melanger(H.points.filter(p => [...medians,...jonctions].includes(p.id))).slice(0, 5).map(p => ({ id: cleRepere(p.id), ch: "bases", q: p.d, quest: "Quel repère ?", ok: p.nom }));
+    if (id === "mystere") {
+      const osJeu = OS_LEG.map(([k,nom,os]) => [k, ({ temporal:"Temporal", parietal:"Pariétal" })[k] || nom, os]);
+      return melanger(osJeu).map(([k, nom, os]) => ({
+      q: "Quel est cet os ?", quest: "Os isolé, modèle orientable", os: os[0], ok: nom,
+      o: melanger([nom, ...melanger(osJeu.filter(x => x[0] !== k)).slice(0, 3).map(x => x[1])])
+      }));
+    }
     if (id === "biseaux") return melanger(H.biseaux).map((b) => ({ id: b.id, ch: "bases", q: b.s, sous: b.p, quest: "Os qui recouvre l'autre", o: melanger([maj(b.a), maj(b.b)]), ok: maj(b.a), e: b.src }));
     if (id === "phases") return melanger(H.phases).slice(0, 12).map(([qid, p, ph]) => ({ id: qid, ch: "bases", q: p, quest: "Phase du MRP", o: [H.nomPhase.i, H.nomPhase.e], ok: H.nomPhase[ph] }));
     if (id === "numeros") return melanger(H.techniques).slice(0, 10).map((t) => {
@@ -964,18 +1119,34 @@
     const j = JEUX.find((x) => x.id === rest[0]);
     if (j) return lancerJeu(j);
     titre("Jeux");
-    $("#v-jeux").innerHTML = `<div class="etroit"><header class="cr-tete"><h2>Jeux</h2><p class="cr-sous">Parties courtes : biseaux, mouvements, repères, numéros</p></header>
-      <ul class="cr-liste">${JEUX.map((x, i) => { const r = S.j[x.id]; return `<li><a class="cr-ligne" href="#jeux/${x.id}"><span class="cr-num">${i + 1}</span><span class="cr-lt">${esc(x.nom)}<small>${esc(x.d)}</small></span>${r ? `<span class="cr-record" title="Meilleur résultat">${r.b}&nbsp;%</span>` : ""}<span class="cr-chev">${IC.droite}</span></a></li>`; }).join("")}</ul></div>`;
+    const familles = [["Repères et os", ["quatre", "balise", "mot", "points3d", "mystere", "os3d"]], ["Biseaux et sutures", ["sens", "pivots", "biseaux"]], ["Mouvements, orifices et techniques", ["phases", "duos", "foramens", "numeros"]]];
+    $("#v-jeux").innerHTML = `<div class="etroit"><header class="cr-tete"><h2>Jeux</h2><p class="cr-sous">Parties courtes : repères, biseaux, mouvements, orifices, numéros</p></header>
+      ${familles.map(([nom, ids]) => `<section class="cr-famille"><h3 class="c3-t">${nom}</h3><ul class="cr-liste">${ids.map((id) => ligneJeu(JEUX.find((x) => x.id === id))).join("")}</ul></section>`).join("")}</div>`;
   }
-  function lancerJeu(j) {
+  function montrerMystere(J) {
+    const m = J.m[J.i];
+    if (!m || J !== JEU || !J.modele || vueCourante !== "jeux") return;
+    J.modele.surToucher(() => {});
+    if (m.pt) J.modele.preset({vue:vuePour(m.pt), pts:[m.pt], etiq:false, balise:true, sutures:true, zoom:1.04});
+    else J.modele.preset({ vue:"34", seul:[m.os], gravure:true, zoom:m.os === "ethmoide" ? 2.7 : 1.48 });
+    $("#jeu-r").hidden = false;
+  }
+  function lancerJeu(j, reprise) {
     titre(j.nom);
-    JEU = { j, m: manches(j.id), i: 0, bons: 0, rep: null, touche: null };
+    JEU = { j, m: reprise || manches(j.id), reprise: !!reprise, i: 0, bons: 0, rep: null, touche: null };
     $("#v-jeux").innerHTML = `<div class="etroit jeu"><a class="cr-retour" href="#jeux">${IC.gauche}Jeux</a><h2>${esc(j.nom)}</h2>
       <div class="tr-etat" id="jeu-etat"></div><div class="meter"><i id="jeu-barre"></i></div>
       <div class="jeu-q" id="jeu-q"></div>${j.d3 ? '<div class="c3-scene jeu-scene" id="jeu-3d"></div>' : ""}<div id="jeu-r"></div></div>`;
+    if (j.paires) return plateauDuos(JEU);
     if (j.d3) {
+      const session = JEU;
+      if (j.mystere) {
+        $("#jeu-3d").classList.add("os-cache");
+        $("#jeu-r").hidden = true;
+      }
       crane($("#jeu-3d")).then((v) => {
-        if (JEU?.j !== j || vueCourante !== "jeux") return;
+        if (JEU !== session || vueCourante !== "jeux") return;
+        if (j.mystere) { session.modele = v; return montrerMystere(session); }
         v.preset(j.id === "os3d" ? { vue: "34", face: true, sutures: true } : { vue: "lat-d", sutures: true });
         v.surToucher(toucher3d);
       }).catch(() => {});
@@ -989,24 +1160,37 @@
     $("#jeu-etat").innerHTML = `<span>Question <b>${J.i + 1}</b>&nbsp;/&nbsp;${n}</span><span class="tr-score"><span class="cr-ok">${J.bons} juste${J.bons > 1 ? "s" : ""}</span></span>`;
     $("#jeu-barre").style.width = Math.round(J.i / n * 100) + "%";
     $("#jeu-q").innerHTML = `<p class="cr-meta">${esc(M.quest)}</p><p class="jeu-enonce">${esc(M.q)}</p>${M.sous ? `<p class="cr-gris">${esc(M.sous)}</p>` : ""}`;
+    if (J.j.id === "mot" && J.rep === null) { motJuste(); if (J.i) $("#mot-rep").focus(); return; }
+    if (J.j.mystere && J.rep === null) montrerMystere(J);
     const r = $("#jeu-r");
     let h = "";
     if (M.o) h += `<div class="opts">${M.o.map((x, k) => { const c = J.rep === null ? "" : x === M.ok ? " juste" : k === J.rep ? " fausse" : " terne"; return `<button type="button" class="opt${c}" data-act="jeu-opt" data-k="${k}"${J.rep === null ? "" : " disabled"}><span class="k">${"ABCD"[k]}</span><span>${esc(x)}</span></button>`; }).join("")}</div>`;
     else if (J.rep === null) h += `<p class="jeu-consigne">Toucher le crâne à l'endroit demandé. Faire glisser pour tourner.</p>`;
     if (J.rep !== null) {
       const juste = M.o ? M.o[J.rep] === M.ok : J.rep === 1;
-      const det = M.o ? (juste ? "" : "Réponse : " + M.ok) : J.touche || "";
+      const det = M.o ? (juste ? "" : "Réponse : " + M.ok) : J.j.id === "mot" ? M.ok : J.touche || "";
+      if (M.pt && J.modele) J.modele.points([M.pt], true);
+      if (M.coupe) {
+        const [svg,leg,alt] = coupe(M.coupe);
+        h += `<figure class="cr-bis retour-bis"><svg viewBox="0 0 200 56" role="img" aria-label="${esc(alt)}">${svg}</svg><figcaption>${leg} · exocrâne en haut</figcaption></figure>`;
+      }
       h += `<div class="fb ${juste ? "bien" : "mal"}"><b>${juste ? "Exact" : "Inexact"}</b>${det ? " · " + esc(det) : ""}${M.e ? `<br><span class="cr-gris">${esc(M.e)}</span>` : ""}</div>
         <button type="button" class="btn btn-primary" data-act="jeu-suiv">${J.i + 1 < n ? "Question suivante" : "Résultat"}</button>`;
     }
     r.innerHTML = h;
-    if (J.rep !== null) $("[data-act='jeu-suiv']", r)?.focus({ preventScroll: true });
+    if (J.rep !== null) {
+      const fb = $(".fb", r);
+      fb.tabIndex = -1;
+      fb.focus({preventScroll:true});
+      fb.scrollIntoView({block:"nearest"});
+    } else if (J.i) $("#jeu-etat").scrollIntoView({block:"start"});
   }
   function repondreJeu(k) {
     const J = JEU, M = J.m[J.i];
     if (!M || J.rep !== null) return;
     const juste = M.o[k] === M.ok;
     J.rep = k;
+    if (!juste) (J.erreurs ||= []).push(M);
     if (juste) J.bons++;
     if (M.id) C()?.noterReponse?.(ID, M.id, juste, { ch: M.ch, t: M.q + " · " + M.quest });
     dessinerJeu();
@@ -1033,36 +1217,51 @@
       J.touche = juste ? "" : "Os touché : " + (M3.NOMS_OS[h.os] || h.os) + " · os demandé en rouge";
     }
     J.rep = juste ? 1 : 0;
+    if (!juste) (J.erreurs ||= []).push(M);
     if (juste) J.bons++;
     dessinerJeu();
   }
   function finJeu() {
     const J = JEU, n = J.m.length, p = Math.round(J.bons / n * 100), r = S.j[J.j.id];
-    S.j[J.j.id] = { b: Math.max(p, r ? r.b : 0), n: ((r && r.n) || 0) + 1, d: Date.now() };
+    if (!J.reprise) S.j[J.j.id] = { b: Math.max(p, r ? r.b : 0), n: ((r && r.n) || 0) + 1, d: Date.now() };
     save();
     C()?.noterActivite?.();
     if (V3) { V3.surToucher(null); V3.effacerMarques(); V3.selection(null); }
     $("#jeu-3d")?.remove();
+    $("#jeu-etat").textContent = "";
     $("#jeu-q").innerHTML = "";
     $("#jeu-barre").style.width = "100%";
-    $("#jeu-r").innerHTML = `<div class="cr-fin"><h3>Partie terminée</h3><p class="cr-sous"><b>${J.bons}&nbsp;/&nbsp;${n}</b> · ${p}&nbsp;%${r && p > r.b ? " · nouveau record" : ""}</p>
-      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="jeu-rejouer">Rejouer</button><a class="btn" href="#jeux">Autres jeux</a></div></div>`;
+    $("#jeu-r").innerHTML = `<div class="cr-fin"><h3 tabindex="-1">${J.reprise ? "Reprise terminée" : "Partie terminée"}</h3><p class="cr-sous"><b>${J.bons}&nbsp;/&nbsp;${n}</b> · ${p}&nbsp;%${!J.reprise && r && p > r.b ? " · nouveau record" : ""}</p>
+      ${J.j.paires ? `<p>${J.bons} sur ${n} au premier essai</p><dl class="rev-paires">${J.m.map(f => `<div><dt>${esc(f.nom)}</dt><dd>${esc(f.c)}</dd></div>`).join("")}</dl>` : ""}
+      <div class="cr-actions">${J.erreurs?.length ? `<button class="btn btn-primary" data-act="jeu-reprise">Reprendre mes erreurs (${J.erreurs.length})</button>` : ""}<button type="button" class="btn" data-act="jeu-rejouer">Rejouer</button><a class="btn" href="#jeux">Autres jeux</a></div></div>`;
+    $("#jeu-r h3").focus();
   }
 
   /* =====================================================================
      QCM
      ===================================================================== */
   const QS = { chs: new Set(), serie: null };
+  const questionsChoisies = () => H.qcm.filter(q => !QS.chs.size || QS.chs.has(q.ch));
+  const erreursChoisies = () => questionsChoisies().filter(q => S.q[q.id] === 0);
+  function majChoixQcm() {
+    const n = Math.min(10, questionsChoisies().length), erreurs = erreursChoisies().length;
+    const go = $("#v-qcm [data-act='qcm-go']"), err = $("#v-qcm [data-act='qcm-err']");
+    go.textContent = "Série de " + n;
+    go.disabled = !n;
+    err.textContent = "Mes erreurs (" + erreurs + ")";
+    err.disabled = !erreurs;
+  }
   function vueQcm() {
     if (QS.serie) return dessinerQcm();
     titre("QCM");
-    const err = H.qcm.filter((q) => S.q[q.id] === 0).length;
     $("#v-qcm").innerHTML = `<div class="etroit"><header class="cr-tete"><h2>QCM</h2><p class="cr-sous">${H.qcm.length} questions · une ou plusieurs réponses exactes</p></header>
       <p class="c3-t">Chapitres <span class="cr-gris">(aucun choisi : tous)</span></p>
       <div class="cr-chips">${H.chQcm.map(([id, nom]) => `<button type="button" class="cr-chip" data-act="qcm-ch" data-ch="${id}" aria-pressed="${QS.chs.has(id)}">${esc(nom)}<span>${H.qcm.filter((q) => q.ch === id).length}</span></button>`).join("")}</div>
-      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go">Série de 10</button><button type="button" class="btn" data-act="qcm-err"${err ? "" : " disabled"}>Mes erreurs (${err})</button></div></div>`;
+      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go"></button><button type="button" class="btn" data-act="qcm-err"></button></div></div>`;
+    majChoixQcm();
   }
   function lancerQcm(l) {
+    if (!l.length) return vueQcm();
     QS.serie = { qs: melanger(l).slice(0, 10).map((q) => ({ q, o: melanger(q.o.map((t) => ({ t: t.replace(/^\*/, ""), ok: t.charAt(0) === "*" }))) })), i: 0, bons: 0, sel: new Set(), fait: false, faux: [] };
     dessinerQcm();
     scrollTo(0, 0);
@@ -1082,10 +1281,12 @@
       <div class="tr-etat"><span>Question <b>${s.i + 1}</b>&nbsp;/&nbsp;${s.qs.length}</span><button type="button" class="btn btn-sm" data-act="qcm-stop">Arrêter</button></div>
       <div class="meter"><i style="width:${Math.round(s.i / s.qs.length * 100)}%"></i></div>
       <p class="cr-meta">${esc(H.chapitres[q.ch] || "")}${multi ? " · plusieurs réponses exactes" : ""}</p>
-      <h2 class="qcm-q">${esc(q.q)}</h2>
+      <h2 class="qcm-q" tabindex="-1">${esc(q.q)}</h2>
       <div class="opts" role="group" aria-label="Propositions">${o.map((x, k) => { const c = !s.fait ? (s.sel.has(k) ? " choisie" : "") : x.ok ? " juste" : s.sel.has(k) ? " fausse" : " terne"; return `<button type="button" class="opt${c}" data-act="qcm-opt" data-k="${k}"${s.fait ? " disabled" : ""}${multi && !s.fait ? ` aria-pressed="${s.sel.has(k)}"` : ""}><span class="k">${"ABCDE"[k]}</span><span>${esc(x.t)}</span></button>`; }).join("")}</div>
       ${fb}</div>`;
-    if (s.fait) $("[data-act='qcm-suiv']", z)?.focus({ preventScroll: true });
+    const cible = $(s.fait ? ".fb" : ".qcm-q", z);
+    cible.focus({ preventScroll: true });
+    cible.scrollIntoView({ block: "nearest" });
   }
   function corrigerQcm() {
     const s = QS.serie, { q, o } = s.qs[s.i], juste = o.every((x, k) => x.ok === s.sel.has(k));
@@ -1101,9 +1302,13 @@
     C()?.enregistrerScore?.(ID, s.bons, n);
     C()?.noterActivite?.();
     QS.serie = null;
+    QS.reprise = s.faux;
     $("#v-qcm").innerHTML = `<div class="etroit"><div class="cr-fin"><h3>Série terminée</h3><p class="cr-sous"><b>${s.bons}&nbsp;/&nbsp;${n}</b> · ${Math.round(s.bons / n * 100)}&nbsp;%</p>
       ${s.faux.length ? `<h4>À reprendre</h4><ul class="cr-faux">${s.faux.map((q) => `<li><b>${esc(q.q)}</b><br>${q.o.filter((t) => t.charAt(0) === "*").map((t) => esc(t.slice(1))).join(" · ")}</li>`).join("")}</ul>` : ""}
-      <div class="cr-actions"><button type="button" class="btn btn-primary" data-act="qcm-go">Nouvelle série</button><button type="button" class="btn" data-act="qcm-retour">Choix des chapitres</button></div></div></div>`;
+      <div class="cr-actions">${s.faux.length ? `<button type="button" class="btn btn-primary" data-act="qcm-reprise">Reprendre mes erreurs (${s.faux.length})</button>` : ""}<button type="button" class="btn" data-act="qcm-go">Nouvelle série</button><button type="button" class="btn" data-act="qcm-retour">Choix des chapitres</button></div></div></div>`;
+    const bilan = $("#v-qcm .cr-fin h3");
+    bilan.tabIndex = -1;
+    bilan.focus();
   }
 
   /* =====================================================================
@@ -1160,6 +1365,18 @@
     "tr-flip": () => retourner(),
     "tr-reprendre": () => { nouveauTirage(TR.pile.filter((t) => TR.res[t.id] === 0)); dessinerTirage(); },
     "tr-nouveau": () => { nouveauTirage(); dessinerTirage(); },
+    "c3-tour": b => V3?.tourner(+b.dataset.dir),
+    "c3-style": b => {
+      C3.dessin = !C3.dessin;
+      V3?.gravure(C3.dessin);
+      b.setAttribute("aria-pressed", String(C3.dessin));
+    },
+    "c3-grand": b => {
+      const grand = b.closest(".c3-atelier").classList.toggle("etendu");
+      b.textContent = grand ? "Réduire" : "Agrandir";
+      b.setAttribute("aria-pressed",String(grand));
+      if (grand) b.closest(".c3-atelier").scrollIntoView({block:"start"});
+    },
     "c3-geste": () => { if (!V3) return; majGesteUI(-2, V3.gesteLecture(!V3.enGeste())); },
     "c3-etape": (b) => { if (V3) V3.gesteEtape(+b.dataset.i); },
     "c3-pas": (b) => {
@@ -1173,7 +1390,11 @@
       V3?.ralenti(lent); b.setAttribute("aria-pressed", String(lent));
     },
     "c3-zoom": (b) => V3?.zoom(+b.dataset.z),
-    "c3-centrer": () => V3?.recentrer(),
+    "c3-centrer": () => {
+      V3?.recentrer();
+      const r = $(".coupe-atlas input");
+      if (r) r.value = C3.profondeur = -12;
+    },
     "c3-noms": (b) => {
       const noms = b.getAttribute("aria-pressed") !== "true";
       b.setAttribute("aria-pressed", String(noms));
@@ -1182,32 +1403,47 @@
     "c3-anim": () => { if (!V3) return; V3.anim(!V3.enAnim()); majAnimUI(); },
     "c3-vue": (b) => {
       C3.vue = b.dataset.vue;
-      if (V3) { V3.vue(C3.vue, 1, true); if (C3.pts) V3.points(C3.vue === "endo" ? PTS_ENDO : PTS_EXT); }
+      $(".coupe-atlas").hidden = C3.vue !== "endo";
+      if (C3.vue === "endo") $(".c3-atelier").scrollIntoView({block:"start"});
+      if (V3) { V3.vue(C3.vue, 1, true); if (C3.vue === "endo") V3.profondeur(C3.profondeur); actualiserPoints(); }
       for (const x of $$("[data-act='c3-vue']")) x.setAttribute("aria-pressed", String(x === b));
     },
     "c3-os": (b) => {
       C3.seul = C3.seul === b.dataset.os ? null : b.dataset.os;
       const ol = OS_LEG.find((o) => o[0] === C3.seul);
       V3?.seul(ol ? ol[2] : null);
+      actualiserPoints();
       for (const x of $$("[data-act='c3-os']")) x.setAttribute("aria-pressed", String(x.dataset.os === C3.seul));
     },
     "jeu-opt": (b) => repondreJeu(+b.dataset.k),
+    paire: associer,
+    "duo-fin": finJeu,
+    indice: () => {
+      const mot = JEU.m[JEU.i].ok;
+      $("#mot-indice").textContent = mot[0] + " · " + mot.length + " lettres";
+      $("#mot-rep").focus();
+    },
+    solution: () => corrigerMot(""),
     "jeu-suiv": () => { JEU.i++; JEU.rep = null; JEU.touche = null; if (V3) { V3.effacerMarques(); V3.selection(null); } dessinerJeu(); },
+    "jeu-reprise": () => lancerJeu(JEU.j, melanger(JEU.erreurs)),
     "jeu-rejouer": () => lancerJeu(JEU.j),
-    "qcm-ch": (b) => { const c = b.dataset.ch; if (QS.chs.has(c)) QS.chs.delete(c); else QS.chs.add(c); b.setAttribute("aria-pressed", String(QS.chs.has(c))); },
-    "qcm-go": () => lancerQcm(H.qcm.filter((q) => !QS.chs.size || QS.chs.has(q.ch))),
-    "qcm-err": () => lancerQcm(H.qcm.filter((q) => S.q[q.id] === 0)),
+    "qcm-ch": (b) => { const c = b.dataset.ch; if (QS.chs.has(c)) QS.chs.delete(c); else QS.chs.add(c); b.setAttribute("aria-pressed", String(QS.chs.has(c))); majChoixQcm(); },
+    "qcm-go": () => lancerQcm(questionsChoisies()),
+    "qcm-err": () => lancerQcm(erreursChoisies()),
     "qcm-opt": (b) => {
       const s = QS.serie;
       if (!s || s.fait) return;
       const k = +b.dataset.k, multi = s.qs[s.i].o.filter((x) => x.ok).length > 1;
       if (!multi) { s.sel = new Set([k]); corrigerQcm(); return; }
       if (s.sel.has(k)) s.sel.delete(k); else s.sel.add(k);
-      dessinerQcm();
+      b.classList.toggle("choisie", s.sel.has(k));
+      b.setAttribute("aria-pressed", String(s.sel.has(k)));
+      $("#v-qcm [data-act='qcm-valider']").disabled = !s.sel.size;
     },
     "qcm-valider": () => { if (QS.serie?.sel.size) corrigerQcm(); },
     "qcm-suiv": () => { const s = QS.serie; s.i++; s.sel = new Set(); s.fait = false; dessinerQcm(); },
     "qcm-stop": () => { QS.serie = null; vueQcm(); },
+    "qcm-reprise": () => lancerQcm(QS.reprise),
     "qcm-retour": () => vueQcm(),
   };
   const CHG = {
@@ -1226,23 +1462,28 @@
       f.classList.toggle("rappel", el.checked);
       for (const x of $$(".cr-cle.vu", f)) x.classList.remove("vu");
     },
+    repere: (el, e) => {
+      if (e.type === "change" && el.value) location.hash = "3d/pt/" + el.value;
+    },
     c3: (el, e) => {
       if (e.type !== "change") return;
       const k = el.dataset.k;
       C3[k] = el.checked;
+      if (k === "details" && el.checked) {
+        C3.pts = true;
+        $("#v-3d [data-k='pts']").checked = true;
+      }
+      if (k === "pts" || k === "details") return actualiserPoints();
       if (!V3) return;
       if (k === "sut") V3.sutures(el.checked);
-      else if (k === "pts") {
-        $(".c3-commandes [data-act='c3-noms']").hidden = !el.checked;
-        V3.points(el.checked ? (C3.vue === "endo" ? PTS_ENDO : PTS_EXT) : []);
-      }
       else if (k === "axes") { V3.axes(el.checked ? AXES_LEG.map((a) => a[0]) : []); $("#c3-panneau").innerHTML = panneau3d(null, null); majAnimUI(); }
       else if (k === "face") V3.face(el.checked);
     },
+    profondeur: el => { C3.profondeur = +el.value; V3?.profondeur(C3.profondeur); },
     "c3-phase": (el, e) => { if (e.type !== "input" || !V3) return; V3.phase(+el.value / 100); majAnimUI(); },
     lex: (el, e) => {
       if (e.type !== "input") return;
-      const q = el.value.trim().toLowerCase();
+      const q = cleLexique(el.value);
       let n = 0;
       for (const d of $$("#cr-lex > div")) { const ok = !q || d.dataset.txt.includes(q); d.hidden = !ok; if (ok) n++; }
       $("#cr-lex-vide").hidden = n > 0;
@@ -1256,6 +1497,7 @@
   });
   for (const ev of ["input", "change"]) document.addEventListener(ev, (e) => { const el = e.target.closest?.("[data-chg]"); if (el && CHG[el.dataset.chg]) CHG[el.dataset.chg](el, e); });
   document.addEventListener("keydown", (e) => {
+    if (vueCourante === "3d" && e.key === "Escape") $("#v-3d .etendu [data-act='c3-grand']")?.click();
     if (vueCourante !== "tirage" || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.("input, textarea, select, dialog")) return;
     if (e.key === "ArrowRight") { e.preventDefault(); juger(1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); juger(0); }

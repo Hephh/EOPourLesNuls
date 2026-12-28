@@ -7,7 +7,7 @@
   id = numéro, jamais changé ; chacune a les **7 points clés** `H.cles` (axes, biseau, sutures, points craniométriques, technique, rotation, inspir/expir),
   `rem`, `v` (À vérifier), `manque` (prises de 27 et 33 non décrites : « démonstration du TD », jamais inventées), `video: true` (vidéo Premium), `d3`
   (préréglage 3D : vue, sutures en rouge, points, axes, animation) ; `H.biseaux`, `H.points` (20), `H.foramens`, `H.theorie` (6 chapitres), `H.qcm` (82),
-  `H.lexique` (40 [terme, définition]), `H.phases` (inspir/expir) ; `H.questions()` = 136 questions, ids q*, b*, f*, n<numéro>, ie* jamais réutilisés).
+  `H.lexique` (40 [terme, définition]), `H.phases` (inspir/expir) ; `H.questions()` = 147 questions, ids q*, b*, f*, n<numéro>, ie*, r* (repères et changements de biseau : `H.reperes`, `H.pivots`) jamais réutilisés).
   `crane3d.js` (module ES : Three.js 0.170 de `outils/3d/three.min.js`, message sans WebGL ; `crane.bin` = 22 os de BodyParts3D simplifiés, CC BY-SA 2.1 Japon ;
   repères `REPERES` en mm, x = gauche du patient ; orbite au doigt, pincement, molette, clavier ; animation du MRP (inspir = flexion) : sphénoïde +8°,
   occiput −4°, temporaux ±6° autour de l'axe jugulaire-apex du rocher, pariétaux ±3° ; limite du modèle rigide : la pointe de la mastoïde descend, contraire
@@ -34,7 +34,7 @@
   seulement dans À propos ▸ Contenus (demandes : « retire la mention » du panneau 3D, puis « retire ce genre de mentions » sous les planches) : ne pas les remettre sur la page. `app.js` : onglets Techniques (fiche à 7 points, « Mode rappel » `cranien-rappel`, Su / À revoir),
   Tirage (cartes à balayer : droite = Su, gauche = À revoir, toucher = retourner, flèches et espace ; filtre par os ; recto Numéro ou Intitulé
   `cranien-recto` ; reprise des À revoir), 3D, Théorie (chapitres, biseaux, points, orifices, lexique ; `#theorie/lexique/<terme>` filtre le lexique),
-  Jeux (6, dont deux sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; questions dans
+  Jeux (13 en trois familles, dont quatre sur le crâne 3D), QCM. Progression : localStorage `cranien` (`enregistrerModule`), maîtrise `maitrise:cranien` ; questions dans
   `outils/banque.js` (`SOURCES`), techniques, théorie et lexique dans la recherche ; `#theorie/<chapitre>/<rang>` ouvre un bloc ; crédit dans À propos ▸ Contenus. Pas d'image des polycopiés ni du Prezi. Écarts :
   « À vérifier » (lambdoïde de la 19, variante de la 34, ossification du sphénoïde, IV « strabisme convergent », Rinne ; avec leur source, constante `V` de donnees.js et
   `aVerifier` d'app.js : âge d'ossification de la SSB, 95 % du retour veineux), jamais corrigés en silence.

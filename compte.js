@@ -379,7 +379,7 @@ export async function placeOutil(c, id) {
   const direct = mat(p.matiere);
   if (p.annee && an(p.annee) && (p.matiere === null || (direct && direct.annee === p.annee))) return { annee: an(p.annee), matiere: direct };
   let ref;
-  try { ref = await import("./outils.js?v=0d243eae"); } catch { return null; }
+  try { ref = await import("./outils.js?v=21344ed2"); } catch { return null; }
   const o = ref.OUTILS.find((x) => x.id === id);
   const annee = p.annee || (o ? o.annee.toLowerCase() : "");
   if (!annee || annee === "-") return annee ? { annee: null, matiere: null } : null;
@@ -395,7 +395,7 @@ export async function placeOutil(c, id) {
 /** Verrous fermés d'une page d'outil, de l'année à l'outil : liste de cibles (vide si tout est ouvert). */
 export async function verrousFermes(c, id) {
   try { // outil en validation : « Pas encore ouvert » hors bêta ; outil privé : administrateur seulement (site et bêta)
-    const o = (await import("./outils.js?v=0d243eae")).OUTILS.find((x) => x.id === id);
+    const o = (await import("./outils.js?v=21344ed2")).OUTILS.find((x) => x.id === id);
     if (o && ((o.beta && !BETA) || (o.prive && !droitsActuels().admin))) return ["b:" + id];
   } catch {}
   if (!c && !Object.keys(droitsActuels().etats).length) return [];
@@ -1719,7 +1719,7 @@ function passageCours(outil, question, ch) {
 const nomChapitre = (outil, ch) => (indexQ?.banque[outil]?.c.find((c) => c[0] === ch) || [])[1] || "";
 /** Liens « Revoir le cours » affichés avant l'arrivée de l'index : complétés dès qu'il est là. */
 function completerCours() {
-  lireIndexQ ||= import("./outils/index-banque.js?v=b11130a5").then(async (m) => { indexQ = { lienCours: m.lienCours, banque: await m.indexBanque() }; }).catch(() => { lireIndexQ = null; });
+  lireIndexQ ||= import("./outils/index-banque.js?v=5dbfa020").then(async (m) => { indexQ = { lienCours: m.lienCours, banque: await m.indexBanque() }; }).catch(() => { lireIndexQ = null; });
   lireIndexQ.then(() => {
     for (const z of document.querySelectorAll(".q-outils")) {
       const a = z.querySelector(".q-cours[hidden]"), l = a && passageCours(z.dataset.outil, z.dataset.q, z.dataset.ch);
