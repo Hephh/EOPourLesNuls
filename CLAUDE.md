@@ -348,7 +348,7 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   (`ouvrirEvenement`, « Ajouter à l'agenda » = fichier .ics), admin : `formEvenement` (ajouter, modifier, dupliquer ; « Répéter chaque
   semaine / deux semaines jusqu'au » = série ; modifier « les suivants de la série »), `supprimerEvenement` (celui-ci ou la suite).
   Import (admin, « Importer un emploi du temps ») : fichier .ics d'HyperPlanning (`lireIcs`, `formImportCal`), période Du/Au, vacances en option,
-  « Remplacer » efface les autres événements de la période ; id stable `hp<numéro du cours>` (réimporter met à jour) ; « CC » dans le mémo = cc, matière « EXAMEN » = partiel, champ TD = td.
+  « Remplacer » efface les autres événements de la période ; id stable `hp<numéro du cours>` (réimporter met à jour) ; « CC » dans le mémo = cc, « Partiel » dans le mémo ou matière « EXAMEN » = partiel, champ TD = td.
   Recherche et filtres (demande du 06/12/2026 : « le meilleur de chacun des concurrents comme pronote hyperplaning », surtout sur téléphone) :
   champ de recherche instantanée (`CAL.q`, `filtrerCal`, `texteEv` : matière, titre, enseignant, salle, note, type, état, date en toutes lettres ;
   sans accents ; mots surlignés par `surligne`) → vue Résultats (`vueResultatsCal` : nombre, heures hors annulés, à venir, prochain, export .ics
@@ -371,6 +371,9 @@ Après chaque mise à jour poussée sur la branche (bêta), finir en proposant d
   Choix par le membre (demande du 03/12/2026) : à la connexion s'il n'a ni choix ni attribution et qu'il existe au moins un calendrier
   supplémentaire (`proposerCalendrier` → `choisirCalendrier`), puis Réglages ▸ Calendrier ; `users/{uid}.cal = { id, t }` (synchronisé,
   localStorage `calendrier-choix`). L'admin corrige par « Comptes » (`comptes/{uid}.calendrier` + `calendrierLe`) : le plus récent l'emporte.
+  Groupe à la création du compte (28/12/2026) : `GROUPES_INSCRIPTION` d'appli.js (P1B = `calendriers/p1b`, P2B = par défaut ; un groupe de plus s'y ajoute à la main, la liste n'étant pas lisible
+  avant la connexion), facultatif ; sans choix, ou avec Google, la fenêtre ci-dessus le demande juste après. `inscriptionEmail` / `connexionGoogle(cal)` → `calEnAttente`. P1B créé une seule fois à la mise en
+  ligne par `.github/calendriers.js` (fichier chiffré : dépôt public ; ne jamais y mettre un .ics, il porte le nom et la date de naissance d'un étudiant), puis géré dans l'admin.
   L'ancienne annonce de l'accueil n'est plus affichée (Admin ▸ Organisation renvoie au calendrier).
 - Social (membres connectés seulement, tout passe par `compte.js`) :
   - `profils/{uid}` = `{ nom, photo, avatar, majLe }` : profil public (pas d'e-mail ni de progression), tenu à jour

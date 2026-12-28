@@ -39,6 +39,11 @@ test("lignes repliées, caractères échappés, CC dans le mémo, examen, cours 
   assert.equal(parId.hp202.matiere, "M.E.");
 });
 
+test("TD dont le mémo dit « Partiel » : partiel, avec sa matière", () => {
+  const [[, e]] = lireIcs(ics(ev(["UID:Cours-250", "DTSTART:20270427T113000Z", "DTEND:20270427T153000Z", "DESCRIPTION:Matière : TOG MS\\nTD : P1B\\nMémo : Partiel en Mitchell"])));
+  assert.deepEqual([e.type, e.matiere], ["partiel", "TOG MS"]);
+});
+
 test("identifiants uniques même si deux cours ont le même numéro", () => {
   const r = lireIcs(ics(
     ev(["UID:Cours-300", "DTSTART:20261207T080000Z", "DESCRIPTION:Matière : A"]),

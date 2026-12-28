@@ -438,7 +438,7 @@ const ligneManquee = (x, titres) => { const e = titres.get(x.o + "|" + x.q), o =
 async function resultatsGroupe(d) {
   const revs = d.membres.map((m) => m.revisions), b = bilanGroupe(revs);
   if (b.questions.length < 5) b.questions = bilanGroupe(revs, 2).questions; // petit groupe
-  const [titres, index] = await Promise.all([import("./recherche.js?v=43702913").then((m) => m.titresQuestions()), indexBanque()]);
+  const [titres, index] = await Promise.all([import("./recherche.js?v=1f064644").then((m) => m.titresQuestions()), indexBanque()]);
   b.questions = b.questions.filter((x) => titres.has(x.o + "|" + x.q)); // une question supprimée ne se corrige plus
   return { ...b, titres, index };
 }
@@ -2451,7 +2451,7 @@ function formImportCal() {
   let fichier = [];
   ouvrirModal(`<h3>Importer un emploi du temps</h3>
     <form class="cal-form" novalidate>
-      <p class="cal-import-aide">Fichier .ics exporté depuis l'emploi du temps de l'école (HyperPlanning : Exporter ▸ iCal). Matière, professeur, salle et mémo sont repris ; « CC » dans le mémo = contrôle continu, « Examen » = partiel.</p>
+      <p class="cal-import-aide">Fichier .ics exporté depuis l'emploi du temps de l'école (HyperPlanning : Exporter ▸ iCal). Matière, professeur, salle et mémo sont repris ; « CC » dans le mémo = contrôle continu, « Partiel » ou « Examen » = partiel.</p>
       <label class="champ-lab">Fichier<input class="champ" type="file" name="fichier" accept=".ics,text/calendar"></label>
       <div class="cal-form-ligne"><label class="champ-lab">Du<input class="champ" type="date" name="du" value="${lundiDe(C.jourCle())}"></label>
         <label class="champ-lab">Au<input class="champ" type="date" name="au"></label></div>
@@ -2487,7 +2487,7 @@ function formImportCal() {
       if (fi) {
         b.disabled = true;
         try {
-          const [{ lireIcs }, texte] = await Promise.all([import("./calendrier-ics.js?v=29feab94"), fi.text()]);
+          const [{ lireIcs }, texte] = await Promise.all([import("./calendrier-ics.js?v=96722e61"), fi.text()]);
           if (f.fichier.files[0] !== fi) return;
           fichier = lireIcs(texte);
         } catch {

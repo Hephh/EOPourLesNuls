@@ -4,7 +4,7 @@
    ===================================================================== */
 import { OUTILS, MATIERES, ANNEES, INFOS_MATIERES, CHAPITRES_TOG, ICONES_DE_MATIERES } from "./outils.js?v=0d243eae";
 import { ICONES_MATIERES, iconeConnue, dessinIcone } from "./icones-matieres.js?v=caa433f4";
-import * as C from "./compte.js?v=366c5938";
+import * as C from "./compte.js?v=748f015a";
 
 const R = window.Reglages;
 
@@ -383,6 +383,7 @@ const dateDuJour = () => { const d = premierDuMois(new Date().toLocaleDateString
    En tête, les contrôles à venir (CC, partiels) ; puis la semaine ou le mois. L'admin ajoute, modifie, duplique et supprime
    depuis cette page ; « Répéter chaque semaine » crée une série (même identifiant serie). */
 const GROUPE_CAL = "P2B"; // groupe dont c'est l'emploi du temps
+const GROUPES_INSCRIPTION = [["p1b", "P1B"], ["", GROUPE_CAL]]; // [id du calendrier, nom] proposés à la création du compte (calendriers/{id} n'est pas lisible avant la connexion)
 const TYPES_EV = {
   cours: { nom: "Cours" },
   td: { nom: "TD / pratique", court: "TD" },
@@ -410,7 +411,7 @@ const CAL = (() => {
 })();
 /** Calendrier affiché : celui choisi par l'admin, sinon celui du compte ("" = calendrier par défaut, GROUPE_CAL). */
 const calId = () => (jeSuisAdmin ? (CAL.cal = C.calendrierAdmin() ?? CAL.cal) : C.monCalendrier());
-const nomCal = (id) => (id ? C.nomCalendrier(id) || "Calendrier" : GROUPE_CAL);
+const nomCal = (id) => (id ? C.nomCalendrier(id) || (GROUPES_INSCRIPTION.find(([x]) => x === id) || [])[1] || "Calendrier" : GROUPE_CAL);
 const dateDe = (cle) => { const [a, m, j] = cle.split("-").map(Number); return new Date(a, m - 1, j); };
 const decaler = (cle, n) => { const d = dateDe(cle); d.setDate(d.getDate() + n); return C.jourCle(d); };
 const lundiDe = (cle) => decaler(cle, -((dateDe(cle).getDay() + 6) % 7));
@@ -1062,7 +1063,7 @@ function nomCategorie(outil, ch) {
 /* ---------- Recherche : recherche.js (fenêtre rapide, page #recherche) ----------
    Le cadre et le champ s'ouvrent tout de suite, dans le geste de la personne : le clavier du téléphone suit. Les résultats se branchent dès que le module est là. */
 let moduleRecherche = null;
-const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=43702913").catch((e) => { moduleRecherche = null; throw e; }));
+const chargerRecherche = () => (moduleRecherche ||= import("./recherche.js?v=1f064644").catch((e) => { moduleRecherche = null; throw e; }));
 function ouvrirRecherche() {
   if (C.acces() !== "ok") return;
   if (modal.open) fermerModal();
@@ -1534,11 +1535,15 @@ function carteRefus(u, r) {
     <button class="btn btn-plein" type="button" id="btn-sortir-porte">Se déconnecter</button></section>`;
 }
 
+let groupeInscription = null; // calendrier choisi avant la création du compte (null : demandé juste après, proposerCalendrier)
 function formulaireConnexion() {
   const ins = modeInscription;
   return `<section class="carte connexion" aria-labelledby="t-connexion">
     <h2 id="t-connexion">${ins ? "Créer un compte" : "Se connecter"}</h2>
     <p class="connexion-aide">${ins ? "Votre progression, vos favoris et vos révisions vous suivront sur tous vos appareils." : "Retrouvez votre progression, vos favoris et vos révisions sur tous vos appareils."}</p>
+    ${ins ? `<div class="cx-groupe" role="group" aria-labelledby="cx-groupe-t"><span class="champ-lab" id="cx-groupe-t">Groupe</span>
+      <div class="segmente">${GROUPES_INSCRIPTION.map(([id, nom]) => `<button type="button" data-groupe="${id}" aria-pressed="${groupeInscription === id}">${esc(nom)}</button>`).join("")}</div>
+      <small>Emploi du temps affiché à l'accueil, modifiable dans Réglages.</small></div>` : ""}
     <button class="btn btn-plein btn-google" type="button" id="btn-google">${LOGO_GOOGLE}Continuer avec Google</button>
     ${!C.appliAndroid() && navigateurIntegre ? `<p class="astuce">Pour utiliser Google, ouvrez d'abord le site dans Chrome ou Safari (menu ⋮ → « Ouvrir dans le navigateur »).</p>` : ""}
     <div class="sep">ou</div>
@@ -1575,8 +1580,13 @@ function brancherConnexion(redessiner = vueProfil) {
   };
   google.onclick = async () => {
     erreur(null);
-    try { await C.connexionGoogle(); enCours(google); } catch (e) { erreur(e); }
+    try { await C.connexionGoogle(modeInscription ? groupeInscription : null); enCours(google); } catch (e) { erreur(e); }
   };
+  const groupes = document.querySelectorAll("[data-groupe]");
+  groupes.forEach((b) => (b.onclick = () => {
+    groupeInscription = b.dataset.groupe;
+    groupes.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+  }));
   $("#btn-bascule").onclick = () => { modeInscription = !modeInscription; redessiner(); };
   $("#btn-oubli")?.addEventListener("click", async () => {
     const email = form.email.value.trim();
@@ -1590,7 +1600,7 @@ function brancherConnexion(redessiner = vueProfil) {
     const libelle = envoi.textContent;
     enCours(envoi, modeInscription ? "Création du compte…" : undefined);
     try {
-      if (modeInscription) await C.inscriptionEmail(form.nom.value, form.email.value.trim(), form.mdp.value);
+      if (modeInscription) await C.inscriptionEmail(form.nom.value, form.email.value.trim(), form.mdp.value, groupeInscription);
       else await C.connexionEmail(form.email.value.trim(), form.mdp.value);
       modeInscription = false;
     } catch (e) {
@@ -2049,7 +2059,7 @@ const styleAdmin = () => new Promise((fini) => {
   css.onload = css.onerror = fini;
   document.head.append(css);
 });
-const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=1772a0b3"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
+const chargerAdmin = () => (moduleAdmin ||= Promise.all([import("./admin.js?v=27033a2b"), styleAdmin()]).then(([m]) => m).catch((e) => { moduleAdmin = null; throw e; }));
 /** Fonction de l'administration, appelée comme si elle était ici ; ecran = page entière (abandonnée si une autre page s'est ouverte entre-temps). */
 const parAdmin = (nom, ecran) => async (...a) => {
   const r = rendu;
@@ -2069,7 +2079,7 @@ const formEvenement = parAdmin("formEvenement"), formImportCal = parAdmin("formI
 /* ---------- Réviser : reviser.js (à revoir, erreurs, questions marquées, séance sur mesure) ----------
    Chargé à la première de ces pages, ou d'avance dès que l'accueil est affiché et calme : l'ouverture est alors immédiate. */
 let moduleReviser = null;
-const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=d1aa8042").catch((e) => { moduleReviser = null; throw e; }));
+const chargerReviser = () => (moduleReviser ||= import("./reviser.js?v=2c8c2878").catch((e) => { moduleReviser = null; throw e; }));
 /** Page d'un module chargé à la demande ; abandonnée si une autre page s'est ouverte entre-temps. */
 const parModule = (charger, icone) => (nom) => async (...a) => {
   const r = rendu;
@@ -2086,7 +2096,7 @@ const parReviser = parModule(chargerReviser, ICONE_REVOIR), parRecherche = parMo
 /* ---------- Navigation ---------- */
 const VUES = { accueil: vueAccueil, cours: vueCours, revoir: parReviser("vueReviser"), erreurs: parReviser("vueErreurs"), marquees: parReviser("vueMarquees"), notes: parReviser("vueNotes"), entrainement: parReviser("vueEntrainement"), recherche: parRecherche("vueRecherche"), favoris: vueFavoris, profil: vueProfil, reglages: vueReglages, admin: vueAdmin, "a-propos": vueAPropos };
 const LARGEUR_VUE = { recherche: "moyenne", profil: "etroite", reglages: "etroite", admin: "moyenne", edit: "moyenne", "a-propos": "moyenne" };
-const TITRES_VUE = { accueil: "Calendrier P2B", cours: "Mes cours", revoir: "Réviser", erreurs: "Mes erreurs", marquees: "Questions marquées", notes: "Mes notes", entrainement: "Séance sur mesure", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
+const TITRES_VUE = { accueil: "Calendrier", cours: "Mes cours", revoir: "Réviser", erreurs: "Mes erreurs", marquees: "Questions marquées", notes: "Mes notes", entrainement: "Séance sur mesure", recherche: "Recherche", favoris: "Favoris", profil: "Profil", reglages: "Réglages", admin: "Administration", "a-propos": "À propos" };
 let rendu = 0;
 /** Largeur de la page, et courte entrée en fondu quand on change de page
  *  (pas quand la même page est redessinée, par ex. à l'arrivée du catalogue : elle clignoterait). */
@@ -2144,7 +2154,7 @@ function route() {
   const cle = annee ? "cours" : idAnnee === "entrainement" || idAnnee === "recherche" ? idAnnee : Object.prototype.hasOwnProperty.call(VUES, nom) ? nom : "accueil";
   const onglet = cle === "reglages" ? "profil" : cle;
   classeVue(annee ? "large" : LARGEUR_VUE[cle] || "large", nom);
-  document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle]} · EOPour les nuls`;
+  document.title = `${matiere ? (matiere.complet || matiere.nom) + " · " + anneeDe(annee).nom : annee ? anneeDe(annee).nom : TITRES_VUE[cle] + (cle === "accueil" ? " " + nomCal(calId()) : "")} · EOPour les nuls`;
   majBarreLaterale(annee || cle, matiere && matiere.id);
   if (annee) {
     marquerOnglet("cours");
@@ -2228,7 +2238,7 @@ async function choisirCalendrier(liste, premiere) {
   const carte = (id, nom) => `<button class="choix-carte" type="button" data-cal="${id}" aria-pressed="${!premiere && id === actuel}"><span aria-hidden="true">${ICONES.calendrier}</span><b>${esc(nom)}</b>${!premiere && id === actuel ? "<small>Calendrier actuel</small>" : ""}</button>`;
   ouvrirModal(`<h3>Calendrier</h3>
     <p class="sub">Emploi du temps affiché sur l'accueil. Ce choix reste modifiable dans Réglages ▸ Calendrier.</p>
-    <div class="choix-mode choix-cal">${carte("", GROUPE_CAL)}${liste.map((x) => carte(x.id, x.nom)).join("")}</div>
+    <div class="choix-mode choix-cal">${[{ id: "", nom: GROUPE_CAL }, ...liste].sort((a, b) => a.nom.localeCompare(b.nom, "fr")).map((x) => carte(x.id, x.nom)).join("")}</div>
     ${premiere ? "" : `<div class="modal-btns"><button class="btn" type="button" data-fermer>Annuler</button></div>`}`, (m) => {
     m.querySelectorAll("[data-cal]").forEach((b) => (b.onclick = async () => {
       const id = b.dataset.cal;

@@ -1193,6 +1193,10 @@ body.app > .vue { flex: 1 0 auto; width: 100%; padding-bottom: 32px; }
 .connexion > p { margin: 0 0 18px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
 .btn-google { gap: 10px; background: var(--surface); }
 .btn-google svg { width: 18px; height: 18px; }
+.cx-groupe { display: grid; gap: 6px; margin-bottom: 18px; }
+.cx-groupe .segmente button { flex: 1; min-height: 44px; }
+.cx-groupe .segmente button[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.cx-groupe small { color: var(--muted); font-size: 13px; }
 .connexion .sep { margin: 18px 0; text-transform: uppercase; }
 .connexion form { display: flex; flex-direction: column; gap: 6px; }
 .champ-lab { color: var(--text); font-size: 13.5px; font-weight: 600; }

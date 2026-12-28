@@ -39,6 +39,7 @@ export function lireIcs(texte) {
     if (/^vacances/i.test(matiere)) Object.assign(e, { type: "autre", debut: "", fin: "", matiere: "", titre: "Vacances", note: "", prof: "", salle: "" });
     else if (/^(jours? )?f[ée]ri[ée]/i.test(matiere.normalize("NFC"))) Object.assign(e, { type: "autre", debut: "", fin: "", matiere: "", titre: "Férié", prof: "", salle: "" });
     else if (/^examen/i.test(matiere)) Object.assign(e, { type: "partiel", matiere: "", titre: "Examen" });
+    else if (/\bpartiel\b/i.test(memo)) e.type = "partiel"; // partiel pratique : TD dont seul le mémo le dit
     else if (/\bCC\b/i.test(memo)) e.type = "cc";
     else if (/permanence/i.test(matiere)) e.type = "autre";
     else e.type = champs.td ? "td" : "cours";

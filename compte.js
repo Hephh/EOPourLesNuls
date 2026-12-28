@@ -88,6 +88,7 @@ let courant = null;       // { uid, nom, email, photo, avatar } ou null
 let creeAuth = 0;         // date de création du compte connecté (Firebase Auth, ms) : alerte « nouvel inscrit »
 let adminCache = null;
 let nomEnAttente = null;  // prénom saisi à l'inscription, appliqué dès la création du compte
+let calEnAttente = null;  // calendrier choisi à l'inscription : { id, sur (compte forcément nouveau) }
 const abonnes = new Set();
 let finPret, finVerif;
 /** Se résout quand on sait si quelqu'un est connecté et que sa progression est synchronisée (immédiat sans Firebase). */
@@ -580,6 +581,10 @@ async function demarrer() {
         image: null,
         avatar: null,
       } : null;
+      if (u && calEnAttente) { // envoyé au compte par synchroniser(), même en attente de validation ; Google peut rouvrir un ancien compte : son choix reste
+        if (calEnAttente.sur || Date.now() - creeAuth < 10 * 60000) ecrire(CLE_CHOIX_CAL, { uid: u.uid, id: calEnAttente.id, t: Date.now() });
+        calEnAttente = null;
+      }
       if (OBS) { // l'admin connecté prend l'identité du compte observé, sans droits d'admin
         if (!u || !(await testerAdmin())) return finObservation();
         courant = { uid: OBS.uid, nom: OBS.nom || "Membre", email: null, photo: null, image: null, avatar: null };
@@ -1767,8 +1772,10 @@ function noterConnexion(mode) {
   const essai = () => { if (courant) journaliser("connexion", "Connexion", mode); else if (Date.now() - debut < 5000) setTimeout(essai, 200); };
   essai();
 }
-export async function connexionGoogle() {
+/** cal : calendrier choisi sur l'écran d'inscription ("" = par défaut, null = aucun choix), gardé seulement si le compte vient d'être créé. */
+export async function connexionGoogle(cal = null) {
   exigerComptes();
+  calEnAttente = cal === null ? null : { id: idCalendrierSur(cal), sur: false };
   if (appliAndroid()) {
     // appli Android : fenêtre Google native (le popup web est refusé dans une WebView), puis connexion Firebase avec le jeton obtenu
     const r = await window.Capacitor.Plugins.FirebaseAuthentication.signInWithGoogle();
@@ -1780,19 +1787,21 @@ export async function connexionGoogle() {
 }
 export async function connexionEmail(email, mdp) {
   exigerComptes();
+  calEnAttente = null;
   await fb.A.signInWithEmailAndPassword(fb.auth, email, mdp);
   noterConnexion("E-mail et mot de passe");
 }
-export async function inscriptionEmail(nom, email, mdp) {
+export async function inscriptionEmail(nom, email, mdp, cal = null) {
   exigerComptes();
   nom = String(nom || "").trim().slice(0, 40);
   if (!nom) throw Object.assign(new Error("Nom requis"), { code: "app/nom-requis" });
   nomEnAttente = nom;
+  calEnAttente = cal === null ? null : { id: idCalendrierSur(cal), sur: true };
   try {
     const { user } = await fb.A.createUserWithEmailAndPassword(fb.auth, email, mdp);
     await fb.A.updateProfile(user, { displayName: nom }).catch(() => {});
   } catch (e) {
-    nomEnAttente = null;
+    nomEnAttente = calEnAttente = null;
     throw e;
   }
 }
