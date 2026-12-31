@@ -45,7 +45,7 @@ export async function ouvrir(nombre = 4) {
     p.on("pageerror", (e) => p.erreurs.push(e.message));
     await p.goto(`http://localhost:${serveur.address().port}/`);
     for (const url of ["/tog/anim.js", "/tog/anim3d.js"]) await p.addScriptTag({ url });
-    for (const f of ["mains", "vue", "vitesse", "fleches", "visible"]) await p.addScriptTag({ path: path.join(ICI, f + "-page.js") });
+    for (const f of ["bras", "mains", "vue", "vitesse", "fleches", "visible"]) await p.addScriptTag({ path: path.join(ICI, f + "-page.js") });
     return p;
   }));
   return { pages, fermer: async () => { await nav.close(); serveur.close(); } };
@@ -64,7 +64,12 @@ export async function mesurer(p, id) {
   const r = await regler(p, id, { mesurer: true });
   if (!r) return r;
   const b = bilan(r.avant), gros = Object.entries(r.reel).filter(([k]) => /^patient dans (tronc|tête|bras|avant-bras|cuisse|jambe|pied)/.test(k)).map(([, [h]]) => mm(h));
-  return { ...b, corps: Math.max(b.corps, ...gros), reel: liste(r.reel), ...await p.evaluate((id) => window.__vitesse(id), id), ...await p.evaluate((id) => window.__visible(id), id) };
+  return { ...b, corps: Math.max(b.corps, ...gros), reel: liste(r.reel), ...bras(await p.evaluate((id) => window.__bras(id), id)), ...await p.evaluate((id) => window.__vitesse(id), id), ...await p.evaluate((id) => window.__visible(id), id) };
+}
+// bras : degrés au-delà des amplitudes humaines, patient et praticien ; effort : posture du praticien (0 = coude près du corps, poignet dans l'axe) ; vide : bras du patient en l'air, sans appui (cm)
+function bras(l) {
+  const e = Object.entries(l).flatMap(([qui, r]) => Object.entries(r.exces).map(([angle, [d, t]]) => [Math.abs(d), `${qui} ${angle} ${d}° (${t})`])).sort((a, b) => b[0] - a[0]), max = (k) => Math.max(...Object.values(l).map((r) => r[k] || 0));
+  return { bras: e[0]?.[0] || 0, ...(e.length && { forces: e.slice(0, 4).map((x) => x[1]).join(', ') }), effort: Math.round(10 * max('effort')) / 10, vide: max('vide') };
 }
 const mm = (x) => Math.round(x * 1000), liste = (o) => Object.entries(o).sort((a, b) => b[1][0] - a[1][0]).slice(0, 6).map(([k, [h, t]]) => `${k} ${mm(h)} (${t})`).join(', ');
 function bilan(m) {

@@ -935,7 +935,7 @@ const SCENES = new Set(('ep-gh-levier ep-gh-locomotive ep-sc-clavicule e1-denoya
   + 'th-rolling th-ms-mob th-paravert th-trapeze th-ext th-assis').split(' '));
 let D = null, promesseSuite;
 function chargerSuite() {
-  if (!promesseSuite) promesseSuite = Promise.all([charger(), import('./anim3d-suite.js?v=be534d42'), chargerEpaule(), chargerJambes()])
+  if (!promesseSuite) promesseSuite = Promise.all([charger(), import('./anim3d-suite.js?v=15c7e26e'), chargerEpaule(), chargerJambes()])
     .then(([, m]) => {
       D = m.default({ T, M, V3, PI, PI2, H, rad, clamp, seg, doux, S, grp, maille, ell, osEntre, arc, fleche, opa, orienter, orienterMain, monde, ik, phase, transfert, arcTemps, tours, fenetre, ombresDesMains, chaise });
     }).catch((e) => { promesseSuite = null; throw e; });

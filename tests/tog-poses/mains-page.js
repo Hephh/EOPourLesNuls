@@ -11,7 +11,7 @@ window.__regler = async (id, o) => {
   const membres = [pr.g, ...Object.values(pr.bras).flatMap((B) => [B.haut, B.bas, B.H.g])], duPraticien = (m) => { for (let q = m; q; q = q.parent) if (membres.includes(q)) return true; return false; };
   // corps du patient : peau du haut et du bas, short
   const pat = []; scene.traverse((m) => { if (m.isMesh && m.geometry.index && m.userData.patient) pat.push(m); });
-  const TS = o.temps || [0.02, 0.18, 0.34, 0.5, 0.66, 0.84], img = [];
+  const TS = o.temps || v.def.instants || [0.02, 0.18, 0.34, 0.5, 0.66, 0.84], img = [];
   // nuage de points de la peau, par instant
   const seau = 0.02, cle = (x, y, z) => ((Math.floor(x / seau) + 200) * 401 + Math.floor(y / seau) + 200) * 401 + Math.floor(z / seau) + 200;
   /* Un point est-il dans le corps ? Traversées de la peau comptées avec leur sens sur trois demi-droites, à la majorité. Les plis de flexion (genou, coude, hanche)
@@ -65,7 +65,7 @@ window.__regler = async (id, o) => {
     // loin de la peau, la normale du point le plus proche ne dit plus de quel côté on est (pli de la fesse, entre les cuisses)
     return (r > 0.025 ? !I.dedans(x, y, z) : s >= 0) ? r : -r;
   };
-  const tableD = (x, y, z) => (o.sansTable ? 1 : Math.max(Math.abs(x - 0) - 0.925, Math.abs(z) - 0.345, y - 0.78, 0.7 - y));
+  const tableD = (x, y, z) => (o.sansTable ? 1 : Math.max(Math.abs(x - (v.c.tableX || 0)) - 0.925, Math.abs(z) - 0.345, y - 0.78, 0.7 - y));
   // distance à la peau relevée une fois par petit cube : assez précise pour le tronc et les jambes du praticien
   const approche = (I, [x, y, z]) => { const m = I.memo ||= new Map(), A = Math.round(x / 0.006), B = Math.round(y / 0.006), C = Math.round(z / 0.006), h = ((A + 500) * 1009 + B + 500) * 1009 + C + 500; let d = m.get(h); if (d === undefined) m.set(h, d = sd(I, A * 0.006, B * 0.006, C * 0.006)); return d; };
   // autour de chaque main : grille de 4 mm remplie au besoin, lue par interpolation
@@ -115,14 +115,27 @@ window.__regler = async (id, o) => {
     semer(l, 130, 0.05); semer(l.filter((x) => Math.min(...[img[0], img[3]].map((I) => approche(I, x[6].toArray()))) < 0.119), 320, 0.028);
     return choix.map((x) => x.slice(0, 6));
   })();
-  // nombre d'enroulement d'une surface autour d'un point, valable même si elle est ouverte (bras sous une manche)
-  const enroule = (t, x, y, z) => {
-    let s = 0;
-    for (let i = 0; i < t.length; i += 9) {
-      const a = t[i] - x, b = t[i + 1] - y, c = t[i + 2] - z, d = t[i + 3] - x, e = t[i + 4] - y, f = t[i + 5] - z, g = t[i + 6] - x, h = t[i + 7] - y, k = t[i + 8] - z, l = Math.hypot(a, b, c), m = Math.hypot(d, e, f), n = Math.hypot(g, h, k);
-      s += Math.atan2(a * (e * k - f * h) + b * (f * g - d * k) + c * (d * h - e * g), l * m * n + (a * d + b * e + c * f) * n + (d * g + e * h + f * k) * l + (g * a + h * b + k * c) * m);
-    }
-    return s / (2 * Math.PI);
+  /* nombre d'enroulement d'une surface autour d'un point, valable même si elle est ouverte (bras sous une manche). Triangles réunis par cubes de 4 cm :
+     un cube éloigné compte comme un seul élément de surface, ce qui évite de reprendre toute la surface pour chaque point. */
+  const enrouleur = (t) => {
+    const g = new Map(); for (let i = 0; i < t.length; i += 9) { const h = [0, 1, 2].map((j) => Math.floor((t[i + j] + t[i + 3 + j] + t[i + 6 + j]) / 0.12)).join(); if (!g.has(h)) g.set(h, []); g.get(h).push(i); }
+    const cubes = [...g.values()].map((l) => {
+      const n = [0, 0, 0], c = [0, 0, 0]; let S = 0, r = 0;
+      for (const i of l) { const u = [0, 1, 2].map((j) => t[i + 3 + j] - t[i + j]), w = [0, 1, 2].map((j) => t[i + 6 + j] - t[i + j]), v2 = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], s = Math.hypot(...v2) + 1e-12; S += s; for (let j = 0; j < 3; j++) { n[j] += v2[j] / 2; c[j] += s * (t[i + j] + t[i + 3 + j] + t[i + 6 + j]) / 3; } }
+      for (let j = 0; j < 3; j++) c[j] /= S; for (const i of l) for (let k = 0; k < 9; k += 3) r = Math.max(r, Math.hypot(t[i + k] - c[0], t[i + k + 1] - c[1], t[i + k + 2] - c[2]));
+      return { l, n, c, loin: 9 * r * r };
+    });
+    return (x, y, z) => {
+      let s = 0;
+      for (const { l, n, c, loin } of cubes) {
+        const X = c[0] - x, Y = c[1] - y, Z = c[2] - z, d2 = X * X + Y * Y + Z * Z; if (d2 > loin) { s += (n[0] * X + n[1] * Y + n[2] * Z) / (2 * d2 * Math.sqrt(d2)); continue; }
+        for (const i of l) {
+          const a = t[i] - x, b = t[i + 1] - y, c2 = t[i + 2] - z, d = t[i + 3] - x, e = t[i + 4] - y, f = t[i + 5] - z, g2 = t[i + 6] - x, h = t[i + 7] - y, k = t[i + 8] - z, m1 = Math.sqrt(a * a + b * b + c2 * c2), m2 = Math.sqrt(d * d + e * e + f * f), m3 = Math.sqrt(g2 * g2 + h * h + k * k);
+          s += Math.atan2(a * (e * k - f * h) + b * (f * g2 - d * k) + c2 * (d * h - e * g2), m1 * m2 * m3 + (a * d + b * e + c2 * f) * m3 + (d * g2 + e * h + f * k) * m1 + (g2 * a + h * b + k * c2) * m2);
+        }
+      }
+      return s / (2 * Math.PI);
+    };
   };
   // l'inverse : une main, un pied ou un genou du patient dans le tronc ou les cuisses du praticien. Volumes relevés une fois, dans le repère du thorax et du bassin
   const volumes = o.mesurer ? [] : (() => {
@@ -134,11 +147,11 @@ window.__regler = async (id, o) => {
     return [[pr.thorax, [-0.24, 0.24], [-0.16, 0.62], [-0.2, 0.24]], [pr.racine, [-0.3, 0.3], [-0.95, 0.12], [-0.3, 0.5]], ...['D', 'G'].map((c2) => [pr.bras[c2].haut, [-0.08, 0.08], [-0.24, 0.07], [-0.08, 0.08]])].map(([os, X, Y, Z]) => {
       const inv = os.matrixWorld.clone().invert(), l = new Float32Array(tris.length), g = new Map(), P = 0.012, vox = new Map(), k = (a, b, c2) => ((a + 200) * 401 + b + 200) * 401 + c2 + 200;
       for (let i = 0; i < tris.length; i += 3) { q.fromArray(tris, i).applyMatrix4(inv).toArray(l, i); const h = k(...[0, 1, 2].map((j) => Math.floor(l[i + j] / 0.024))); if (!g.has(h)) g.set(h, []); g.get(h).push(i); }
-      const dans = trieur(l);
+      const dans = trieur(l), enroule = enrouleur(l);
       for (let a = Math.ceil(X[0] / P); a * P < X[1]; a++) for (let b = Math.ceil(Y[0] / P); b * P < Y[1]; b++) for (let c2 = Math.ceil(Z[0] / P); c2 * P < Z[1]; c2++) {
         const x = a * P, y = b * P, z = c2 * P; if (!dans(x, y, z)) continue; let d = 0.0049; const A = Math.floor(x / 0.024), B = Math.floor(y / 0.024), C = Math.floor(z / 0.024);
         for (let r = 0; r <= 2 && d > ((r - 1) * 0.024) ** 2; r++) for (let u = -r; u <= r; u++) for (let w = -r; w <= r; w++) for (let n = -r; n <= r; n++) { if (Math.max(Math.abs(u), Math.abs(w), Math.abs(n)) !== r) continue; for (const j of g.get(k(A + u, B + w, C + n)) || []) d = Math.min(d, (l[j] - x) ** 2 + (l[j + 1] - y) ** 2 + (l[j + 2] - z) ** 2); }
-        if (d > 0.00014 && enroule(l, x, y, z) < 0.5) continue; // creux de l'aisselle, compté à tort comme plein
+        if (d > 0.00014 && enroule(x, y, z) < 0.5) continue; // creux de l'aisselle, compté à tort comme plein
         vox.set(k(a, b, c2), Math.sqrt(d));
       }
       return [os, (x, y, z) => vox.get(k(Math.round(x / P), Math.round(y / P), Math.round(z / P))) || 0];
@@ -198,31 +211,28 @@ window.__regler = async (id, o) => {
         const ep = pos(B.epaule), co = pos(B.bas), po = pos(Hh.g);
         // portée : la main doit atteindre son point
         const but = pz.spec.ancre.getWorldPosition(new V()), eu = Hh.parties[pz.spec.partie || 'paume'].getWorldPosition(new V()), ecart = but.distanceTo(eu); C += 9000 * ecart * ecart; if (R) R.port = Math.max(R.port, ecart);
-        const u = new V(co[0] - ep[0], co[1] - ep[1], co[2] - ep[2]).normalize(), w = new V(po[0] - co[0], po[1] - co[1], po[2] - co[2]).normalize(), qi = Hh.g.quaternion.clone().invert(), d = w.clone().applyQuaternion(qi), ts = pz.cote === 'D' ? -1 : 1, s = B.s;
-        const flex = Math.atan2(-d.z, -d.y) * 57.3, rad = Math.atan2(-d.x * ts, -d.y) * 57.3; const lf = lim(flex, -52, 52), lr = lim(rad, -28, 18); C += 0.012 * (lf * lf + lr * lr);
-        const xh = new V().crossVectors(u, w); let pron = 0; if (xh.lengthSq() > 0.01) { const z = xh.normalize().multiplyScalar(s), pa = new V(0, 0, 1).applyQuaternion(Hh.g.quaternion); pa.addScaledVector(w, -pa.dot(w)).normalize(); pron = Math.atan2(new V().crossVectors(z, pa).dot(w), z.dot(pa)) * 57.3; const l = lim(pron, -78, 78); C += 0.008 * l * l; }
-        // rotation de l'humérus dans le repère du thorax
-        const tq = pr.thorax.getWorldQuaternion(new T.Quaternion()).invert(), ul = u.clone().applyQuaternion(tq), wl = w.clone().applyQuaternion(tq), sw = new T.Quaternion().setFromUnitVectors(new V(0, -1, 0), ul), av = new V(0, 0, 1).applyQuaternion(sw), wp = wl.addScaledVector(ul, -wl.dot(ul)); let rh = 0;
-        if (wp.lengthSq() > 0.02) { wp.normalize(); rh = Math.atan2(new V().crossVectors(av, wp).dot(ul), av.dot(wp)) * 57.3 * (s < 0 ? 1 : -1); const l = Math.min(lim(rh, -90, 60), 100); C += 0.004 * l * l; }
+        // bras : amplitudes humaines et posture sans effort (bras-page.js)
+        const s = B.s, u = new V(co[0] - ep[0], co[1] - ep[1], co[2] - ep[2]).normalize(), w = new V(po[0] - co[0], po[1] - co[1], po[2] - co[2]).normalize(), qt = pr.thorax.getWorldQuaternion(new T.Quaternion());
+        const an = window.__angles(u, w, Hh.g.quaternion, qt, s), { flex, dev } = an, ul = u.clone().applyQuaternion(qt.invert()); C += window.__effort(an);
         if (ul.z < -0.35) C += 30 * (ul.z + 0.35) ** 2; if (ul.x * s < -0.4) C += 30 * (ul.x * s + 0.4) ** 2; if (ul.y > 0.1) C += 20 * (ul.y - 0.1) ** 2;
-        if (R) { R.poignet[i] = Math.max(R.poignet[i], lim(flex, -60, 65) + lim(rad, -38, 25)); R.pron = Math.max(R.pron || 0, Math.abs(pron)); (R.rh ||= []).push(Math.round(rh)); }
+        if (R) { R.poignet[i] = Math.max(R.poignet[i], lim(flex, -60, 65) + lim(dev, -38, 25)); R.pron = Math.max(R.pron || 0, Math.abs(an.pron || 0)); R.effort = Math.max(R.effort || 0, window.__effort(an)); }
         // points de la main
         const L = pointsMain(Hh, pz.spec);
         for (const q of L) {
           const h = fin(I, i, q[0], q[1], q[2]) - q[3]; const pe = Math.max(0, -h - 0.0008); C += 26000 * pe * pe * (q[4] ? 1 : 1.3); if (R) { R.pen = Math.max(R.pen, pe); note(pz.cote + ' ' + NOMS[L.indexOf(q)], pe, I.t); }
           if (q[4]) { const e = Math.min(Math.max(0, h - (b0(i))), 0.03); C += 700 * e * e * q[4]; if (R && q[4] >= 1) R.gap[i] = Math.max(R.gap[i], h); }
-          const td = tableD(q[0], q[1], q[2]) - q[3] + 0.015; if (td < 0) { C += 9000 * td * td; if (R) R.table = Math.max(R.table, -td); }
+          const td = tableD(q[0], q[1], q[2]) - q[3] + 0.015; if (td < 0) { C += 9000 * td * td; if (R) { R.table = Math.max(R.table, -td); note('table ' + pz.cote + ' ' + NOMS[L.indexOf(q)], -td, I.t); } }
         }
         for (const [os, x, y, z, nom] of chair[i]) { const q = loc(os, x, y, z), h = fin(I, i, ...q) + 0.003; if (h < 0) { C += 12000 * h * h; if (R) { R.pen = Math.max(R.pen, 0.003 - h); note(pz.cote + ' peau ' + nom, 0.003 - h, I.t); } } }
         // avant-bras et bras
-        for (const [k, r] of [[0.12, 0.028], [0.35, 0.032], [0.6, 0.036], [0.85, 0.038]]) { const q = [0, 1, 2].map((j) => po[j] + (co[j] - po[j]) * k), h = fin(I, i, ...q) - r, td = tableD(...q) - r; if (h < 0) { C += 5000 * h * h; if (R) { R.corps = Math.max(R.corps, -h); note(pz.cote + ' avant-bras ' + k, -h, I.t); } } if (td < 0) { C += 5000 * td * td; if (R) R.table = Math.max(R.table, -td); }
+        for (const [k, r] of [[0.12, 0.028], [0.35, 0.032], [0.6, 0.036], [0.85, 0.038]]) { const q = [0, 1, 2].map((j) => po[j] + (co[j] - po[j]) * k), h = fin(I, i, ...q) - r, td = tableD(...q) - r; if (h < 0) { C += 5000 * h * h; if (R) { R.corps = Math.max(R.corps, -h); note(pz.cote + ' avant-bras ' + k, -h, I.t); } } if (td < 0) { C += 5000 * td * td; if (R) { R.table = Math.max(R.table, -td); note('table ' + pz.cote + ' avant-bras', -td, I.t); } }
           const lt = pr.thorax.worldToLocal(new V(...q)), e = (lt.x / 0.2) ** 2 + (lt.z / 0.145) ** 2; if (lt.y > -0.15 && lt.y < 0.33 && e < 1) C += 30 * (1 - e) ** 2; }
         for (const k of [0.45, 0.8]) { const q = [0, 1, 2].map((j) => ep[j] + (co[j] - ep[j]) * k), h = sd(I, ...q) - 0.045; if (h < 0) { C += 5000 * h * h; if (R) { R.corps = Math.max(R.corps, -h); note(pz.cote + ' bras ' + k, -h, I.t); } } }
         mains.push(L); C += forme(Hh, pz.spec, L);
       });
       if (mains.length === 2) for (const a of mains[0]) for (const b of mains[1]) { const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), m = (a[3] + b[3]) * 0.88 - d; if (m > 0) C += 9000 * m * m; }
       // corps du praticien contre le patient et la table
-      for (const [os, x, y, z, nom, poids] of tenue) { const q = loc(os, x, y, z), h = approche(I, q) + 0.003; if (h < 0) { C += 1500 * h * h * poids * fermete; if (R) { R.corps = Math.max(R.corps, -h); note('corps ' + nom, -h, I.t); } } const td = o.assis ? 1 : tableD(...q); if (td < 0) { C += 900 * td * td; if (R) R.table = Math.max(R.table, -td); } }
+      for (const [os, x, y, z, nom, poids] of tenue) { const q = loc(os, x, y, z), h = approche(I, q) + 0.003; if (h < 0) { C += 1500 * h * h * poids * fermete; if (R) { R.corps = Math.max(R.corps, -h); note('corps ' + nom, -h, I.t); } } const td = o.assis ? 1 : tableD(...q); if (td < 0) { C += 5000 * td * td; if (R) { R.table = Math.max(R.table, -td); note('table ' + nom, -td, I.t); } } }
       for (const [os, dans] of volumes) { const m = os.matrixWorld.clone().invert().elements; for (const [x, y, z] of I.proches) { const d = dans(m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * x + m[5] * y + m[9] * z + m[13], m[2] * x + m[6] * y + m[10] * z + m[14]); if (d) { C += 1500 * d * d * fermete; if (R) { R.corps = Math.max(R.corps, d); note('patient dans ' + (os === pr.thorax ? 'thorax' : os === pr.racine ? 'bassin' : 'manche'), d, I.t); } } } }
       for (const P of patients) for (const cc of ['D', 'G']) C += 0.01 * lim(Math.abs(window.__torsion(P, cc)), 0, 85) ** 2;
       for (const [a, b, d] of [...(liens ? liens() : []), ...(liensMain ? prises.flatMap((x) => liensMain(x.cote)) : [])]) { const e = a.distanceTo(b) - d; C += 2500 * e * e; if (R) R.lien = Math.max(R.lien, Math.abs(e)); }
@@ -300,12 +310,12 @@ window.__regler = async (id, o) => {
         if (m.geometry.attributes.position.count > 200) for (const i of idx) tris.push(X[3 * i], X[3 * i + 1], X[3 * i + 2]);
       }
       // patient dans le praticien : profondeur = distance au point du praticien le plus proche, comptée seulement pour les parties épaisses
-      const dans = trieur(tris), g = new Map(); for (let i = 0; i < tris.length; i += 3) { const h = cle(tris[i], tris[i + 1], tris[i + 2]); if (!g.has(h)) g.set(h, []); g.get(h).push(i); }
+      const dans = trieur(tris), enroule = enrouleur(tris), g = new Map(); for (let i = 0; i < tris.length; i += 3) { const h = cle(tris[i], tris[i + 1], tris[i + 2]); if (!g.has(h)) g.set(h, []); g.get(h).push(i); }
       for (let i = 0; i < I.pts.length; i += 6) {
         const x = I.pts[i], y = I.pts[i + 1], z = I.pts[i + 2]; if (!dans(x, y, z)) continue; let d = 1e9; const A = Math.floor(x / seau), B = Math.floor(y / seau), C = Math.floor(z / seau);
         for (let r = 0; r <= 3 && d > ((r - 1) * seau) ** 2; r++) for (let u = -r; u <= r; u++) for (let w = -r; w <= r; w++) for (let k = -r; k <= r; k++) { if (Math.max(Math.abs(u), Math.abs(w), Math.abs(k)) !== r) continue; for (const j of g.get(((A + u + 200) * 401 + B + w + 200) * 401 + C + k + 200) || []) d = Math.min(d, (tris[j] - x) ** 2 + (tris[j + 1] - y) ** 2 + (tris[j + 2] - z) ** 2); }
         d = Math.min(0.07, Math.sqrt(d)); const quoi = 'patient dans ' + region(x, y, z);
-        if (d > Math.max(0.003, R[quoi]?.[0] || 0) && enroule(tris, x, y, z) > 0.5) note(quoi, d, I.t, [x, y, z]);
+        if (d > Math.max(0.003, R[quoi]?.[0] || 0) && enroule(x, y, z) > 0.5) note(quoi, d, I.t, [x, y, z]);
       }
     }
     return R;
