@@ -46,7 +46,8 @@
 
 ## Animations 3D (71 techniques sur 71)
 Demandes du propriétaire : « réalistes et fidèles » (02/12/2026), « des bras ou des doigts bizarres qui clipaient », « pas de bras inversés ni de positions impossibles » (03/12/2026),
-« ajouter les animations sur toutes les techniques de TOG », « corrige et ne publie quand c'est parfait » (27/12/2026).
+« ajouter les animations sur toutes les techniques de TOG », « corrige et ne publie quand c'est parfait » (27/12/2026),
+« y'en a où le bras est dans des positions anormales, comme par exemple hyperflexion anatomique » (31/12/2026).
 
 | Fichier | Contenu |
 |---|---|
@@ -65,8 +66,17 @@ Manuel Bastioni) : `3dobjs/base.obj`, `rigs/default_weights.mhw`, cibles `macrod
 3. `node tests/tog-poses/regler.mjs mains <id>` (`doigts` : sans déplacer le praticien ; `prise neuf` : repartir de zéro), puis `vue <id>`, `fleches <id>` (flèches écartées des corps) et `mesurer <id>`. Un membre du patient qui suit le praticien demande les deux passes que fait `mains`.
    `vue` retient l'angle où os, mains et flèches se voient le mieux ; angle choisi à l'œil, mesure des pixels d'os visibles à l'appui, pour quelques gestes : `FORCE` de `vue-page.js`.
 4. **Regarder la scène** sous au moins six angles, à chaque étape, de loin et au point de contact : les mesures ne voient ni un geste faux ni une posture étrange.
-5. `node tests/navigateur/tout.mjs tog` : `parcours-tog-poses.mjs` refuse une main hors de portée, un doigt ou un corps dans la peau, un poignet, un avant-bras ou un bras vrillé, un membre qui saute.
+5. `node tests/navigateur/tout.mjs tog` : `parcours-tog-poses.mjs` refuse une main hors de portée, un doigt ou un corps dans la peau ou dans la table, un bras au-delà des amplitudes humaines, forcé, vrillé ou en l'air, un membre qui saute.
    Il refuse aussi une vue de départ où l'os mobilisé ne se voit pas (caché, ou pas en violet) ou une flèche cachée à plus de 40 % (`visible-page.js`, au rendu réel) : changer l'angle ou la place de la flèche.
+
+**Bras au naturel** (patient et praticien ; 31/12/2026 : 18 gestes sur 71 dépassaient les amplitudes humaines, 16 laissaient un bras du patient en l'air à côté de la table)
+- `tests/tog-poses/bras-page.js` lit les quatre bras en angles cliniques, sur 60 instants. `mesurer` en tire `bras` (degrés au-delà des amplitudes humaines ; quel bras, quel angle et quand : `forces`), `effort` (praticien : coude levé,
+  poignet cassé, avant-bras en bout de course ; compté aussi dans la recherche de `mains`) et `vide` (cm d'un bras du patient en l'air, que ni main ni cuisse ne tient).
+- Bras du patient mobilisé : au sens clinique, jamais par des directions devinées. `plierBras(P, côté, direction du bras, { rot, coude, pron, poignet })`, `brasVers` (poignet amené à un point), `pliDuCoude` et `tendreBras` pour les deux temps séparés.
+- Bras libre : posé par `installer` selon la position. `brasPose` (coude et poignet sur la table, main à plat), `brasPendant` (procubitus près du bord), `mainSurVentre(k, côté)` si le praticien est de ce côté ;
+  couché sur le côté : coussin, coude sur la table, main sous la tête, table décalée vers la tête (`c.tableX`).
+- Bras du praticien encore forcé après `mains` : hauteur de table (`sol` > 0 = table plus basse), direction du regard ou point de prise, avant tout autre changement. Instant extrême hors des six mesurés par défaut : `instants` dans la scène.
+- Limites du test relevées pour faire passer un geste : jamais ; c'est la scène qui change.
 
 **Repères.** Tête du patient vers -X, plafond +Y. Décubitus dorsal : côté droit vers +Z ; procubitus : vers -Z ; décubitus latéral droit, face à +Z ; assis en bout de table, face à +X. Thorax, bassin : +Y vers la tête, +Z vers l'avant, côté droit en -X.
 Praticien : `face` = angle de son regard autour de Y (0 = +Z).

@@ -66,6 +66,8 @@ function relier(H) {
     if (q.mu) return blocs.find((b) => [].concat(b.mu || []).includes(q.mu)) || null;
     if (H.theorie) { // tableaux des biseaux et des foramens ; numéro de technique écrit dans l'énoncé
       if (H.biseaux.some((b) => b.id === q.id)) return { ch: q.ch, id: "theorie/biseaux", titre: "Biseaux des sutures" };
+      if (H.pivots.some((x) => x[0] === q.id)) return { ch: q.ch, id: "theorie/biseaux", titre: "Biseaux des sutures" };
+      if (H.reperes.some((x) => x[0] === q.id)) return { ch: q.ch, id: "theorie/points", titre: "Points craniométriques" };
       if (H.foramens.some((f) => f.id === q.id)) return { ch: q.ch, id: "theorie/foramens", titre: "Foramens et contenu" };
       const n = (/\((\d{2})\)/.exec(q.q) || [])[1], t = n && blocs.find((b) => b.id === "techniques/" + n);
       if (t) return t;
