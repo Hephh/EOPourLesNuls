@@ -7,7 +7,7 @@ const ICI = new URL("./", import.meta.url);
 let index = null;
 /** Index des questions : { <outil>: { t, c: [[chapitre, nom, court]], q: { <chapitre>: [id] }, a: Set(annales), l: Map(id → [adresse, titre]) } } ; {} si indisponible. */
 export function indexBanque() {
-  return (index ||= fetch(new URL("banque.json?v=cc80567f", ICI)).then((r) => { if (!r.ok) throw new Error("banque " + r.status); return r.json(); }).then((d) => {
+  return (index ||= fetch(new URL("banque.json?v=f0e57e86", ICI)).then((r) => { if (!r.ok) throw new Error("banque " + r.status); return r.json(); }).then((d) => {
     const res = {};
     for (const [o, x] of Object.entries(d)) {
       const q = {}, l = new Map();

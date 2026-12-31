@@ -1,8 +1,8 @@
 /* Banque de questions commune à tous les modules (revision.js : « À revoir », erreurs, questions marquées, séances ; reviser.js : questions marquées).
    chargerQuestions([[outil, question]…]) : énoncés, propositions et corrections, sous une même forme, lus dans les données de chaque module.
    Nouveau module : ajouter ses fichiers à SOURCES (et à MODULES dans .github/index.js). Questions par chapitre sans charger les modules : index-banque.js. */
-import { cleQ } from "./index-banque.js?v=b11130a5";
-import * as C from "../compte.js?v=748f015a";
+import { cleQ } from "./index-banque.js?v=5dbfa020";
+import * as C from "../compte.js?v=820703fa";
 
 /** Outil : [variable globale, fichiers à lire dans l'ordre]. */
 export const SOURCES = {
@@ -17,7 +17,7 @@ export const SOURCES = {
   "anat-msq": ["ANATMSQ", "anat-msq/donnees.js?v=1f899be8", "anat-msq/muscles.js?v=74b0b3b9", "anat-msq/annales.js?v=1ddd5e5f"],
   "histoire-concept": ["HISTOIRE", "histoire-concept/donnees.js?v=3bca5d2c", "histoire-concept/annales.js?v=02735e44"],
   biophysique: ["BIOPHY", "biophysique/donnees.js?v=617722c6"],
-  cranien: ["CRANIEN", "cranien/donnees.js?v=c0f07c67"],
+  cranien: ["CRANIEN", "cranien/donnees.js?v=5cd7b10a"],
 };
 const ICI = new URL("./", import.meta.url);
 

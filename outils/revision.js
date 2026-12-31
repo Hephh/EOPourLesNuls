@@ -6,9 +6,9 @@
    Séance = { v, d, titre, examen, duree (s, 0 : sans limite), ecoule (s), l: [[outil, question, chapitre]], ordre: [ordre des propositions],
    rep: [propositions choisies], res: [juste ?], i, fini }. Mode étude : correction après chaque question ; mode examen : correction à la fin,
    questions dans l'ordre voulu, temps compté seulement quand la page est à l'écran. Styles : qcm.css (rv-*). */
-import * as C from "../compte.js?v=748f015a";
-import { chargerQuestions } from "./banque.js?v=d8b79610";
-import { indexBanque, lienCours } from "./index-banque.js?v=b11130a5";
+import * as C from "../compte.js?v=820703fa";
+import { chargerQuestions } from "./banque.js?v=33890edf";
+import { indexBanque, lienCours } from "./index-banque.js?v=5dbfa020";
 import { coder, decoder, parChapitre, horloge, duree } from "./seance.js?v=826189e3";
 
 const $ = (s, r = document) => r.querySelector(s);

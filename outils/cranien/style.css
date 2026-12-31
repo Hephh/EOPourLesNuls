@@ -542,3 +542,48 @@
 @media(max-height:540px){
   .c3-atelier,.c3-panneau,.cr-fiche-cote{position:static;max-height:none}
 }
+
+/* QCM : correction lisible au clavier, même sous la navigation fixe. */
+#v-qcm :is(.qcm-q,.fb,.cr-fin h3){scroll-margin-block:6rem}
+#v-qcm .fb{scroll-margin-block-end:calc(9rem + env(safe-area-inset-bottom))}
+
+/* ---------- atlas 3D : outils, coupe, repères ; jeux d'association et d'écriture ---------- */
+.cr-famille{margin-top:22px}
+.cr-famille .c3-t{margin:0 0 10px}
+#v-jeux .jeu{max-width:720px}
+#jeu-etat,.c3-atelier{scroll-margin-top:80px}
+#jeu-r .fb{scroll-margin-block:100px 150px}
+#jeu-r .opt{overflow-wrap:anywhere;min-height:52px}
+#jeu-r .opts:has(.opt:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.duos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.duos>div{display:grid;grid-template-rows:repeat(4,1fr);gap:10px}
+.paire,#mot-rep{width:100%;min-height:56px;padding:12px;border:1px solid var(--line);border-radius:var(--rayon);background:var(--surface);color:var(--text);font:inherit;font-size:.92rem;overflow-wrap:anywhere}
+.paire{cursor:pointer}
+.paire[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-ink)}
+.paire:disabled{background:var(--ok-soft);color:var(--text);cursor:default}
+#mot-rep{margin:8px 0 14px;font-size:1rem}
+#mot-indice,#duo-info,.retour-bis figcaption{margin:12px 0;color:var(--muted);font-size:.9rem}
+.retour-bis{margin:12px auto;text-align:center}
+.retour-bis svg{display:block;width:min(310px,100%);margin:auto}
+.rev-paires div{padding:10px 0;border-bottom:1px solid var(--line)}
+.rev-paires dt{font-weight:700}
+.rev-paires dd{margin:4px 0;color:var(--muted)}
+.outils-atlas{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;padding:5px;border-bottom:1px solid var(--line)}
+.outils-atlas button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font:600 .85rem var(--titre);cursor:pointer}
+.outils-atlas button:hover{background:var(--bg-2)}
+.outils-atlas [aria-pressed=true]{background:var(--accent-soft);color:var(--accent-ink)}
+.outils-atlas svg{width:18px;height:18px}
+.coupe-atlas:not([hidden]){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;padding:0 14px;border-top:1px solid var(--line);font-size:.88rem;font-weight:600}
+.coupe-atlas input{width:100%;min-width:0;min-height:44px;accent-color:var(--accent)}
+#duo .c3-atelier:has(.coupe-atlas:not([hidden])):not(.etendu) .c3-scene{max-height:calc(100svh - 315px)}
+#duo .c3-atelier.etendu{grid-column:1/-1;position:relative;top:auto}
+#duo .etendu .c3-scene{height:clamp(350px,calc(100svh - 270px),960px)}
+.c3-page:has(.etendu) .c3-panneau{grid-column:1/-1;position:relative;top:auto;max-height:none}
+.os-cache .c3-aide{display:none}
+#duo .jeu-scene.os-cache{height:clamp(225px,35svh,410px)}
+.passer-jeu{margin:12px 0 20px}
+.passer-jeu svg{width:16px;height:16px}
+.reperes-atlas{display:grid;gap:10px;min-width:0}
+.reperes-atlas .c3-t,.reperes-atlas .c3-note{margin:0}
+#repere-atlas{width:100%;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.c3-lab.repere-libre::before{content:"";position:absolute;left:var(--point-x);top:var(--point-y);transform:translate(-50%,-50%);width:10px;height:10px;border:2px solid var(--surface);background:var(--accent);border-radius:50%}

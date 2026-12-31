@@ -206,7 +206,7 @@ export const OUTILS = [
     titre: "Ostéopathie crânienne",
     annee: "P2",
     matiere: "Crânien",
-    type: "16 techniques, crâne en 3D, tirage, 136 questions",
+    type: "16 techniques, crâne en 3D, tirage, 147 questions",
     description: "Techniques 18 à 34 (occiput, temporal, sphénoïde) avec leurs 7 points clés : axes, biseaux, sutures, points craniométriques, technique, rotation, inspir et expir. Tirage au sort à balayer, crâne en 3D animé, théorie, jeux et QCM.",
     fichier: "outils/cranien.html",
     onglets: [["techniques", "Techniques"], ["tirage", "Tirage"], ["3d", "Crâne 3D"], ["theorie", "Théorie"], ["jeux", "Jeux"], ["qcm", "QCM"]],

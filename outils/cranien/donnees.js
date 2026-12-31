@@ -409,6 +409,11 @@ window.CRANIEN = (() => {
     { id: "fente", nom: "Fente sphénoïdale", d: "Entre petite et grande aile : III, IV, VI, V1 et veines ophtalmiques.", k: "fente-d" },
   ];
 
+  /* questions tirées des repères et des changements de biseau (jeux « Les quatre repères », « Point mystère », « Le mot juste », « Points de bascule ») :
+     identifiants jamais changés */
+  H.reperes = [["r1", "inion"], ["r2", "nasion"], ["r3", "basion"], ["r4", "opisthion"], ["r5", "bregma"], ["r6", "lambda"], ["r7", "pterion"], ["r8", "asterion"]];
+  H.pivots = [["r9", "Lambdoïde", "POP"], ["r10", "Occipito-mastoïdienne", "CSM"], ["r11", "Sphéno-squameuse", "Point SS"]];
+
   /* ---------- foramens : qu'est-ce qui y passe ? ---------- */
   H.foramens = [
     { id: "f1", nom: "Canal optique", c: "II et artère ophtalmique", os: "Sphénoïde (entre les racines de la petite aile)" },
@@ -637,6 +642,12 @@ window.CRANIEN = (() => {
       L.push({ id: q.id, ch: q.ch, q: q.q, o, e: q.e || "", multi: o.filter((x) => x[1]).length > 1 });
     }
     for (const b of H.biseaux) L.push({ id: b.id, ch: "bases", q: `${b.s}, ${b.p} : quel os recouvre l'autre ?`, o: [[maj(b.a), true, ""], [maj(b.b), false, ""]], e: b.src });
+    for (const [id, k] of H.reperes) {
+      const p = H.points.find((x) => x.id === k), i = H.reperes.findIndex((x) => x[1] === k), groupe = H.reperes.slice(i < 4 ? 0 : 4, i < 4 ? 4 : 8);
+      L.push({ id, ch: "bases", q: `Repère crânien : ${p.d.replace(/\.$/, "")}`, o: [[p.nom, true, ""]].concat(groupe.filter((x) => x[1] !== k).map((x) => [H.points.find((y) => y.id === x[1]).nom, false, ""])), e: "" });
+    }
+    for (const [id, s, p] of H.pivots) L.push({ id, ch: "bases", q: `${s} : repère où le biseau change`, o: [[p, true, ""]].concat(H.pivots.filter((x) => x[0] !== id).map((x) => [x[2], false, ""])),
+      e: H.biseaux.filter((b) => b.s === s).map((b) => `${maj(b.p)} : ${b.a} sur ${b.b}`).join(". ") });
     H.foramens.forEach((f, i, F) => L.push({ id: f.id, ch: "nerfs", q: `${f.nom} : contenu`, o: [[f.c, true, ""]].concat([3, 5, 7].map((j) => [F[(i + j) % F.length].c, false, ""])), e: f.os }));
     for (const t of H.techniques) {
       const autres = H.techniques.filter((x) => x !== t && x.g === t.g);
